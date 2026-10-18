@@ -2,8 +2,8 @@
 setlocal
 
 if "%~1"=="" (
-    echo Ошибка: не указано описание коммита
-    echo Использование: %~nx0 "описание коммита"
+    echo Error not title commit
+    echo Usage: %~nx0 "title"
     exit /b 1
 )
 
@@ -12,23 +12,23 @@ set "COMMIT_MSG=%~1"
 echo → git add .
 git add .
 if errorlevel 1 (
-    echo Ошибка при выполнении git add
+    echo Error git add
     exit /b 1
 )
 
 echo → git commit -m "%COMMIT_MSG%"
 git commit -m "%COMMIT_MSG%"
 if errorlevel 1 (
-    echo Ошибка при выполнении git commit ^(возможно, нет изменений^)
+    echo Error git commit ^(not found add?^)
     exit /b 1
 )
 
 echo → git push origin develop
 git push origin develop
 if errorlevel 1 (
-    echo Ошибка при выполнении git push
+    echo Error git push
     exit /b 1
 )
 
-echo ✓ Готово! Изменения запушены в origin/develop
+echo ✓ origin/develop
 endlocal
