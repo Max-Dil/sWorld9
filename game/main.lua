@@ -3,6 +3,7 @@ math.randomseed(os.time())
 
 local luhtp = require("luhtp.init")
 local doenv = require("libs.env")
+local logs = require("luhtp.logs")
 
 doenv("deploy/.env")
 
@@ -17,6 +18,9 @@ local shutdown = function (success, err)
 
         os.exit()
     else
+        logs:write("error",
+            string.format("[game/main.lua] server shutdown error: %s",
+                err))
         print("Server shutdown error", err)
     end
 end

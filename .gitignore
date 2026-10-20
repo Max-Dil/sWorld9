@@ -2,4 +2,4 @@
 *.db
 bin
 lunet
-.log
+*.log
