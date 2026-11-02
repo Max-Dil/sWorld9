@@ -3,3 +3,5 @@
 bin
 lunet
 *.log
+__old
+opencode.json
