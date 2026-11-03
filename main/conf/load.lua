@@ -1,8 +1,8 @@
--- main/libs/loader.lua
+-- main/conf/load.lua
 local cjson = require("cjson")
 
 local cache = {}
-local loader = function (name)
+local load = function (name)
     if cache[name] then
         return cache[name]
     end
@@ -16,4 +16,4 @@ local loader = function (name)
     end
 end
 
-return loader
+return load
