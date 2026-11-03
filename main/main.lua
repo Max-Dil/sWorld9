@@ -7,7 +7,8 @@ local logs = require("luhtp.logs")
 
 doenv("deploy/.env")
 
-local redis = require("db.redis.redis")
+-- local redis = require("db.redis.redis")
+local postgres = require("db.postgres.postgres")
 local http_server = require("rest.http.server")
 
 local shutdown = function (success, err)
@@ -15,7 +16,8 @@ local shutdown = function (success, err)
         print("Server shutdown")
 
         http_server:close()
-        redis:close()
+        -- redis:close()
+        postgres:close()
         luhtp:close()
 
         os.exit()
@@ -32,8 +34,13 @@ luhtp.signal.register("TERM", shutdown)
 luhtp.signal.register("QUIT", shutdown)
 
 luhtp.spawn(function ()
-    print("start redis server")
-    redis:init()
+    print("start postgres db")
+    postgres:init()
+
+    print("postgres check ping: ", postgres:ping())
+
+    -- print("start redis db")
+    -- redis:init()
 
     print("start http server")
     http_server:init()

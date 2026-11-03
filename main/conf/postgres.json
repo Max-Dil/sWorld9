@@ -1,0 +1,10 @@
+{
+    "host": "127.0.0.1",
+    "port": 5433,
+    "dbname": "sworld",
+    "user": "sworld_admin",
+    "password": "Uh9YDN5SM6I2h97dh6X0MVQFfddh",
+    "sslmode": "disable",
+    "connect_timeout": 5,
+    "max_conns": 10
+}
