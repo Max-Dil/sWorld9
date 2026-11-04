@@ -41,7 +41,7 @@ local migration = function (postgres)
             host        TEXT        NOT NULL,
             port        INTEGER     NOT NULL,
             max_players INTEGER     NOT NULL DEFAULT 5000,
-            is_active   BOOLEAN     NOT NULL DEFAULT TRUE,
+            is_premium  BOOLEAN     NOT NULL DEFAULT FALSE,
             created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
             CONSTRAINT servers_mode_check CHECK (mode IN ('local', 'public'))
         )

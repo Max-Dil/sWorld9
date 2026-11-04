@@ -3,6 +3,10 @@ const API_BASE = "http://127.0.0.1:8080";
 const KEY_TOKEN = 'authToken';
 const KEY_USERNAME = 'username';
 
+function getToken() {
+    return localStorage.getItem(KEY_TOKEN) || sessionStorage.getItem(KEY_TOKEN);
+}
+
 (function () {
     const canvas = document.getElementById('background');
     const ctx = canvas.getContext('2d');
@@ -152,6 +156,8 @@ const KEY_USERNAME = 'username';
 const messageContainer = document.getElementById('messageContainer');
 const serverList = document.getElementById('serverList');
 
+let currentUser = null;
+
 function showMessage(text, type) {
     messageContainer.innerHTML = '';
     const el = document.createElement('div');
@@ -172,6 +178,26 @@ function showMessage(text, type) {
 
 function formatMode(mode) {
     return mode === 'local' ? 'Локальный' : 'Публичный';
+}
+
+function buildHealthUrl(server) {
+    if (server.mode === 'public' && server.domain) {
+        return 'https://' + server.domain + '/health';
+    }
+    return 'http://' + server.host + ':' + server.port + '/health';
+}
+
+async function checkServerHealth(server) {
+    const url = buildHealthUrl(server);
+    try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 3000);
+        const res = await fetch(url, { signal: controller.signal });
+        clearTimeout(timer);
+        return res.ok;
+    } catch (err) {
+        return false;
+    }
 }
 
 function createServerCard(server) {
@@ -204,7 +230,7 @@ function createServerCard(server) {
     }
 
     const players = document.createElement('span');
-    players.textContent = 'Лимит: ' + (server.max_players || 0);
+    players.textContent = 'Онлайн: 0/' + (server.max_players || 0);
     meta.appendChild(players);
 
     info.appendChild(name);
@@ -213,14 +239,18 @@ function createServerCard(server) {
     const actions = document.createElement('div');
     actions.className = 'server-actions';
 
-    const isOffline = server.is_active === false;
+    const isPremiumServer = server.is_premium === true;
+    const isPremiumUser = !!(currentUser && currentUser.is_premium);
+
+    if (isPremiumServer) {
+        card.classList.add('premium');
+    }
+
     const statusBadge = document.createElement('span');
-    statusBadge.className = 'badge ' + (isOffline ? 'offline' : 'local');
-    statusBadge.textContent = isOffline ? 'Оффлайн' : 'Онлайн';
     actions.appendChild(statusBadge);
 
     const playBtn = document.createElement('button');
-    playBtn.className = 'btn play-btn' + (isOffline ? ' offline' : '');
+    playBtn.className = 'btn play-btn';
     playBtn.textContent = 'Играть';
     playBtn.addEventListener('click', function () {
         showMessage('Переход в игру пока недоступен.', 'error');
@@ -230,7 +260,73 @@ function createServerCard(server) {
     card.appendChild(info);
     card.appendChild(actions);
 
+    checkServerHealth(server).then(function (alive) {
+        if (alive) {
+            statusBadge.className = 'badge local';
+            statusBadge.textContent = 'Онлайн';
+            playBtn.classList.remove('offline');
+        } else {
+            statusBadge.className = 'badge offline';
+            statusBadge.textContent = 'Оффлайн';
+            playBtn.classList.add('offline');
+        }
+
+        if (isPremiumServer && !isPremiumUser) {
+            statusBadge.className = 'badge premium';
+            statusBadge.textContent = 'Премиум';
+            playBtn.classList.add('offline');
+            playBtn.title = 'Доступно только для премиум-пользователей';
+        }
+    });
+
     return card;
+}
+
+async function loadProfile() {
+    const token = getToken();
+    if (!token) {
+        window.location.href = 'login.html';
+        return null;
+    }
+
+    try {
+        const response = await fetch(API_BASE + '/user/profile', {
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+
+        if (response.status === 401) {
+            localStorage.removeItem(KEY_TOKEN);
+            sessionStorage.removeItem(KEY_TOKEN);
+            window.location.href = 'login.html';
+            return null;
+        }
+
+        if (!response.ok) {
+            throw new Error('HTTP ' + response.status);
+        }
+
+        const user = await response.json();
+        currentUser = user;
+
+        document.getElementById('profileUsername').textContent = user.username || '—';
+
+        const premiumEl = document.getElementById('profilePremium');
+        if (user.is_premium) {
+            premiumEl.textContent = 'Премиум';
+            premiumEl.className = 'value premium-tag';
+        } else {
+            premiumEl.textContent = 'Базовый';
+            premiumEl.className = 'value';
+        }
+
+        document.getElementById('profileTelegram').textContent = user.telegram || 'Не указан';
+        document.getElementById('profileChatId').textContent = user.tg_chat_id || 'Не указан';
+
+        return user;
+    } catch (err) {
+        console.error('[menu] loadProfile error:', err);
+        return null;
+    }
 }
 
 async function loadServers() {
@@ -265,6 +361,78 @@ async function loadServers() {
     }
 }
 
+function openTelegramModal() {
+    const chatInput = document.getElementById('inputChatId');
+    const usernameInput = document.getElementById('inputTelegram');
+
+    chatInput.value = (currentUser && currentUser.tg_chat_id) ? currentUser.tg_chat_id : '';
+    usernameInput.value = (currentUser && currentUser.telegram) ? currentUser.telegram : '';
+
+    document.getElementById('telegramModal').classList.remove('hidden');
+}
+
+function closeTelegramModal() {
+    document.getElementById('telegramModal').classList.add('hidden');
+}
+
+async function saveTelegramData() {
+    const token = getToken();
+    if (!token) {
+        window.location.href = 'login.html';
+        return;
+    }
+
+    const chatInput = document.getElementById('inputChatId');
+    const usernameInput = document.getElementById('inputTelegram');
+
+    const chatIdStr = chatInput.value.trim();
+    const username = usernameInput.value.trim();
+
+    const tg_chat_id = chatIdStr ? parseInt(chatIdStr, 10) : null;
+    const telegram = username || null;
+
+    if (!tg_chat_id && !telegram) {
+        showMessage('Введите хотя бы одно поле (Chat ID или username)', 'error');
+        return;
+    }
+
+    if (chatIdStr && (isNaN(tg_chat_id) || tg_chat_id <= 0)) {
+        showMessage('Chat ID должен быть положительным числом', 'error');
+        return;
+    }
+
+    try {
+        const response = await fetch(API_BASE + '/user/telegram', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + token
+            },
+            body: JSON.stringify({ telegram: telegram, tg_chat_id: tg_chat_id })
+        });
+
+        if (response.ok) {
+            const data = await response.json();
+            if (data.user) {
+                currentUser = data.user;
+            }
+            document.getElementById('profileTelegram').textContent = telegram || 'Не указан';
+            document.getElementById('profileChatId').textContent = tg_chat_id || 'Не указан';
+            closeTelegramModal();
+            showMessage('Telegram данные обновлены', 'success');
+        } else if (response.status === 401) {
+            localStorage.removeItem(KEY_TOKEN);
+            sessionStorage.removeItem(KEY_TOKEN);
+            window.location.href = 'login.html';
+        } else {
+            const data = await response.json().catch(() => ({}));
+            showMessage(data.message || 'Ошибка обновления', 'error');
+        }
+    } catch (err) {
+        showMessage('Сервер недоступен', 'error');
+    }
+}
+
 document.getElementById('logoutBtn').addEventListener('click', function (e) {
     e.preventDefault();
     localStorage.removeItem(KEY_TOKEN);
@@ -274,4 +442,18 @@ document.getElementById('logoutBtn').addEventListener('click', function (e) {
     window.location.href = 'index.html';
 });
 
-loadServers();
+document.getElementById('telegramGroup').addEventListener('click', openTelegramModal);
+document.getElementById('chatIdGroup').addEventListener('click', openTelegramModal);
+document.getElementById('saveTelegramBtn').addEventListener('click', saveTelegramData);
+document.getElementById('cancelTelegramBtn').addEventListener('click', closeTelegramModal);
+document.getElementById('telegramModal').addEventListener('click', function (e) {
+    if (e.target === this) closeTelegramModal();
+});
+
+(async function init() {
+    const user = await loadProfile();
+    if (user === null && !getToken()) {
+        return;
+    }
+    loadServers();
+})();

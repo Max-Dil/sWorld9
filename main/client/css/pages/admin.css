@@ -385,6 +385,26 @@ main {
     color: var(--error);
 }
 
+.badge.premium {
+    background: rgba(255, 184, 107, 0.1);
+    border: 1px solid rgba(255, 184, 107, 0.35);
+    color: var(--warn);
+}
+
+.users-header {
+    margin: 40px 0 20px;
+    border-bottom: 1px solid var(--border-subtle);
+    padding-bottom: 16px;
+}
+
+.users-header h2 {
+    font-size: 1.6rem;
+    font-weight: 400;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--text-primary);
+}
+
 .server-actions {
     display: flex;
     align-items: center;

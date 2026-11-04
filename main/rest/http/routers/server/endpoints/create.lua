@@ -20,7 +20,7 @@ local create = function (req, res)
         body.port,
         body.domain,
         body.max_players,
-        body.is_active
+        body.is_premium
     )
 
     if not server then

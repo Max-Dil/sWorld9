@@ -26,7 +26,7 @@ local update = function (server_id, fields)
     end
 
     local existing, err, state = postgres:query_one([[
-        SELECT id, mode, name, domain, host, port, max_players, is_active FROM servers WHERE id = $1
+        SELECT id, mode, name, domain, host, port, max_players, is_premium FROM servers WHERE id = $1
     ]], server_id)
 
     if not existing then
@@ -42,7 +42,7 @@ local update = function (server_id, fields)
     local host = existing.host
     local port = existing.port
     local max_players = existing.max_players
-    local is_active = existing.is_active
+    local is_premium = existing.is_premium
 
     if fields.mode ~= nil then
         if type(fields.mode) ~= "string" or (fields.mode ~= "local" and fields.mode ~= "public") then
@@ -95,12 +95,12 @@ local update = function (server_id, fields)
         max_players = fields.max_players
     end
 
-    if fields.is_active ~= nil then
-        if type(fields.is_active) ~= "boolean" then
-            logs:write("warning", "[services/server/update.lua] Не валидный is_active")
-            return nil, "Не валидный is_active"
+    if fields.is_premium ~= nil then
+        if type(fields.is_premium) ~= "boolean" then
+            logs:write("warning", "[services/server/update.lua] Не валидный is_premium")
+            return nil, "Не валидный is_premium"
         end
-        is_active = fields.is_active
+        is_premium = fields.is_premium
     end
 
     if mode == "public" then
@@ -132,10 +132,10 @@ local update = function (server_id, fields)
 
     local row, uerr, ustate = postgres:query_one([[
         UPDATE servers
-        SET mode = $2, name = $3, domain = $4, host = $5, port = $6, max_players = $7, is_active = $8
+        SET mode = $2, name = $3, domain = $4, host = $5, port = $6, max_players = $7, is_premium = $8
         WHERE id = $1
-        RETURNING id, mode, name, domain, host, port, max_players, is_active, created_at
-    ]], server_id, mode, name, domain, host, port, max_players, is_active)
+        RETURNING id, mode, name, domain, host, port, max_players, is_premium, created_at
+    ]], server_id, mode, name, domain, host, port, max_players, is_premium)
 
     if not row then
         if tostring(ustate) == "23505" then

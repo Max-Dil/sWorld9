@@ -21,7 +21,7 @@ local get_list = function ()
     end
 
     local rows, err, state = postgres:query([[
-        SELECT id, mode, name, domain, host, port, max_players, is_active, created_at
+        SELECT id, mode, name, domain, host, port, max_players, is_premium, created_at
         FROM servers
         ORDER BY id ASC
     ]])

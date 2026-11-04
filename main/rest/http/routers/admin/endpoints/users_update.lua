@@ -1,0 +1,79 @@
+-- main/rest/http/routers/admin/endpoints/users_update.lua
+local user_set_flags = require("services.user.set_flags")
+local user_telegram_update = require("services.user.telegram_update")
+local logs = require("luhtp.logs")
+
+local users_update = function (req, res)
+    local host = req.headers["x-real-ip"] or "unknown"
+    local user_id = tonumber(req.params.id)
+
+    if not user_id then
+        logs:write("warning", string.format(
+            "[main.rest.http.routers.admin.endpoints.users_update] Не валидный id пользователя. id: %s, Host: %s",
+                tostring(req.params.id), host))
+        return res:status(400):json({message = "Не валидный id пользователя"})
+    end
+
+    local body = req:json()
+
+    if not body then
+        logs:write("warning", string.format(
+            "[main.rest.http.routers.admin.endpoints.users_update] Пустое тело запроса. user_id: %d, Host: %s",
+                user_id, host))
+        return res:status(400):json({message = "Пустое тело запроса"})
+    end
+
+    if body.is_admin ~= nil and type(body.is_admin) ~= "boolean" then
+        logs:write("warning", string.format(
+            "[main.rest.http.routers.admin.endpoints.users_update] Не валидный is_admin. user_id: %d, Host: %s",
+                user_id, host))
+        return res:status(400):json({message = "Не валидный is_admin"})
+    end
+
+    if body.is_premium ~= nil and type(body.is_premium) ~= "boolean" then
+        logs:write("warning", string.format(
+            "[main.rest.http.routers.admin.endpoints.users_update] Не валидный is_premium. user_id: %d, Host: %s",
+                user_id, host))
+        return res:status(400):json({message = "Не валидный is_premium"})
+    end
+
+    if body.is_admin ~= nil or body.is_premium ~= nil then
+        local user, err = user_set_flags(user_id, body.is_admin, body.is_premium)
+        if not user then
+            logs:write("error", string.format(
+                "[main.rest.http.routers.admin.endpoints.users_update] Не удалось обновить флаги. user_id: %d, error: %s, Host: %s",
+                    user_id, tostring(err), host))
+            return res:status(400):json({message = err or "Не удалось обновить пользователя"})
+        end
+        return res:status(200):json({user = user})
+    end
+
+    if body.telegram ~= nil or body.tg_chat_id ~= nil then
+        local tg_chat_id = body.tg_chat_id
+        if tg_chat_id ~= nil then
+            tg_chat_id = tonumber(tg_chat_id)
+            if not tg_chat_id then
+                logs:write("warning", string.format(
+                    "[main.rest.http.routers.admin.endpoints.users_update] Не валидный tg_chat_id. user_id: %d, Host: %s",
+                        user_id, host))
+                return res:status(400):json({message = "tg_chat_id должен быть числом"})
+            end
+        end
+
+        local user, err = user_telegram_update(user_id, body.telegram, tg_chat_id)
+        if not user then
+            logs:write("error", string.format(
+                "[main.rest.http.routers.admin.endpoints.users_update] Не удалось обновить telegram. user_id: %d, error: %s, Host: %s",
+                    user_id, tostring(err), host))
+            return res:status(400):json({message = err or "Не удалось обновить telegram"})
+        end
+        return res:status(200):json({user = user})
+    end
+
+    logs:write("warning", string.format(
+        "[main.rest.http.routers.admin.endpoints.users_update] Не переданы поля для обновления. user_id: %d, Host: %s",
+            user_id, host))
+    return res:status(400):json({message = "Не переданы поля для обновления"})
+end
+
+return users_update

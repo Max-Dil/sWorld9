@@ -30,7 +30,7 @@ local update = function (req, res)
     if body.host ~= nil then fields.host = body.host end
     if body.port ~= nil then fields.port = body.port end
     if body.max_players ~= nil then fields.max_players = body.max_players end
-    if body.is_active ~= nil then fields.is_active = body.is_active end
+    if body.is_premium ~= nil then fields.is_premium = body.is_premium end
 
     local server, err = server_update(server_id, fields)
 

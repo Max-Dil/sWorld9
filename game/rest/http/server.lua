@@ -19,6 +19,10 @@ local init = function (self)
         res:send("sWorld/game")
     end)
 
+    app:get("/health", function (_, res, _)
+        res:json({ status = "ok" })
+    end)
+
     app:listen(http_conf.host, http_conf.port)
 
     self.app = app

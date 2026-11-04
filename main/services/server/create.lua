@@ -12,7 +12,7 @@ local clear_cache = function ()
     end
 end
 
-local create = function (mode, name, host, port, domain, max_players, is_active)
+local create = function (mode, name, host, port, domain, max_players, is_premium)
     if type(mode) ~= "string" or (mode ~= "local" and mode ~= "public") then
         logs:write("warning", string.format(
             "[services/server/create.lua] Не валидный режим. mode: %s, тип: %s",
@@ -81,22 +81,22 @@ local create = function (mode, name, host, port, domain, max_players, is_active)
         return nil, "Не валидный max_players"
     end
 
-    if is_active == nil then
-        is_active = true
+    if is_premium == nil then
+        is_premium = false
     end
 
-    if type(is_active) ~= "boolean" then
+    if type(is_premium) ~= "boolean" then
         logs:write("warning", string.format(
-            "[services/server/create.lua] Не валидный is_active. is_active: %s, тип: %s",
-                tostring(is_active), type(is_active)))
-        return nil, "Не валидный is_active"
+            "[services/server/create.lua] Не валидный is_premium. is_premium: %s, тип: %s",
+                tostring(is_premium), type(is_premium)))
+        return nil, "Не валидный is_premium"
     end
 
     local row, err, state = postgres:query_one([[
-        INSERT INTO servers (mode, name, domain, host, port, max_players, is_active)
+        INSERT INTO servers (mode, name, domain, host, port, max_players, is_premium)
         VALUES ($1, $2, $3, $4, $5, $6, $7)
-        RETURNING id, mode, name, domain, host, port, max_players, is_active, created_at
-    ]], mode, name, domain, host, port, max_players, is_active)
+        RETURNING id, mode, name, domain, host, port, max_players, is_premium, created_at
+    ]], mode, name, domain, host, port, max_players, is_premium)
 
     if not row then
         if tostring(state) == "23505" then

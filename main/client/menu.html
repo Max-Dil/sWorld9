@@ -31,6 +31,26 @@
                 <div class="subtitle">выберите сервер для игры</div>
             </div>
 
+            <div class="profile-card">
+                <h2>Профиль</h2>
+                <div class="info-group">
+                    <span class="label">Игрок:</span>
+                    <span class="value" id="profileUsername">Загрузка...</span>
+                </div>
+                <div class="info-group">
+                    <span class="label">Статус:</span>
+                    <span class="value" id="profilePremium">Загрузка...</span>
+                </div>
+                <div class="info-group clickable" id="telegramGroup" title="Нажмите для изменения">
+                    <span class="label">Telegram</span>
+                    <span class="value" id="profileTelegram">Не указан</span>
+                </div>
+                <div class="info-group clickable" id="chatIdGroup" title="Нажмите для изменения">
+                    <span class="label">Chat ID</span>
+                    <span class="value" id="profileChatId">Не указан</span>
+                </div>
+            </div>
+
             <div id="messageContainer"></div>
 
             <div id="serverList" class="server-list">
@@ -38,6 +58,29 @@
             </div>
         </section>
     </main>
+
+    <div id="telegramModal" class="modal hidden">
+        <div class="modal-content">
+            <h3>Настройка Telegram</h3>
+            <p class="modal-hint">
+                Чтобы получить Chat ID, перейдите в бота
+                <a href="https://t.me/sWorld_registration_bot" target="_blank">@sWorld_registration_bot</a>
+                и следуйте инструкциям.
+            </p>
+            <div class="form-group">
+                <label for="inputChatId">Chat ID</label>
+                <input type="number" id="inputChatId" placeholder="Например, 123456789">
+            </div>
+            <div class="form-group">
+                <label for="inputTelegram">Telegram username</label>
+                <input type="text" id="inputTelegram" placeholder="например, stimor_top (без @)">
+            </div>
+            <div class="modal-actions">
+                <button class="btn" id="saveTelegramBtn">Сохранить</button>
+                <button class="btn btn-cancel" id="cancelTelegramBtn">Отмена</button>
+            </div>
+        </div>
+    </div>
 
     <footer>
         <div class="copyright">© 2026 sWorld</div>

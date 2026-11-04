@@ -164,9 +164,10 @@ const portInput = document.getElementById('port');
 const domainInput = document.getElementById('domain');
 const domainGroup = document.getElementById('domainGroup');
 const maxPlayersInput = document.getElementById('maxPlayers');
-const isActiveInput = document.getElementById('isActive');
+const isPremiumInput = document.getElementById('isPremium');
 const submitBtn = document.getElementById('submitBtn');
 const resetBtn = document.getElementById('resetBtn');
+const userList = document.getElementById('userList');
 
 function showMessage(text, type) {
     messageContainer.innerHTML = '';
@@ -212,7 +213,7 @@ function resetForm() {
     portInput.value = '';
     domainInput.value = '';
     maxPlayersInput.value = '';
-    isActiveInput.checked = true;
+    isPremiumInput.checked = false;
     submitBtn.textContent = 'Создать сервер';
     updateDomainVisibility();
 }
@@ -227,7 +228,7 @@ function fillForm(server) {
     portInput.value = server.port || '';
     domainInput.value = server.domain || '';
     maxPlayersInput.value = server.max_players || '';
-    isActiveInput.checked = server.is_active !== false;
+    isPremiumInput.checked = server.is_premium === true;
     submitBtn.textContent = 'Сохранить';
     updateDomainVisibility();
 }
@@ -263,10 +264,12 @@ function createServerCard(server) {
     players.textContent = 'Лимит: ' + (server.max_players || 0);
     meta.appendChild(players);
 
-    const statusBadge = document.createElement('span');
-    statusBadge.className = 'badge ' + (server.is_active === false ? 'offline' : 'local');
-    statusBadge.textContent = server.is_active === false ? 'Оффлайн' : 'Онлайн';
-    meta.appendChild(statusBadge);
+    if (server.is_premium === true) {
+        const statusBadge = document.createElement('span');
+        statusBadge.className = 'badge premium';
+        statusBadge.textContent = 'Премиум';
+        meta.appendChild(statusBadge);
+    }
 
     info.appendChild(name);
     info.appendChild(meta);
@@ -370,7 +373,7 @@ form.addEventListener('submit', async function (e) {
     const port = parseInt(portInput.value, 10);
     const domain = domainInput.value.trim();
     const maxPlayers = maxPlayersInput.value ? parseInt(maxPlayersInput.value, 10) : undefined;
-    const isActive = isActiveInput.checked;
+    const isPremium = isPremiumInput.checked;
 
     if (!name || !host || !port) {
         showMessage('Заполните обязательные поля', 'error');
@@ -382,7 +385,7 @@ form.addEventListener('submit', async function (e) {
         mode: mode,
         host: host,
         port: port,
-        is_active: isActive
+        is_premium: isPremium
     };
 
     if (maxPlayers) {
@@ -425,5 +428,247 @@ form.addEventListener('submit', async function (e) {
     }
 });
 
+function createUserCard(user) {
+    const card = document.createElement('div');
+    card.className = 'server-card';
+
+    const info = document.createElement('div');
+    info.className = 'server-info';
+
+    const name = document.createElement('div');
+    name.className = 'server-name';
+    name.textContent = (user.username || 'Без имени') + ' #' + user.id;
+
+    const meta = document.createElement('div');
+    meta.className = 'server-meta';
+
+    const adminBadge = document.createElement('span');
+    adminBadge.className = 'badge ' + (user.is_admin ? 'premium' : 'offline');
+    adminBadge.textContent = user.is_admin ? 'Админ' : 'Не админ';
+    meta.appendChild(adminBadge);
+
+    const premiumBadge = document.createElement('span');
+    premiumBadge.className = 'badge ' + (user.is_premium ? 'premium' : 'public');
+    premiumBadge.textContent = user.is_premium ? 'Премиум' : 'Базовый';
+    meta.appendChild(premiumBadge);
+
+    const sessionBadge = document.createElement('span');
+    sessionBadge.className = 'badge ' + (user.session_active ? 'local' : 'offline');
+    sessionBadge.textContent = user.session_active ? 'Онлайн' : 'Оффлайн';
+    meta.appendChild(sessionBadge);
+
+    const tg = document.createElement('span');
+    tg.textContent = 'TG: ' + (user.telegram || user.tg_chat_id || '—');
+    meta.appendChild(tg);
+
+    info.appendChild(name);
+    info.appendChild(meta);
+
+    const actions = document.createElement('div');
+    actions.className = 'server-actions';
+
+    const toggleAdminBtn = document.createElement('button');
+    toggleAdminBtn.className = 'btn action-btn edit';
+    toggleAdminBtn.textContent = user.is_admin ? 'Снять админа' : 'Дать админку';
+    toggleAdminBtn.addEventListener('click', function () {
+        updateUser(user.id, { is_admin: !user.is_admin });
+    });
+    actions.appendChild(toggleAdminBtn);
+
+    const togglePremiumBtn = document.createElement('button');
+    togglePremiumBtn.className = 'btn action-btn edit';
+    togglePremiumBtn.textContent = user.is_premium ? 'Снять премиум' : 'Дать премиум';
+    togglePremiumBtn.addEventListener('click', function () {
+        updateUser(user.id, { is_premium: !user.is_premium });
+    });
+    actions.appendChild(togglePremiumBtn);
+
+    const editTgBtn = document.createElement('button');
+    editTgBtn.className = 'btn action-btn edit';
+    editTgBtn.textContent = 'ТГ';
+    editTgBtn.addEventListener('click', function () {
+        editUserTelegram(user);
+    });
+    actions.appendChild(editTgBtn);
+
+    const sessionBtn = document.createElement('button');
+    sessionBtn.className = 'btn action-btn edit';
+    sessionBtn.textContent = user.session_active ? 'Сессия' : 'Сессия';
+    sessionBtn.addEventListener('click', function () {
+        showUserSession(user.id);
+    });
+    actions.appendChild(sessionBtn);
+
+    const deleteBtn = document.createElement('button');
+    deleteBtn.className = 'btn action-btn delete';
+    deleteBtn.textContent = 'Удалить';
+    deleteBtn.addEventListener('click', function () {
+        removeUser(user.id);
+    });
+    actions.appendChild(deleteBtn);
+
+    card.appendChild(info);
+    card.appendChild(actions);
+
+    return card;
+}
+
+async function loadUsers() {
+    userList.innerHTML = '<div class="loading">Загрузка пользователей...</div>';
+
+    try {
+        const response = await fetch(API_BASE + '/admin/users', {
+            headers: authHeaders()
+        });
+
+        if (response.status === 401 || response.status === 403) {
+            userList.innerHTML = '';
+            return;
+        }
+
+        if (!response.ok) {
+            throw new Error('HTTP ' + response.status);
+        }
+
+        const users = await response.json();
+
+        userList.innerHTML = '';
+
+        if (!Array.isArray(users) || users.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'loading';
+            empty.textContent = 'Пользователи не найдены.';
+            userList.appendChild(empty);
+            return;
+        }
+
+        users.forEach(function (user) {
+            userList.appendChild(createUserCard(user));
+        });
+    } catch (err) {
+        console.error('[admin] loadUsers error:', err);
+        userList.innerHTML = '';
+        showMessage('Не удалось загрузить список пользователей', 'error');
+    }
+}
+
+async function updateUser(id, payload) {
+    try {
+        const response = await fetch(API_BASE + '/admin/users/' + id, {
+            method: 'PUT',
+            headers: authHeaders(),
+            body: JSON.stringify(payload)
+        });
+
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+            showMessage(data.message || 'Не удалось обновить пользователя', 'error');
+            return;
+        }
+
+        showMessage('Пользователь обновлён', 'success');
+        loadUsers();
+    } catch (err) {
+        console.error('[admin] updateUser error:', err);
+        showMessage('Не удалось связаться с сервером', 'error');
+    }
+}
+
+function editUserTelegram(user) {
+    const telegram = prompt('Введите telegram username (без @):', user.telegram || '');
+    if (telegram === null) return;
+
+    const chatIdStr = prompt('Введите chat id:', user.tg_chat_id || '');
+    if (chatIdStr === null) return;
+
+    const payload = {};
+    if (telegram.trim()) payload.telegram = telegram.trim();
+    if (chatIdStr.trim()) payload.tg_chat_id = parseInt(chatIdStr.trim(), 10);
+
+    if (Object.keys(payload).length === 0) {
+        showMessage('Ничего не введено', 'error');
+        return;
+    }
+
+    updateUser(user.id, payload);
+}
+
+async function showUserSession(id) {
+    try {
+        const response = await fetch(API_BASE + '/admin/users/' + id + '/session', {
+            headers: authHeaders()
+        });
+
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+            showMessage(data.message || 'Не удалось получить сессию', 'error');
+            return;
+        }
+
+        let msg = 'Сессия ' + (data.active ? 'активна' : 'не активна');
+        if (data.active && data.token) {
+            msg += '\nТокен: ' + data.token;
+            if (confirm(msg + '\n\nЗавершить сессию?')) {
+                endUserSession(id);
+            }
+            return;
+        }
+
+        alert(msg);
+    } catch (err) {
+        console.error('[admin] showUserSession error:', err);
+        showMessage('Не удалось связаться с сервером', 'error');
+    }
+}
+
+async function endUserSession(id) {
+    try {
+        const response = await fetch(API_BASE + '/admin/users/' + id + '/session', {
+            method: 'DELETE',
+            headers: authHeaders()
+        });
+
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+            showMessage(data.message || 'Не удалось завершить сессию', 'error');
+            return;
+        }
+
+        showMessage('Сессия завершена', 'success');
+        loadUsers();
+    } catch (err) {
+        console.error('[admin] endUserSession error:', err);
+        showMessage('Не удалось связаться с сервером', 'error');
+    }
+}
+
+async function removeUser(id) {
+    if (!confirm('Удалить пользователя #' + id + '?')) return;
+
+    try {
+        const response = await fetch(API_BASE + '/admin/users/' + id, {
+            method: 'DELETE',
+            headers: authHeaders()
+        });
+
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+            showMessage(data.message || 'Не удалось удалить пользователя', 'error');
+            return;
+        }
+
+        showMessage('Пользователь удалён', 'success');
+        loadUsers();
+    } catch (err) {
+        console.error('[admin] removeUser error:', err);
+        showMessage('Не удалось связаться с сервером', 'error');
+    }
+}
+
 updateDomainVisibility();
 loadServers();
+loadUsers();
