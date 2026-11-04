@@ -144,6 +144,8 @@
     window.addEventListener('beforeunload', () => animFrame && cancelAnimationFrame(animFrame));
 })();
 
+const API = "http://127.0.0.1:8080/auth/register";
+
 const form = document.getElementById('registerForm');
 const submitBtn = document.getElementById('submitBtn');
 const messageContainer = document.getElementById('messageContainer');
@@ -211,7 +213,7 @@ function validateForm(nickname, password, confirm, agreeTerms) {
     return true;
 }
 
-form.addEventListener('submit', function (e) {
+form.addEventListener('submit', async function (e) {
     e.preventDefault();
 
     const nickname = document.getElementById('nickname').value.trim();
@@ -227,11 +229,33 @@ form.addEventListener('submit', function (e) {
 
     setLoading(true);
 
-    setTimeout(() => {
-        setLoading(false);
+    try {
+        const response = await fetch(API, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                username: nickname,
+                password: password
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            showMessage(data.message || 'Не удалось создать аккаунт', 'error');
+            setLoading(false);
+            return;
+        }
+
         showMessage('Аккаунт успешно создан!', 'success');
         form.reset();
-    }, 1000);
+        setLoading(false);
+    } catch (err) {
+        showMessage('Ошибка соединения с сервером', 'error');
+        setLoading(false);
+    }
 });
 
 document.getElementById('nickname').addEventListener('input', function (e) {
