@@ -7,7 +7,7 @@ local logs = require("luhtp.logs")
 
 doenv("deploy/.env")
 
--- local redis = require("db.redis.redis")
+local redis = require("db.redis.redis")
 local postgres = require("db.postgres.postgres")
 local http_server = require("rest.http.server")
 
@@ -39,8 +39,8 @@ luhtp.spawn(function ()
 
     print("postgres check ping: ", postgres:ping())
 
-    -- print("start redis db")
-    -- redis:init()
+    print("start redis db")
+    redis:init()
 
     print("start http server")
     http_server:init()

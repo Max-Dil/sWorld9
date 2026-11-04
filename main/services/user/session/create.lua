@@ -1,0 +1,85 @@
+-- main/services/user/session/create.lua
+local redis = require("db.redis.redis")
+local uuid = require("libs.uuid")
+local logs = require("luhtp.logs")
+local conf_load = require("conf.load")
+
+local conf = conf_load("session")
+
+if not conf then
+    logs:write("error", "[services/user/session/create.lua] Не удалось загрузить конфиг session.json")
+    error("Не удалось загрузить конфиг session.json")
+end
+
+local create = function (user_id)
+    if type(user_id) ~= "number" then
+        logs:write("warning", string.format(
+            "[services/user/session/create.lua] user_id не является числом. user_id: %s, тип: %s",
+                tostring(user_id), type(user_id)))
+        return nil, "user_id не является числом"
+    end
+
+    local token = uuid()
+    local ttl = conf.ttl
+
+    local script = [[
+        local user_key = KEYS[1]
+        local token_prefix = KEYS[2]
+        local user_id = ARGV[1]
+        local new_token = ARGV[2]
+        local ttl = tonumber(ARGV[3])
+
+        local old = redis.call('GET', user_key)
+        if old then
+            redis.call('DEL', token_prefix .. old)
+            local keys = redis.call('KEYS', token_prefix .. old .. '*')
+            if #keys > 0 then
+                redis.call('DEL', unpack(keys))
+            end
+        end
+
+        redis.call('SETEX', token_prefix .. new_token .. ':user_id', ttl, user_id)
+        redis.call('SETEX', user_key, ttl, new_token)
+        return new_token
+    ]]
+
+    local ok, result, err = pcall(redis.command, redis,
+        "EVAL",
+        script,
+        2,
+        conf.key_prefix_user .. user_id,
+        conf.key_prefix_token,
+        user_id,
+        token,
+        ttl
+    )
+
+    if not ok then
+        logs:write("error", string.format(
+            "[services/user/session/create.lua] Ошибка выполнения Redis скрипта. user_id: %d, ошибка: %s",
+                user_id, tostring(result)))
+        return nil, "Ошибка создания сессии"
+    end
+
+    if not result then
+        logs:write("error", string.format(
+            "[services/user/session/create.lua] Redis команда вернула ошибку. user_id: %d, ошибка: %s",
+                user_id, tostring(err)))
+        return nil, "Ошибка создания сессии"
+    end
+
+    if result == token then
+        logs:write("info", string.format(
+            "[services/user/session/create.lua] Сессия успешно создана. user_id: %d, token: %s",
+                user_id, token))
+        return token, nil
+    end
+
+    logs:write("error", string.format(
+        "[services/user/session/create.lua] Ошибка создания сессии - результат не совпадает с токеном. user_id: %d, token: %s, result: %s",
+            user_id, token, tostring(result)))
+
+    return nil, "Ошибка создания сессии"
+end
+
+return create

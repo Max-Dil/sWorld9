@@ -1,3 +1,4 @@
+const API = "http://127.0.0.1:8080/auth/register";
 (function () {
     const canvas = document.getElementById('background');
     const ctx = canvas.getContext('2d');
@@ -143,8 +144,6 @@
 
     window.addEventListener('beforeunload', () => animFrame && cancelAnimationFrame(animFrame));
 })();
-
-const API = "http://127.0.0.1:8080/auth/register";
 
 const form = document.getElementById('registerForm');
 const submitBtn = document.getElementById('submitBtn');

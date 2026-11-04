@@ -1,3 +1,5 @@
+const API = "http://127.0.0.1:8080/auth/login";
+
 const KEY_TOKEN = 'authToken';
 const KEY_USERNAME = 'username';
 const KEY_LOGIN = 'saved_login';
@@ -220,7 +222,7 @@ function saveSession(token, username, remember) {
     }
 }
 
-form.addEventListener('submit', function (e) {
+form.addEventListener('submit', async function (e) {
     e.preventDefault();
 
     const nickname = nicknameInput.value.trim();
@@ -233,15 +235,54 @@ form.addEventListener('submit', function (e) {
 
     setLoading(true);
 
-    setTimeout(() => {
-        setLoading(false);
-        saveSession('dummy-token-12345', nickname, remember);
-        showMessage('Вход выполнен успешно!', 'success');
+    try {
+        const response = await fetch(API, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                identifier: nickname,
+                password: password
+            })
+        });
 
-        setTimeout(() => {
-            window.location.href = 'menu.html';
-        }, 1000);
-    }, 1000);
+        let data = null;
+        try {
+            data = await response.json();
+        } catch (_) {
+            data = null;
+        }
+
+        if (!response.ok) {
+            const msg = (data && data.message)
+                ? data.message
+                : 'Ошибка авторизации (' + response.status + ')';
+            showMessage(msg, 'error');
+            setLoading(false);
+            return;
+        }
+
+        const token = data && data.token;
+        if (!token) {
+            showMessage('Сервер не вернул токен сессии', 'error');
+            setLoading(false);
+            return;
+        }
+
+        saveSession(token, nickname, remember);
+
+        showMessage(
+            (data && data.message) || 'Вход выполнен успешно!',
+            'success'
+        );
+
+        // setTimeout(() => {
+        //     window.location.href = 'menu.html';
+        // }, 1000);
+    } catch (err) {
+        console.error('[login] fetch error:', err);
+        showMessage('Не удалось связаться с сервером', 'error');
+        setLoading(false);
+    }
 });
 
 document.getElementById('forgotPassword').addEventListener('click', function (e) {

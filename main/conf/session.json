@@ -1,0 +1,5 @@
+{
+    "ttl": 86400,
+    "key_prefix_user": "session:user:",
+    "key_prefix_token": "session:token:"
+}
