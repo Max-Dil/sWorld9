@@ -9,6 +9,7 @@ local migration = function (postgres)
             telegram      TEXT,
             tg_chat_id    BIGINT,
             is_premium    BOOLEAN     NOT NULL DEFAULT FALSE,
+            is_admin      BOOLEAN     NOT NULL DEFAULT FALSE,
             created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
         )
     ]])
@@ -27,6 +28,34 @@ local migration = function (postgres)
     end
 
     ok, err, state = postgres:query("CREATE INDEX IF NOT EXISTS idx_users_tg_chat_id ON users (tg_chat_id) WHERE tg_chat_id IS NOT NULL")
+    if not ok then
+        return nil, err, state
+    end
+
+    ok, err, state = postgres:query([[
+        CREATE TABLE IF NOT EXISTS servers (
+            id          BIGINT      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+            mode        TEXT        NOT NULL,
+            name        TEXT        NOT NULL,
+            domain      TEXT,
+            host        TEXT        NOT NULL,
+            port        INTEGER     NOT NULL,
+            max_players INTEGER     NOT NULL DEFAULT 5000,
+            is_active   BOOLEAN     NOT NULL DEFAULT TRUE,
+            created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+            CONSTRAINT servers_mode_check CHECK (mode IN ('local', 'public'))
+        )
+    ]])
+    if not ok then
+        return nil, err, state
+    end
+
+    ok, err, state = postgres:query("CREATE INDEX IF NOT EXISTS idx_servers_mode ON servers (mode)")
+    if not ok then
+        return nil, err, state
+    end
+
+    ok, err, state = postgres:query("CREATE UNIQUE INDEX IF NOT EXISTS idx_servers_domain_unique ON servers (domain) WHERE domain IS NOT NULL AND domain <> ''")
     if not ok then
         return nil, err, state
     end

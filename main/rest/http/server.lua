@@ -2,7 +2,11 @@
 local luhtp = require("luhtp.init")
 local conf_load = require("conf.load")
 local router_auth = require("rest.http.routers.auth.auth")
+local router_server = require("rest.http.routers.server.server")
+local router_admin = require("rest.http.routers.admin.admin")
 local middleware_log = require("rest.middleware.log")
+local middleware_authorization = require("rest.middleware.authorization")
+local middleware_admin = require("rest.middleware.admin")
 
 local init = function (self)
     local app = luhtp.server:new()
@@ -19,11 +23,16 @@ local init = function (self)
         }))
     end
 
+    app:use(middleware_authorization)
+    app:use(middleware_admin)
+
     app:get("/", function (_, res, _)
         res:send("sWorld/main")
     end)
 
     router_auth(app)
+    router_server(app)
+    router_admin(app)
 
     app:listen(http_conf.host, http_conf.port)
 

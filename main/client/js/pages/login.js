@@ -275,9 +275,9 @@ form.addEventListener('submit', async function (e) {
             'success'
         );
 
-        // setTimeout(() => {
-        //     window.location.href = 'menu.html';
-        // }, 1000);
+        setTimeout(() => {
+            window.location.href = 'menu.html';
+        }, 1000);
     } catch (err) {
         console.error('[login] fetch error:', err);
         showMessage('Не удалось связаться с сервером', 'error');
