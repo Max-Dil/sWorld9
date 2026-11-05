@@ -8,8 +8,13 @@ local users_list = function (req, res)
 
     local page = tonumber(req.query.page)
     local limit = tonumber(req.query.limit)
+    local search = req.query.search
+    local sort_by = req.query.sort_by
+    local sort_order = req.query.sort_order
+    local is_admin = req.query.is_admin
+    local is_premium = req.query.is_premium
 
-    local result, err = user_list(page, limit)
+    local result, err = user_list(page, limit, search, sort_by, sort_order, is_admin, is_premium)
 
     if not result then
         logs:write("error", string.format(

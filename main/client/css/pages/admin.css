@@ -405,6 +405,25 @@ main {
     color: var(--text-primary);
 }
 
+.users-controls {
+    margin-bottom: 24px;
+    padding: 24px 28px;
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid var(--border-subtle);
+    border-radius: 32px;
+}
+
+.users-controls .form-row {
+    margin-bottom: 0;
+    align-items: center;
+}
+
+#applyUserFilters {
+    padding: 14px 28px;
+    border-radius: 40px;
+    font-size: 1rem;
+}
+
 .users-pagination {
     display: flex;
     align-items: center;
@@ -547,6 +566,10 @@ footer {
     }
 
     .server-form {
+        padding: 20px;
+    }
+
+    .users-controls {
         padding: 20px;
     }
 

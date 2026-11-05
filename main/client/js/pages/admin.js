@@ -169,6 +169,26 @@ const submitBtn = document.getElementById('submitBtn');
 const resetBtn = document.getElementById('resetBtn');
 const userList = document.getElementById('userList');
 
+const userSearch = document.getElementById('userSearch');
+const userSort = document.getElementById('userSort');
+const userFilterAdmin = document.getElementById('userFilterAdmin');
+const userFilterPremium = document.getElementById('userFilterPremium');
+const applyUserFiltersBtn = document.getElementById('applyUserFilters');
+
+if (applyUserFiltersBtn) {
+    applyUserFiltersBtn.addEventListener('click', function() {
+        loadUsers(1);
+    });
+}
+
+if (userSearch) {
+    userSearch.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            loadUsers(1);
+        }
+    });
+}
+
 function showMessage(text, type) {
     messageContainer.innerHTML = '';
     const el = document.createElement('div');
@@ -523,7 +543,29 @@ async function loadUsers(page) {
     userList.innerHTML = '<div class="loading">Загрузка пользователей...</div>';
 
     try {
-        const response = await fetch(API_BASE + '/admin/users?page=' + targetPage + '&limit=' + USERS_PER_PAGE, {
+        const queryParams = new URLSearchParams();
+        queryParams.set('page', targetPage);
+        queryParams.set('limit', USERS_PER_PAGE);
+
+        if (userSearch && userSearch.value.trim()) {
+            queryParams.set('search', userSearch.value.trim());
+        }
+
+        if (userSort) {
+            const sortParts = userSort.value.split('_');
+            queryParams.set('sort_by', sortParts.slice(0, -1).join('_') || sortParts[0]);
+            queryParams.set('sort_order', sortParts[sortParts.length - 1]);
+        }
+
+        if (userFilterAdmin && userFilterAdmin.value) {
+            queryParams.set('is_admin', userFilterAdmin.value);
+        }
+
+        if (userFilterPremium && userFilterPremium.value) {
+            queryParams.set('is_premium', userFilterPremium.value);
+        }
+
+        const response = await fetch(API_BASE + '/admin/users?' + queryParams.toString(), {
             headers: authHeaders()
         });
 
