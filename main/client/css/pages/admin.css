@@ -405,6 +405,19 @@ main {
     color: var(--text-primary);
 }
 
+.users-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    margin-top: 24px;
+}
+
+.pagination-info {
+    color: var(--text-soft);
+    font-size: 0.95rem;
+}
+
 .server-actions {
     display: flex;
     align-items: center;

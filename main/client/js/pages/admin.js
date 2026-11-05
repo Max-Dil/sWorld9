@@ -513,11 +513,17 @@ function createUserCard(user) {
     return card;
 }
 
-async function loadUsers() {
+let currentUsersPage = 1;
+const USERS_PER_PAGE = 50;
+let usersTotal = 0;
+
+async function loadUsers(page) {
+    const targetPage = page || currentUsersPage;
+
     userList.innerHTML = '<div class="loading">Загрузка пользователей...</div>';
 
     try {
-        const response = await fetch(API_BASE + '/admin/users', {
+        const response = await fetch(API_BASE + '/admin/users?page=' + targetPage + '&limit=' + USERS_PER_PAGE, {
             headers: authHeaders()
         });
 
@@ -530,11 +536,14 @@ async function loadUsers() {
             throw new Error('HTTP ' + response.status);
         }
 
-        const users = await response.json();
+        const data = await response.json();
 
         userList.innerHTML = '';
 
-        if (!Array.isArray(users) || users.length === 0) {
+        currentUsersPage = data.page || 1;
+        usersTotal = data.total || 0;
+
+        if (!data.users || data.users.length === 0) {
             const empty = document.createElement('div');
             empty.className = 'loading';
             empty.textContent = 'Пользователи не найдены.';
@@ -542,14 +551,49 @@ async function loadUsers() {
             return;
         }
 
-        users.forEach(function (user) {
+        data.users.forEach(function (user) {
             userList.appendChild(createUserCard(user));
         });
+
+        renderUsersPagination();
     } catch (err) {
         console.error('[admin] loadUsers error:', err);
         userList.innerHTML = '';
         showMessage('Не удалось загрузить список пользователей', 'error');
     }
+}
+
+function renderUsersPagination() {
+    const totalPages = Math.max(1, Math.ceil(usersTotal / USERS_PER_PAGE));
+    const pagination = document.getElementById('usersPagination');
+    if (!pagination) return;
+
+    pagination.innerHTML = '';
+
+    if (totalPages <= 1) return;
+
+    const prevBtn = document.createElement('button');
+    prevBtn.className = 'btn action-btn edit';
+    prevBtn.textContent = 'Назад';
+    prevBtn.disabled = currentUsersPage <= 1;
+    prevBtn.addEventListener('click', function () {
+        loadUsers(currentUsersPage - 1);
+    });
+    pagination.appendChild(prevBtn);
+
+    const info = document.createElement('span');
+    info.className = 'pagination-info';
+    info.textContent = currentUsersPage + ' / ' + totalPages;
+    pagination.appendChild(info);
+
+    const nextBtn = document.createElement('button');
+    nextBtn.className = 'btn action-btn edit';
+    nextBtn.textContent = 'Вперёд';
+    nextBtn.disabled = currentUsersPage >= totalPages;
+    nextBtn.addEventListener('click', function () {
+        loadUsers(currentUsersPage + 1);
+    });
+    pagination.appendChild(nextBtn);
 }
 
 async function updateUser(id, payload) {
