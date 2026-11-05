@@ -27,6 +27,10 @@ local init = function (self)
         }))
     end
 
+    app:get("/health", function (_, res, _)
+        res:json({ status = "ok" })
+    end)
+
     app:use(middleware_static)
     app:use(middleware_authorization)
     app:use(middleware_admin)
