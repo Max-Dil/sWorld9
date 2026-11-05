@@ -210,7 +210,7 @@ function showSession(user) {
 
     document.getElementById('profileAvatar').textContent = initial;
     document.getElementById('profileUsername').textContent = username;
-    document.getElementById('profileMeta').textContent = 'Сессия активна';
+    document.getElementById('profileMeta').textContent = 'на связи';
     document.getElementById('profileAccount').textContent = (user && user.is_premium) ? 'Премиум' : 'Базовый';
     document.getElementById('profileTelegram').textContent = (user && user.telegram) ? user.telegram : 'Не указан';
 }
@@ -225,27 +225,27 @@ async function readJson(response) {
 
 async function authenticateWithCode(code) {
     showStatus();
-    updateStatus('Проверка кода авторизации...');
+    updateStatus('Сверяем код...');
 
     try {
         const response = await fetch(API_BASE + '/auth/connect/' + encodeURIComponent(code));
         const data = await readJson(response);
 
         if (!response.ok) {
-            throw new Error((data && data.message) || 'Неверный или истёкший код авторизации');
+            throw new Error((data && data.message) || 'Код не подошёл или уже истёк');
         }
 
         if (!data || !data.token || !data.user) {
-            throw new Error('Сервер вернул неполные данные сессии');
+            throw new Error('Сервер прислал что-то не то');
         }
 
-        updateStatus('Сессия получена. Загружаем профиль...');
+        updateStatus('Код подошёл. Достаём профиль...');
 
         saveSession(data.token, data.user.username);
         showSession(data.user);
     } catch (err) {
         console.error('[game/index] authenticateWithCode error:', err);
-        showError(err.message || 'Не удалось авторизоваться. Вернитесь в меню серверов и попробуйте снова.');
+        showError(err.message || 'Не пустило. Вернись в меню серверов и попробуй снова.');
     }
 }
 
@@ -253,12 +253,12 @@ async function restoreSession() {
     const token = getToken();
 
     if (!token) {
-        showError('Код авторизации не найден. Войдите в игру через меню серверов.');
+        showError('Кода нет. Заходи в игру через меню серверов.');
         return;
     }
 
     showStatus();
-    updateStatus('Проверка сохранённой сессии...');
+    updateStatus('Проверяем, помним ли тебя...');
 
     try {
         const response = await fetch(API_BASE + '/auth/profile', {
@@ -268,18 +268,18 @@ async function restoreSession() {
 
         if (!response.ok) {
             clearSession();
-            throw new Error((data && data.message) || 'Сессия не найдена или истекла');
+            throw new Error((data && data.message) || 'Сессия кончилась');
         }
 
         if (!data) {
-            throw new Error('Сервер вернул пустой профиль');
+            throw new Error('Профиль пустой, так не бывает');
         }
 
         saveSession(token, data.username);
         showSession(data);
     } catch (err) {
         console.error('[game/index] restoreSession error:', err);
-        showError(err.message || 'Сессия не найдена. Войдите в игру через меню серверов.');
+        showError(err.message || 'Сессии нет. Заходи через меню серверов.');
     }
 }
 

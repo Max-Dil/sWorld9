@@ -289,7 +289,7 @@ function createServerCard(server) {
 
     const name = document.createElement('div');
     name.className = 'server-name';
-    name.textContent = (server.name || 'Без названия') + ' #' + server.id;
+    name.textContent = (server.name || 'Безымянный') + ' #' + server.id;
 
     const meta = document.createElement('div');
     meta.className = 'server-meta';
@@ -350,7 +350,7 @@ function createServerCard(server) {
 }
 
 async function loadServers() {
-    serverList.innerHTML = '<div class="loading">Загрузка серверов...</div>';
+    serverList.innerHTML = '<div class="loading">Тянем список серверов...</div>';
 
     try {
         const response = await fetch(API_BASE + '/admin/servers', {
@@ -358,7 +358,7 @@ async function loadServers() {
         });
 
         if (response.status === 401 || response.status === 403) {
-            showMessage('У вас нет прав администратора', 'error');
+            showMessage('Сюда только админам', 'error');
             serverList.innerHTML = '';
             return;
         }
@@ -374,7 +374,7 @@ async function loadServers() {
         if (!Array.isArray(servers) || servers.length === 0) {
             const empty = document.createElement('div');
             empty.className = 'loading';
-            empty.textContent = 'Серверы пока не созданы.';
+            empty.textContent = 'Пока ни одного сервера.';
             serverList.appendChild(empty);
             return;
         }
@@ -385,12 +385,12 @@ async function loadServers() {
     } catch (err) {
         console.error('[admin] loadServers error:', err);
         serverList.innerHTML = '';
-        showMessage('Не удалось загрузить список серверов', 'error');
+        showMessage('Список серверов не загрузился', 'error');
     }
 }
 
 async function removeServer(id) {
-    if (!confirm('Удалить сервер #' + id + '?')) return;
+    if (!confirm('Сносим сервер #' + id + '?')) return;
 
     try {
         const response = await fetch(API_BASE + '/admin/servers/' + id, {
@@ -400,7 +400,7 @@ async function removeServer(id) {
 
         if (!response.ok) {
             const data = await response.json().catch(() => ({}));
-            showMessage(data.message || 'Не удалось удалить сервер', 'error');
+            showMessage(data.message || 'Сервер не удалился', 'error');
             return;
         }
 
@@ -408,11 +408,11 @@ async function removeServer(id) {
             resetForm();
         }
 
-        showMessage('Сервер удалён', 'success');
+        showMessage('Сервер снесён', 'success');
         loadServers();
     } catch (err) {
         console.error('[admin] removeServer error:', err);
-        showMessage('Не удалось связаться с сервером', 'error');
+        showMessage('Сервер не отвечает', 'error');
     }
 }
 
@@ -429,7 +429,7 @@ form.addEventListener('submit', async function (e) {
     const isPremium = isPremiumInput.checked;
 
     if (!name || !host || !port) {
-        showMessage('Заполните обязательные поля', 'error');
+        showMessage('Название, хост и порт заполни', 'error');
         return;
     }
 
@@ -465,12 +465,12 @@ form.addEventListener('submit', async function (e) {
         const data = await response.json().catch(() => ({}));
 
         if (!response.ok) {
-            showMessage(data.message || 'Не удалось сохранить сервер', 'error');
+            showMessage(data.message || 'Не сохранилось', 'error');
             submitBtn.disabled = false;
             return;
         }
 
-        showMessage(isEdit ? 'Сервер обновлён' : 'Сервер создан', 'success');
+        showMessage(isEdit ? 'Сервер обновлён' : 'Сервер готов', 'success');
 
         if (!isEdit) {
             resetForm();
@@ -479,7 +479,7 @@ form.addEventListener('submit', async function (e) {
         loadServers();
     } catch (err) {
         console.error('[admin] submit error:', err);
-        showMessage('Не удалось связаться с сервером', 'error');
+        showMessage('Сервер не отвечает', 'error');
     } finally {
         submitBtn.disabled = false;
     }
@@ -528,7 +528,7 @@ function createUserCard(user) {
     meta.appendChild(sessionBadge);
 
     const tg = document.createElement('span');
-    tg.textContent = 'TG: ' + (user.telegram || user.tg_chat_id || '—');
+    tg.textContent = 'TG: ' + (user.telegram || user.tg_chat_id || '-');
     meta.appendChild(tg);
 
     info.appendChild(name);
@@ -604,7 +604,7 @@ let usersTotal = 0;
 async function loadUsers(page) {
     const targetPage = page || currentUsersPage;
 
-    userList.innerHTML = '<div class="loading">Загрузка пользователей...</div>';
+    userList.innerHTML = '<div class="loading">Тянем пользователей...</div>';
 
     try {
         const queryParams = new URLSearchParams();
@@ -652,7 +652,7 @@ async function loadUsers(page) {
         if (!data.users || data.users.length === 0) {
             const empty = document.createElement('div');
             empty.className = 'loading';
-            empty.textContent = 'Пользователи не найдены.';
+            empty.textContent = 'Никого не нашли.';
             userList.appendChild(empty);
             renderUsersPagination();
             return;
@@ -666,7 +666,7 @@ async function loadUsers(page) {
     } catch (err) {
         console.error('[admin] loadUsers error:', err);
         userList.innerHTML = '';
-        showMessage('Не удалось загрузить список пользователей', 'error');
+        showMessage('Список пользователей не загрузился', 'error');
     }
 }
 
@@ -716,23 +716,23 @@ async function updateUser(id, payload) {
         const data = await response.json().catch(() => ({}));
 
         if (!response.ok) {
-            showMessage(data.message || 'Не удалось обновить пользователя', 'error');
+            showMessage(data.message || 'Не обновилось', 'error');
             return;
         }
 
-        showMessage('Пользователь обновлён', 'success');
+        showMessage('Готово', 'success');
         loadUsers();
     } catch (err) {
         console.error('[admin] updateUser error:', err);
-        showMessage('Не удалось связаться с сервером', 'error');
+        showMessage('Сервер не отвечает', 'error');
     }
 }
 
 function editUserTelegram(user) {
-    const telegram = prompt('Введите telegram username (без @):', user.telegram || '');
+    const telegram = prompt('Telegram username (без @):', user.telegram || '');
     if (telegram === null) return;
 
-    const chatIdStr = prompt('Введите chat id:', user.tg_chat_id || '');
+    const chatIdStr = prompt('Chat ID:', user.tg_chat_id || '');
     if (chatIdStr === null) return;
 
     const payload = {};
@@ -740,7 +740,7 @@ function editUserTelegram(user) {
     if (chatIdStr.trim()) payload.tg_chat_id = parseInt(chatIdStr.trim(), 10);
 
     if (Object.keys(payload).length === 0) {
-        showMessage('Ничего не введено', 'error');
+        showMessage('Пусто. Введи хоть что-нибудь', 'error');
         return;
     }
 
@@ -756,14 +756,14 @@ async function showUserSession(id) {
         const data = await response.json().catch(() => ({}));
 
         if (!response.ok) {
-            showMessage(data.message || 'Не удалось получить сессию', 'error');
+            showMessage(data.message || 'Сессию не достали', 'error');
             return;
         }
 
         let msg = 'Сессия ' + (data.active ? 'активна' : 'не активна');
         if (data.active && data.token) {
             msg += '\nТокен: ' + data.token;
-            if (confirm(msg + '\n\nЗавершить сессию?')) {
+            if (confirm(msg + '\n\nВыкинуть его?')) {
                 endUserSession(id);
             }
             return;
@@ -772,7 +772,7 @@ async function showUserSession(id) {
         alert(msg);
     } catch (err) {
         console.error('[admin] showUserSession error:', err);
-        showMessage('Не удалось связаться с сервером', 'error');
+        showMessage('Сервер не отвечает', 'error');
     }
 }
 
@@ -786,20 +786,20 @@ async function endUserSession(id) {
         const data = await response.json().catch(() => ({}));
 
         if (!response.ok) {
-            showMessage(data.message || 'Не удалось завершить сессию', 'error');
+            showMessage(data.message || 'Сессия не закрылась', 'error');
             return;
         }
 
-        showMessage('Сессия завершена', 'success');
+        showMessage('Сессии больше нет', 'success');
         loadUsers();
     } catch (err) {
         console.error('[admin] endUserSession error:', err);
-        showMessage('Не удалось связаться с сервером', 'error');
+        showMessage('Сервер не отвечает', 'error');
     }
 }
 
 async function removeUser(id) {
-    if (!confirm('Удалить пользователя #' + id + '?')) return;
+    if (!confirm('Удаляем пользователя #' + id + '?')) return;
 
     try {
         const response = await fetch(API_BASE + '/admin/users/' + id, {
@@ -810,7 +810,7 @@ async function removeUser(id) {
         const data = await response.json().catch(() => ({}));
 
         if (!response.ok) {
-            showMessage(data.message || 'Не удалось удалить пользователя', 'error');
+            showMessage(data.message || 'Пользователь не удалился', 'error');
             return;
         }
 
@@ -818,7 +818,7 @@ async function removeUser(id) {
         loadUsers();
     } catch (err) {
         console.error('[admin] removeUser error:', err);
-        showMessage('Не удалось связаться с сервером', 'error');
+        showMessage('Сервер не отвечает', 'error');
     }
 }
 

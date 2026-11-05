@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
-    <title>sWorld — выбор сервера</title>
+    <title>sWorld - выбор мира</title>
     <link rel="icon" type="image/x-icon" href="res/images/favicon.ico">
     <link rel="stylesheet" href="css/fonts.css">
     <link rel="stylesheet" href="css/pages/menu.css">
@@ -28,7 +28,7 @@
         <section class="menu-container">
             <div class="menu-header">
                 <h1>Выбор мира</h1>
-                <div class="subtitle">выберите сервер для игры</div>
+                <div class="subtitle">выбери сервер и заходи</div>
             </div>
 
             <aside class="menu-side">
@@ -36,16 +36,16 @@
                     <div class="profile-head">
                         <div class="profile-avatar" id="profileAvatar">?</div>
                         <div class="profile-head-text">
-                            <div class="profile-name" id="profileUsername">Загрузка...</div>
-                            <div class="profile-status" id="profilePremium">Загрузка...</div>
+                            <div class="profile-name" id="profileUsername">Секунду...</div>
+                            <div class="profile-status" id="profilePremium">Секунду...</div>
                         </div>
                     </div>
                     <div class="profile-rows">
-                        <div class="info-group clickable" id="telegramGroup" title="Нажмите для изменения">
+                        <div class="info-group clickable" id="telegramGroup" title="нажми, чтобы поменять">
                             <span class="label">Telegram</span>
                             <span class="value" id="profileTelegram">Не указан</span>
                         </div>
-                        <div class="info-group clickable" id="chatIdGroup" title="Нажмите для изменения">
+                        <div class="info-group clickable" id="chatIdGroup" title="нажми, чтобы поменять">
                             <span class="label">Chat ID</span>
                             <span class="value" id="profileChatId">Не указан</span>
                         </div>
@@ -64,7 +64,7 @@
                     <button class="btn btn-refresh" id="refreshBtn">Обновить</button>
                 </div>
                 <div id="serverList" class="server-list">
-                    <div class="loading">Загрузка серверов...</div>
+                    <div class="loading">Смотрим, что там с серверами...</div>
                 </div>
             </div>
         </section>
@@ -72,19 +72,19 @@
 
     <div id="telegramModal" class="modal hidden">
         <div class="modal-content">
-            <h3>Настройка Telegram</h3>
+            <h3>Telegram</h3>
             <p class="modal-hint">
-                Чтобы получить Chat ID, перейдите в бота
-                <a href="https://t.me/sWorld_registration_bot" target="_blank">@sWorld_registration_bot</a>
-                и следуйте инструкциям.
+                Chat ID выдаёт бот
+                <a href="https://t.me/sWorld_registration_bot" target="_blank">@sWorld_registration_bot</a>.
+                Зайди к нему и сделай, что он скажет.
             </p>
             <div class="form-group">
                 <label for="inputChatId">Chat ID</label>
-                <input type="number" id="inputChatId" placeholder="Например, 123456789">
+                <input type="number" id="inputChatId" placeholder="например, 123456789">
             </div>
             <div class="form-group">
                 <label for="inputTelegram">Telegram username</label>
-                <input type="text" id="inputTelegram" placeholder="например, stimor_top (без @)">
+                <input type="text" id="inputTelegram" placeholder="например, stimor_top, без @">
             </div>
             <div class="modal-actions">
                 <button class="btn" id="saveTelegramBtn">Сохранить</button>
@@ -97,7 +97,7 @@
         <div class="copyright">© 2026 sWorld</div>
         <div class="footer-links">
             <a href="privacy.html">Политика конфиденциальности</a>
-            <a href="tearms.html">Условия пользования</a>
+            <a href="tearms.html">Условия использования</a>
         </div>
         <div class="socials">
             <a href="https://t.me/stimorWorld">Telegram</a>

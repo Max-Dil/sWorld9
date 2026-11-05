@@ -170,7 +170,7 @@ function showMessage(text, type) {
 function setLoading(isLoading) {
     if (isLoading) {
         submitBtn.disabled = true;
-        submitBtn.textContent = 'Отправка...';
+        submitBtn.textContent = 'Создаём...';
     } else {
         submitBtn.disabled = false;
         submitBtn.textContent = 'Создать аккаунт';
@@ -180,32 +180,32 @@ function setLoading(isLoading) {
 function validateForm(nickname, password, confirm, agreeTerms) {
     const nicknameRegex = /^[a-zA-Z0-9_]+$/;
     if (!nicknameRegex.test(nickname)) {
-        showMessage('Никнейм может содержать только латинские буквы, цифры и нижнее подчеркивание', 'error');
+        showMessage('В нике можно латиницу, цифры и _. Больше ничего', 'error');
         return false;
     }
 
     if (nickname.length < 3 || nickname.length > 20) {
-        showMessage('Никнейм должен быть от 3 до 20 символов', 'error');
+        showMessage('Ник от 3 до 20 символов, не больше', 'error');
         return false;
     }
 
     if (password.length < 8) {
-        showMessage('Пароль должен содержать минимум 8 символов', 'error');
+        showMessage('В пароле нужно хотя бы 8 символов', 'error');
         return false;
     }
 
     if (password.length > 50) {
-        showMessage('Пароль не должен превышать 50 символов', 'error');
+        showMessage('Пароль длиннее 50 символов не примем', 'error');
         return false;
     }
 
     if (password !== confirm) {
-        showMessage('Пароли не совпадают', 'error');
+        showMessage('Пароли не совпали. Ещё раз?', 'error');
         return false;
     }
 
     if (!agreeTerms) {
-        showMessage('Необходимо принять условия пользования и политику конфиденциальности', 'error');
+        showMessage('Без галочки про условия и политику никак', 'error');
         return false;
     }
 
@@ -243,16 +243,16 @@ form.addEventListener('submit', async function (e) {
         const data = await response.json();
 
         if (!response.ok) {
-            showMessage(data.message || 'Не удалось создать аккаунт', 'error');
+            showMessage(data.message || 'Аккаунт не создался', 'error');
             setLoading(false);
             return;
         }
 
-        showMessage('Аккаунт успешно создан!', 'success');
+        showMessage('Готово. Аккаунт есть', 'success');
         form.reset();
         setLoading(false);
     } catch (err) {
-        showMessage('Ошибка соединения с сервером', 'error');
+        showMessage('Сервер не отвечает', 'error');
         setLoading(false);
     }
 });

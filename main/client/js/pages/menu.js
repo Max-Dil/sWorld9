@@ -223,7 +223,7 @@ async function connectToServer(server, playBtn) {
 
     if (playBtn) {
         playBtn.disabled = true;
-        playBtn.textContent = 'Подключение...';
+        playBtn.textContent = 'Подключаемся...';
     }
 
     try {
@@ -241,20 +241,20 @@ async function connectToServer(server, playBtn) {
         const data = await response.json().catch(() => null);
 
         if (!response.ok || !data || !data.code) {
-            throw new Error((data && data.message) || 'Не удалось получить код авторизации');
+            throw new Error((data && data.message) || 'Не получили код доступа');
         }
 
         const gameUrl = buildGameUrl(server, data.code);
         const newWindow = window.open(gameUrl, '_blank');
 
         if (!newWindow || newWindow.closed || typeof newWindow.closed === 'undefined') {
-            if (confirm('Не удалось открыть новую вкладку. Перейти в игру в текущей?')) {
+            if (confirm('Новую вкладку открыть не вышло. Зайти в игру здесь?')) {
                 window.location.href = gameUrl;
             }
         }
     } catch (err) {
         console.error('[menu] connectToServer error:', err);
-        showMessage(err.message || 'Сервер авторизации недоступен', 'error');
+        showMessage(err.message || 'Сервер авторизации молчит', 'error');
     } finally {
         if (playBtn) {
             playBtn.disabled = false;
@@ -272,7 +272,7 @@ function createServerCard(server) {
 
     const name = document.createElement('div');
     name.className = 'server-name';
-    name.textContent = server.name || 'Без названия';
+    name.textContent = server.name || 'Безымянный';
 
     const meta = document.createElement('div');
     meta.className = 'server-meta';
@@ -338,7 +338,7 @@ function createServerCard(server) {
             statusBadge.className = 'badge premium';
             statusBadge.textContent = 'Премиум';
             playBtn.classList.add('offline');
-            playBtn.title = 'Доступно только для премиум-пользователей';
+            playBtn.title = 'Только для премиума';
         }
     });
 
@@ -371,7 +371,7 @@ async function loadProfile() {
         const user = await response.json();
         currentUser = user;
 
-        document.getElementById('profileUsername').textContent = user.username || '—';
+        document.getElementById('profileUsername').textContent = user.username || '-';
 
         const initial = (user.username || '?').trim().charAt(0).toUpperCase();
         document.getElementById('profileAvatar').textContent = initial || '?';
@@ -396,7 +396,7 @@ async function loadProfile() {
 }
 
 async function loadServers() {
-    serverList.innerHTML = '<div class="loading">Загрузка серверов...</div>';
+    serverList.innerHTML = '<div class="loading">Смотрим, что там с серверами...</div>';
 
     try {
         const response = await fetch(API_BASE + '/server/all');
@@ -413,7 +413,7 @@ async function loadServers() {
             serverCount.textContent = '0';
             const empty = document.createElement('div');
             empty.className = 'loading';
-            empty.textContent = 'Серверы пока не созданы.';
+            empty.textContent = 'Серверов пока нет.';
             serverList.appendChild(empty);
             return;
         }
@@ -427,7 +427,7 @@ async function loadServers() {
         console.error('[menu] loadServers error:', err);
         serverList.innerHTML = '';
         serverCount.textContent = '0';
-        showMessage('Не удалось загрузить список серверов', 'error');
+        showMessage('Список серверов не загрузился', 'error');
     }
 }
 
@@ -462,12 +462,12 @@ async function saveTelegramData() {
     const telegram = username || null;
 
     if (!tg_chat_id && !telegram) {
-        showMessage('Введите хотя бы одно поле (Chat ID или username)', 'error');
+        showMessage('Заполни Chat ID или username, одного хватит', 'error');
         return;
     }
 
     if (chatIdStr && (isNaN(tg_chat_id) || tg_chat_id <= 0)) {
-        showMessage('Chat ID должен быть положительным числом', 'error');
+        showMessage('Chat ID - это положительное число', 'error');
         return;
     }
 
@@ -489,17 +489,17 @@ async function saveTelegramData() {
             document.getElementById('profileTelegram').textContent = telegram || 'Не указан';
             document.getElementById('profileChatId').textContent = tg_chat_id || 'Не указан';
             closeTelegramModal();
-            showMessage('Telegram данные обновлены', 'success');
+            showMessage('Telegram привязан', 'success');
         } else if (response.status === 401) {
             localStorage.removeItem(KEY_TOKEN);
             sessionStorage.removeItem(KEY_TOKEN);
             window.location.href = 'login.html';
         } else {
             const data = await response.json().catch(() => ({}));
-            showMessage(data.message || 'Ошибка обновления', 'error');
+            showMessage(data.message || 'Не сохранилось', 'error');
         }
     } catch (err) {
-        showMessage('Сервер недоступен', 'error');
+        showMessage('Сервер не отвечает', 'error');
     }
 }
 

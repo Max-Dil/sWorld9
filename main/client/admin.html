@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
-    <title>sWorld — админ-панель</title>
+    <title>sWorld - админка</title>
     <link rel="icon" type="image/x-icon" href="res/images/favicon.ico">
     <link rel="stylesheet" href="css/fonts.css">
     <link rel="stylesheet" href="css/pages/admin.css">
@@ -27,8 +27,8 @@
     <main>
         <section class="admin-container">
             <div class="admin-header">
-                <h1>Админ-панель</h1>
-                <div class="subtitle">управление серверами и пользователями</div>
+                <h1>Админка</h1>
+                <div class="subtitle">серверы, игроки и их права</div>
             </div>
 
             <div id="messageContainer"></div>
@@ -44,7 +44,7 @@
                     <div class="form-row">
                         <div class="form-group">
                             <label for="name">Название</label>
-                            <input type="text" id="name" placeholder="Название сервера" required>
+                            <input type="text" id="name" placeholder="как назовём?" required>
                         </div>
                         <div class="form-group">
                             <label for="mode">Режим</label>
@@ -71,7 +71,7 @@
                         </div>
                         <div class="form-group">
                             <label for="maxPlayers">Лимит игроков</label>
-                            <input type="number" id="maxPlayers" placeholder="5000" min="1" max="1000000">
+                            <input type="number" id="maxPlayers" placeholder="например, 5000" min="1" max="1000000">
                         </div>
                     </div>
                     <div class="form-row">
@@ -90,7 +90,7 @@
                 </form>
 
                 <div id="serverList" class="server-list">
-                    <div class="loading">Загрузка серверов...</div>
+                    <div class="loading">Тянем список серверов...</div>
                 </div>
             </div>
 
@@ -98,12 +98,12 @@
                 <div class="users-controls">
                     <div class="form-row">
                         <div class="form-group">
-                            <input type="text" id="userSearch" placeholder="Поиск по никнейму">
+                            <input type="text" id="userSearch" placeholder="кого ищем?">
                         </div>
                         <div class="form-group">
                             <select id="userSort">
-                                <option value="id_asc">ID (возрастание)</option>
-                                <option value="id_desc">ID (убывание)</option>
+                                <option value="id_asc">ID (по возрастанию)</option>
+                                <option value="id_desc">ID (по убыванию)</option>
                                 <option value="username_asc">Никнейм (А-Я)</option>
                                 <option value="username_desc">Никнейм (Я-А)</option>
                                 <option value="created_at_desc">Новые сначала</option>
@@ -112,14 +112,14 @@
                         </div>
                         <div class="form-group">
                             <select id="userFilterAdmin">
-                                <option value="">Роль: Все</option>
+                                <option value="">Роль: все</option>
                                 <option value="true">Только админы</option>
                                 <option value="false">Не админы</option>
                             </select>
                         </div>
                         <div class="form-group">
                             <select id="userFilterPremium">
-                                <option value="">Подписка: Все</option>
+                                <option value="">Подписка: все</option>
                                 <option value="true">Премиум</option>
                                 <option value="false">Базовые</option>
                             </select>
@@ -129,7 +129,7 @@
                 </div>
 
                 <div id="userList" class="server-list">
-                    <div class="loading">Загрузка пользователей...</div>
+                    <div class="loading">Тянем пользователей...</div>
                 </div>
 
                 <div id="usersPagination" class="users-pagination"></div>
@@ -141,7 +141,7 @@
         <div class="copyright">© 2026 sWorld</div>
         <div class="footer-links">
             <a href="privacy.html">Политика конфиденциальности</a>
-            <a href="tearms.html">Условия пользования</a>
+            <a href="tearms.html">Условия использования</a>
         </div>
     </footer>
 
