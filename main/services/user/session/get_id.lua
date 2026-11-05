@@ -2,13 +2,14 @@
 
 local redis = require("db.redis.redis")
 local logs = require("luhtp.logs")
-local conf_load = require("conf.load")
+local config = require("libs.config")
 
-local conf = conf_load("session")
+local conf_key_prefix_user = config.get("SESSION_KEY_PREFIX_USER")
+local conf_key_prefix_token = config.get("SESSION_KEY_PREFIX_TOKEN")
 
-if not conf then
-    logs:write("error", "[services/user/session/get_id.lua] Не удалось загрузить конфиг session.json")
-    error("Не удалось загрузить конфиг session.json")
+if not conf_key_prefix_user or not conf_key_prefix_token then
+    logs:write("error", "[services/user/session/get_id.lua] Не удалось загрузить конфиг session из .env")
+    error("Не удалось загрузить конфиг session из .env")
 end
 
 local get_id = function (token)
@@ -31,7 +32,7 @@ local get_id = function (token)
         return nil, "Токен слишком большой"
     end
 
-    local token_key = conf.key_prefix_token .. token .. ":user_id"
+    local token_key = conf_key_prefix_token .. token .. ":user_id"
 
     local ok, user_id, err = pcall(redis.command, redis, "GET", token_key)
     if not ok then
@@ -55,7 +56,7 @@ local get_id = function (token)
         return nil, "Сессия не найдена или истекла"
     end
 
-    local user_key = conf.key_prefix_user .. user_id
+    local user_key = conf_key_prefix_user .. user_id
 
     local ok_stored, stored_token, err_stored = pcall(redis.command, redis, "GET", user_key)
     if not ok_stored then

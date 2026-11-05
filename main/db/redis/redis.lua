@@ -1,15 +1,18 @@
 -- main/db/redis/redis.lua
 local redis = require("redis")
-local conf_load = require("conf.load")
+local config = require("libs.config")
 local logs = require("luhtp.logs")
 
 local init = function (self)
-    local conf_redis = conf_load("redis")
-    local conn, err = redis.open(conf_redis.host, conf_redis.port, conf_redis.timeout_ms)
+    local redis_host = config.get("REDIS_HOST")
+    local redis_port = config.get_number("REDIS_PORT")
+    local redis_timeout_ms = config.get_number("REDIS_TIMEOUT_MS")
+
+    local conn, err = redis.open(redis_host, redis_port, redis_timeout_ms)
     if not conn then
         logs:write("error",
-            string.format("[main/db/redis/redis.lua] Error open connection to redis. error: %s, host: %s, port: %d, timeout_ms: %d",
-                err, conf_redis.host, conf_redis.port, conf_redis.timeout_ms))
+            string.format("[main/db/redis/redis.lua] Error open connection to redis. error: %s, host: %s, port: %s, timeout_ms: %s",
+                err, tostring(redis_host), tostring(redis_port), tostring(redis_timeout_ms)))
         return nil, err
     end
     self.conn = conn

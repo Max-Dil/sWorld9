@@ -1,6 +1,6 @@
 -- main/db/postgres/postgres.lua
 local psql = require("luhtp.psql")
-local conf_load = require("conf.load")
+local config = require("libs.config")
 local logs = require("luhtp.logs")
 local migration = require("db.postgres.migration")
 
@@ -9,14 +9,16 @@ local not_connected = function ()
     return nil, "postgres: not connected"
 end
 
-local build_options = function (conf)
+local build_options = function ()
     local opts = {}
-    for k, v in pairs(conf) do
-        local tv = type(v)
-        if type(k) == "string" and (tv == "string" or tv == "number") then
-            opts[k] = v
-        end
-    end
+    opts.host = config.get("POSTGRES_HOST")
+    opts.port = config.get_number("POSTGRES_PORT")
+    opts.dbname = config.get("POSTGRES_DB")
+    opts.user = config.get("POSTGRES_USER")
+    opts.password = config.get("POSTGRES_PASSWORD")
+    opts.sslmode = config.get("POSTGRES_SSLMODE")
+    opts.connect_timeout = config.get_number("POSTGRES_CONNECT_TIMEOUT")
+    opts.max_conns = config.get_number("POSTGRES_MAX_CONNS")
     return opts
 end
 
@@ -25,8 +27,8 @@ local init = function (self)
         return true
     end
 
-    local conf = conf_load("postgres")
-    local pool, err = psql.pool(build_options(conf))
+    local conf = build_options()
+    local pool, err = psql.pool(conf)
     if not pool then
         logs:write("error",
             string.format("[main/db/postgres/postgres.lua] Error create postgres pool. error: %s, host: %s, port: %s, dbname: %s, user: %s, max_conns: %s",

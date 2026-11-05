@@ -1,6 +1,6 @@
 -- main/rest/http/server.lua
 local luhtp = require("luhtp.init")
-local conf_load = require("conf.load")
+local config = require("libs.config")
 local router_auth = require("rest.http.routers.auth.auth")
 local router_server = require("rest.http.routers.server.server")
 local router_user = require("rest.http.routers.user.user")
@@ -14,9 +14,11 @@ local init = function (self)
 
     app:use(middleware_log)
 
-    local http_conf = conf_load("http")
+    local http_host = config.get("HTTP_HOST")
+    local http_port = config.get_number("HTTP_PORT")
+    local http_cors = config.get_bool("HTTP_CORS")
 
-    if http_conf.cors then -- cors для тестирования
+    if http_cors then -- cors для тестирования
         local cors = require("luhtp.cors")
         app:use(cors({
             origins = {"http://127.0.0.1", "http://127.0.0.1:5500", "http://127.0.0.1:5501"},
@@ -36,7 +38,7 @@ local init = function (self)
     router_user(app)
     router_admin(app)
 
-    app:listen(http_conf.host, http_conf.port)
+    app:listen(http_host, http_port)
 
     self.app = app
 end
