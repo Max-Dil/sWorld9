@@ -1,0 +1,428 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html,
+body {
+    width: 100%;
+}
+
+:root {
+    --depth-black: #0b0b0b;
+    --rich-dark: #121212;
+    --panel-bg: rgba(18, 18, 18, 0.78);
+    --text-primary: #efefef;
+    --text-soft: #bbbbbb;
+    --accent-steel: #c0c0c0;
+    --accent-dim: #7e7e7e;
+    --border-subtle: rgba(255, 255, 255, 0.06);
+    --transition: all 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    --error: #ff6b6b;
+    --success: #6bff8b;
+    --warn: #ffb86b;
+}
+
+body {
+    font-family: 'JetBrains Mono', monospace;
+    background: var(--depth-black);
+    color: var(--text-primary);
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    line-height: 1.5;
+    font-weight: 400;
+    letter-spacing: 0.2px;
+}
+
+#background {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    opacity: 0.45;
+    pointer-events: none;
+    filter: blur(0.8px) brightness(0.9);
+}
+
+header {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 28px;
+    background: rgba(8, 8, 8, 0.4);
+    backdrop-filter: blur(16px) saturate(180%);
+    -webkit-backdrop-filter: blur(16px) saturate(180%);
+    border: 1px solid var(--border-subtle);
+    border-radius: 64px;
+    margin: 14px 20px 0 20px;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.logo img {
+    width: 36px;
+    height: 36px;
+    object-fit: contain;
+    opacity: 0.9;
+}
+
+.logo h2 {
+    font-size: 1.7rem;
+    font-weight: 300;
+    color: var(--text-primary);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    border-left: 1px solid var(--accent-dim);
+    padding-left: 16px;
+    line-height: 1;
+    font-family: 'Inter', sans-serif;
+    text-shadow: 0 2px 5px rgba(0, 0, 0, 0.6);
+}
+
+nav {
+    display: flex;
+    gap: 16px;
+}
+
+.btn {
+    text-decoration: none;
+    padding: 10px 26px;
+    font-size: 0.95rem;
+    font-weight: 450;
+    background: rgba(255, 255, 255, 0.02);
+    color: var(--text-soft);
+    border: none;
+    border-radius: 100px;
+    transition: var(--transition);
+    letter-spacing: 1px;
+    backdrop-filter: blur(4px);
+    box-shadow: 0 8px 20px -12px black;
+    text-transform: uppercase;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    font-family: inherit;
+    white-space: nowrap;
+}
+
+.btn::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -10%;
+    width: 120%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.06), transparent);
+    transform: skewX(-15deg) translateX(-100%);
+    transition: transform 0.9s ease;
+}
+
+.btn:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: white;
+    transform: scale(1.02) translateY(-2px);
+    box-shadow: 0 18px 28px -16px rgba(192, 192, 192, 0.3);
+}
+
+.btn:hover::before {
+    transform: skewX(-15deg) translateX(100%);
+}
+
+.btn:active {
+    transform: scale(0.98);
+    transition: 0.1s;
+}
+
+.btn-outline {
+    background: transparent;
+    border: 1px solid var(--border-subtle);
+}
+
+main {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 20px;
+    position: relative;
+    z-index: 5;
+}
+
+.auth-shell {
+    width: 100%;
+    max-width: 560px;
+    background: var(--panel-bg);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--border-subtle);
+    border-radius: 40px;
+    padding: 40px 44px;
+    opacity: 0;
+    animation: fadeSlideUp 0.8s ease-out forwards;
+}
+
+.auth-head {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+h1 {
+    font-size: 2rem;
+    font-weight: 300;
+    letter-spacing: 6px;
+    text-transform: uppercase;
+    color: var(--text-primary);
+    margin-bottom: 8px;
+}
+
+.subtitle {
+    color: var(--text-soft);
+    font-size: 0.9rem;
+    font-weight: 320;
+}
+
+.status-card,
+.session-card,
+.error-card {
+    border: 1px solid var(--border-subtle);
+    border-radius: 28px;
+    padding: 28px;
+    background: rgba(0, 0, 0, 0.25);
+}
+
+.status-card {
+    text-align: center;
+}
+
+.status-card p {
+    color: var(--text-soft);
+    font-size: 0.95rem;
+}
+
+.spinner {
+    width: 38px;
+    height: 38px;
+    margin: 0 auto 18px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.08);
+    border-top-color: var(--accent-steel);
+    animation: spin 1s linear infinite;
+}
+
+.progress {
+    height: 3px;
+    margin-top: 22px;
+    border-radius: 100px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.progress span {
+    display: block;
+    width: 40%;
+    height: 100%;
+    border-radius: 100px;
+    background: var(--accent-steel);
+    animation: progress 1.6s ease-in-out infinite;
+}
+
+.session-card {
+    animation: fadeSlideUp 0.5s ease-out forwards;
+}
+
+.session-profile {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding-bottom: 22px;
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.avatar {
+    width: 64px;
+    height: 64px;
+    flex-shrink: 0;
+    border-radius: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.6rem;
+    color: var(--text-primary);
+    background:rgba(255, 255, 255, 0.02);
+    border: 1px solid var(--border-subtle);
+}
+
+.session-text {
+    min-width: 0;
+}
+
+.username {
+    font-size: 1.25rem;
+    letter-spacing: 1px;
+    color: var(--text-primary);
+    word-break: break-word;
+}
+
+.meta {
+    color: var(--text-soft);
+    font-size: 0.85rem;
+    margin-top: 4px;
+}
+
+.session-rows {
+    padding: 14px 0 6px;
+}
+
+.session-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 12px 4px;
+    border-bottom: 1px solid var(--border-subtle);
+    flex-wrap: wrap;
+}
+
+.session-row:last-child {
+    border-bottom: none;
+}
+
+.label {
+    color: var(--text-soft);
+    font-size: 0.8rem;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+.value {
+    color: var(--text-primary);
+    font-size: 0.92rem;
+    word-break: break-word;
+}
+
+.value.success {
+    color: var(--success);
+}
+
+.session-actions,
+.error-actions {
+    display: flex;
+    gap: 14px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 22px;
+}
+
+.error-card {
+    text-align: center;
+    border-color: rgba(255, 107, 107, 0.3);
+    background: rgba(255, 107, 107, 0.05);
+}
+
+.error-card p {
+    color: var(--error);
+    font-size: 0.95rem;
+    line-height: 1.7;
+}
+
+.hidden {
+    display: none;
+}
+
+footer {
+    position: relative;
+    z-index: 5;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 18px 34px;
+    color: var(--accent-dim);
+    font-size: 0.8rem;
+    letter-spacing: 1px;
+    border-top: 1px solid var(--border-subtle);
+    background: rgba(0, 0, 0, 0.2);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+}
+
+.footer-note {
+    text-transform: uppercase;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes progress {
+    0% {
+        transform: translateX(-100%);
+    }
+
+    100% {
+        transform: translateX(350%);
+    }
+}
+
+@keyframes fadeSlideUp {
+    from {
+        opacity: 0;
+        transform: translateY(18px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (max-width: 640px) {
+    header {
+        padding: 12px 18px;
+        margin: 10px 12px 0 12px;
+    }
+
+    .logo h2 {
+        font-size: 1.4rem;
+    }
+
+    main {
+        padding: 20px 12px;
+    }
+
+    .auth-shell {
+        padding: 28px 20px;
+        border-radius: 30px;
+    }
+
+    h1 {
+        font-size: 1.55rem;
+        letter-spacing: 4px;
+    }
+
+    .status-card,
+    .session-card,
+    .error-card {
+        padding: 22px 18px;
+    }
+
+    footer {
+        padding: 16px 20px;
+    }
+}

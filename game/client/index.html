@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <meta name="description" content="sWorld - вход в игровой мир">
+    <meta name="keywords" content="sWorld, игра, стратегия, ммo, mmo">
+    <meta name="author" content="sWorld Team">
+    <title>sWorld - Вход в мир</title>
+    <link rel="icon" type="image/x-icon" href="res/images/favicon.ico">
+    <link rel="stylesheet" href="css/fonts.css">
+    <link rel="stylesheet" href="css/pages/index.css">
+</head>
+
+<body>
+    <canvas id="background"></canvas>
+
+    <header>
+        <div class="logo">
+            <img src="res/images/other/rocket_launcher.png" alt="sWorld icon" width="36" height="36">
+            <h2>sWorld</h2>
+        </div>
+        <nav>
+            <a href="#" id="homeLink" class="btn">На главную</a>
+        </nav>
+    </header>
+
+    <main>
+        <article class="auth-shell">
+            <div class="auth-head">
+                <h1>Вход в мир</h1>
+                <p class="subtitle">проверяем сессию и готовим игровой профиль</p>
+            </div>
+
+            <div id="statusContainer" class="status-card">
+                <div class="spinner"></div>
+                <p id="statusMessage">Подключение к серверу...</p>
+                <div class="progress"><span></span></div>
+            </div>
+
+            <div id="sessionContainer" class="session-card hidden">
+                <div class="session-profile">
+                    <div id="profileAvatar" class="avatar">?</div>
+                    <div class="session-text">
+                        <div id="profileUsername" class="username">Игрок</div>
+                        <div id="profileMeta" class="meta">Сессия активна</div>
+                    </div>
+                </div>
+
+                <div class="session-rows">
+                    <div class="session-row">
+                        <span class="label">Статус</span>
+                        <span class="value success">Онлайн</span>
+                    </div>
+                    <div class="session-row">
+                        <span class="label">Аккаунт</span>
+                        <span id="profileAccount" class="value">Базовый</span>
+                    </div>
+                    <div class="session-row">
+                        <span class="label">Telegram</span>
+                        <span id="profileTelegram" class="value">Не указан</span>
+                    </div>
+                </div>
+
+                <div class="session-actions">
+                    <a id="menuLink" class="btn" href="#">Вернуться в меню</a>
+                </div>
+            </div>
+
+            <div id="errorContainer" class="error-card hidden">
+                <p id="errorMessage"></p>
+                <div class="error-actions">
+                    <button id="retryBtn" class="btn" type="button">Попробовать снова</button>
+                    <a id="errorHomeLink" class="btn btn-outline" href="#">На главную</a>
+                </div>
+            </div>
+        </article>
+    </main>
+
+    <footer>
+        <div class="copyright">© 2026 sWorld</div>
+        <div class="footer-note">игровой сервис</div>
+    </footer>
+
+    <script src="js/pages/index.js"></script>
+</body>
+
+</html>

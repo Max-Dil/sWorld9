@@ -201,6 +201,68 @@ async function checkServerHealth(server) {
     }
 }
 
+function buildGameUrl(server, code) {
+    if (server.mode === 'public' && server.domain) {
+        return 'https://' + server.domain + '/index.html?code=' + encodeURIComponent(code);
+    }
+
+    const protocol = window.location.protocol;
+    const host = server.host || window.location.hostname;
+    const port = server.port ? ':' + server.port : '';
+
+    return protocol + '//' + host + port + '/index.html?code=' + encodeURIComponent(code);
+}
+
+async function connectToServer(server, playBtn) {
+    const token = getToken();
+
+    if (!token) {
+        window.location.href = 'login.html';
+        return;
+    }
+
+    if (playBtn) {
+        playBtn.disabled = true;
+        playBtn.textContent = 'Подключение...';
+    }
+
+    try {
+        const response = await fetch(API_BASE + '/server/connect', {
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+
+        if (response.status === 401) {
+            localStorage.removeItem(KEY_TOKEN);
+            sessionStorage.removeItem(KEY_TOKEN);
+            window.location.href = 'login.html';
+            return;
+        }
+
+        const data = await response.json().catch(() => null);
+
+        if (!response.ok || !data || !data.code) {
+            throw new Error((data && data.message) || 'Не удалось получить код авторизации');
+        }
+
+        const gameUrl = buildGameUrl(server, data.code);
+        const newWindow = window.open(gameUrl, '_blank');
+
+        if (!newWindow || newWindow.closed || typeof newWindow.closed === 'undefined') {
+            if (confirm('Не удалось открыть новую вкладку. Перейти в игру в текущей?')) {
+                window.location.href = gameUrl;
+            }
+        }
+    } catch (err) {
+        console.error('[menu] connectToServer error:', err);
+        showMessage(err.message || 'Сервер авторизации недоступен', 'error');
+    } finally {
+        if (playBtn) {
+            playBtn.disabled = false;
+            playBtn.textContent = 'Играть';
+        }
+    }
+}
+
 function createServerCard(server) {
     const card = document.createElement('div');
     card.className = 'server-card';
@@ -254,7 +316,7 @@ function createServerCard(server) {
     playBtn.className = 'btn play-btn';
     playBtn.textContent = 'Играть';
     playBtn.addEventListener('click', function () {
-        showMessage('Переход в игру пока недоступен.', 'error');
+        connectToServer(server, playBtn);
     });
     actions.appendChild(playBtn);
 

@@ -1,9 +1,14 @@
 -- game/rest/http/server.lua
 local luhtp = require("luhtp.init")
 local config = require("libs.config")
+local router_auth = require("rest.http.routers.auth.auth")
+local middleware_log = require("rest.middleware.log")
+local middleware_static = require("rest.middleware.static")
 
 local init = function (self)
     local app = luhtp.server:new()
+
+    app:use(middleware_log)
 
     local http_host = config.get("HTTP_HOST")
     local http_port = config.get_number("HTTP_PORT")
@@ -12,18 +17,18 @@ local init = function (self)
     if http_cors then -- cors для тестирования
         local cors = require("luhtp.cors")
         app:use(cors({
-            origins = {"http://127.0.0.1", "http://127.0.0.1:5500"},
+            origins = {"http://127.0.0.1", "http://127.0.0.1:5500", "http://127.0.0.1:5501", "http://127.0.0.1:8080"},
             credentials = true
         }))
     end
 
-    app:get("/", function (_, res, _)
-        res:send("sWorld/game")
-    end)
+    app:use(middleware_static)
 
     app:get("/health", function (_, res, _)
         res:json({ status = "ok" })
     end)
+
+    router_auth(app)
 
     app:listen(http_host, http_port)
 

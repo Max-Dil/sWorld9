@@ -8,6 +8,7 @@ local router_admin = require("rest.http.routers.admin.admin")
 local middleware_log = require("rest.middleware.log")
 local middleware_authorization = require("rest.middleware.authorization")
 local middleware_admin = require("rest.middleware.admin")
+local middleware_static = require("rest.middleware.static")
 
 local init = function (self)
     local app = luhtp.server:new()
@@ -21,17 +22,14 @@ local init = function (self)
     if http_cors then -- cors для тестирования
         local cors = require("luhtp.cors")
         app:use(cors({
-            origins = {"http://127.0.0.1", "http://127.0.0.1:5500", "http://127.0.0.1:5501"},
+            origins = {"http://127.0.0.1", "http://127.0.0.1:5500", "http://127.0.0.1:5501", "http://127.0.0.1:8081"},
             credentials = true
         }))
     end
 
+    app:use(middleware_static)
     app:use(middleware_authorization)
     app:use(middleware_admin)
-
-    app:get("/", function (_, res, _)
-        res:send("sWorld/main")
-    end)
 
     router_auth(app)
     router_server(app)
