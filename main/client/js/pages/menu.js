@@ -155,6 +155,7 @@ function getToken() {
 
 const messageContainer = document.getElementById('messageContainer');
 const serverList = document.getElementById('serverList');
+const serverCount = document.getElementById('serverCount');
 
 let currentUser = null;
 
@@ -310,13 +311,16 @@ async function loadProfile() {
 
         document.getElementById('profileUsername').textContent = user.username || '—';
 
+        const initial = (user.username || '?').trim().charAt(0).toUpperCase();
+        document.getElementById('profileAvatar').textContent = initial || '?';
+
         const premiumEl = document.getElementById('profilePremium');
         if (user.is_premium) {
             premiumEl.textContent = 'Премиум';
-            premiumEl.className = 'value premium-tag';
+            premiumEl.className = 'profile-status premium';
         } else {
             premiumEl.textContent = 'Базовый';
-            premiumEl.className = 'value';
+            premiumEl.className = 'profile-status';
         }
 
         document.getElementById('profileTelegram').textContent = user.telegram || 'Не указан';
@@ -344,6 +348,7 @@ async function loadServers() {
         serverList.innerHTML = '';
 
         if (!Array.isArray(servers) || servers.length === 0) {
+            serverCount.textContent = '0';
             const empty = document.createElement('div');
             empty.className = 'loading';
             empty.textContent = 'Серверы пока не созданы.';
@@ -351,12 +356,15 @@ async function loadServers() {
             return;
         }
 
+        serverCount.textContent = String(servers.length);
+
         servers.forEach(function (server) {
             serverList.appendChild(createServerCard(server));
         });
     } catch (err) {
         console.error('[menu] loadServers error:', err);
         serverList.innerHTML = '';
+        serverCount.textContent = '0';
         showMessage('Не удалось загрузить список серверов', 'error');
     }
 }
@@ -440,6 +448,10 @@ document.getElementById('logoutBtn').addEventListener('click', function (e) {
     sessionStorage.removeItem(KEY_TOKEN);
     sessionStorage.removeItem(KEY_USERNAME);
     window.location.href = 'index.html';
+});
+
+document.getElementById('refreshBtn').addEventListener('click', function () {
+    loadServers();
 });
 
 document.getElementById('telegramGroup').addEventListener('click', openTelegramModal);
