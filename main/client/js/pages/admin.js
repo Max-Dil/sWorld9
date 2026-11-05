@@ -175,14 +175,41 @@ const userFilterAdmin = document.getElementById('userFilterAdmin');
 const userFilterPremium = document.getElementById('userFilterPremium');
 const applyUserFiltersBtn = document.getElementById('applyUserFilters');
 
+const tabButtons = document.querySelectorAll('.tab-btn');
+const tabPanels = document.querySelectorAll('.tab-panel');
+
+tabButtons.forEach(btn => {
+    btn.addEventListener('click', function () {
+        const target = btn.dataset.tab;
+        tabButtons.forEach(b => b.classList.toggle('active', b === btn));
+        tabPanels.forEach(p => p.classList.toggle('active', p.id === 'tab-' + target));
+        closeAllMenus();
+    });
+});
+
+function closeAllMenus() {
+    document.querySelectorAll('.menu-dropdown.open').forEach(m => {
+        m.classList.remove('open');
+        m.classList.remove('drop-up');
+    });
+    document.querySelectorAll('.menu-toggle.active').forEach(t => t.classList.remove('active'));
+}
+
+document.addEventListener('click', closeAllMenus);
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeAllMenus();
+});
+window.addEventListener('scroll', closeAllMenus, true);
+window.addEventListener('resize', closeAllMenus);
+
 if (applyUserFiltersBtn) {
-    applyUserFiltersBtn.addEventListener('click', function() {
+    applyUserFiltersBtn.addEventListener('click', function () {
         loadUsers(1);
     });
 }
 
 if (userSearch) {
-    userSearch.addEventListener('keypress', function(e) {
+    userSearch.addEventListener('keypress', function (e) {
         if (e.key === 'Enter') {
             loadUsers(1);
         }
@@ -298,15 +325,17 @@ function createServerCard(server) {
     actions.className = 'server-actions';
 
     const editBtn = document.createElement('button');
+    editBtn.type = 'button';
     editBtn.className = 'btn action-btn edit';
     editBtn.textContent = 'Изменить';
     editBtn.addEventListener('click', function () {
         fillForm(server);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        serverList.parentElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
     actions.appendChild(editBtn);
 
     const deleteBtn = document.createElement('button');
+    deleteBtn.type = 'button';
     deleteBtn.className = 'btn action-btn delete';
     deleteBtn.textContent = 'Удалить';
     deleteBtn.addEventListener('click', function () {
@@ -375,6 +404,10 @@ async function removeServer(id) {
             return;
         }
 
+        if (serverIdInput.value === String(id)) {
+            resetForm();
+        }
+
         showMessage('Сервер удалён', 'success');
         loadServers();
     } catch (err) {
@@ -438,7 +471,11 @@ form.addEventListener('submit', async function (e) {
         }
 
         showMessage(isEdit ? 'Сервер обновлён' : 'Сервер создан', 'success');
-        resetForm();
+
+        if (!isEdit) {
+            resetForm();
+        }
+
         loadServers();
     } catch (err) {
         console.error('[admin] submit error:', err);
@@ -448,9 +485,22 @@ form.addEventListener('submit', async function (e) {
     }
 });
 
+function createMenuButton(label, className, onClick) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'menu-item' + (className ? ' ' + className : '');
+    btn.textContent = label;
+    btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        closeAllMenus();
+        onClick();
+    });
+    return btn;
+}
+
 function createUserCard(user) {
     const card = document.createElement('div');
-    card.className = 'server-card';
+    card.className = 'user-card';
 
     const info = document.createElement('div');
     info.className = 'server-info';
@@ -484,51 +534,65 @@ function createUserCard(user) {
     info.appendChild(name);
     info.appendChild(meta);
 
-    const actions = document.createElement('div');
-    actions.className = 'server-actions';
+    const menuWrap = document.createElement('div');
+    menuWrap.className = 'user-menu';
 
-    const toggleAdminBtn = document.createElement('button');
-    toggleAdminBtn.className = 'btn action-btn edit';
-    toggleAdminBtn.textContent = user.is_admin ? 'Снять админа' : 'Дать админку';
-    toggleAdminBtn.addEventListener('click', function () {
-        updateUser(user.id, { is_admin: !user.is_admin });
-    });
-    actions.appendChild(toggleAdminBtn);
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'menu-toggle';
+    toggle.textContent = '⋮';
+    toggle.setAttribute('aria-label', 'Действия с пользователем');
 
-    const togglePremiumBtn = document.createElement('button');
-    togglePremiumBtn.className = 'btn action-btn edit';
-    togglePremiumBtn.textContent = user.is_premium ? 'Снять премиум' : 'Дать премиум';
-    togglePremiumBtn.addEventListener('click', function () {
-        updateUser(user.id, { is_premium: !user.is_premium });
-    });
-    actions.appendChild(togglePremiumBtn);
+    const dropdown = document.createElement('div');
+    dropdown.className = 'menu-dropdown';
 
-    const editTgBtn = document.createElement('button');
-    editTgBtn.className = 'btn action-btn edit';
-    editTgBtn.textContent = 'ТГ';
-    editTgBtn.addEventListener('click', function () {
+    dropdown.appendChild(createMenuButton(
+        user.is_admin ? 'Снять админа' : 'Дать админку',
+        user.is_admin ? 'danger' : 'success',
+        function () { updateUser(user.id, { is_admin: !user.is_admin }); }
+    ));
+
+    dropdown.appendChild(createMenuButton(
+        user.is_premium ? 'Снять премиум' : 'Дать премиум',
+        user.is_premium ? 'danger' : 'success',
+        function () { updateUser(user.id, { is_premium: !user.is_premium }); }
+    ));
+
+    dropdown.appendChild(createMenuButton('Изменить TG', '', function () {
         editUserTelegram(user);
-    });
-    actions.appendChild(editTgBtn);
+    }));
 
-    const sessionBtn = document.createElement('button');
-    sessionBtn.className = 'btn action-btn edit';
-    sessionBtn.textContent = user.session_active ? 'Сессия' : 'Сессия';
-    sessionBtn.addEventListener('click', function () {
+    dropdown.appendChild(createMenuButton('Показать сессию', '', function () {
         showUserSession(user.id);
-    });
-    actions.appendChild(sessionBtn);
+    }));
 
-    const deleteBtn = document.createElement('button');
-    deleteBtn.className = 'btn action-btn delete';
-    deleteBtn.textContent = 'Удалить';
-    deleteBtn.addEventListener('click', function () {
+    dropdown.appendChild(createMenuButton('Удалить', 'danger', function () {
         removeUser(user.id);
+    }));
+
+    toggle.addEventListener('click', function (e) {
+        e.stopPropagation();
+        const isOpen = dropdown.classList.contains('open');
+        closeAllMenus();
+        if (isOpen) return;
+
+        dropdown.classList.add('open');
+        toggle.classList.add('active');
+
+        const rect = dropdown.getBoundingClientRect();
+        const spaceBelow = window.innerHeight - rect.bottom;
+        const spaceAbove = rect.top - 10;
+
+        if (spaceBelow < 12 && spaceAbove > spaceBelow) {
+            dropdown.classList.add('drop-up');
+        }
     });
-    actions.appendChild(deleteBtn);
+
+    menuWrap.appendChild(toggle);
+    menuWrap.appendChild(dropdown);
 
     card.appendChild(info);
-    card.appendChild(actions);
+    card.appendChild(menuWrap);
 
     return card;
 }
@@ -590,6 +654,7 @@ async function loadUsers(page) {
             empty.className = 'loading';
             empty.textContent = 'Пользователи не найдены.';
             userList.appendChild(empty);
+            renderUsersPagination();
             return;
         }
 
@@ -615,6 +680,7 @@ function renderUsersPagination() {
     if (totalPages <= 1) return;
 
     const prevBtn = document.createElement('button');
+    prevBtn.type = 'button';
     prevBtn.className = 'btn action-btn edit';
     prevBtn.textContent = 'Назад';
     prevBtn.disabled = currentUsersPage <= 1;
@@ -629,6 +695,7 @@ function renderUsersPagination() {
     pagination.appendChild(info);
 
     const nextBtn = document.createElement('button');
+    nextBtn.type = 'button';
     nextBtn.className = 'btn action-btn edit';
     nextBtn.textContent = 'Вперёд';
     nextBtn.disabled = currentUsersPage >= totalPages;

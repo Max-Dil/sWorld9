@@ -28,107 +28,112 @@
         <section class="admin-container">
             <div class="admin-header">
                 <h1>Админ-панель</h1>
-                <div class="subtitle">управление серверами</div>
+                <div class="subtitle">управление серверами и пользователями</div>
             </div>
 
             <div id="messageContainer"></div>
 
-            <form id="serverForm" class="server-form">
-                <input type="hidden" id="serverId">
-                <div class="form-row">
-                    <div class="form-group">
-                        <label for="name">Название</label>
-                        <input type="text" id="name" placeholder="Название сервера" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="mode">Режим</label>
-                        <select id="mode">
-                            <option value="local">Локальный</option>
-                            <option value="public">Публичный</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="form-row">
-                    <div class="form-group">
-                        <label for="host">Хост</label>
-                        <input type="text" id="host" placeholder="127.0.0.1" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="port">Порт</label>
-                        <input type="number" id="port" placeholder="8081" min="1" max="65535" required>
-                    </div>
-                </div>
-                <div class="form-row">
-                    <div class="form-group" id="domainGroup">
-                        <label for="domain">Домен</label>
-                        <input type="text" id="domain" placeholder="game.example.com">
-                    </div>
-                    <div class="form-group">
-                        <label for="maxPlayers">Лимит игроков</label>
-                        <input type="number" id="maxPlayers" placeholder="5000" min="1" max="1000000">
-                    </div>
-                </div>
-                <div class="form-row">
-                    <div class="form-group checkbox-group">
-                        <label class="checkbox-label">
-                            <input type="checkbox" id="isPremium">
-                            <span class="checkmark"></span>
-                            <span class="checkbox-text">Премиум</span>
-                        </label>
-                    </div>
-                </div>
-                <div class="form-actions">
-                    <button type="submit" class="btn submit-btn" id="submitBtn">Создать сервер</button>
-                    <button type="button" class="btn reset-btn" id="resetBtn">Сбросить</button>
-                </div>
-            </form>
-
-            <div id="serverList" class="server-list">
-                <div class="loading">Загрузка серверов...</div>
+            <div class="tabs">
+                <button type="button" class="tab-btn active" data-tab="servers">Серверы</button>
+                <button type="button" class="tab-btn" data-tab="users">Пользователи</button>
             </div>
 
-            <div class="users-header">
-                <h2>Пользователи</h2>
-            </div>
+            <div class="tab-panel active" id="tab-servers">
+                <form id="serverForm" class="server-form">
+                    <input type="hidden" id="serverId">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="name">Название</label>
+                            <input type="text" id="name" placeholder="Название сервера" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="mode">Режим</label>
+                            <select id="mode">
+                                <option value="local">Локальный</option>
+                                <option value="public">Публичный</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="host">Хост</label>
+                            <input type="text" id="host" placeholder="127.0.0.1" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="port">Порт</label>
+                            <input type="number" id="port" placeholder="8081" min="1" max="65535" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group" id="domainGroup">
+                            <label for="domain">Домен</label>
+                            <input type="text" id="domain" placeholder="game.example.com">
+                        </div>
+                        <div class="form-group">
+                            <label for="maxPlayers">Лимит игроков</label>
+                            <input type="number" id="maxPlayers" placeholder="5000" min="1" max="1000000">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group checkbox-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="isPremium">
+                                <span class="checkmark"></span>
+                                <span class="checkbox-text">Премиум</span>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn submit-btn" id="submitBtn">Создать сервер</button>
+                        <button type="button" class="btn reset-btn" id="resetBtn">Сбросить</button>
+                    </div>
+                </form>
 
-            <div class="users-controls">
-                <div class="form-row">
-                    <div class="form-group">
-                        <input type="text" id="userSearch" placeholder="Поиск по никнейму">
-                    </div>
-                    <div class="form-group">
-                        <select id="userSort">
-                            <option value="id_asc">ID (возрастание)</option>
-                            <option value="id_desc">ID (убывание)</option>
-                            <option value="username_asc">Никнейм (А-Я)</option>
-                            <option value="username_desc">Никнейм (Я-А)</option>
-                            <option value="created_at_desc">Новые сначала</option>
-                            <option value="created_at_asc">Старые сначала</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <select id="userFilterAdmin">
-                            <option value="">Роль: Все</option>
-                            <option value="true">Только админы</option>
-                            <option value="false">Не админы</option>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <select id="userFilterPremium">
-                            <option value="">Подписка: Все</option>
-                            <option value="true">Премиум</option>
-                            <option value="false">Базовые</option>
-                        </select>
-                    </div>
-                    <button class="btn action-btn edit" id="applyUserFilters">Применить</button>
+                <div id="serverList" class="server-list">
+                    <div class="loading">Загрузка серверов...</div>
                 </div>
             </div>
 
-            <div id="userList" class="server-list">
-                <div class="loading">Загрузка пользователей...</div>
-            </div>
+            <div class="tab-panel" id="tab-users">
+                <div class="users-controls">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <input type="text" id="userSearch" placeholder="Поиск по никнейму">
+                        </div>
+                        <div class="form-group">
+                            <select id="userSort">
+                                <option value="id_asc">ID (возрастание)</option>
+                                <option value="id_desc">ID (убывание)</option>
+                                <option value="username_asc">Никнейм (А-Я)</option>
+                                <option value="username_desc">Никнейм (Я-А)</option>
+                                <option value="created_at_desc">Новые сначала</option>
+                                <option value="created_at_asc">Старые сначала</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <select id="userFilterAdmin">
+                                <option value="">Роль: Все</option>
+                                <option value="true">Только админы</option>
+                                <option value="false">Не админы</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <select id="userFilterPremium">
+                                <option value="">Подписка: Все</option>
+                                <option value="true">Премиум</option>
+                                <option value="false">Базовые</option>
+                            </select>
+                        </div>
+                        <button type="button" class="btn action-btn edit" id="applyUserFilters">Применить</button>
+                    </div>
+                </div>
 
-            <div id="usersPagination" class="users-pagination"></div>
+                <div id="userList" class="server-list">
+                    <div class="loading">Загрузка пользователей...</div>
+                </div>
+
+                <div id="usersPagination" class="users-pagination"></div>
+            </div>
         </section>
     </main>
 
