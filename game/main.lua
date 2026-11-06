@@ -8,12 +8,14 @@ local logs = require("luhtp.logs")
 doenv("deploy/.env")
 
 local http_server = require("rest.http.server")
+local sqlite = require("db.sqlite.sqlite")
 
 local shutdown = function (success, err)
     if success then
         print("Server shutdown")
 
         http_server:close()
+        sqlite:close()
         luhtp:close()
 
         os.exit()
@@ -29,4 +31,10 @@ luhtp.signal.register("INT",  shutdown)
 luhtp.signal.register("TERM", shutdown)
 luhtp.signal.register("QUIT", shutdown)
 
-http_server:init()
+luhtp.spawn(function ()
+    print("start sqlite db")
+    sqlite:init()
+
+    print("start http server")
+    http_server:init()
+end)
