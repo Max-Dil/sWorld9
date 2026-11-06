@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>sWorld</title>
+    <link rel="stylesheet" href="css/fonts.css">
     <link rel="stylesheet" href="/css/pages/game.css">
 </head>
 
@@ -51,7 +52,7 @@
         <div class="dropdown">
             <button class="btn dropdown-toggle" data-dropdown="actions">Действия</button>
             <div class="dropdown-menu" id="dropdown-actions">
-                <div class="dropdown-label">Хранилиша:</div>
+                <div class="dropdown-label">Хранилища:</div>
                 <button class="dropdown-item upgrade-build-action" data-factory-key="bank">Улучшить банки</button>
                 <button class="dropdown-item upgrade-build-action" data-factory-key="warehouse">Улучшить склады</button>
                 <button class="dropdown-item upgrade-build-action" data-factory-key="hose">Улучшить дома</button>
@@ -72,7 +73,7 @@
             <span class="notif-badge" id="notif-badge" hidden>0</span>
         </button>
 
-        <button class="btn btn-spawn-rainbow" id="btn-spawn" style="display: none;">Заспавниться</button>
+        <button class="btn btn-spawn-rainbow hidden" id="btn-spawn">Заспавниться</button>
     </div>
 
     <div class="stats">
@@ -145,9 +146,8 @@
         </div>
         <div class="grp" data-section="i"><span>Информация</span><em class="arrow">v</em></div>
         <div class="sec open" id="sec-i">
-            <!-- <div class="kv"><span>Идеология</span><span id="stat-ideology">Республика</span></div> -->
             <div class="kv"><span>Клеток</span><span id="stat-cells">0</span></div>
-            <div class="kv"><span>ID</span><span id="stat-id">—</span></div>
+            <div class="kv"><span>ID</span><span id="stat-id">-</span></div>
             <div class="row">
                 <div class="kv"><span>Текущий ход</span><span id="stat-move">110 минут</span></div>
             </div>
@@ -168,98 +168,7 @@
         </div>
     </div>
 
-    <script>
-        (function () {
-            let activeDropdown = null;
-
-            function positionDropdown(menu, toggle) {
-                const rect = toggle.getBoundingClientRect();
-                const menuWidth = menu.offsetWidth;
-                if (rect.left + menuWidth > window.innerWidth - 10) {
-                    menu.classList.add('right-align');
-                } else {
-                    menu.classList.remove('right-align');
-                }
-            }
-
-            function toggleMenu(menu, toggle) {
-                if (activeDropdown && activeDropdown !== menu) {
-                    activeDropdown.classList.remove('active');
-                }
-                const willBeActive = !menu.classList.contains('active');
-                if (willBeActive) {
-                    positionDropdown(menu, toggle);
-                }
-                menu.classList.toggle('active');
-                activeDropdown = willBeActive ? menu : null;
-            }
-
-            document.querySelectorAll('.dropdown-toggle').forEach(toggle => {
-                const menu = document.getElementById('dropdown-' + toggle.dataset.dropdown);
-                if (!menu) return;
-
-                const handler = function (e) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    toggleMenu(menu, toggle);
-                };
-
-                toggle.addEventListener('click', handler);
-                toggle.addEventListener('touchend', handler);
-            });
-
-            document.addEventListener('click', function (e) {
-                if (activeDropdown && !e.target.closest('.dropdown')) {
-                    activeDropdown.classList.remove('active');
-                    activeDropdown = null;
-                }
-            });
-            document.addEventListener('touchend', function (e) {
-                if (activeDropdown && !e.target.closest('.dropdown')) {
-                    activeDropdown.classList.remove('active');
-                    activeDropdown = null;
-                }
-            });
-
-            document.addEventListener('keydown', function (e) {
-                if (e.key === 'Escape' && activeDropdown) {
-                    activeDropdown.classList.remove('active');
-                    activeDropdown = null;
-                }
-            });
-
-            document.querySelectorAll('.grp').forEach(group => {
-                group.addEventListener('click', function () {
-                    const section = document.getElementById('sec-' + this.dataset.section);
-                    if (!section) return;
-                    if (section.classList.contains('open')) {
-                        section.classList.remove('open');
-                        section.classList.add('closed');
-                        this.classList.add('collapsed');
-                    } else {
-                        section.classList.remove('closed');
-                        section.classList.add('open');
-                        this.classList.remove('collapsed');
-                    }
-                });
-            });
-
-            const chat = document.getElementById('chat');
-            const chatHead = document.getElementById('chat-head');
-            const toggleIcon = document.getElementById('chat-toggle-icon');
-            if (chatHead) {
-                chatHead.addEventListener('click', function () {
-                    if (chat.classList.contains('collapsed')) {
-                        chat.classList.remove('collapsed');
-                        toggleIcon.textContent = 'v';
-                    } else {
-                        chat.classList.add('collapsed');
-                        toggleIcon.textContent = '^';
-                    }
-                });
-            }
-        })();
-    </script>
+    <script src="/js/pages/game-ui.js"></script>
     <script src="/js/pages/game.js" type="module"></script>
 </body>
 

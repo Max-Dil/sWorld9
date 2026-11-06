@@ -150,6 +150,10 @@ body {
     color: #fff;
 }
 
+.hidden {
+    display: none !important;
+}
+
 .btn:active {
     background: var(--btn-active);
     transform: scale(0.96);
@@ -623,35 +627,6 @@ body {
 
 .btn-spawn-rainbow:active {
     transform: scale(0.98);
-}
-
-.btn-sandbox {
-    background: linear-gradient(135deg, #e6b422 0%, #c89720 100%);
-    border: 1px solid #d4a017;
-    color: #1a1a1a;
-    font-weight: 700;
-    text-shadow: 0 1px 0 rgba(255,255,255,0.2);
-    box-shadow: 0 2px 8px rgba(230, 180, 34, 0.3);
-}
-.btn-sandbox:hover {
-    background: linear-gradient(135deg, #f0c54a 0%, #d4a92a 100%);
-    border-color: #e6b422;
-    color: #000;
-}
-.btn-sandbox:active {
-    background: linear-gradient(135deg, #c89720 0%, #a67c1e 100%);
-}
-
-@keyframes surrender-glow {
-    0%   { box-shadow: 0 0 8px rgba(255, 40, 40, 0.5), 0 0 16px rgba(255, 0, 0, 0.25); }
-    50%  { box-shadow: 0 0 20px rgba(255, 40, 40, 0.95), 0 0 42px rgba(255, 0, 0, 0.6); }
-    100% { box-shadow: 0 0 8px rgba(255, 40, 40, 0.5), 0 0 16px rgba(255, 0, 0, 0.25); }
-}
-
-@keyframes surrender-pulse {
-    0%   { background: linear-gradient(135deg, #8e1414 0%, #b81c1c 100%); }
-    50%  { background: linear-gradient(135deg, #d42020 0%, #ff3b3b 100%); }
-    100% { background: linear-gradient(135deg, #8e1414 0%, #b81c1c 100%); }
 }
 
 .chat-message {

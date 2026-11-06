@@ -13,12 +13,10 @@ import {
 } from '/js/game/config.js';
 
 document.addEventListener('DOMContentLoaded', (async function () {
-    // экранизация
     function sanitizeAndDisplay(text) {
         return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
 
-    // границы чанка
     function getChunkBounds(chunkKey) {
         const [chunkX, chunkY] = chunkKey.split(',').map(Number);
         return {
@@ -27,11 +25,9 @@ document.addEventListener('DOMContentLoaded', (async function () {
         };
     }
 
-    // проигрывание звука
     const audioCache = new Map();
     const playSound = function (soundFile, volume = 0.6) {
         if (!gameSettings.soundEnabled) return;
-        console.log('Playing sound:', soundFile, 'Volume:', volume);
         if (!audioCache.has(soundFile)) {
             const audio = new Audio();
             audio.preload = 'auto';
@@ -48,7 +44,6 @@ document.addEventListener('DOMContentLoaded', (async function () {
         });
     }
 
-    // получение громкости в зависимости от дистанции
     const getVolumeByDistance = function (attackX, attackY, camera) {
         const attackWorldX = attackX * PIXEL_SIZE;
         const attackWorldY = attackY * PIXEL_SIZE;
@@ -64,7 +59,6 @@ document.addEventListener('DOMContentLoaded', (async function () {
         return volume;
     }
 
-    // получаем канвас где буждем рисовать остальное от клеток
     const canvas = document.getElementById('game');
     const ctx = canvas.getContext('2d');
 
@@ -99,24 +93,19 @@ document.addEventListener('DOMContentLoaded', (async function () {
         needsRedraw: true
     };
 
-    // камера
     let camera = {
         x: 0,
         y: 0,
         scale: 3,
     };
 
-    // клавиши перемещения камеры
     let keys = {
         ArrowLeft: false, ArrowRight: false, ArrowUp: false, ArrowDown: false,
         // KeyA: false, KeyD: false, KeyW: false, KeyS: false
     };
 
-    // карта клеток [y][x] = Object
     const grid = { _rowCounts: {} };
-    // данные игрока
     let userData = {};
-    // выбранный юнит
     let selectUnit = null;
 
     let states = {};
@@ -145,7 +134,6 @@ document.addEventListener('DOMContentLoaded', (async function () {
         }
     }
 
-    // обновить в верней меню координаты и масштаб
     function updateHudCoords() {
         const hudCoords = document.getElementById('hud-coords');
         if (!hudCoords) return;
@@ -163,13 +151,6 @@ document.addEventListener('DOMContentLoaded', (async function () {
         if (now - lastCameraUpdate < 300) return;
         updateHudCoords();
         lastCameraUpdate = now;
-        // sendMessage("user_camera", {
-        //     width: canvas.width,
-        //     height: canvas.height,
-        //     scale: camera.scale,
-        //     x: Math.ceil(camera.x),
-        //     y: Math.ceil(camera.y)
-        // });
     };
 
     (function () {
@@ -228,13 +209,11 @@ document.addEventListener('DOMContentLoaded', (async function () {
 
         const handleTap = async (clientX, clientY) => {
             const { pixelX, pixelY } = getPixelCoords(clientX, clientY);
-            console.log(`Tap x:${pixelX} y:${pixelY}`);
 
             const cell = grid[pixelY]?.[pixelX];
         };
         const handlePress = function (clientX, clientY) {
             const { pixelX, pixelY } = getPixelCoords(clientX, clientY);
-            console.log(`Press x:${pixelX} y:${pixelY}`);
 
             const cell = grid[pixelY]?.[pixelX];
 
@@ -412,7 +391,6 @@ document.addEventListener('DOMContentLoaded', (async function () {
         });
     })();
 
-    // подключение к игре
     try {
         const currentToken = localStorage.getItem('auth');
         if (!currentToken) {
@@ -428,9 +406,6 @@ document.addEventListener('DOMContentLoaded', (async function () {
         }, currentToken);
     } catch (error) {
         console.error("Failed to connect WebSocket:", error);
-        // setTimeout(() => {
-        //     window.location.href = "/index.html";
-        // }, 500);
     }
 
     const startGame = async function () {
@@ -477,7 +452,6 @@ document.addEventListener('DOMContentLoaded', (async function () {
 
         Particles.init(PIXEL_SIZE);
 
-        // console.log(await sendAsyncMessage("test", {message: "Hello, world!"}));
         console.log(await sendAsyncMessage("user_data"));
 
         overlay.remove();
@@ -549,7 +523,6 @@ document.addEventListener('DOMContentLoaded', (async function () {
                     const maxPixelX = Math.ceil(bottomRightX / PIXEL_SIZE);
                     const maxPixelY = Math.ceil(bottomRightY / PIXEL_SIZE);
 
-                    // Частицы
                     Particles.updateAndDrawAll(ctx);
 
                     ctx.restore();
