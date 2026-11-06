@@ -392,18 +392,18 @@ document.addEventListener('DOMContentLoaded', (async function () {
     })();
 
     try {
-        const currentToken = localStorage.getItem('auth');
-        if (!currentToken) {
-            window.location.href = 'index.html';
-            return;
-        }
-        await connectWebSocket(function (data) {
-            switch (data.type) {
-                default:
-                    console.log("Unhandled message:", data, "Request ID:", data.request_id || "N/A");
-                    break;
-            }
-        }, currentToken);
+        const currentToken = localStorage.getItem('authToken') || sessionStorage.getItem('authToken');
+        // if (!currentToken) {
+        //     window.location.href = 'index.html';
+        //     return;
+        // }
+        // await connectWebSocket(function (data) {
+        //     switch (data.type) {
+        //         default:
+        //             console.log("Unhandled message:", data, "Request ID:", data.request_id || "N/A");
+        //             break;
+        //     }
+        // }, currentToken);
     } catch (error) {
         console.error("Failed to connect WebSocket:", error);
     }
@@ -452,7 +452,7 @@ document.addEventListener('DOMContentLoaded', (async function () {
 
         Particles.init(PIXEL_SIZE);
 
-        console.log(await sendAsyncMessage("user_data"));
+        // console.log(await sendAsyncMessage("user_data"));
 
         overlay.remove();
 
