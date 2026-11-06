@@ -1,5 +1,108 @@
 -- game/db/sqlite/migration.lua
+local logs = require("luhtp.logs")
+
 local migration = function (sqlite)
+    local run = function (sql)
+        local res, err = sqlite:execute(sql)
+        if res ~= sqlite.DONE then
+            local msg = string.format(
+                "[db/sqlite/migration.lua] migration error: code=%s, errmsg=%s, sql=%s",
+                    tostring(res), tostring(err or sqlite:errmsg()), tostring(sql))
+            print(msg)
+            logs:write("error", msg)
+            error(msg) -- FATAL ERROR
+        end
+        return res
+    end
+
+    run([[
+        CREATE TABLE IF NOT EXISTS users (
+            id                        INTEGER PRIMARY KEY NOT NULL, -- сам индекс создаст
+            telegram                  TEXT,
+            tg_chat_id                BIGINT,
+
+            creation_cost             REAL,
+            color                     TEXT,
+
+            capital_X                 INTEGER,
+            capital_Y                 INTEGER,
+
+            money                     INTEGER,
+            limit_money               INTEGER,
+
+            energy                    INTEGER, -- лимит 128
+
+            wood                      INTEGER,
+            stone                     INTEGER,
+            iron                      INTEGER,
+            gold                      INTEGER,
+            limit_resources           INTEGER,
+
+            military                  INTEGER,
+            limit_military            INTEGER,
+
+            count_cells               INTEGER,
+            ideology                  INTEGER, -- номер идеологии
+
+            count_unit                INTEGER, -- количество пехоты
+            count_tank                INTEGER, -- количество танков
+            count_artillery           INTEGER, -- количество артиллерий
+            count_nuclear_artillery   INTEGER, -- количество ядерных артиллерий
+
+            count_build_logger        INTEGER,
+            count_build_quarry        INTEGER,
+            count_build_metallurgical INTEGER,
+            count_build_gold          INTEGER,
+            count_build_bank          INTEGER,
+            count_build_warehouse     INTEGER,
+            count_build_housing       INTEGER,
+            count_build_fortress      INTEGER,
+            count_build_barracks      INTEGER,
+            count_build_tank          INTEGER,
+            count_build_gunner        INTEGER
+        );
+    ]])
+
+    run([[
+        CREATE TABLE IF NOT EXISTS cells (
+            user_id     INTEGER, -- id игрока
+            invader_id  INTEGER, -- id захватчика если есть
+            army_id     INTEGER, -- id игрока которому принадлежит армия в клетке
+
+            x           INTEGER,
+            y           INTEGER,
+
+            wood        INTEGER, -- дерево
+            stone       INTEGER, -- камень
+            iron        INTEGER, -- железо
+            gold        INTEGER, -- золото
+
+            build_type  INTEGER, -- тип здания
+            build_level INTEGER, -- уровень создания
+
+            army_type   INTEGER, -- тип армии
+            army_count  REAL,    -- количество юнитов в армии
+
+            defender    INTEGER,
+
+            is_active   INTEGER,
+
+            PRIMARY     KEY (x, y)
+        );
+    ]])
+    run("CREATE INDEX IF NOT EXISTS idx_cells_user_id    ON cells (user_id);")
+    run("CREATE INDEX IF NOT EXISTS idx_cells_invader_id ON cells (invader_id);")
+    run("CREATE INDEX IF NOT EXISTS idx_cells_army_id    ON cells (army_id);")
+
+    run([[
+        CREATE TABLE IF NOT EXISTS cities (
+            x         INTEGER NOT NULL,
+            y         INTEGER NOT NULL,
+            city_name TEXT    NOT NULL,
+            PRIMARY   KEY (x, y)
+        );
+    ]])
+
     return true
 end
 
