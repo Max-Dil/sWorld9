@@ -215,6 +215,10 @@ function showSession(user) {
     document.getElementById('profileTelegram').textContent = (user && user.telegram) ? user.telegram : 'Не указан';
 }
 
+function redirectToGame() {
+    window.location.replace('game.html');
+}
+
 async function readJson(response) {
     try {
         return await response.json();
@@ -243,6 +247,10 @@ async function authenticateWithCode(code) {
 
         saveSession(data.token, data.user.username);
         showSession(data.user);
+
+        setTimeout(() => {
+            redirectToGame();
+        }, 500);
     } catch (err) {
         console.error('[game/index] authenticateWithCode error:', err);
         showError(err.message || 'Не пустило. Вернись в меню серверов и попробуй снова.');
@@ -277,6 +285,10 @@ async function restoreSession() {
 
         saveSession(token, data.username);
         showSession(data);
+
+        setTimeout(() => {
+            redirectToGame();
+        }, 500);
     } catch (err) {
         console.error('[game/index] restoreSession error:', err);
         showError(err.message || 'Сессии нет. Заходи через меню серверов.');
