@@ -5,14 +5,43 @@ local messages = require("rest.ws.modules.messages")
 local handle_message = require("rest.ws.modules.handle_message")
 local cjson = require("cjson")
 local main_request = require("services.main.request")
+local config = require("libs.config")
+
+local max_connections_per_ip = config.get_number("WS_MAX_CONNECTIONS_PER_IP")
 
 local sesssions = {}
+local ip_connections = {}
+
+local function inc_ip(host)
+    ip_connections[host] = (ip_connections[host] or 0) + 1
+end
+
+local function dec_ip(host)
+    if not host then return end
+    local count = ip_connections[host]
+    if count and count > 0 then
+        count = count - 1
+        if count <= 0 then
+            ip_connections[host] = nil
+        else
+            ip_connections[host] = count
+        end
+    end
+end
 
 local close_handler = function (self, code, reason)
     if self.user_id then
         messages.close_client(self, self.user_id)
+        if self.token then
+            sesssions[self.token] = nil
+        end
     end
-    sesssions[self.token] = nil
+
+    if not self.__ip_released then
+        self.__ip_released = true
+        dec_ip(self.host)
+    end
+
     self:close(code, reason)
     logs:write("info",
         string.format("[rest/http/routers/game/endpoints/connect.lua] WS disconnected: %s", self.HOST))
@@ -20,6 +49,12 @@ end
 
 local connect = function (req, res, client_data)
     local host = req.headers["x-real-ip"] or "unknown"
+
+    if host ~= "unknown" and (ip_connections[host] or 0) >= max_connections_per_ip then
+        logs:write("warning",
+            string.format("[rest/http/routers/game/endpoints/connect.lua] Too many connections from IP: %s", host))
+        return res:status(429):send("Too many connections from this IP")
+    end
 
     local ws, _, err = websocket.upgrade(req, client_data)
     if not ws then
@@ -35,6 +70,8 @@ local connect = function (req, res, client_data)
 
     ws.host = host
     ws.__close_handler = close_handler
+
+    inc_ip(host)
 
     local opcode, token = ws:wreceive(3000)
     if opcode and opcode == websocket.TEXT and token and #token == 43 then
