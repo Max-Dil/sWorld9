@@ -110,8 +110,6 @@ document.addEventListener('DOMContentLoaded', (async function () {
 
     let states = {};
 
-    let emojiSprites = {};
-
     function addCell(x, y, cellData) {
         if (!grid[y]) {
             grid[y] = {};
@@ -453,6 +451,8 @@ document.addEventListener('DOMContentLoaded', (async function () {
         Particles.init(PIXEL_SIZE);
 
         // console.log(await sendAsyncMessage("user_data"));
+        states = (await sendAsyncMessage("default_states")).data;
+        console.log("states", states);
 
         overlay.remove();
 

@@ -6,3 +6,5 @@ lunet
 __old
 opencode.json
 __luhtp
+*.db-shm
+*.db-wal
