@@ -1,0 +1,129 @@
+-- game/rest/http/routers/game/endpoints/connect.lua
+local logs = require("luhtp.logs")
+local websocket = require("luhtp.ws")
+local messages = require("rest.ws.modules.messages")
+local handle_message = require("rest.ws.modules.handle_message")
+local cjson = require("cjson")
+local main_request = require("services.main.request")
+
+local sesssions = {}
+
+local close_handler = function (self, code, reason)
+    if self.user_id then
+        messages.close_client(self, self.user_id)
+    end
+    sesssions[self.token] = nil
+    self:close(code, reason)
+    logs:write("info",
+        string.format("[rest/http/routers/game/endpoints/connect.lua] WS disconnected: %s", self.HOST))
+end
+
+local connect = function (req, res, client_data)
+    local host = req.headers["x-real-ip"] or "unknown"
+
+    local ws, _, err = websocket.upgrade(req, client_data)
+    if not ws then
+        logs:write("warning",
+            string.format("[rest/http/routers/game/endpoints/connect.lua] Expected WebSocket: %s",
+                tostring(err)))
+        return res:status(400):send("Expected WebSocket: " .. tostring(err))
+    end
+
+    logs:write("info",
+        string.format("[rest/http/routers/game/endpoints/connect.lua] WS connected: %s",
+            host))
+
+    ws.host = host
+    ws.__close_handler = close_handler
+
+    local opcode, token = ws:wreceive(3000)
+    if opcode and opcode == websocket.TEXT and token and #token == 43 then
+        if sesssions[token] then
+            sesssions[token]:__close_handler(1000, "Session closing")
+            sesssions[token] = nil
+        end
+
+        local responce, err = main_request("GET", "/user/profile", token)
+
+        if not responce then
+            logs:write("warning",
+                string.format("[rest/http/routers/game/endpoints/connect.lua] Main server auth error: %s, Host: %s",
+                    tostring(err), host))
+            return ws:__close_handler(4001, "Authentication failed")
+        end
+
+        if responce.status ~= 200 then
+            logs:write("warning",
+                string.format("[rest/http/routers/game/endpoints/connect.lua] Main server auth error: HTTP %s, Host: %s",
+                    tostring(responce.status), host))
+            return ws:__close_handler(4001, "Authentication failed")
+        end
+
+        local user = cjson.decode(responce.body)
+
+        if not user or not user.id then
+            logs:write("warning",
+                string.format("[rest/http/routers/game/endpoints/connect.lua] Auth error: user not found, Host: %s, Token: %s, Token_Size: %d",
+                    host, token, #token))
+            return ws:__close_handler(4001, "Authentication failed")
+        end
+
+        local user_id = user.id
+
+        sesssions[token] = ws
+
+        ws.token = token
+        ws.user_id = user_id
+        ws.telegram = user.telegram
+        ws.tg_chat_id = user.tg_chat_id
+        ws.is_premium = user.is_premium
+        ws.loaded_chunks = {}
+
+        messages.new_client(ws, user_id)
+
+        logs:write("info",
+            string.format("[rest/http/routers/game/endpoints/connect.lua] WS: New connect user_id=%s host=%s",
+                user_id, host))
+
+        while true do
+            local opcode, data = ws:wreceive(5000)
+
+            if (not opcode and data == "Closed") or opcode == websocket.CLOSE then
+                return ws:__close_handler(1000, "Client closing")
+            end
+
+            if opcode and data then
+                if opcode == websocket.BINARY then
+                    local ok, result = pcall(handle_message, ws, data, host)
+                    if not ok or not result  then
+                        logs:write("error",
+                            string.format("[rest/http/routers/game/endpoints/connect.lua] Ошибка при обработке сообщения. Сообщение: %s, IP: %s, Ошибка: %s",
+                                data:sub(1, 10), host, tostring(result)))
+                    else
+                        ws:send(websocket.BINARY, result)
+                    end
+                elseif opcode == websocket.PING then
+                    logs:write("info",
+                        string.format("[rest/http/routers/game/endpoints/connect.lua] WS: PING  %s",
+                            host))
+                    ws:send(websocket.PING, data)
+                elseif opcode == websocket.PONG then
+                    logs:write("info",
+                        string.format("[rest/http/routers/game/endpoints/connect.lua] WS: Received Pong from  %s",
+                            host))
+                elseif opcode == websocket.CLOSE then
+                    return ws:__close_handler(1000, "Client closing")
+                else
+                    return ws:__close_handler(1000, "Unsorported ws opcode " .. opcode)
+                end
+            end
+        end
+    else
+        logs:write("warning",
+            string.format("[rest/http/routers/game/endpoints/connect.lua] Auth token validate error. Host: %s, Token: %s, Size: %d, Opcode: %d",
+                host, token, #token, opcode))
+        return ws:__close_handler(4001, "Authentication failed")
+    end
+end
+
+return connect

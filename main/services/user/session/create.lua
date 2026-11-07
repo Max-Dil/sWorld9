@@ -3,6 +3,8 @@ local redis = require("db.redis.redis")
 local uuid = require("libs.uuid")
 local logs = require("luhtp.logs")
 local config = require("libs.config")
+local base64 = require("libs.base64")
+local scram_pbkdf2 = require("libs.scram_pbkdf2")
 
 local conf_ttl = config.get_number("SESSION_TTL")
 local conf_key_prefix_user = config.get("SESSION_KEY_PREFIX_USER")
@@ -21,7 +23,7 @@ local create = function (user_id)
         return nil, "user_id не является числом"
     end
 
-    local token = uuid()
+    local token = base64.encode(scram_pbkdf2(uuid(), uuid(), 1))
 
     local script = [[
         local user_key = KEYS[1]
