@@ -1,0 +1,113 @@
+# Конфигурация
+
+## Как это работает
+
+- Конфиг — только `.env`. Отдельных конфиг-файлов (`conf/*.json`) в сервисах
+  быть не должно (правило AGENTS.md).
+- `main.lua` загружает файл в начале: `local doenv = require("libs.env")`,
+  `doenv("deploy/.env")` — путь относительный, поэтому сервис запускается из
+  своей корневой папки (`./lunet main.lua`).
+- `libs/env` парсит `KEY=value` (пропускает пустые строки и `#`-комментарии,
+  снимает кавычки) и заливает переменные через FFI `setenv`.
+- Чтение — из окружения через `libs/config`:
+
+```lua
+local config = require("libs.config")
+
+local value = config.get("HTTP_HOST")              -- string | nil
+local port = config.get_number("HTTP_PORT")        -- number | nil
+local flag = config.get_bool("HTTP_CORS")          -- true для "true"/"1"/"yes"/"on", false, nil если не задан
+```
+
+- Рядом лежит `deploy/.env.example` с теми же ключами и безопасными значениями.
+  **Любой новый ключ добавляется сразу в оба файла.**
+- Паттерн fail-fast для обязательных ключей — читать при загрузке модуля и
+  падать, если нет:
+
+```lua
+local conf_ttl = config.get_number("SESSION_TTL")
+
+if not conf_ttl then
+    logs:write("error", "[services/user/session/create.lua] Не удалось загрузить конфиг session из .env")
+    error("Не удалось загрузить конфиг session из .env")
+end
+```
+
+## Ключи main (deploy/.env.example)
+
+```ini
+HTTP_HOST=127.0.0.1
+HTTP_PORT=8080
+HTTP_CORS=true
+
+POSTGRES_HOST=127.0.0.1
+POSTGRES_PORT=5432
+POSTGRES_DB=sworld
+POSTGRES_USER=sworld_admin
+POSTGRES_PASSWORD=change_me_strong_password
+POSTGRES_SSLMODE=disable
+POSTGRES_CONNECT_TIMEOUT=5
+POSTGRES_MAX_CONNS=2
+
+REDIS_HOST=127.0.0.1
+REDIS_PORT=6379
+REDIS_TIMEOUT_MS=1500
+
+SESSION_TTL=86400
+SESSION_KEY_PREFIX_USER=session:user:
+SESSION_KEY_PREFIX_TOKEN=session:token:
+SERVER_AUTH_CODE_TTL=180
+
+CONTAINER_MEMORY_LIMIT=256M
+CONTAINER_CPU_LIMIT=0.50
+```
+
+| Ключ | Кто читает |
+|---|---|
+| `HTTP_HOST/PORT`, `HTTP_CORS` | `rest/http/server.lua` |
+| `POSTGRES_*` | `db/postgres/postgres.lua` → `psql.pool` |
+| `REDIS_HOST/PORT/TIMEOUT_MS` | `db/redis/redis.lua` → `redis.open` |
+| `SESSION_TTL`, `SESSION_KEY_PREFIX_*` | `services/user/session/create.lua` |
+| `SERVER_AUTH_CODE_TTL` | `services/server/auth_temp.lua` (одноразовый код входа на игровой сервер) |
+| `CONTAINER_*` | не читаются Lua-кодом, подставляются в docker-compose |
+
+## Ключи game (deploy/.env.example)
+
+```ini
+HTTP_HOST=127.0.0.1
+HTTP_PORT=8081
+HTTP_CORS=true
+
+MAIN_SERVER_PROTOCOL=http
+MAIN_SERVER_HOST=127.0.0.1
+MAIN_SERVER_PORT=8080
+MAIN_SERVER_TIMEOUT_MS=5000
+
+SQLITE_SAVE_TIME=3
+SQLITE_DB_PATH=data/game.db
+
+SQLITE_PRAGMA_JOURNAL_MODE=wal
+SQLITE_PRAGMA_SYNCHRONOUS=NORMAL
+SQLITE_PRAGMA_CACHE_SIZE=-200000
+SQLITE_PRAGMA_TEMP_STORE=MEMORY
+SQLITE_PRAGMA_BUSY_TIMEOUT=10000
+SQLITE_PRAGMA_MMAP_SIZE=26214400
+SQLITE_PRAGMA_FOREIGN_KEYS=ON
+SQLITE_PRAGMA_AUTO_VACUUM=INCREMENTAL
+SQLITE_PRAGMA_OPTIMIZE=true
+
+WS_MAX_CONNECTIONS_PER_IP=4
+
+MOVE_DELAY_HOURS=2
+```
+
+| Ключ | Кто читает |
+|---|---|
+| `HTTP_HOST/PORT`, `HTTP_CORS` | `rest/http/server.lua` |
+| `MAIN_SERVER_*` | `services/main/request.lua` (адрес main, таймаут HTTP-запросов, дефолт 5000 мс) |
+| `SQLITE_SAVE_TIME` | `db/sqlite/sqlite.lua` — период коммита большой транзакции, секунды |
+| `SQLITE_DB_PATH`, `SQLITE_PRAGMA_*` | `db/sqlite/sqlite.lua` (путь и PRAGMA) |
+| `WS_MAX_CONNECTIONS_PER_IP` | `rest/http/routers/game/endpoints/connect.lua` |
+| `MOVE_DELAY_HOURS` | `services/grid/build/lock.lua`, `grid/unit/lock.lua` — длительность блокировки (дефолт 2) |
+
+Примечание: `SQLITE_PRAGMA_OPTIMIZE` в .env.example есть, но кодом не читается.
