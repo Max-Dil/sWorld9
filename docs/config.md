@@ -99,6 +99,11 @@ SQLITE_PRAGMA_OPTIMIZE=true
 WS_MAX_CONNECTIONS_PER_IP=4
 
 MOVE_DELAY_HOURS=2
+
+UNIT_UNLOCK_INTERVAL_SEC=30
+UNIT_UNLOCK_STATE_PATH=data/unit_unlocks.txt
+BUILD_UNLOCK_INTERVAL_SEC=60
+BUILD_UNLOCK_STATE_PATH=data/build_unlocks.txt
 ```
 
 | Ключ | Кто читает |
@@ -109,5 +114,9 @@ MOVE_DELAY_HOURS=2
 | `SQLITE_DB_PATH`, `SQLITE_PRAGMA_*` | `db/sqlite/sqlite.lua` (путь и PRAGMA) |
 | `WS_MAX_CONNECTIONS_PER_IP` | `rest/http/routers/game/endpoints/connect.lua` |
 | `MOVE_DELAY_HOURS` | `services/grid/build/lock.lua`, `grid/unit/lock.lua` — длительность блокировки (дефолт 2) |
+| `UNIT_UNLOCK_INTERVAL_SEC` | `tasks/unit_unlocks.lua` — период проверки блокировок юнитов, секунды (дефолт 30) |
+| `UNIT_UNLOCK_STATE_PATH` | `tasks/unit_unlocks.lua` — файл таймера задачи: после тика пишется полный интервал, при остановке — остаток до следующего тика, при старте таймер восстанавливается |
+| `BUILD_UNLOCK_INTERVAL_SEC` | `tasks/build_unlocks.lua` — период проверки блокировок зданий, секунды (дефолт 60) |
+| `BUILD_UNLOCK_STATE_PATH` | `tasks/build_unlocks.lua` — файл таймера задачи (аналогично `UNIT_UNLOCK_STATE_PATH`) |
 
 Примечание: `SQLITE_PRAGMA_OPTIMIZE` в .env.example есть, но кодом не читается.

@@ -9,11 +9,13 @@ doenv("deploy/.env")
 
 local http_server = require("rest.http.server")
 local sqlite = require("db.sqlite.sqlite")
+local tasks = require("tasks.tasks")
 
 local shutdown = function (success, err)
     if success then
         print("Server shutdown")
 
+        tasks:close()
         http_server:close()
         sqlite:close()
         luhtp:close()
@@ -37,4 +39,7 @@ luhtp.spawn(function ()
 
     print("start http server")
     http_server:init()
+
+    print("start tasks")
+    tasks:init()
 end)
