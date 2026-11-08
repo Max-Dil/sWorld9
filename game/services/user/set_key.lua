@@ -1,0 +1,41 @@
+-- game/services/user/set_key.lua
+local sqlite = require("db.sqlite.sqlite")
+local logs = require("luhtp.logs")
+
+local set_key = function (user_id, set_clause, value)
+    if type(user_id) ~= "number" or user_id % 1 ~= 0 then
+        logs:write("warning", string.format(
+            "[services/user/set_key.lua] user_id не является целым числом. user_id: %s, тип: %s",
+                tostring(user_id), type(user_id)))
+        return nil, "user_id не является целым числом"
+    end
+
+    if type(set_clause) ~= "string" or set_clause == "" then
+        logs:write("warning", string.format(
+            "[services/user/set_key.lua] set_clause не является строкой или пустой. set_clause: %s, тип: %s",
+                tostring(set_clause), type(set_clause)))
+        return nil, "set_clause не является строкой или пустой"
+    end
+
+    local sql = "UPDATE users SET " .. set_clause .. " WHERE id = ?"
+    local res
+
+    if type(value) == "table" then
+        local n = #value
+        value[n + 1] = user_id
+        res = sqlite:execute(sql, table.unpack(value, 1, n + 1))
+    else
+        res = sqlite:execute(sql, value, user_id)
+    end
+
+    if res ~= sqlite.DONE then
+        logs:write("error", string.format(
+            "[services/user/set_key.lua] Не удалось обновить данные. user_id: %d, set_clause: %s, код: %s, ошибка: %s",
+                user_id, set_clause, tostring(res), sqlite:errmsg()))
+        return nil, "Не удалось обновить данные"
+    end
+
+    return true
+end
+
+return set_key

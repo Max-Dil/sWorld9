@@ -6,23 +6,23 @@ local hex_color = require("libs.hex_color")
 local reset = function (user_id)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 then
         logs:write("warning", string.format(
-            "[services/user/data/reset.lua] user_id не является целым числом. user_id: %s, тип: %s",
-            tostring(user_id), type(user_id)))
+            "[services/user/reset.lua] user_id не является целым числом. user_id: %s, тип: %s",
+                tostring(user_id), type(user_id)))
         return nil, "user_id не является целым числом"
     end
 
-    local res = sqlite:execute("DELETE FROM user_data WHERE id = ?", user_id)
+    local res = sqlite:execute("DELETE FROM users WHERE id = ?", user_id)
     if res ~= sqlite.DONE then
         logs:write("error", string.format(
-            "[services/user/data/reset.lua] Не удалось удалить старые данные. user_id: %d, код: %s",
-            user_id, tostring(res)))
+            "[services/user/reset.lua] Не удалось удалить старые данные. user_id: %d, код: %s",
+                user_id, tostring(res)))
         return nil, "Не удалось удалить старые данные"
     end
 
     local color = hex_color()
 
     res = sqlite:execute([[
-        INSERT INTO user_data (
+        INSERT INTO users (
             id,
             creation_cost,
             color,
@@ -98,14 +98,14 @@ local reset = function (user_id)
 
     if res ~= sqlite.DONE then
         logs:write("error", string.format(
-            "[services/user/data/reset.lua] Не удалось создать новые данные. user_id: %d, код: %s, ошибка: %s",
-            user_id, tostring(res), sqlite:errmsg()))
+            "[services/user/reset.lua] Не удалось создать новые данные. user_id: %d, код: %s, ошибка: %s",
+                user_id, tostring(res), sqlite:errmsg()))
         return nil, "Не удалось создать новые данные"
     end
 
     logs:write("info", string.format(
-        "[services/user/data/reset.lua] Данные игрока сброшены. user_id: %d",
-        user_id))
+        "[services/user/reset.lua] Данные игрока сброшены. user_id: %d",
+            user_id))
 
     return true
 end
