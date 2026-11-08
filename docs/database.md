@@ -174,8 +174,9 @@ if not ok then
 end
 ```
 
-Применяют: `grid/remove.lua`, `grid/build/create.lua`, `grid/build/remove.lua`,
-`grid/build/upgrade.lua`, `grid/build/downgrade.lua`.
+Применяют: `grid/remove.lua`, `grid/cell/create.lua`, `grid/cell/remove.lua`,
+`grid/build/create.lua`, `grid/build/remove.lua`, `grid/build/upgrade.lua`,
+`grid/build/downgrade.lua`.
 
 ### Миграции (game/db/sqlite/migration.lua)
 
@@ -183,7 +184,12 @@ end
 - Схема game: `users` (id = user_id из main, ресурсы, лимиты, энергия, счётчики
   построек/юнитов, capital_X/Y, color, ideology), `cells` (PK (x, y), user_id,
   invader_id, army_id, ресурсы, build_type/build_level, army_type/army_count,
-  build_timer, unit_timer), `cities` (PK (x, y), city_name).
+  build_timer, unit_timer), `cities` (PK (x, y), city_name), `spawn_places`
+  (PK (x, y)) — свободные места спавна: позиции в ровно `SPAWN_DISTANCE`
+  (Чебышёв) от ближайшей клетки; пересчитываются инкрементально в
+  `services/grid/spawn/on_create.lua` / `on_remove.lua` при создании и удалении
+  клетки в одной транзакции с ней, вся геометрия считается в SQL
+  (recursive CTE + индекс по PK `cells`).
 - Индексы на user_id/invader_id/army_id и частичные по `build_timer`/
   `unit_timer` (`WHERE ... IS NOT NULL`) — под периодическую обработку таймеров.
 

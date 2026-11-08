@@ -1,5 +1,5 @@
 -- game/services/user/get.lua
-local db   = require("db.init")
+local db   = require("db.sqlite.sqlite")
 local logs = require("luhtp.logs")
 
 local get = function (user_id)

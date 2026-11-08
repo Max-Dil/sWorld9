@@ -83,6 +83,9 @@ local migration = function (sqlite)
             army_type   INTEGER, -- тип армии
             army_count  REAL,    -- количество юнитов в армии
 
+            defender    INTEGER, -- защита клетки
+            is_active   INTEGER, -- активна ли клетка
+
             build_timer INTEGER,
             unit_timer  INTEGER,
 
@@ -101,6 +104,14 @@ local migration = function (sqlite)
             y         INTEGER NOT NULL,
             city_name TEXT    NOT NULL,
             PRIMARY   KEY (x, y)
+        );
+    ]])
+
+    run([[
+        CREATE TABLE IF NOT EXISTS spawn_places (
+            x INTEGER NOT NULL,
+            y INTEGER NOT NULL,
+            PRIMARY KEY (x, y)
         );
     ]])
 

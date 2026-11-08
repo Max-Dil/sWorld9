@@ -108,6 +108,7 @@ I18N_LOCALES.en = {
     "grid.cell_exists": "A cell already exists at this location",
     "grid.cell_create_failed": "Cell creation error",
     "grid.cell_remove_failed": "Cell removal error",
+    "grid.spawn_update_failed": "Failed to update free spawn places",
     "grid.min_x_invalid": "min_x must be a number",
     "grid.max_x_invalid": "max_x must be a number",
     "grid.min_y_invalid": "min_y must be a number",

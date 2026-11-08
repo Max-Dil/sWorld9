@@ -108,6 +108,7 @@ I18N_LOCALES.ru = {
     "grid.cell_exists": "На этом месте уже существует клетка",
     "grid.cell_create_failed": "Ошибка создания новой клетки",
     "grid.cell_remove_failed": "Ошибка удаления клетки",
+    "grid.spawn_update_failed": "Ошибка обновления свободных мест спавна",
     "grid.min_x_invalid": "min_x должен быть числом",
     "grid.max_x_invalid": "max_x должен быть числом",
     "grid.min_y_invalid": "min_y должен быть числом",

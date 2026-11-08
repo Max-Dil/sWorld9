@@ -2,6 +2,8 @@
 local sqlite = require("db.sqlite.sqlite")
 local logs = require("luhtp.logs")
 local cell_check = require("services.grid.cell.check")
+local spawn_on_create = require("services.grid.spawn.on_create")
+local transaction = require("services.transaction")
 
 local create = function (x, y, user_id)
     if type(x) ~= "number" or x % 1 ~= 0 then
@@ -37,60 +39,87 @@ local create = function (x, y, user_id)
     local iron  = math.random(0, 5000)
     local gold  = math.random(0, 2500)
 
-    local stmt, err = sqlite:prepare([[
-        INSERT INTO cells
-        (
+    local tx_error
+    local tx_callback = function ()
+        local stmt, err = sqlite:prepare([[
+            INSERT INTO cells
+            (
+                user_id,
+                x, y,
+
+                wood,
+                stone,
+                iron,
+                gold,
+
+                defender,
+
+                is_active
+            )
+            VALUES
+            (
+                ?,    -- user_id
+                ?, ?, -- x, y
+
+                ?,    -- wood
+                ?,    -- stone
+                ?,    -- iron
+                ?,    -- gold
+
+                1,    -- defender
+                0     -- is_active
+            );
+        ]])
+
+        if not stmt then
+            tx_error = "common.prepare_failed"
+            logs:write("error",
+                string.format("[services/grid/cell/create.lua] Ошибка подготовки запроса к бд. Ошибка: %s",
+                    tostring(err)))
+            error(tx_error)
+        end
+
+        stmt:bind_values(
             user_id,
             x, y,
 
             wood,
             stone,
             iron,
-            gold,
-
-            defender,
-
-            is_active
+            gold
         )
-        VALUES
-        (
-            ?,    -- user_id
-            ?, ?, -- x, y
 
-            ?,    -- wood
-            ?,    -- stone
-            ?,    -- iron
-            ?,    -- gold
+        local res = stmt:step()
 
-            1,    -- defender
-            0     -- is_active
-        );
-    ]])
+        if res ~= sqlite.DONE then
+            tx_error = "grid.cell_create_failed"
+            logs:write("error",
+                string.format("[services/grid/cell/create.lua] Ошибка создания новой клетки. Ошибка: %s, User_ID: %d, X: %d, Y: %d, wood: %d, stone: %d, iron: %d, gold: %d",
+                    tostring(sqlite:errmsg()), user_id, x, y, wood, stone, iron, gold))
+            error(tx_error)
+        end
 
-    if not stmt then
-        logs:write("error",
-            string.format("[services/grid/cell/create.lua] Ошибка подготовки запроса к бд. Ошибка: %s",
-                tostring(err)))
-        return nil, "common.prepare_failed"
+        local ok_spawn, spawn_err = spawn_on_create(x, y)
+
+        if not ok_spawn then
+            tx_error = "grid.spawn_update_failed"
+            logs:write("error",
+                string.format("[services/grid/cell/create.lua] Ошибка пересчёта мест спавна после создания клетки. X: %d, Y: %d, ошибка: %s",
+                    x, y, tostring(spawn_err)))
+            error(tx_error)
+        end
     end
 
-    stmt:bind_values(
-        user_id,
-        x, y,
+    local ok, err = transaction("services/grid/cell/create.lua", tx_callback)
 
-        wood,
-        stone,
-        iron,
-        gold
-    )
+    if not ok then
+        local message = tx_error or tostring(err)
 
-    local res = stmt:step()
-
-    if res ~= sqlite.DONE then
         logs:write("error",
-            string.format("[services/grid/cell/create.lua] Ошибка создания новой клетки. Ошибка: %s, User_ID: %d, X: %d, Y: %d, wood: %d, stone: %d, iron: %d, gold: %d",
-                tostring(sqlite:errmsg()), user_id, x, y, wood, stone, iron, gold))
-        return nil, "grid.cell_create_failed"
+            string.format("[services/grid/cell/create.lua] Ошибка создания клетки. Ошибка: %s, User_ID: %d, X: %d, Y: %d",
+                message, user_id, x, y))
+
+        return nil, message
     end
 
     logs:write("info",

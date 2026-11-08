@@ -1,5 +1,5 @@
 -- services/transaction.lua
-local db = require("db.init")
+local sqlite = require("db.sqlite.sqlite")
 
 local in_transaction = false
 local transaction = function (name, callback, ...)
@@ -8,13 +8,13 @@ local transaction = function (name, callback, ...)
     end
 
     in_transaction = true
-    db:exec('SAVEPOINT "' .. name .. '"')
+    sqlite:exec('SAVEPOINT "' .. name .. '"')
 
     local ok, err = pcall(callback, ...)
     if not ok then
-        db:exec('ROLLBACK TO SAVEPOINT "' .. name .. '"')
+        sqlite:exec('ROLLBACK TO SAVEPOINT "' .. name .. '"')
     end
-    db:exec('RELEASE SAVEPOINT "' .. name .. '"')
+    sqlite:exec('RELEASE SAVEPOINT "' .. name .. '"')
     in_transaction = false
 
     return ok, err

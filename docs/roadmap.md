@@ -111,32 +111,26 @@ user (get/set_key/get_key/reset), transaction (SAVEPOINT), связь с main
 
 ## Известные проблемы и долги
 
-1. **`require("db.init")`** в `game/services/transaction.lua` и
-   `game/services/user/get.lua` — файла `game/db/init.lua` нет. Актуальный
-   модуль — `db.sqlite.sqlite`. Это легаси/баг: при выполнении этих сервисов
-   `require` упадёт. Починить перед тем, как включать эти сервисы в
-   транзакции/чтение.
-
-2. **`CHUNK_SIZE = 64`** продублирован в `rest/ws/modules/chunks.lua` и
+1. **`CHUNK_SIZE = 64`** продублирован в `rest/ws/modules/chunks.lua` и
    `rest/ws/modules/messages.lua`. При смене размера чанка менять в обоих
    местах (или вынести в общий модуль — но в рамках сервиса game).
 
-3. **`send_visible` шлёт TEXT-кадром**, `send`/`send_all` — BINARY. Клиент
+2. **`send_visible` шлёт TEXT-кадром**, `send`/`send_all` — BINARY. Клиент
    должен уметь оба; при унификации не забыть `client/js/game/websockets.js`.
 
-4. **`handle_message` переиспользует таблицу `result`** (`table.clear` на
+3. **`handle_message` переиспользует таблицу `result`** (`table.clear` на
    каждый вызов). Безопасно, пока обработка синхронна в одной корутине; при
    появлении асинхронности в обработчиках — фиксировать.
 
-5. **`uuid.lua` не криптостойкий** (math.random). Токены генерирует main через
+4. **`uuid.lua` не криптостойкий** (math.random). Токены генерирует main через
    `scram_pbkdf2(uuid(), uuid(), 1)` + base64 — ок; использовать `uuid` в game
    для токенов нельзя.
 
-6. **`states` отдаются целиком** одним WS-сообщением. При росте конфигов
+5. **`states` отдаются целиком** одним WS-сообщением. При росте конфигов
    следить за лимитом кадра luhtp (4 МБ) и лимитом `handle_message` (500 байт
    — на входящие; исходящий кадр лимитируется max_message_size ws).
 
-7. **Миграции без версий**: менять схему только добавлением `CREATE TABLE IF
+6. **Миграции без версий**: менять схему только добавлением `CREATE TABLE IF
    NOT EXISTS` / `CREATE INDEX IF NOT EXISTS`; ALTER-миграции потребуют
    введения версионирования.
 
