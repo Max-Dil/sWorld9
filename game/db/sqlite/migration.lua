@@ -83,16 +83,17 @@ local migration = function (sqlite)
             army_type   INTEGER, -- тип армии
             army_count  REAL,    -- количество юнитов в армии
 
-            defender    INTEGER,
-
-            is_active   INTEGER,
+            build_timer INTEGER,
+            unit_timer  INTEGER,
 
             PRIMARY     KEY (x, y)
         );
     ]])
-    run("CREATE INDEX IF NOT EXISTS idx_cells_user_id    ON cells (user_id);")
-    run("CREATE INDEX IF NOT EXISTS idx_cells_invader_id ON cells (invader_id);")
-    run("CREATE INDEX IF NOT EXISTS idx_cells_army_id    ON cells (army_id);")
+    run("CREATE INDEX IF NOT EXISTS idx_cells_user_id     ON cells (user_id);")
+    run("CREATE INDEX IF NOT EXISTS idx_cells_invader_id  ON cells (invader_id);")
+    run("CREATE INDEX IF NOT EXISTS idx_cells_army_id     ON cells (army_id);")
+    run("CREATE INDEX IF NOT EXISTS idx_cells_build_timer ON cells (build_timer) WHERE build_timer IS NOT NULL;")
+    run("CREATE INDEX IF NOT EXISTS idx_cells_unit_timer  ON cells (unit_timer)  WHERE unit_timer  IS NOT NULL;")
 
     run([[
         CREATE TABLE IF NOT EXISTS cities (
