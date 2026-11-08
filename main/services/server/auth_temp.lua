@@ -24,19 +24,19 @@ local auth_temp = function (token)
         logs:write("warning", string.format(
             "[services/server/auth_temp.lua] Токен не является строкой. тип: %s",
                 type(token)))
-        return nil, "Неверный токен"
+        return nil, "server.token_invalid"
     end
 
     if token == "" then
         logs:write("warning", "[services/server/auth_temp.lua] Передан пустой токен")
-        return nil, "Неверный токен"
+        return nil, "server.token_invalid"
     end
 
     if #token > MAX_TOKEN_LENGTH then
         logs:write("warning", string.format(
             "[services/server/auth_temp.lua] Токен слишком большой. размер: %d",
                 #token))
-        return nil, "Неверный токен"
+        return nil, "server.token_invalid"
     end
 
     local user_id, err = session_get_id(token)
@@ -45,7 +45,7 @@ local auth_temp = function (token)
         logs:write("warning", string.format(
             "[services/server/auth_temp.lua] Не удалось проверить сессию. error: %s",
                 tostring(err)))
-        return nil, err or "Сессия не найдена или истекла"
+        return nil, err or "session.not_found"
     end
 
     local code = uuid()
@@ -58,14 +58,14 @@ local auth_temp = function (token)
         logs:write("error", string.format(
             "[services/server/auth_temp.lua] Ошибка Redis при сохранении кода. user_id: %d, error: %s",
                 user_id, tostring(result)))
-        return nil, "Ошибка при создании временного кода"
+        return nil, "server.temp_code_failed"
     end
 
     if not result then
         logs:write("error", string.format(
             "[services/server/auth_temp.lua] Redis не сохранил код. user_id: %d, error: %s",
                 user_id, tostring(set_err)))
-        return nil, "Ошибка при создании временного кода"
+        return nil, "server.temp_code_failed"
     end
 
     logs:write("info", string.format(

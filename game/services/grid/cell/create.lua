@@ -8,19 +8,19 @@ local create = function (x, y, user_id)
         logs:write("warning",
             string.format("[services/grid/cell/create.lua] Позиция x должна быть целым числом. X: %s, Тип: %s",
                 tostring(x), type(x)))
-        return nil, "x должен быть целым числом"
+        return nil, "common.x_invalid"
     end
     if type(y) ~= "number" or y % 1 ~= 0 then
         logs:write("warning",
             string.format("[services/grid/cell/create.lua] Позиция y должна быть целым числом. Y: %s, Тип: %s",
                 tostring(y), type(y)))
-        return nil, "y должен быть целым числом"
+        return nil, "common.y_invalid"
     end
     if type(user_id) ~= "number" or user_id % 1 ~= 0 then
         logs:write("warning",
             string.format("[services/grid/cell/create.lua] id игрока должен быть целым числом. ID: %s, Тип: %s",
                 tostring(user_id), type(user_id)))
-        return nil, "id игрока должен быть целым числом"
+        return nil, "common.user_id_invalid"
     end
 
     local is_exists = cell_check(x, y)
@@ -29,7 +29,7 @@ local create = function (x, y, user_id)
         logs:write("warning",
             string.format("[services/grid/cell/create.lua] На этом месте пытались создать клетку, но место занято. X: %d, Y: %d, User_ID: %d",
                 x, y, user_id))
-        return nil, "На этом месте уже существует клетка"
+        return nil, "grid.cell_exists"
     end
 
     local wood  = math.random(0, 10000)
@@ -71,7 +71,7 @@ local create = function (x, y, user_id)
         logs:write("error",
             string.format("[services/grid/cell/create.lua] Ошибка подготовки запроса к бд. Ошибка: %s",
                 tostring(err)))
-        return nil, "Ошибка подготовки запроса бд"
+        return nil, "common.prepare_failed"
     end
 
     stmt:bind_values(
@@ -90,7 +90,7 @@ local create = function (x, y, user_id)
         logs:write("error",
             string.format("[services/grid/cell/create.lua] Ошибка создания новой клетки. Ошибка: %s, User_ID: %d, X: %d, Y: %d, wood: %d, stone: %d, iron: %d, gold: %d",
                 tostring(sqlite:errmsg()), user_id, x, y, wood, stone, iron, gold))
-        return nil, "Ошибка создания новой клетки"
+        return nil, "grid.cell_create_failed"
     end
 
     logs:write("info",

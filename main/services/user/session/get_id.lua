@@ -17,19 +17,19 @@ local get_id = function (token)
         logs:write("warning", string.format(
             "[services/user/session/get_id.lua] Не передали токен сессии. token: %s, тип: %s",
                 tostring(token), type(token)))
-        return nil, "Не передали токен сессии"
+        return nil, "session.token_required"
     end
 
     if token == "" then
         logs:write("warning", "[services/user/session/get_id.lua] Передан пустой токен сессии")
-        return nil, "Не передали токен сессии"
+        return nil, "session.token_required"
     end
 
     if #token > 256 then
         logs:write("warning", string.format(
             "[services/user/session/get_id.lua] Токен слишком большой. size: %s",
                 #token))
-        return nil, "Токен слишком большой"
+        return nil, "session.token_too_long"
     end
 
     local token_key = conf_key_prefix_token .. token .. ":user_id"
@@ -39,21 +39,21 @@ local get_id = function (token)
         logs:write("error", string.format(
             "[services/user/session/get_id.lua] Ошибка выполнения Redis команды при получении user_id по токену. token: %s, ошибка: %s",
                 token, tostring(user_id)))
-        return nil, "Ошибка получения сессии"
+        return nil, "session.get_failed"
     end
 
     if err then
         logs:write("error", string.format(
             "[services/user/session/get_id.lua] Ошибка Redis при получении user_id по токену. token: %s, ошибка: %s",
                 token, tostring(err)))
-        return nil, "Ошибка получения сессии"
+        return nil, "session.get_failed"
     end
 
     if not user_id then
         logs:write("error", string.format(
             "[services/user/session/get_id.lua] Сессия не найдена или истекла. token: %s",
                 token))
-        return nil, "Сессия не найдена или истекла"
+        return nil, "session.not_found"
     end
 
     local user_key = conf_key_prefix_user .. user_id
@@ -63,14 +63,14 @@ local get_id = function (token)
         logs:write("error", string.format(
             "[services/user/session/get_id.lua] Ошибка выполнения Redis команды при получении токена по user_id. token: %s, user_id: %s, ошибка: %s",
                 token, user_id, tostring(stored_token)))
-        return nil, "Ошибка получения сессии"
+        return nil, "session.get_failed"
     end
 
     if err_stored then
         logs:write("error", string.format(
             "[services/user/session/get_id.lua] Ошибка Redis при получении токена по user_id. token: %s, user_id: %s, ошибка: %s",
                 token, user_id, tostring(err_stored)))
-        return nil, "Ошибка получения сессии"
+        return nil, "session.get_failed"
     end
 
     if stored_token ~= token then
@@ -78,7 +78,7 @@ local get_id = function (token)
             "[services/user/session/get_id.lua] Сессия устарела - токен не совпадает. token: %s, user_id: %s, stored_token: %s",
                 token, user_id, tostring(stored_token)))
         pcall(redis.command, redis, "DEL", token_key)
-        return nil, "Сессия устарела"
+        return nil, "session.expired"
     end
 
     local numeric_user_id = tonumber(user_id)
@@ -86,7 +86,7 @@ local get_id = function (token)
         logs:write("error", string.format(
             "[services/user/session/get_id.lua] Не удалось преобразовать user_id в число. token: %s, user_id: %s",
                 token, user_id))
-        return nil, "Некорректный user_id в сессии"
+        return nil, "session.invalid_user_id"
     end
 
     logs:write("info", string.format(

@@ -7,14 +7,14 @@ local unlock = function (x, y)
         logs:write("warning", string.format(
             "[services/grid/unit/unlock.lua] x не является целым числом. x: %s, тип: %s",
                 tostring(x), type(x)))
-        return nil, "x не является целым числом"
+        return nil, "common.x_invalid"
     end
 
     if type(y) ~= "number" or y % 1 ~= 0 then
         logs:write("warning", string.format(
             "[services/grid/unit/unlock.lua] y не является целым числом. y: %s, тип: %s",
                 tostring(y), type(y)))
-        return nil, "y не является целым числом"
+        return nil, "common.y_invalid"
     end
 
     local ok, err = grid_set_key(x, y, "unit_timer = ?", nil)
@@ -22,7 +22,7 @@ local unlock = function (x, y)
         logs:write("error", string.format(
             "[services/grid/unit/unlock.lua] Не удалось снять блокировку. x: %d, y: %d, ошибка: %s",
                 x, y, tostring(err)))
-        return nil, "Не удалось снять блокировку"
+        return nil, "unit.unlock_failed"
     end
 
     return true

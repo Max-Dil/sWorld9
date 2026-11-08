@@ -8,7 +8,7 @@ local remove = function (server_id)
         logs:write("warning", string.format(
             "[services/server/remove.lua] Не валидный server_id. server_id: %s, тип: %s",
                 tostring(server_id), type(server_id)))
-        return nil, "Не валидный server_id"
+        return nil, "server.server_id_invalid"
     end
 
     local row, err, state = postgres:query_one([[
@@ -20,13 +20,13 @@ local remove = function (server_id)
             logs:write("error", string.format(
                 "[services/server/remove.lua] Не удалось удалить сервер. server_id: %d, error: %s, sqlstate: %s",
                     server_id, tostring(err), tostring(state)))
-            return nil, "Не удалось удалить сервер"
+            return nil, "server.remove_failed"
         end
 
         logs:write("warning", string.format(
             "[services/server/remove.lua] Сервер не найден. server_id: %d",
                 server_id))
-        return nil, "Сервер не найден"
+        return nil, "server.not_found"
     end
 
     local ok, del_err = pcall(redis.command, redis, "DEL", "servers:list")

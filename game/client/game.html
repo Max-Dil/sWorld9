@@ -14,9 +14,11 @@
     <noscript>
         <div class="noscript-overlay" role="alert">
             <div class="noscript-card">
-                <h1>JavaScript отключён</h1>
-                <p>Для игры в <strong>sWorld</strong> необходимо включить JavaScript в браузере</p>
-                <p class="noscript-hint">Проверьте настройки браузера или установите современный браузер</p>
+                <h1 data-i18n="game.noscript_title">JavaScript отключён</h1>
+                <p data-i18n-html="game.noscript_text">Для игры в <strong>sWorld</strong> необходимо включить JavaScript
+                    в браузере</p>
+                <p class="noscript-hint" data-i18n="game.noscript_hint">Проверьте настройки браузера или установите
+                    современный браузер</p>
             </div>
         </div>
     </noscript>
@@ -30,134 +32,150 @@
         <div class="sep"></div>
 
         <div class="dropdown">
-            <button class="btn dropdown-toggle" data-dropdown="politics">Политика</button>
+            <button class="btn dropdown-toggle" data-dropdown="politics" data-i18n="game.politics">Политика</button>
             <div class="dropdown-menu" id="dropdown-politics">
-                <button class="dropdown-item" id="btn-pacts">Пакты</button>
-                <button class="dropdown-item" id="btn-allians">Альянсы</button>
-                <button class="dropdown-item" id="btn-vassals">Вассалы</button>
-                <button class="dropdown-item" id="btn-liders">Лидеры</button>
+                <button class="dropdown-item" id="btn-pacts" data-i18n="game.pacts">Пакты</button>
+                <button class="dropdown-item" id="btn-allians" data-i18n="game.alliances">Альянсы</button>
+                <button class="dropdown-item" id="btn-vassals" data-i18n="game.vassals">Вассалы</button>
+                <button class="dropdown-item" id="btn-liders" data-i18n="game.leaders">Лидеры</button>
             </div>
         </div>
 
         <div class="dropdown">
-            <button class="btn dropdown-toggle" data-dropdown="more">Ещё</button>
+            <button class="btn dropdown-toggle" data-dropdown="more" data-i18n="game.more">Ещё</button>
             <div class="dropdown-menu" id="dropdown-more">
-                <button class="dropdown-item" id="btn-settings">Настройки</button>
-                <button class="dropdown-item" id="btn-market">Рынок</button>
-                <button class="dropdown-item" id="btn-exit">Выйти</button>
+                <button class="dropdown-item" id="btn-settings" data-i18n="game.settings">Настройки</button>
+                <button class="dropdown-item" id="btn-market" data-i18n="game.market">Рынок</button>
+                <button class="dropdown-item" id="btn-exit" data-i18n="game.exit">Выйти</button>
                 <div class="dropdown-sep"></div>
-                <div class="dropdown-label">FPS: <span id="fps-counter">60</span></div>
+                <div class="dropdown-label"><span data-i18n="game.fps">FPS:</span> <span id="fps-counter">60</span>
+                </div>
             </div>
         </div>
 
         <div class="dropdown">
-            <button class="btn dropdown-toggle" data-dropdown="actions">Действия</button>
+            <button class="btn dropdown-toggle" data-dropdown="actions" data-i18n="game.actions">Действия</button>
             <div class="dropdown-menu" id="dropdown-actions">
-                <div class="dropdown-label">Хранилища:</div>
-                <button class="dropdown-item upgrade-build-action" data-factory-key="bank">Улучшить банки</button>
-                <button class="dropdown-item upgrade-build-action" data-factory-key="warehouse">Улучшить склады</button>
-                <button class="dropdown-item upgrade-build-action" data-factory-key="hose">Улучшить дома</button>
+                <div class="dropdown-label" data-i18n="game.storage">Хранилища:</div>
+                <button class="dropdown-item upgrade-build-action" data-factory-key="bank"
+                    data-i18n="game.upgrade_banks">Улучшить банки</button>
+                <button class="dropdown-item upgrade-build-action" data-factory-key="warehouse"
+                    data-i18n="game.upgrade_warehouse">Улучшить склады</button>
+                <button class="dropdown-item upgrade-build-action" data-factory-key="hose"
+                    data-i18n="game.upgrade_hose">Улучшить дома</button>
                 <div class="dropdown-sep"></div>
-                <div class="dropdown-label">Месторождения:</div>
-                <button class="dropdown-item upgrade-build-action" data-factory-key="logger">Улучшить
+                <div class="dropdown-label" data-i18n="game.deposits">Месторождения:</div>
+                <button class="dropdown-item upgrade-build-action" data-factory-key="logger"
+                    data-i18n="game.upgrade_logger">Улучшить
                     лесопилки</button>
-                <button class="dropdown-item upgrade-build-action" data-factory-key="quarry">Улучшить
+                <button class="dropdown-item upgrade-build-action" data-factory-key="quarry"
+                    data-i18n="game.upgrade_quarry">Улучшить
                     каменоломни</button>
-                <button class="dropdown-item upgrade-build-action" data-factory-key="metallurgical">Улучшить
+                <button class="dropdown-item upgrade-build-action" data-factory-key="metallurgical"
+                    data-i18n="game.upgrade_metallurgical">Улучшить
                     рудники</button>
-                <button class="dropdown-item upgrade-build-action" data-factory-key="gold">Улучшить шахты</button>
+                <button class="dropdown-item upgrade-build-action" data-factory-key="gold"
+                    data-i18n="game.upgrade_gold">Улучшить шахты</button>
             </div>
         </div>
 
         <button class="btn btn-info-wrap" id="btn-info">
-            <span>Отчеты</span>
+            <span data-i18n="game.reports">Отчеты</span>
             <span class="notif-badge" id="notif-badge" hidden>0</span>
         </button>
 
-        <button class="btn btn-spawn-rainbow hidden" id="btn-spawn">Заспавниться</button>
+        <button class="btn btn-spawn-rainbow hidden" id="btn-spawn" data-i18n="game.spawn">Заспавниться</button>
     </div>
 
     <div class="stats">
-        <div class="grp" data-section="f"><span>Финансы</span><em class="arrow">v</em></div>
+        <div class="grp" data-section="f"><span data-i18n="game.finance">Финансы</span><em class="arrow">v</em></div>
         <div class="sec open" id="sec-f">
             <div class="row">
-                <div class="row-head"><span>Монеты</span><span id="stat-money-val">0/0</span></div>
+                <div class="row-head"><span data-i18n="game.coins">Монеты</span><span id="stat-money-val">0/0</span>
+                </div>
                 <div class="bar">
                     <div class="fill" id="stat-money-fill" style="width:0%"></div>
                     <div class="earn" id="stat-money-earn" style="left:0%;width:0%;display:none"></div>
                 </div>
             </div>
             <div class="row">
-            <div class="kv"><span>Цена клетки</span><span id="stat-cell-price">1</span></div>
+                <div class="kv"><span data-i18n="game.cell_price">Цена клетки</span><span id="stat-cell-price">1</span>
+                </div>
             </div>
             <div class="row">
-                <div class="row-head"><span>Энергия</span><span id="stat-energy-val">0/128</span></div>
+                <div class="row-head"><span data-i18n="game.energy">Энергия</span><span
+                        id="stat-energy-val">0/128</span></div>
                 <div class="bar">
                     <div class="fill" id="stat-energy-fill" style="width:0%"></div>
                     <div class="earn" id="stat-energy-earn" style="left:0%;width:0%;display:none"></div>
                 </div>
             </div>
         </div>
-        <div class="grp" data-section="r"><span>Ресурсы</span><em class="arrow">v</em></div>
+        <div class="grp" data-section="r"><span data-i18n="game.resources">Ресурсы</span><em class="arrow">v</em></div>
         <div class="sec open" id="sec-r">
             <div class="row">
-                <div class="row-head"><span>Дерево</span><span id="stat-wood-val">0/0</span></div>
+                <div class="row-head"><span data-i18n="game.wood">Дерево</span><span id="stat-wood-val">0/0</span></div>
                 <div class="bar">
                     <div class="fill" id="stat-wood-fill" style="width:0%"></div>
                     <div class="earn" id="stat-wood-earn" style="left:0%;width:0%;display:none"></div>
                 </div>
             </div>
             <div class="row">
-                <div class="row-head"><span>Камень</span><span id="stat-stone-val">0/0</span></div>
+                <div class="row-head"><span data-i18n="game.stone">Камень</span><span id="stat-stone-val">0/0</span>
+                </div>
                 <div class="bar">
                     <div class="fill" id="stat-stone-fill" style="width:0%"></div>
                     <div class="earn" id="stat-stone-earn" style="left:0%;width:0%;display:none"></div>
                 </div>
             </div>
             <div class="row">
-                <div class="row-head"><span>Железо</span><span id="stat-iron-val">0/0</span></div>
+                <div class="row-head"><span data-i18n="game.iron">Железо</span><span id="stat-iron-val">0/0</span></div>
                 <div class="bar">
                     <div class="fill" id="stat-iron-fill" style="width:0%"></div>
                     <div class="earn" id="stat-iron-earn" style="left:0%;width:0%;display:none"></div>
                 </div>
             </div>
             <div class="row">
-                <div class="row-head"><span>Золото</span><span id="stat-gold-val">0/0</span></div>
+                <div class="row-head"><span data-i18n="game.gold">Золото</span><span id="stat-gold-val">0/0</span></div>
                 <div class="bar">
                     <div class="fill" id="stat-gold-fill" style="width:0%"></div>
                     <div class="earn" id="stat-gold-earn" style="left:0%;width:0%;display:none"></div>
                 </div>
             </div>
         </div>
-        <div class="grp" data-section="t"><span>Войска</span><em class="arrow">v</em></div>
+        <div class="grp" data-section="t"><span data-i18n="game.troops">Войска</span><em class="arrow">v</em></div>
         <div class="sec open" id="sec-t">
             <div class="row">
-                <div class="row-head"><span>Военные</span><span id="stat-military-val">0/0</span></div>
+                <div class="row-head"><span data-i18n="game.military">Военные</span><span
+                        id="stat-military-val">0/0</span></div>
                 <div class="bar">
                     <div class="fill" id="stat-military-fill" style="width:0%"></div>
                     <div class="earn" id="stat-military-earn" style="left:0%;width:0%;display:none"></div>
                 </div>
             </div>
             <div class="row">
-                <div class="kv"><span>Пехоты</span><span id="stat-unit">0</span></div>
-                <div class="kv"><span>Танков</span><span id="stat-tank">0</span></div>
-                <div class="kv"><span>Артиллерии</span><span id="stat-artillery">0</span></div>
-                <div class="kv"><span>Ядерной артиллерии</span><span id="stat-nuclear_artillery">0</span></div>
+                <div class="kv"><span data-i18n="game.infantry">Пехоты</span><span id="stat-unit">0</span></div>
+                <div class="kv"><span data-i18n="game.tanks">Танков</span><span id="stat-tank">0</span></div>
+                <div class="kv"><span data-i18n="game.artillery">Артиллерии</span><span id="stat-artillery">0</span>
+                </div>
+                <div class="kv"><span data-i18n="game.nuclear_artillery">Ядерной артиллерии</span><span
+                        id="stat-nuclear_artillery">0</span></div>
             </div>
         </div>
-        <div class="grp" data-section="i"><span>Информация</span><em class="arrow">v</em></div>
+        <div class="grp" data-section="i"><span data-i18n="game.info">Информация</span><em class="arrow">v</em></div>
         <div class="sec open" id="sec-i">
-            <div class="kv"><span>Клеток</span><span id="stat-cells">0</span></div>
+            <div class="kv"><span data-i18n="game.cells">Клеток</span><span id="stat-cells">0</span></div>
             <div class="kv"><span>ID</span><span id="stat-id">-</span></div>
             <div class="row">
-                <div class="kv"><span>Текущий ход</span><span id="stat-move">110 минут</span></div>
+                <div class="kv"><span data-i18n="game.current_move">Текущий ход</span><span id="stat-move"
+                        data-i18n="game.move_minutes">110 минут</span></div>
             </div>
         </div>
     </div>
 
     <div id="chat" class="collapsed">
         <div id="chat-head">
-            <span>ЧАТ</span>
+            <span data-i18n="game.chat">ЧАТ</span>
             <div id="chat-head-content">
                 <span class="online-indicator"></span>
                 <span id="chat-toggle-icon">^</span>
@@ -165,10 +183,14 @@
         </div>
         <div id="chat-body">
             <div id="chat-msgs"></div>
-            <input type="text" id="chat-input" placeholder="Введите сообщение..." maxlength="200">
+            <input type="text" id="chat-input" data-i18n-placeholder="game.chat_placeholder"
+                placeholder="Введите сообщение..." maxlength="200">
         </div>
     </div>
 
+    <script src="/js/i18n/locales/ru.js"></script>
+    <script src="/js/i18n/locales/en.js"></script>
+    <script src="/js/i18n/i18n.js"></script>
     <script src="/js/game/ui.js"></script>
     <script src="/js/pages/game.js" type="module"></script>
 </body>

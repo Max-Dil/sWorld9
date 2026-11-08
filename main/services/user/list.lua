@@ -61,7 +61,7 @@ local list = function (page, limit, search, sort_by, sort_order, is_admin, is_pr
         logs:write("error", string.format(
             "[services/user/list.lua] Ошибка подсчёта пользователей. error: %s, sqlstate: %s",
                 tostring(err), tostring(state)))
-        return nil, "Не удалось получить список пользователей"
+        return nil, "user.list_failed"
     end
 
     local allowed_sort_columns = {
@@ -94,7 +94,7 @@ local list = function (page, limit, search, sort_by, sort_order, is_admin, is_pr
         logs:write("error", string.format(
             "[services/user/list.lua] Ошибка запроса списка пользователей. error: %s, sqlstate: %s",
                 tostring(rerr), tostring(rstate)))
-        return nil, "Не удалось получить список пользователей"
+        return nil, "user.list_failed"
     end
 
     logs:write("info", string.format(

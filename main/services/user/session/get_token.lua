@@ -16,7 +16,7 @@ local get_token = function (user_id)
         logs:write("warning", string.format(
             "[services/user/session/get_token.lua] user_id не является числом. user_id: %s, тип: %s",
                 tostring(user_id), type(user_id)))
-        return nil, "user_id не является числом"
+        return nil, "user.id_not_number"
     end
 
     local user_key = conf_key_prefix_user .. user_id
@@ -26,14 +26,14 @@ local get_token = function (user_id)
         logs:write("error", string.format(
             "[services/user/session/get_token.lua] Ошибка Redis при получении токена. user_id: %d, ошибка: %s",
                 user_id, tostring(token)))
-        return nil, "Ошибка получения сессии"
+        return nil, "session.get_failed"
     end
 
     if err then
         logs:write("error", string.format(
             "[services/user/session/get_token.lua] Ошибка Redis при получении токена. user_id: %d, ошибка: %s",
                 user_id, tostring(err)))
-        return nil, "Ошибка получения сессии"
+        return nil, "session.get_failed"
     end
 
     if not token then

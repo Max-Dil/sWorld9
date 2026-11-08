@@ -17,14 +17,14 @@ local create = function (mode, name, host, port, domain, max_players, is_premium
         logs:write("warning", string.format(
             "[services/server/create.lua] Не валидный режим. mode: %s, тип: %s",
                 tostring(mode), type(mode)))
-        return nil, "Не валидный режим сервера"
+        return nil, "server.mode_invalid"
     end
 
     if type(name) ~= "string" then
         logs:write("warning", string.format(
             "[services/server/create.lua] Имя не является строкой. name: %s, тип: %s",
                 tostring(name), type(name)))
-        return nil, "Имя не является строкой"
+        return nil, "server.name_not_string"
     end
 
     name = name:gsub("^%s*(.-)%s*$", "%1")
@@ -33,21 +33,21 @@ local create = function (mode, name, host, port, domain, max_players, is_premium
         logs:write("warning", string.format(
             "[services/server/create.lua] Имя должно быть от 1 до 64 символов. длина: %d",
                 name:len()))
-        return nil, "Имя должно быть от 1 до 64 символов"
+        return nil, "server.name_length"
     end
 
     if type(host) ~= "string" or host == "" then
         logs:write("warning", string.format(
             "[services/server/create.lua] Не валидный host. host: %s, тип: %s",
                 tostring(host), type(host)))
-        return nil, "Не валидный host"
+        return nil, "server.host_invalid"
     end
 
     if type(port) ~= "number" or port < 1 or port > 65535 then
         logs:write("warning", string.format(
             "[services/server/create.lua] Не валидный порт. port: %s, тип: %s",
                 tostring(port), type(port)))
-        return nil, "Не валидный порт"
+        return nil, "server.port_invalid"
     end
 
     if mode == "public" then
@@ -55,7 +55,7 @@ local create = function (mode, name, host, port, domain, max_players, is_premium
             logs:write("warning", string.format(
                 "[services/server/create.lua] Для публичного сервера не указан домен. domain: %s, тип: %s",
                     tostring(domain), type(domain)))
-            return nil, "Для публичного сервера требуется домен"
+            return nil, "server.domain_required"
         end
 
         domain = domain:gsub("^%s*(.-)%s*$", "%1"):lower()
@@ -64,7 +64,7 @@ local create = function (mode, name, host, port, domain, max_players, is_premium
             logs:write("warning", string.format(
                 "[services/server/create.lua] Не валидный домен. domain: %s",
                     domain))
-            return nil, "Не валидный домен"
+            return nil, "server.domain_invalid"
         end
     else
         domain = nil
@@ -78,7 +78,7 @@ local create = function (mode, name, host, port, domain, max_players, is_premium
         logs:write("warning", string.format(
             "[services/server/create.lua] Не валидный max_players. max_players: %s, тип: %s",
                 tostring(max_players), type(max_players)))
-        return nil, "Не валидный max_players"
+        return nil, "server.max_players_invalid"
     end
 
     if is_premium == nil then
@@ -89,7 +89,7 @@ local create = function (mode, name, host, port, domain, max_players, is_premium
         logs:write("warning", string.format(
             "[services/server/create.lua] Не валидный is_premium. is_premium: %s, тип: %s",
                 tostring(is_premium), type(is_premium)))
-        return nil, "Не валидный is_premium"
+        return nil, "server.is_premium_invalid"
     end
 
     local row, err, state = postgres:query_one([[
@@ -103,13 +103,13 @@ local create = function (mode, name, host, port, domain, max_players, is_premium
             logs:write("warning", string.format(
                 "[services/server/create.lua] Домен уже занят. domain: %s",
                     tostring(domain)))
-            return nil, "Домен уже занят"
+            return nil, "server.domain_taken"
         end
 
         logs:write("error", string.format(
             "[services/server/create.lua] Не удалось создать сервер. mode: %s, name: %s, error: %s, sqlstate: %s",
                 mode, name, tostring(err), tostring(state)))
-        return nil, "Не удалось создать сервер"
+        return nil, "server.create_failed"
     end
 
     clear_cache()

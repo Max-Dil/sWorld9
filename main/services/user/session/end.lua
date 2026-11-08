@@ -16,7 +16,7 @@ local end_session = function (user_id)
         logs:write("warning", string.format(
             "[services/user/session/end.lua] user_id не является числом. user_id: %s, тип: %s",
                 tostring(user_id), type(user_id)))
-        return nil, "user_id не является числом"
+        return nil, "user.id_not_number"
     end
 
     local user_key = conf_key_prefix_user .. user_id
@@ -49,14 +49,14 @@ local end_session = function (user_id)
         logs:write("error", string.format(
             "[services/user/session/end.lua] Ошибка Redis при завершении сессии. user_id: %d, ошибка: %s",
                 user_id, tostring(result)))
-        return nil, "Ошибка завершения сессии"
+        return nil, "session.end_failed"
     end
 
     if err then
         logs:write("error", string.format(
             "[services/user/session/end.lua] Ошибка Redis при завершении сессии. user_id: %d, ошибка: %s",
                 user_id, tostring(err)))
-        return nil, "Ошибка завершения сессии"
+        return nil, "session.end_failed"
     end
 
     if result == 1 then

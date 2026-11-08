@@ -16,25 +16,25 @@ local create = function (x, y, build_type, build_level)
         logs:write("warning",
             string.format("[services/grid/build/create.lua] Позиция x должна быть целым числом. X: %s, Тип: %s",
                 tostring(x), type(x)))
-        return nil, "x должен быть целым числом"
+        return nil, "common.x_invalid"
     end
     if type(y) ~= "number" or y % 1 ~= 0 then
         logs:write("warning",
             string.format("[services/grid/build/create.lua] Позиция y должна быть целым числом. Y: %s, Тип: %s",
                 tostring(y), type(y)))
-        return nil, "y должен быть целым числом"
+        return nil, "common.y_invalid"
     end
     if type(build_type) ~= "number" or build_type % 1 ~= 0 or build_type <= 0 then
         logs:write("warning",
             string.format("[services/grid/build/create.lua] Тип здания должен быть положительным целым числом. build_type: %s, Тип: %s",
                 tostring(build_type), type(build_type)))
-        return nil, "build_type должен быть положительным целым числом"
+        return nil, "build.type_invalid"
     end
     if type(build_level) ~= "number" or build_level % 1 ~= 0 or build_level <= 0 then
         logs:write("warning",
             string.format("[services/grid/build/create.lua] Уровень здания должен быть положительным целым числом. build_level: %s, Тип: %s",
                 tostring(build_level), type(build_level)))
-        return nil, "build_level должен быть положительным целым числом"
+        return nil, "build.level_invalid"
     end
 
     local is_cell_exists = cell_check(x, y)
@@ -43,7 +43,7 @@ local create = function (x, y, build_type, build_level)
         logs:write("warning",
             string.format("[services/grid/build/create.lua] Попытка создать здание на несуществующей клетке. X: %d, Y: %d",
                 x, y))
-        return nil, "Клетка не найдена"
+        return nil, "grid.cell_not_found"
     end
 
     local is_build_exists = build_check(x, y)
@@ -52,7 +52,7 @@ local create = function (x, y, build_type, build_level)
         logs:write("warning",
             string.format("[services/grid/build/create.lua] На этой клетке уже есть здание. X: %d, Y: %d",
                 x, y))
-        return nil, "На этой клетке уже существует здание"
+        return nil, "build.cell_occupied"
     end
 
     local build_name = build_id_type[build_type]
@@ -61,7 +61,7 @@ local create = function (x, y, build_type, build_level)
         logs:write("warning",
             string.format("[services/grid/build/create.lua] Неизвестный тип здания. build_type: %d",
                 build_type))
-        return nil, "Неизвестный тип здания"
+        return nil, "build.type_unknown"
     end
 
     local count_col = "count_build_" .. build_name
@@ -74,7 +74,7 @@ local create = function (x, y, build_type, build_level)
             local stmt, err = sqlite:prepare("SELECT user_id FROM cells WHERE x = ? AND y = ?;")
 
             if not stmt then
-                tx_error = "Ошибка подготовки запроса бд"
+                tx_error = "common.prepare_failed"
                 logs:write("error",
                     string.format("[services/grid/build/create.lua] Ошибка подготовки запроса на получение user_id. X: %d, Y: %d, ошибка: %s",
                         x, y, tostring(err)))
@@ -97,7 +97,7 @@ local create = function (x, y, build_type, build_level)
         ]])
 
         if not stmt then
-            tx_error = "Ошибка подготовки запроса бд"
+            tx_error = "common.prepare_failed"
             logs:write("error",
                 string.format("[services/grid/build/create.lua] Ошибка подготовки запроса создания здания. X: %d, Y: %d, ошибка: %s",
                     x, y, tostring(err)))
@@ -109,7 +109,7 @@ local create = function (x, y, build_type, build_level)
         local res = stmt:step()
 
         if res ~= sqlite.DONE then
-            tx_error = "Ошибка создания здания"
+            tx_error = "build.create_failed"
             logs:write("error",
                 string.format("[services/grid/build/create.lua] Ошибка создания здания. X: %d, Y: %d, build_type: %d, build_level: %d, ошибка: %s",
                     x, y, build_type, build_level, tostring(sqlite:errmsg())))
@@ -181,7 +181,7 @@ local create = function (x, y, build_type, build_level)
             string.format("[services/grid/build/create.lua] Ошибка создания здания. Ошибка: %s, X: %d, Y: %d, build_type: %d, build_level: %d",
                 message, x, y, build_type, build_level))
 
-        return nil, "Ошибка создания здания"
+        return nil, "build.create_failed"
     end
 
     logs:write("info",

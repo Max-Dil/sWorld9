@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
-    <title>sWorld - регистрация</title>
+    <title data-i18n="register.title">sWorld - регистрация</title>
     <link rel="icon" type="image/x-icon" href="res/images/favicon.ico">
     <link rel="stylesheet" href="css/fonts.css">
     <link rel="stylesheet" href="css/pages/register.css">
@@ -19,33 +19,35 @@
             <h2>sWorld</h2>
         </div>
         <nav>
-            <a href="index.html" class="btn">На главную</a>
-            <a href="login.html" class="btn">Войти</a>
+            <a href="index.html" class="btn" data-i18n="nav.home">На главную</a>
+            <a href="login.html" class="btn" data-i18n="nav.login">Войти</a>
         </nav>
     </header>
 
     <main>
         <div class="register-card">
-            <h1>Регистрация</h1>
-            <div class="subtitle">придумай ник и вперёд</div>
+            <h1 data-i18n="register.heading">Регистрация</h1>
+            <div class="subtitle" data-i18n="register.subtitle">придумай ник и вперёд</div>
 
             <div id="messageContainer"></div>
 
             <form id="registerForm">
                 <div class="form-group">
-                    <label for="nickname">Никнейм</label>
-                    <input type="text" id="nickname" placeholder="латиница, цифры и _, без пробелов"
-                        required>
+                    <label for="nickname" data-i18n="register.nickname">Никнейм</label>
+                    <input type="text" id="nickname" data-i18n-placeholder="register.nickname_placeholder"
+                        placeholder="латиница, цифры и _, без пробелов" required>
                 </div>
 
                 <div class="form-group">
-                    <label for="password">Пароль</label>
-                    <input type="password" id="password" placeholder="хотя бы 8 символов" required>
+                    <label for="password" data-i18n="register.password">Пароль</label>
+                    <input type="password" id="password" data-i18n-placeholder="register.password_placeholder"
+                        placeholder="хотя бы 8 символов" required>
                 </div>
 
                 <div class="form-group">
-                    <label for="confirm-password">Повторите пароль</label>
-                    <input type="password" id="confirm-password" placeholder="ещё раз то же самое" required>
+                    <label for="confirm-password" data-i18n="register.confirm">Повторите пароль</label>
+                    <input type="password" id="confirm-password" data-i18n-placeholder="register.confirm_placeholder"
+                        placeholder="ещё раз то же самое" required>
                 </div>
 
                 <div class="form-group checkbox-group">
@@ -53,16 +55,20 @@
                         <input type="checkbox" id="agreeTerms" required>
                         <span class="checkmark"></span>
                         <span class="checkbox-text">
-                            Я принимаю <a href="tearms.html" target="_blank">Условия использования</a> и соглашаюсь с <a
-                                href="privacy.html" target="_blank">Политикой конфиденциальности</a>
+                            <span data-i18n="register.agree_prefix">Я принимаю</span> <a href="tearms.html"
+                                target="_blank" data-i18n="register.terms">Условия использования</a> <span
+                                data-i18n="register.agree_and">и соглашаюсь с</span> <a href="privacy.html"
+                                target="_blank" data-i18n="register.privacy">Политикой конфиденциальности</a>
                         </span>
                     </label>
                 </div>
 
-                <button type="submit" class="btn register-btn" id="submitBtn">Создать аккаунт</button>
+                <button type="submit" class="btn register-btn" id="submitBtn" data-i18n="register.submit">Создать
+                    аккаунт</button>
 
                 <div class="login-link">
-                    Уже есть аккаунт? <a href="login.html">Войти</a>
+                    <span data-i18n="register.has_account">Уже есть аккаунт?</span> <a href="login.html"
+                        data-i18n="register.enter">Войти</a>
                 </div>
             </form>
         </div>
@@ -71,8 +77,8 @@
     <footer>
         <div class="copyright">© 2026 sWorld</div>
         <div class="footer-links">
-            <a href="privacy.html">Политика конфиденциальности</a>
-            <a href="tearms.html">Условия использования</a>
+            <a href="privacy.html" data-i18n="footer.privacy">Политика конфиденциальности</a>
+            <a href="tearms.html" data-i18n="footer.terms">Условия использования</a>
         </div>
         <div class="socials">
             <a href="https://t.me/stimorWorld">Telegram</a>
@@ -80,6 +86,9 @@
         </div>
     </footer>
 
+    <script src="js/i18n/locales/ru.js"></script>
+    <script src="js/i18n/locales/en.js"></script>
+    <script src="js/i18n/i18n.js"></script>
     <script src="js/pages/register.js"></script>
 </body>
 

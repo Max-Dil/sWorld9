@@ -16,13 +16,13 @@ local downgrade = function (x, y)
         logs:write("warning",
             string.format("[services/grid/build/downgrade.lua] Позиция x должна быть целым числом. X: %s, Тип: %s",
                 tostring(x), type(x)))
-        return nil, "x должен быть целым числом"
+        return nil, "common.x_invalid"
     end
     if type(y) ~= "number" or y % 1 ~= 0 then
         logs:write("warning",
             string.format("[services/grid/build/downgrade.lua] Позиция y должна быть целым числом. Y: %s, Тип: %s",
                 tostring(y), type(y)))
-        return nil, "y должен быть целым числом"
+        return nil, "common.y_invalid"
     end
 
     local is_build_exists = build_check(x, y)
@@ -31,7 +31,7 @@ local downgrade = function (x, y)
         logs:write("warning",
             string.format("[services/grid/build/downgrade.lua] Пытались ухудшить несуществующее здание. X: %d, Y: %d",
                 x, y))
-        return nil, "Здание не найдено"
+        return nil, "build.not_found"
     end
 
     local tx_error
@@ -67,7 +67,7 @@ local downgrade = function (x, y)
         ]])
 
         if not stmt then
-            tx_error = "Ошибка подготовки запроса бд"
+            tx_error = "common.prepare_failed"
             logs:write("error",
                 string.format("[services/grid/build/downgrade.lua] Ошибка подготовки запроса ухудшения здания. X: %d, Y: %d, ошибка: %s",
                     x, y, tostring(err)))
@@ -79,7 +79,7 @@ local downgrade = function (x, y)
         local res = stmt:step()
 
         if res ~= sqlite.DONE then
-            tx_error = "Ошибка ухудшения здания"
+            tx_error = "build.downgrade_failed"
             logs:write("error",
                 string.format("[services/grid/build/downgrade.lua] Ошибка ухудшения здания. X: %d, Y: %d, build_type: %d, build_level: %d, ошибка: %s",
                     x, y, build_type, build_level, tostring(sqlite:errmsg())))
@@ -159,7 +159,7 @@ local downgrade = function (x, y)
             string.format("[services/grid/build/downgrade.lua] Ошибка ухудшения здания. Ошибка: %s, X: %d, Y: %d",
                 message, x, y))
 
-        return nil, "Ошибка ухудшения здания"
+        return nil, "build.downgrade_failed"
     end
 
     logs:write("info",

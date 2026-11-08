@@ -20,7 +20,7 @@ local create = function (user_id)
         logs:write("warning", string.format(
             "[services/user/session/create.lua] user_id не является числом. user_id: %s, тип: %s",
                 tostring(user_id), type(user_id)))
-        return nil, "user_id не является числом"
+        return nil, "user.id_not_number"
     end
 
     local token = base64.encode(scram_pbkdf2(uuid(), uuid(), 1))
@@ -61,14 +61,14 @@ local create = function (user_id)
         logs:write("error", string.format(
             "[services/user/session/create.lua] Ошибка выполнения Redis скрипта. user_id: %d, ошибка: %s",
                 user_id, tostring(result)))
-        return nil, "Ошибка создания сессии"
+        return nil, "session.create_failed"
     end
 
     if not result then
         logs:write("error", string.format(
             "[services/user/session/create.lua] Redis команда вернула ошибку. user_id: %d, ошибка: %s",
                 user_id, tostring(err)))
-        return nil, "Ошибка создания сессии"
+        return nil, "session.create_failed"
     end
 
     if result == token then
@@ -82,7 +82,7 @@ local create = function (user_id)
         "[services/user/session/create.lua] Ошибка создания сессии - результат не совпадает с токеном. user_id: %d, token: %s, result: %s",
             user_id, token, tostring(result)))
 
-    return nil, "Ошибка создания сессии"
+    return nil, "session.create_failed"
 end
 
 return create

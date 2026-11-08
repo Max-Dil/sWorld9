@@ -4,11 +4,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
-    <meta name="description"
+    <meta name="description" data-i18n-content="index.meta_description"
         content="sWorld - браузерная стратегия. Строй города, копай ресурсы, собирай клан и забирай чужие земли.">
-    <meta name="keywords" content="стратегическая игра, браузерная игра, экономика, армия, империя, кланы, тактика, rts, ммо, mmo, wars, войны">
+    <meta name="keywords"
+        content="стратегическая игра, браузерная игра, экономика, армия, империя, кланы, тактика, rts, ммо, mmo, wars, войны">
     <meta name="author" content="sWorld Team">
-    <title>sWorld - браузерная стратегия | строй, воюй, захватывай</title>
+    <title data-i18n="index.title">sWorld - браузерная стратегия | строй, воюй, захватывай</title>
     <link rel="icon" type="image/x-icon" href="res/images/favicon.ico">
     <link rel="canonical" href="https://nesworld.ru">
     <link rel="stylesheet" href="css/fonts.css">
@@ -24,8 +25,8 @@
             <h2>sWorld</h2>
         </div>
         <nav>
-            <a href="/login.html" class="btn">Войти</a>
-            <a href="/register.html" class="btn">Регистрация</a>
+            <a href="/login.html" class="btn" data-i18n="nav.login">Войти</a>
+            <a href="/register.html" class="btn" data-i18n="nav.register">Регистрация</a>
         </nav>
     </header>
 
@@ -34,16 +35,19 @@
             <h1>sWorld</h1>
             <div class="description">
                 <p>
-                    <span class="highlight">sWorld это не одна игра, а куча миров сразу.</span>
-                    Сначала пара клеток и шахта. Потом казармы, армия и соседи, которым очень не повезло.
-                    Кланы, захваты, восстания в собственном тылу. Обычное дело.
-                    <span class="highlight">Надоел мир? Собирай вещи и переезжай в следующий.</span>
-                    Регистрируйся, дальше разберёшься по ходу.
+                    <span class="highlight" data-i18n="index.highlight1">sWorld это не одна игра, а куча миров
+                        сразу.</span>
+                    <span data-i18n="index.text1">Сначала пара клеток и шахта. Потом казармы, армия и соседи, которым
+                        очень не повезло.
+                        Кланы, захваты, восстания в собственном тылу. Обычное дело.</span>
+                    <span class="highlight" data-i18n="index.highlight2">Надоел мир? Собирай вещи и переезжай в
+                        следующий.</span>
+                    <span data-i18n="index.text2">Регистрируйся, дальше разберёшься по ходу.</span>
                 </p>
             </div>
             <div class="main-buttons">
-                <a href="/login.html" class="btn">Войти</a>
-                <a href="/register.html" class="btn">Регистрация</a>
+                <a href="/login.html" class="btn" data-i18n="nav.login">Войти</a>
+                <a href="/register.html" class="btn" data-i18n="nav.register">Регистрация</a>
             </div>
         </article>
     </main>
@@ -51,8 +55,8 @@
     <footer>
         <div class="copyright">© 2026 sWorld</div>
         <div class="footer-links">
-            <a href="/privacy.html">Политика конфиденциальности</a>
-            <a href="/tearms.html">Условия использования</a>
+            <a href="/privacy.html" data-i18n="footer.privacy">Политика конфиденциальности</a>
+            <a href="/tearms.html" data-i18n="footer.terms">Условия использования</a>
         </div>
         <div class="socials">
             <a href="https://t.me/stimorWorld">Telegram</a>
@@ -60,6 +64,9 @@
         </div>
     </footer>
 
+    <script src="js/i18n/locales/ru.js"></script>
+    <script src="js/i18n/locales/en.js"></script>
+    <script src="js/i18n/i18n.js"></script>
     <script src="js/pages/index.js"></script>
 </body>
 

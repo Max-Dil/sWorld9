@@ -21,8 +21,8 @@ end
 
 local command = function (self, ...)
     if not self.conn then
-        logs:write("error", "redis: not connected")
-        return nil, "redis: not connected"
+        logs:write("error", "db.redis_not_connected")
+        return nil, "db.redis_not_connected"
     end
     return self.conn:command(...)
 end

@@ -10,13 +10,13 @@ local remove = function (x, y)
         logs:write("warning",
             string.format("[services/grid/unit/remove.lua] Позиция x должна быть целым числом. X: %s, Тип: %s",
                 tostring(x), type(x)))
-        return nil, "x должен быть целым числом"
+        return nil, "common.x_invalid"
     end
     if type(y) ~= "number" or y % 1 ~= 0 then
         logs:write("warning",
             string.format("[services/grid/unit/remove.lua] Позиция y должна быть целым числом. Y: %s, Тип: %s",
                 tostring(y), type(y)))
-        return nil, "y должен быть целым числом"
+        return nil, "common.y_invalid"
     end
 
     local is_unit_exists = unit_check(x, y)
@@ -25,7 +25,7 @@ local remove = function (x, y)
         logs:write("warning",
             string.format("[services/grid/unit/remove.lua] Пытались удалить несуществующую армию. X: %d, Y: %d",
                 x, y))
-        return nil, "Армия не найдена"
+        return nil, "unit.army_not_found"
     end
 
     local tx_error
@@ -36,7 +36,7 @@ local remove = function (x, y)
             local stmt, err = sqlite:prepare([[SELECT army_id, army_type, army_count FROM cells WHERE x = ? AND y = ?;]])
 
             if not stmt then
-                tx_error = "Ошибка подготовки запроса бд"
+                tx_error = "common.prepare_failed"
                 logs:write("error",
                     string.format("[services/grid/unit/remove.lua] Ошибка подготовки запроса на получение данных армии. X: %d, Y: %d, ошибка: %s",
                         x, y, tostring(err)))
@@ -61,7 +61,7 @@ local remove = function (x, y)
         ]])
 
         if not stmt then
-            tx_error = "Ошибка подготовки запроса бд"
+            tx_error = "common.prepare_failed"
             logs:write("error",
                 string.format("[services/grid/unit/remove.lua] Ошибка подготовки запроса удаления армии. X: %d, Y: %d, ошибка: %s",
                     x, y, tostring(err)))
@@ -73,7 +73,7 @@ local remove = function (x, y)
         local res = stmt:step()
 
         if res ~= sqlite.DONE then
-            tx_error = "Ошибка удаления армии"
+            tx_error = "unit.remove_failed"
             logs:write("error",
                 string.format("[services/grid/unit/remove.lua] Ошибка удаления армии. X: %d, Y: %d, ошибка: %s",
                     x, y, tostring(sqlite:errmsg())))
@@ -109,7 +109,7 @@ local remove = function (x, y)
             string.format("[services/grid/unit/remove.lua] Ошибка удаления армии. Ошибка: %s, X: %d, Y: %d",
                 message, x, y))
 
-        return nil, "Ошибка удаления армии"
+        return nil, "unit.remove_failed"
     end
 
     logs:write("info",

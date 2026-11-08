@@ -26,28 +26,28 @@ local build_url = function (path)
         logs:write("error", string.format(
             "[services/main/request.lua] Не валидный протокол main сервера. protocol: %s",
                 tostring(protocol)))
-        return nil, "Не валидный протокол main сервера"
+        return nil, "main.protocol_invalid"
     end
 
     if type(host) ~= "string" or host == "" then
         logs:write("error", string.format(
             "[services/main/request.lua] Не задан MAIN_SERVER_HOST. host: %s",
                 tostring(host)))
-        return nil, "Не задан адрес main сервера"
+        return nil, "main.host_not_set"
     end
 
     if not port or port < 1 or port > 65535 then
         logs:write("error", string.format(
             "[services/main/request.lua] Не валидный MAIN_SERVER_PORT. port: %s",
                 tostring(port)))
-        return nil, "Не задан порт main сервера"
+        return nil, "main.port_not_set"
     end
 
     if type(path) ~= "string" or path == "" or path:sub(1, 1) ~= "/" then
         logs:write("error", string.format(
             "[services/main/request.lua] Не валидный путь запроса. path: %s",
                 tostring(path)))
-        return nil, "Не валидный путь запроса"
+        return nil, "main.path_invalid"
     end
 
     return string.format("%s://%s:%d%s", protocol, host, port, path)
@@ -58,7 +58,7 @@ local request = function (method, path, token)
         logs:write("warning", string.format(
             "[services/main/request.lua] Не валидный HTTP метод. method: %s",
                 tostring(method)))
-        return nil, "Не валидный HTTP метод"
+        return nil, "main.method_invalid"
     end
 
     local url, url_err = build_url(path)
@@ -74,7 +74,7 @@ local request = function (method, path, token)
             logs:write("warning", string.format(
                 "[services/main/request.lua] Не валидный токен сессии. тип: %s",
                     type(token)))
-            return nil, "Не валидный токен сессии"
+            return nil, "main.token_invalid"
         end
 
         headers = {Authorization = "Bearer " .. token}
@@ -94,7 +94,7 @@ local request = function (method, path, token)
         logs:write("error", string.format(
             "[services/main/request.lua] Ошибка запроса к main серверу. method: %s, path: %s, error: %s",
                 method, path, tostring(err)))
-        return nil, "Main сервер недоступен"
+        return nil, "main.unavailable"
     end
 
     return response

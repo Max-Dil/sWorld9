@@ -7,14 +7,14 @@ local get_key = function (user_id, key, is_arr)
         logs:write("warning", string.format(
             "[services/user/get_key.lua] user_id не является целым числом. user_id: %s, тип: %s",
                 tostring(user_id), type(user_id)))
-        return nil, "user_id не является целым числом"
+        return nil, "user.id_invalid"
     end
 
     if type(key) ~= "string" or key == "" then
         logs:write("warning", string.format(
             "[services/user/get_key.lua] key не является строкой или пустой. key: %s, тип: %s",
                 tostring(key), type(key)))
-        return nil, "key не является строкой или пустой"
+        return nil, "user.key_invalid"
     end
 
     local sql = "SELECT " .. key .. " FROM users WHERE id = ?"
@@ -23,7 +23,7 @@ local get_key = function (user_id, key, is_arr)
         logs:write("error", string.format(
             "[services/user/get_key.lua] Не удалось подготовить запрос. user_id: %d, key: %s, sql: %s, ошибка: %s",
                 user_id, key, sql, err or sqlite:errmsg()))
-        return nil, "Не удалось подготовить запрос"
+        return nil, "common.prepare_failed"
     end
 
     stmt:bind_values(user_id)
@@ -39,12 +39,12 @@ local get_key = function (user_id, key, is_arr)
         logs:write("warning", string.format(
             "[services/user/get_key.lua] Данные игрока не найдены. user_id: %d, key: %s",
                 user_id, key))
-        return nil, "Данные игрока не найдены"
+        return nil, "common.player_not_found"
     else
         logs:write("error", string.format(
             "[services/user/get_key.lua] Ошибка при выполнении запроса. user_id: %d, key: %s, код: %s, ошибка: %s",
                 user_id, key, tostring(res), sqlite:errmsg()))
-        return nil, "Ошибка при выполнении запроса"
+        return nil, "common.execute_failed"
     end
 end
 

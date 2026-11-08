@@ -7,7 +7,7 @@ local is_admin = function (user_id)
         logs:write("warning", string.format(
             "[services/admin/is_admin.lua] user_id не является числом. user_id: %s, тип: %s",
                 tostring(user_id), type(user_id)))
-        return false, "user_id не является числом"
+        return false, "user.id_not_number"
     end
 
     local row, err, state = postgres:query_one([[
@@ -19,13 +19,13 @@ local is_admin = function (user_id)
             logs:write("error", string.format(
                 "[services/admin/is_admin.lua] Ошибка запроса пользователя. user_id: %d, error: %s, sqlstate: %s",
                     user_id, tostring(err), tostring(state)))
-            return false, "Не удалось проверить права"
+            return false, "admin.check_failed"
         end
 
         logs:write("warning", string.format(
             "[services/admin/is_admin.lua] Пользователь не найден. user_id: %d",
                 user_id))
-        return false, "Пользователь не найден"
+        return false, "user.not_found"
     end
 
     if not row.is_admin then

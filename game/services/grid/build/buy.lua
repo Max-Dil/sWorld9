@@ -11,19 +11,19 @@ local buy = function (user_id, build_type, build_level)
         logs:write("warning",
             string.format("[services/grid/build/buy.lua] user_id должен быть положительным целым числом. user_id: %s, Тип: %s",
                 tostring(user_id), type(user_id)))
-        return nil, "user_id должен быть положительным целым числом"
+        return nil, "common.user_id_invalid"
     end
     if type(build_type) ~= "number" or build_type % 1 ~= 0 or build_type <= 0 then
         logs:write("warning",
             string.format("[services/grid/build/buy.lua] build_type должен быть положительным целым числом. build_type: %s, Тип: %s",
                 tostring(build_type), type(build_type)))
-        return nil, "build_type должен быть положительным целым числом"
+        return nil, "build.type_invalid"
     end
     if type(build_level) ~= "number" or build_level % 1 ~= 0 or build_level <= 0 then
         logs:write("warning",
             string.format("[services/grid/build/buy.lua] build_level должен быть положительным целым числом. build_level: %s, Тип: %s",
                 tostring(build_level), type(build_level)))
-        return nil, "build_level должен быть положительным целым числом"
+        return nil, "build.level_invalid"
     end
 
     local build_name = build_id_type[build_type]
@@ -31,7 +31,7 @@ local buy = function (user_id, build_type, build_level)
         logs:write("warning",
             string.format("[services/grid/build/buy.lua] Неизвестный тип здания. build_type: %d",
                 build_type))
-        return nil, "Неизвестный тип здания"
+        return nil, "build.type_unknown"
     end
 
     local price_by_level = build_price[build_type]
@@ -39,7 +39,7 @@ local buy = function (user_id, build_type, build_level)
         logs:write("warning",
             string.format("[services/grid/build/buy.lua] Нет цен для типа здания. build_type: %d",
                 build_type))
-        return nil, "Нет цен для данного типа здания"
+        return nil, "build.price_type_missing"
     end
 
     local base_price = price_by_level[build_level]
@@ -47,7 +47,7 @@ local buy = function (user_id, build_type, build_level)
         logs:write("warning",
             string.format("[services/grid/build/buy.lua] Нет цен для уровня здания. build_type: %d, build_level: %d",
                 build_type, build_level))
-        return nil, "Нет цен для данного уровня здания"
+        return nil, "build.price_level_missing"
     end
 
     local stmt, err = sqlite:prepare(
@@ -57,7 +57,7 @@ local buy = function (user_id, build_type, build_level)
         logs:write("error",
             string.format("[services/grid/build/buy.lua] Ошибка подготовки запроса к бд. user_id: %d, ошибка: %s",
                 user_id, tostring(err)))
-        return nil, "Ошибка подготовки запроса бд"
+        return nil, "common.prepare_failed"
     end
 
     stmt:bind_values(user_id)
@@ -67,7 +67,7 @@ local buy = function (user_id, build_type, build_level)
         logs:write("warning",
             string.format("[services/grid/build/buy.lua] Данные игрока не найдены. user_id: %d",
                 user_id))
-        return nil, "Данные игрока не найдены"
+        return nil, "common.player_not_found"
     end
 
     local row = stmt:get_values()
@@ -94,7 +94,7 @@ local buy = function (user_id, build_type, build_level)
                 user_id, build_type, build_level,
                 have_wood, need_wood, have_stone, need_stone, have_iron, need_iron,
                 have_gold, need_gold, have_money, need_money))
-        return nil, "Недостаточно ресурсов"
+        return nil, "common.not_enough_resources"
     end
 
     local upd, upd_err = sqlite:prepare([[
@@ -111,7 +111,7 @@ local buy = function (user_id, build_type, build_level)
         logs:write("error",
             string.format("[services/grid/build/buy.lua] Ошибка подготовки запроса на списание. user_id: %d, ошибка: %s",
                 user_id, tostring(upd_err)))
-        return nil, "Ошибка подготовки запроса бд"
+        return nil, "common.prepare_failed"
     end
 
     upd:bind_values(need_wood, need_stone, need_iron, need_gold, need_money, user_id)
@@ -122,7 +122,7 @@ local buy = function (user_id, build_type, build_level)
         logs:write("error",
             string.format("[services/grid/build/buy.lua] Ошибка списания ресурсов. user_id: %d, ошибка: %s",
                 user_id, tostring(sqlite:errmsg())))
-        return nil, "Ошибка списания ресурсов"
+        return nil, "common.deduct_failed"
     end
 
     logs:write("info",

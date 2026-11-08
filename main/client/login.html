@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
-    <title>sWorld - вход</title>
+    <title data-i18n="login.title">sWorld - вход</title>
     <link rel="icon" type="image/x-icon" href="res/images/favicon.ico">
     <link rel="stylesheet" href="css/fonts.css">
     <link rel="stylesheet" href="css/pages/login.css">
@@ -19,42 +19,44 @@
             <h2>sWorld</h2>
         </div>
         <nav>
-            <a href="index.html" class="btn">На главную</a>
-            <a href="register.html" class="btn">Регистрация</a>
+            <a href="index.html" class="btn" data-i18n="nav.home">На главную</a>
+            <a href="register.html" class="btn" data-i18n="nav.register">Регистрация</a>
         </nav>
     </header>
 
     <main>
         <div class="login-card">
-            <h1>Вход</h1>
-            <div class="subtitle">с возвращением</div>
+            <h1 data-i18n="login.heading">Вход</h1>
+            <div class="subtitle" data-i18n="login.subtitle">с возвращением</div>
 
             <div id="messageContainer"></div>
 
             <form id="loginForm">
                 <div class="form-group">
-                    <label for="nickname">Никнейм</label>
-                    <input type="text" id="nickname" placeholder="твой ник" required>
+                    <label for="nickname" data-i18n="login.nickname">Никнейм</label>
+                    <input type="text" id="nickname" data-i18n-placeholder="login.nickname_placeholder"
+                        placeholder="твой ник" required>
                 </div>
 
                 <div class="form-group">
-                    <label for="password">Пароль</label>
+                    <label for="password" data-i18n="login.password">Пароль</label>
                     <input type="password" id="password" placeholder="••••••••" required>
                 </div>
 
                 <div class="checkbox-group">
                     <input type="checkbox" id="remember">
-                    <label for="remember">Запомнить меня</label>
+                    <label for="remember" data-i18n="login.remember">Запомнить меня</label>
                 </div>
 
                 <div class="forgot-password">
-                    <a href="#" id="forgotPassword">Забыли пароль?</a>
+                    <a href="#" id="forgotPassword" data-i18n="login.forgot">Забыли пароль?</a>
                 </div>
 
-                <button type="submit" class="btn login-btn" id="submitBtn">Войти</button>
+                <button type="submit" class="btn login-btn" id="submitBtn" data-i18n="login.submit">Войти</button>
 
                 <div class="register-link">
-                    Ещё нет аккаунта? <a href="register.html">Создать</a>
+                    <span data-i18n="login.has_account">Ещё нет аккаунта?</span> <a href="register.html"
+                        data-i18n="login.create">Создать</a>
                 </div>
             </form>
         </div>
@@ -63,8 +65,8 @@
     <footer>
         <div class="copyright">© 2026 sWorld</div>
         <div class="footer-links">
-            <a href="privacy.html">Политика конфиденциальности</a>
-            <a href="tearms.html">Условия использования</a>
+            <a href="privacy.html" data-i18n="footer.privacy">Политика конфиденциальности</a>
+            <a href="tearms.html" data-i18n="footer.terms">Условия использования</a>
         </div>
         <div class="socials">
             <a href="https://t.me/stimorWorld">Telegram</a>
@@ -72,6 +74,9 @@
         </div>
     </footer>
 
+    <script src="js/i18n/locales/ru.js"></script>
+    <script src="js/i18n/locales/en.js"></script>
+    <script src="js/i18n/i18n.js"></script>
     <script src="js/pages/login.js"></script>
 </body>
 

@@ -242,7 +242,7 @@ function authHeaders() {
 }
 
 function formatMode(mode) {
-    return mode === 'local' ? 'Локальный' : 'Публичный';
+    return mode === 'local' ? i18n.t('admin.mode_local') : i18n.t('admin.mode_public');
 }
 
 function updateDomainVisibility() {
@@ -261,7 +261,7 @@ function resetForm() {
     domainInput.value = '';
     maxPlayersInput.value = '';
     isPremiumInput.checked = false;
-    submitBtn.textContent = 'Создать сервер';
+    submitBtn.textContent = i18n.t('admin.submit');
     updateDomainVisibility();
 }
 
@@ -276,7 +276,7 @@ function fillForm(server) {
     domainInput.value = server.domain || '';
     maxPlayersInput.value = server.max_players || '';
     isPremiumInput.checked = server.is_premium === true;
-    submitBtn.textContent = 'Сохранить';
+    submitBtn.textContent = i18n.t('admin.save');
     updateDomainVisibility();
 }
 
@@ -289,7 +289,7 @@ function createServerCard(server) {
 
     const name = document.createElement('div');
     name.className = 'server-name';
-    name.textContent = (server.name || 'Безымянный') + ' #' + server.id;
+    name.textContent = (server.name || i18n.t('admin.unnamed')) + ' #' + server.id;
 
     const meta = document.createElement('div');
     meta.className = 'server-meta';
@@ -308,13 +308,13 @@ function createServerCard(server) {
     meta.appendChild(addr);
 
     const players = document.createElement('span');
-    players.textContent = 'Лимит: ' + (server.max_players || 0);
+    players.textContent = i18n.t('admin.limit', {n: server.max_players || 0});
     meta.appendChild(players);
 
     if (server.is_premium === true) {
         const statusBadge = document.createElement('span');
         statusBadge.className = 'badge premium';
-        statusBadge.textContent = 'Премиум';
+        statusBadge.textContent = i18n.t('admin.premium');
         meta.appendChild(statusBadge);
     }
 
@@ -327,7 +327,7 @@ function createServerCard(server) {
     const editBtn = document.createElement('button');
     editBtn.type = 'button';
     editBtn.className = 'btn action-btn edit';
-    editBtn.textContent = 'Изменить';
+    editBtn.textContent = i18n.t('admin.edit');
     editBtn.addEventListener('click', function () {
         fillForm(server);
         serverList.parentElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -337,7 +337,7 @@ function createServerCard(server) {
     const deleteBtn = document.createElement('button');
     deleteBtn.type = 'button';
     deleteBtn.className = 'btn action-btn delete';
-    deleteBtn.textContent = 'Удалить';
+    deleteBtn.textContent = i18n.t('admin.delete');
     deleteBtn.addEventListener('click', function () {
         removeServer(server.id);
     });
@@ -350,7 +350,7 @@ function createServerCard(server) {
 }
 
 async function loadServers() {
-    serverList.innerHTML = '<div class="loading">Тянем список серверов...</div>';
+    serverList.innerHTML = '<div class="loading">' + i18n.t('admin.loading_servers') + '</div>';
 
     try {
         const response = await fetch(API_BASE + '/admin/servers', {
@@ -358,7 +358,7 @@ async function loadServers() {
         });
 
         if (response.status === 401 || response.status === 403) {
-            showMessage('Сюда только админам', 'error');
+            showMessage(i18n.t('admin.err_admin_only'), 'error');
             serverList.innerHTML = '';
             return;
         }
@@ -374,7 +374,7 @@ async function loadServers() {
         if (!Array.isArray(servers) || servers.length === 0) {
             const empty = document.createElement('div');
             empty.className = 'loading';
-            empty.textContent = 'Пока ни одного сервера.';
+            empty.textContent = i18n.t('admin.no_servers');
             serverList.appendChild(empty);
             return;
         }
@@ -385,12 +385,12 @@ async function loadServers() {
     } catch (err) {
         console.error('[admin] loadServers error:', err);
         serverList.innerHTML = '';
-        showMessage('Список серверов не загрузился', 'error');
+        showMessage(i18n.t('admin.err_servers_list'), 'error');
     }
 }
 
 async function removeServer(id) {
-    if (!confirm('Сносим сервер #' + id + '?')) return;
+    if (!confirm(i18n.t('admin.confirm_remove_server', {id: id}))) return;
 
     try {
         const response = await fetch(API_BASE + '/admin/servers/' + id, {
@@ -400,7 +400,7 @@ async function removeServer(id) {
 
         if (!response.ok) {
             const data = await response.json().catch(() => ({}));
-            showMessage(data.message || 'Сервер не удалился', 'error');
+            showMessage(data.message || i18n.t('admin.err_remove_server'), 'error');
             return;
         }
 
@@ -408,11 +408,11 @@ async function removeServer(id) {
             resetForm();
         }
 
-        showMessage('Сервер снесён', 'success');
+        showMessage(i18n.t('admin.server_removed'), 'success');
         loadServers();
     } catch (err) {
         console.error('[admin] removeServer error:', err);
-        showMessage('Сервер не отвечает', 'error');
+        showMessage(i18n.t('admin.err_no_connection'), 'error');
     }
 }
 
@@ -429,7 +429,7 @@ form.addEventListener('submit', async function (e) {
     const isPremium = isPremiumInput.checked;
 
     if (!name || !host || !port) {
-        showMessage('Название, хост и порт заполни', 'error');
+        showMessage(i18n.t('admin.err_form'), 'error');
         return;
     }
 
@@ -465,12 +465,12 @@ form.addEventListener('submit', async function (e) {
         const data = await response.json().catch(() => ({}));
 
         if (!response.ok) {
-            showMessage(data.message || 'Не сохранилось', 'error');
+            showMessage(data.message || i18n.t('admin.err_save'), 'error');
             submitBtn.disabled = false;
             return;
         }
 
-        showMessage(isEdit ? 'Сервер обновлён' : 'Сервер готов', 'success');
+        showMessage(isEdit ? i18n.t('admin.server_updated') : i18n.t('admin.server_created'), 'success');
 
         if (!isEdit) {
             resetForm();
@@ -479,7 +479,7 @@ form.addEventListener('submit', async function (e) {
         loadServers();
     } catch (err) {
         console.error('[admin] submit error:', err);
-        showMessage('Сервер не отвечает', 'error');
+        showMessage(i18n.t('admin.err_no_connection'), 'error');
     } finally {
         submitBtn.disabled = false;
     }
@@ -507,24 +507,24 @@ function createUserCard(user) {
 
     const name = document.createElement('div');
     name.className = 'server-name';
-    name.textContent = (user.username || 'Без имени') + ' #' + user.id;
+    name.textContent = (user.username || i18n.t('admin.no_name')) + ' #' + user.id;
 
     const meta = document.createElement('div');
     meta.className = 'server-meta';
 
     const adminBadge = document.createElement('span');
     adminBadge.className = 'badge ' + (user.is_admin ? 'premium' : 'offline');
-    adminBadge.textContent = user.is_admin ? 'Админ' : 'Не админ';
+    adminBadge.textContent = user.is_admin ? i18n.t('admin.admin') : i18n.t('admin.not_admin');
     meta.appendChild(adminBadge);
 
     const premiumBadge = document.createElement('span');
     premiumBadge.className = 'badge ' + (user.is_premium ? 'premium' : 'public');
-    premiumBadge.textContent = user.is_premium ? 'Премиум' : 'Базовый';
+    premiumBadge.textContent = user.is_premium ? i18n.t('admin.premium') : i18n.t('admin.basic');
     meta.appendChild(premiumBadge);
 
     const sessionBadge = document.createElement('span');
     sessionBadge.className = 'badge ' + (user.session_active ? 'local' : 'offline');
-    sessionBadge.textContent = user.session_active ? 'Онлайн' : 'Оффлайн';
+    sessionBadge.textContent = user.session_active ? i18n.t('admin.status_online') : i18n.t('admin.status_offline');
     meta.appendChild(sessionBadge);
 
     const tg = document.createElement('span');
@@ -541,32 +541,32 @@ function createUserCard(user) {
     toggle.type = 'button';
     toggle.className = 'menu-toggle';
     toggle.textContent = '⋮';
-    toggle.setAttribute('aria-label', 'Действия с пользователем');
+    toggle.setAttribute('aria-label', i18n.t('admin.menu_aria'));
 
     const dropdown = document.createElement('div');
     dropdown.className = 'menu-dropdown';
 
     dropdown.appendChild(createMenuButton(
-        user.is_admin ? 'Снять админа' : 'Дать админку',
+        user.is_admin ? i18n.t('admin.revoke_admin') : i18n.t('admin.grant_admin'),
         user.is_admin ? 'danger' : 'success',
         function () { updateUser(user.id, { is_admin: !user.is_admin }); }
     ));
 
     dropdown.appendChild(createMenuButton(
-        user.is_premium ? 'Снять премиум' : 'Дать премиум',
+        user.is_premium ? i18n.t('admin.revoke_premium') : i18n.t('admin.grant_premium'),
         user.is_premium ? 'danger' : 'success',
         function () { updateUser(user.id, { is_premium: !user.is_premium }); }
     ));
 
-    dropdown.appendChild(createMenuButton('Изменить TG', '', function () {
+    dropdown.appendChild(createMenuButton(i18n.t('admin.edit_tg'), '', function () {
         editUserTelegram(user);
     }));
 
-    dropdown.appendChild(createMenuButton('Показать сессию', '', function () {
+    dropdown.appendChild(createMenuButton(i18n.t('admin.show_session'), '', function () {
         showUserSession(user.id);
     }));
 
-    dropdown.appendChild(createMenuButton('Удалить', 'danger', function () {
+    dropdown.appendChild(createMenuButton(i18n.t('admin.delete'), 'danger', function () {
         removeUser(user.id);
     }));
 
@@ -604,7 +604,7 @@ let usersTotal = 0;
 async function loadUsers(page) {
     const targetPage = page || currentUsersPage;
 
-    userList.innerHTML = '<div class="loading">Тянем пользователей...</div>';
+    userList.innerHTML = '<div class="loading">' + i18n.t('admin.loading_users') + '</div>';
 
     try {
         const queryParams = new URLSearchParams();
@@ -652,7 +652,7 @@ async function loadUsers(page) {
         if (!data.users || data.users.length === 0) {
             const empty = document.createElement('div');
             empty.className = 'loading';
-            empty.textContent = 'Никого не нашли.';
+            empty.textContent = i18n.t('admin.no_users');
             userList.appendChild(empty);
             renderUsersPagination();
             return;
@@ -666,7 +666,7 @@ async function loadUsers(page) {
     } catch (err) {
         console.error('[admin] loadUsers error:', err);
         userList.innerHTML = '';
-        showMessage('Список пользователей не загрузился', 'error');
+        showMessage(i18n.t('admin.err_users_list'), 'error');
     }
 }
 
@@ -682,7 +682,7 @@ function renderUsersPagination() {
     const prevBtn = document.createElement('button');
     prevBtn.type = 'button';
     prevBtn.className = 'btn action-btn edit';
-    prevBtn.textContent = 'Назад';
+    prevBtn.textContent = i18n.t('admin.prev');
     prevBtn.disabled = currentUsersPage <= 1;
     prevBtn.addEventListener('click', function () {
         loadUsers(currentUsersPage - 1);
@@ -697,7 +697,7 @@ function renderUsersPagination() {
     const nextBtn = document.createElement('button');
     nextBtn.type = 'button';
     nextBtn.className = 'btn action-btn edit';
-    nextBtn.textContent = 'Вперёд';
+    nextBtn.textContent = i18n.t('admin.next');
     nextBtn.disabled = currentUsersPage >= totalPages;
     nextBtn.addEventListener('click', function () {
         loadUsers(currentUsersPage + 1);
@@ -716,23 +716,23 @@ async function updateUser(id, payload) {
         const data = await response.json().catch(() => ({}));
 
         if (!response.ok) {
-            showMessage(data.message || 'Не обновилось', 'error');
+            showMessage(data.message || i18n.t('admin.err_update'), 'error');
             return;
         }
 
-        showMessage('Готово', 'success');
+        showMessage(i18n.t('admin.done'), 'success');
         loadUsers();
     } catch (err) {
         console.error('[admin] updateUser error:', err);
-        showMessage('Сервер не отвечает', 'error');
+        showMessage(i18n.t('admin.err_no_connection'), 'error');
     }
 }
 
 function editUserTelegram(user) {
-    const telegram = prompt('Telegram username (без @):', user.telegram || '');
+    const telegram = prompt(i18n.t('admin.prompt_tg'), user.telegram || '');
     if (telegram === null) return;
 
-    const chatIdStr = prompt('Chat ID:', user.tg_chat_id || '');
+    const chatIdStr = prompt(i18n.t('admin.prompt_chat_id'), user.tg_chat_id || '');
     if (chatIdStr === null) return;
 
     const payload = {};
@@ -740,7 +740,7 @@ function editUserTelegram(user) {
     if (chatIdStr.trim()) payload.tg_chat_id = parseInt(chatIdStr.trim(), 10);
 
     if (Object.keys(payload).length === 0) {
-        showMessage('Пусто. Введи хоть что-нибудь', 'error');
+        showMessage(i18n.t('admin.err_tg_empty'), 'error');
         return;
     }
 
@@ -756,14 +756,14 @@ async function showUserSession(id) {
         const data = await response.json().catch(() => ({}));
 
         if (!response.ok) {
-            showMessage(data.message || 'Сессию не достали', 'error');
+            showMessage(data.message || i18n.t('admin.err_session'), 'error');
             return;
         }
 
-        let msg = 'Сессия ' + (data.active ? 'активна' : 'не активна');
+        let msg = data.active ? i18n.t('admin.session_active') : i18n.t('admin.session_inactive');
         if (data.active && data.token) {
-            msg += '\nТокен: ' + data.token;
-            if (confirm(msg + '\n\nВыкинуть его?')) {
+            msg += '\n' + i18n.t('admin.session_token', {token: data.token});
+            if (confirm(msg + '\n\n' + i18n.t('admin.confirm_kick'))) {
                 endUserSession(id);
             }
             return;
@@ -772,7 +772,7 @@ async function showUserSession(id) {
         alert(msg);
     } catch (err) {
         console.error('[admin] showUserSession error:', err);
-        showMessage('Сервер не отвечает', 'error');
+        showMessage(i18n.t('admin.err_no_connection'), 'error');
     }
 }
 
@@ -786,20 +786,20 @@ async function endUserSession(id) {
         const data = await response.json().catch(() => ({}));
 
         if (!response.ok) {
-            showMessage(data.message || 'Сессия не закрылась', 'error');
+            showMessage(data.message || i18n.t('admin.err_session_end'), 'error');
             return;
         }
 
-        showMessage('Сессии больше нет', 'success');
+        showMessage(i18n.t('admin.session_ended'), 'success');
         loadUsers();
     } catch (err) {
         console.error('[admin] endUserSession error:', err);
-        showMessage('Сервер не отвечает', 'error');
+        showMessage(i18n.t('admin.err_no_connection'), 'error');
     }
 }
 
 async function removeUser(id) {
-    if (!confirm('Удаляем пользователя #' + id + '?')) return;
+    if (!confirm(i18n.t('admin.confirm_remove_user', {id: id}))) return;
 
     try {
         const response = await fetch(API_BASE + '/admin/users/' + id, {
@@ -810,15 +810,15 @@ async function removeUser(id) {
         const data = await response.json().catch(() => ({}));
 
         if (!response.ok) {
-            showMessage(data.message || 'Пользователь не удалился', 'error');
+            showMessage(data.message || i18n.t('admin.err_remove_user'), 'error');
             return;
         }
 
-        showMessage('Пользователь удалён', 'success');
+        showMessage(i18n.t('admin.user_removed'), 'success');
         loadUsers();
     } catch (err) {
         console.error('[admin] removeUser error:', err);
-        showMessage('Сервер не отвечает', 'error');
+        showMessage(i18n.t('admin.err_no_connection'), 'error');
     }
 }
 

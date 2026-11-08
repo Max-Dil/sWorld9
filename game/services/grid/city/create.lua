@@ -8,13 +8,13 @@ local create = function (x, y)
         logs:write("warning",
             string.format("[services/grid/city/create.lua] Позиция x должна быть целым числом. X: %s, Тип: %s",
                 tostring(x), type(x)))
-        return nil, "x должен быть целым числом"
+        return nil, "common.x_invalid"
     end
     if type(y) ~= "number" or y % 1 ~= 0 then
         logs:write("warning",
             string.format("[services/grid/city/create.lua] Позиция y должна быть целым числом. Y: %s, Тип: %s",
                 tostring(y), type(y)))
-        return nil, "y должен быть целым числом"
+        return nil, "common.y_invalid"
     end
 
     local stmt, err = sqlite:prepare([[
@@ -26,7 +26,7 @@ local create = function (x, y)
         logs:write("error",
             string.format("[services/grid/city/create.lua] Ошибка подготовки запроса к бд. Ошибка: %s",
                 tostring(err)))
-        return nil, "Ошибка подготовки запроса бд"
+        return nil, "common.prepare_failed"
     end
 
     local city_name = generate_name()
@@ -39,7 +39,7 @@ local create = function (x, y)
         logs:write("error",
             string.format("[services/grid/city/create.lua] Ошибка создания нового города. Ошибка: %s, X: %d, Y: %d, name: %s",
                 tostring(sqlite:errmsg()), x, y, tostring(city_name)))
-        return nil, "Ошибка создания нового города"
+        return nil, "city.create_failed"
     end
 
     logs:write("info",

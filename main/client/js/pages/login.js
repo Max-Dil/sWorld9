@@ -183,24 +183,24 @@ function showMessage(text, type) {
 
 function setLoading(isLoading) {
     submitBtn.disabled = isLoading;
-    submitBtn.textContent = isLoading ? 'Входим...' : 'Войти';
+    submitBtn.textContent = isLoading ? i18n.t('login.submit_loading') : i18n.t('login.submit');
 }
 
 function validateForm(nickname, password) {
     if (nickname.length < 3) {
-        showMessage('Ник короче трёх символов не годится', 'error');
+        showMessage(i18n.t('login.err_nick_short'), 'error');
         return false;
     }
     if (nickname.length > 20) {
-        showMessage('Ник длиннее 20 символов не влезет', 'error');
+        showMessage(i18n.t('login.err_nick_long'), 'error');
         return false;
     }
     if (password.length < 8) {
-        showMessage('В пароле нужно хотя бы 8 символов', 'error');
+        showMessage(i18n.t('login.err_pass_short'), 'error');
         return false;
     }
     if (password.length > 50) {
-        showMessage('Пароль длиннее 50 символов не примем', 'error');
+        showMessage(i18n.t('login.err_pass_long'), 'error');
         return false;
     }
     return true;
@@ -255,7 +255,7 @@ form.addEventListener('submit', async function (e) {
         if (!response.ok) {
             const msg = (data && data.message)
                 ? data.message
-                : 'Сервер ответил ошибкой (' + response.status + ')';
+                : i18n.t('login.err_server', {status: response.status});
             showMessage(msg, 'error');
             setLoading(false);
             return;
@@ -263,7 +263,7 @@ form.addEventListener('submit', async function (e) {
 
         const token = data && data.token;
         if (!token) {
-            showMessage('Сервер не дал токен. Попробуй ещё раз', 'error');
+            showMessage(i18n.t('login.err_no_token'), 'error');
             setLoading(false);
             return;
         }
@@ -271,7 +271,7 @@ form.addEventListener('submit', async function (e) {
         saveSession(token, nickname, remember);
 
         showMessage(
-            (data && data.message) || 'Готово, заходим',
+            (data && data.message) || i18n.t('login.done'),
             'success'
         );
 
@@ -280,12 +280,12 @@ form.addEventListener('submit', async function (e) {
         }, 1000);
     } catch (err) {
         console.error('[login] fetch error:', err);
-        showMessage('Сервер не отвечает. Проверь соединение', 'error');
+        showMessage(i18n.t('login.err_no_connection'), 'error');
         setLoading(false);
     }
 });
 
 document.getElementById('forgotPassword').addEventListener('click', function (e) {
     e.preventDefault();
-    showMessage('Восстановление пароля пока не работает. Пиши в Telegram', 'error');
+    showMessage(i18n.t('login.err_forgot'), 'error');
 });

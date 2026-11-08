@@ -5,8 +5,8 @@ local logs = require("luhtp.logs")
 local migration = require("db.postgres.migration")
 
 local not_connected = function ()
-    logs:write("error", "postgres: not connected")
-    return nil, "postgres: not connected"
+    logs:write("error", "db.postgres_not_connected")
+    return nil, "db.postgres_not_connected"
 end
 
 local build_options = function ()

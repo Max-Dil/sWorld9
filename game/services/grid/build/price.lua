@@ -10,19 +10,19 @@ local get_price = function (user_id, build_type, build_level)
         logs:write("warning",
             string.format("[services/grid/build/price.lua] user_id должен быть положительным целым числом. user_id: %s, Тип: %s",
                 tostring(user_id), type(user_id)))
-        return nil, "user_id должен быть положительным целым числом"
+        return nil, "common.user_id_invalid"
     end
     if type(build_type) ~= "number" or build_type % 1 ~= 0 or build_type <= 0 then
         logs:write("warning",
             string.format("[services/grid/build/price.lua] build_type должен быть положительным целым числом. build_type: %s, Тип: %s",
                 tostring(build_type), type(build_type)))
-        return nil, "build_type должен быть положительным целым числом"
+        return nil, "build.type_invalid"
     end
     if type(build_level) ~= "number" or build_level % 1 ~= 0 or build_level <= 0 then
         logs:write("warning",
             string.format("[services/grid/build/price.lua] build_level должен быть положительным целым числом. build_level: %s, Тип: %s",
                 tostring(build_level), type(build_level)))
-        return nil, "build_level должен быть положительным целым числом"
+        return nil, "build.level_invalid"
     end
 
     local build_name = build_id_type[build_type]
@@ -30,7 +30,7 @@ local get_price = function (user_id, build_type, build_level)
         logs:write("warning",
             string.format("[services/grid/build/price.lua] Неизвестный тип здания. build_type: %d",
                 build_type))
-        return nil, "Неизвестный тип здания"
+        return nil, "build.type_unknown"
     end
 
     local base_price = build_price[build_type]
@@ -38,7 +38,7 @@ local get_price = function (user_id, build_type, build_level)
         logs:write("warning",
             string.format("[services/grid/build/price.lua] Нет цен для типа здания. build_type: %d",
                 build_type))
-        return nil, "Нет цен для данного типа здания"
+        return nil, "build.price_type_missing"
     end
 
     local level_price = base_price[build_level]
@@ -46,7 +46,7 @@ local get_price = function (user_id, build_type, build_level)
         logs:write("warning",
             string.format("[services/grid/build/price.lua] Нет цен для уровня здания. build_type: %d, build_level: %d",
                 build_type, build_level))
-        return nil, "Нет цен для данного уровня здания"
+        return nil, "build.price_level_missing"
     end
 
     local growth_percent = build_growth[build_type] or 0
@@ -57,7 +57,7 @@ local get_price = function (user_id, build_type, build_level)
         logs:write("error",
             string.format("[services/grid/build/price.lua] Ошибка подготовки запроса к бд. Ошибка: %s",
                 tostring(err)))
-        return nil, "Ошибка подготовки запроса бд"
+        return nil, "common.prepare_failed"
     end
 
     stmt:bind_values(user_id)

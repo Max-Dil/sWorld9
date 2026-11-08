@@ -8,7 +8,7 @@ local reset = function (user_id)
         logs:write("warning", string.format(
             "[services/user/reset.lua] user_id не является целым числом. user_id: %s, тип: %s",
                 tostring(user_id), type(user_id)))
-        return nil, "user_id не является целым числом"
+        return nil, "user.id_invalid"
     end
 
     local res = sqlite:execute("DELETE FROM users WHERE id = ?", user_id)
@@ -16,7 +16,7 @@ local reset = function (user_id)
         logs:write("error", string.format(
             "[services/user/reset.lua] Не удалось удалить старые данные. user_id: %d, код: %s",
                 user_id, tostring(res)))
-        return nil, "Не удалось удалить старые данные"
+        return nil, "user.reset_remove_failed"
     end
 
     local color = hex_color()
@@ -100,7 +100,7 @@ local reset = function (user_id)
         logs:write("error", string.format(
             "[services/user/reset.lua] Не удалось создать новые данные. user_id: %d, код: %s, ошибка: %s",
                 user_id, tostring(res), sqlite:errmsg()))
-        return nil, "Не удалось создать новые данные"
+        return nil, "user.reset_create_failed"
     end
 
     logs:write("info", string.format(

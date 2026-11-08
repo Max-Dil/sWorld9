@@ -9,7 +9,7 @@ local locks = function ()
         logs:write("error", string.format(
             "[services/grid/build/locks.lua] Не удалось подготовить запрос. sql: %s, ошибка: %s",
                 sql, err or sqlite:errmsg()))
-        return nil, "Не удалось подготовить запрос"
+        return nil, "common.prepare_failed"
     end
 
     local result = {}

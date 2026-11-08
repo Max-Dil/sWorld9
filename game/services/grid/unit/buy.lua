@@ -11,19 +11,19 @@ local buy = function (user_id, army_type, army_count)
         logs:write("warning",
             string.format("[services/grid/unit/buy.lua] user_id должен быть положительным целым числом. user_id: %s, Тип: %s",
                 tostring(user_id), type(user_id)))
-        return nil, "user_id должен быть положительным целым числом"
+        return nil, "common.user_id_invalid"
     end
     if type(army_type) ~= "number" or army_type % 1 ~= 0 or army_type < 0 then
         logs:write("warning",
             string.format("[services/grid/unit/buy.lua] army_type должен быть неотрицательным целым числом. army_type: %s, Тип: %s",
                 tostring(army_type), type(army_type)))
-        return nil, "army_type должен быть неотрицательным целым числом"
+        return nil, "unit.army_type_invalid"
     end
     if type(army_count) ~= "number" or army_count % 1 ~= 0 or army_count <= 0 then
         logs:write("warning",
             string.format("[services/grid/unit/buy.lua] army_count должен быть положительным целым числом. army_count: %s, Тип: %s",
                 tostring(army_count), type(army_count)))
-        return nil, "army_count должен быть положительным целым числом"
+        return nil, "unit.count_invalid"
     end
 
     local unit_name = unit_id_type[army_type]
@@ -31,7 +31,7 @@ local buy = function (user_id, army_type, army_count)
         logs:write("warning",
             string.format("[services/grid/unit/buy.lua] Неизвестный тип юнита. army_type: %d",
                 army_type))
-        return nil, "Неизвестный тип юнита"
+        return nil, "unit.type_unknown"
     end
 
     local base_price = unit_price[army_type]
@@ -39,7 +39,7 @@ local buy = function (user_id, army_type, army_count)
         logs:write("warning",
             string.format("[services/grid/unit/buy.lua] Нет цен для типа юнита. army_type: %d",
                 army_type))
-        return nil, "Нет цен для данного типа юнита"
+        return nil, "unit.price_type_missing"
     end
 
     local stmt, err = sqlite:prepare(
@@ -49,7 +49,7 @@ local buy = function (user_id, army_type, army_count)
         logs:write("error",
             string.format("[services/grid/unit/buy.lua] Ошибка подготовки запроса к бд. user_id: %d, ошибка: %s",
                 user_id, tostring(err)))
-        return nil, "Ошибка подготовки запроса бд"
+        return nil, "common.prepare_failed"
     end
 
     stmt:bind_values(user_id)
@@ -59,7 +59,7 @@ local buy = function (user_id, army_type, army_count)
         logs:write("warning",
             string.format("[services/grid/unit/buy.lua] Данные игрока не найдены. user_id: %d",
                 user_id))
-        return nil, "Данные игрока не найдены"
+        return nil, "common.player_not_found"
     end
 
     local row = stmt:get_values()
@@ -90,7 +90,7 @@ local buy = function (user_id, army_type, army_count)
                 user_id, army_type, army_count,
                 have_wood, need_wood, have_stone, need_stone, have_iron, need_iron,
                 have_gold, need_gold, have_money, need_money))
-        return nil, "Недостаточно ресурсов"
+        return nil, "common.not_enough_resources"
     end
 
     local upd, upd_err = sqlite:prepare([[
@@ -107,7 +107,7 @@ local buy = function (user_id, army_type, army_count)
         logs:write("error",
             string.format("[services/grid/unit/buy.lua] Ошибка подготовки запроса на списание. user_id: %d, ошибка: %s",
                 user_id, tostring(upd_err)))
-        return nil, "Ошибка подготовки запроса бд"
+        return nil, "common.prepare_failed"
     end
 
     upd:bind_values(need_wood, need_stone, need_iron, need_gold, need_money, user_id)
@@ -118,7 +118,7 @@ local buy = function (user_id, army_type, army_count)
         logs:write("error",
             string.format("[services/grid/unit/buy.lua] Ошибка списания ресурсов. user_id: %d, ошибка: %s",
                 user_id, tostring(sqlite:errmsg())))
-        return nil, "Ошибка списания ресурсов"
+        return nil, "common.deduct_failed"
     end
 
     logs:write("info",

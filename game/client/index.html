@@ -4,10 +4,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
-    <meta name="description" content="sWorld - заходим в мир">
+    <meta name="description" data-i18n-content="auth.meta_description" content="sWorld - заходим в мир">
     <meta name="keywords" content="sWorld, игра, стратегия, mmo">
     <meta name="author" content="sWorld Team">
-    <title>sWorld - вход в мир</title>
+    <title data-i18n="auth.title">sWorld - вход в мир</title>
     <link rel="icon" type="image/x-icon" href="res/images/favicon.ico">
     <link rel="stylesheet" href="css/fonts.css">
     <link rel="stylesheet" href="css/pages/index.css">
@@ -22,20 +22,24 @@
             <h2>sWorld</h2>
         </div>
         <nav>
-            <a href="#" id="homeLink" class="btn">На главную</a>
+            <select id="lang-switch" class="lang-switch" aria-label="Language">
+                <option value="ru">RU</option>
+                <option value="en">EN</option>
+            </select>
+            <a href="#" id="homeLink" class="btn" data-i18n="nav.home">На главную</a>
         </nav>
     </header>
 
     <main>
         <article class="auth-shell">
             <div class="auth-head">
-                <h1>Вход в мир</h1>
-                <p class="subtitle">сейчас пустим внутрь, секунду</p>
+                <h1 data-i18n="auth.heading">Вход в мир</h1>
+                <p class="subtitle" data-i18n="auth.subtitle">сейчас пустим внутрь, секунду</p>
             </div>
 
             <div id="statusContainer" class="status-card">
                 <div class="spinner"></div>
-                <p id="statusMessage">Стучимся на сервер...</p>
+                <p id="statusMessage" data-i18n="auth.status_initial">Стучимся на сервер...</p>
                 <div class="progress"><span></span></div>
             </div>
 
@@ -43,36 +47,36 @@
                 <div class="session-profile">
                     <div id="profileAvatar" class="avatar">?</div>
                     <div class="session-text">
-                        <div id="profileUsername" class="username">Игрок</div>
-                        <div id="profileMeta" class="meta">на связи</div>
+                        <div id="profileUsername" class="username" data-i18n="auth.player">Игрок</div>
+                        <div id="profileMeta" class="meta" data-i18n="auth.meta_online">на связи</div>
                     </div>
                 </div>
 
                 <div class="session-rows">
                     <div class="session-row">
-                        <span class="label">Статус</span>
-                        <span class="value success">Онлайн</span>
+                        <span class="label" data-i18n="auth.label_status">Статус</span>
+                        <span class="value success" data-i18n="auth.status_online">Онлайн</span>
                     </div>
                     <div class="session-row">
-                        <span class="label">Аккаунт</span>
-                        <span id="profileAccount" class="value">Базовый</span>
+                        <span class="label" data-i18n="auth.label_account">Аккаунт</span>
+                        <span id="profileAccount" class="value" data-i18n="auth.basic">Базовый</span>
                     </div>
                     <div class="session-row">
-                        <span class="label">Telegram</span>
-                        <span id="profileTelegram" class="value">Не указан</span>
+                        <span class="label" data-i18n="auth.label_telegram">Telegram</span>
+                        <span id="profileTelegram" class="value" data-i18n="auth.not_set">Не указан</span>
                     </div>
                 </div>
 
                 <div class="session-actions">
-                    <a id="menuLink" class="btn" href="#">Вернуться в меню</a>
+                    <a id="menuLink" class="btn" href="#" data-i18n="auth.back">Вернуться в меню</a>
                 </div>
             </div>
 
             <div id="errorContainer" class="error-card hidden">
                 <p id="errorMessage"></p>
                 <div class="error-actions">
-                    <button id="retryBtn" class="btn" type="button">Ещё раз</button>
-                    <a id="errorHomeLink" class="btn btn-outline" href="#">На главную</a>
+                    <button id="retryBtn" class="btn" type="button" data-i18n="auth.retry">Ещё раз</button>
+                    <a id="errorHomeLink" class="btn btn-outline" href="#" data-i18n="auth.home">На главную</a>
                 </div>
             </div>
         </article>
@@ -80,9 +84,12 @@
 
     <footer>
         <div class="copyright">© 2026 sWorld</div>
-        <div class="footer-note">игровой сервер</div>
+        <div class="footer-note" data-i18n="auth.note">игровой сервер</div>
     </footer>
 
+    <script src="js/i18n/locales/ru.js"></script>
+    <script src="js/i18n/locales/en.js"></script>
+    <script src="js/i18n/i18n.js"></script>
     <script src="js/pages/index.js"></script>
 </body>
 

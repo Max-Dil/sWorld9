@@ -8,7 +8,7 @@ local MAX_TOKEN_LENGTH = 256
 
 local decode_body = function (body)
     if type(body) ~= "string" or body == "" then
-        return nil, "Пустой ответ main сервера"
+        return nil, "main.empty_response"
     end
 
     local ok, data = pcall(cjson.decode, body)
@@ -17,14 +17,14 @@ local decode_body = function (body)
         logs:write("error", string.format(
             "[services/main/session.lua] Ошибка декодирования ответа main сервера. error: %s",
                 tostring(data)))
-        return nil, "Некорректный ответ main сервера"
+        return nil, "main.invalid_response"
     end
 
     if type(data) ~= "table" then
         logs:write("error", string.format(
             "[services/main/session.lua] Ответ main сервера не является объектом. тип: %s",
                 type(data)))
-        return nil, "Некорректный ответ main сервера"
+        return nil, "main.invalid_response"
     end
 
     return data
@@ -41,7 +41,7 @@ local get_profile = function (token)
         logs:write("warning", string.format(
             "[services/main/session.lua] Main сервер отклонил сессию. status: %s",
                 tostring(response.status)))
-        return nil, "Сессия не найдена или истекла"
+        return nil, "main.session_not_found"
     end
 
     local user, decode_err = decode_body(response.body)
@@ -56,7 +56,7 @@ local get_profile = function (token)
         logs:write("error", string.format(
             "[services/main/session.lua] Main сервер вернул не валидный user_id. тип: %s",
                 type(user.id)))
-        return nil, "Некорректный профиль пользователя"
+        return nil, "main.profile_invalid"
     end
 
     user.id = user_id
@@ -69,26 +69,26 @@ local exchange_code = function (code)
         logs:write("warning", string.format(
             "[services/main/session.lua] Код авторизации не является строкой. тип: %s",
                 type(code)))
-        return nil, nil, "Не валидный код авторизации"
+        return nil, nil, "auth.invalid_code"
     end
 
     if code == "" then
         logs:write("warning", "[services/main/session.lua] Передан пустой код авторизации")
-        return nil, nil, "Не валидный код авторизации"
+        return nil, nil, "auth.invalid_code"
     end
 
     if #code > MAX_CODE_LENGTH then
         logs:write("warning", string.format(
             "[services/main/session.lua] Код авторизации слишком большой. размер: %d",
                 #code))
-        return nil, nil, "Не валидный код авторизации"
+        return nil, nil, "auth.invalid_code"
     end
 
     if not code:match("^[%w%-_]+$") then
         logs:write("warning", string.format(
             "[services/main/session.lua] Код авторизации содержит недопустимые символы. код: %s",
                 code))
-        return nil, nil, "Не валидный код авторизации"
+        return nil, nil, "auth.invalid_code"
     end
 
     local response, err = request("GET", "/server/auth/" .. code)
@@ -101,7 +101,7 @@ local exchange_code = function (code)
         logs:write("warning", string.format(
             "[services/main/session.lua] Main сервер отклонил код авторизации. status: %s",
                 tostring(response.status)))
-        return nil, nil, "Код авторизации не найден или истёк"
+        return nil, nil, "auth.code_not_found"
     end
 
     local data, decode_err = decode_body(response.body)
@@ -116,7 +116,7 @@ local exchange_code = function (code)
         logs:write("error", string.format(
             "[services/main/session.lua] Main сервер вернул не валидный токен. тип: %s",
                 type(token)))
-        return nil, nil, "Некорректный ответ main сервера"
+        return nil, nil, "main.invalid_response"
     end
 
     local user, profile_err = get_profile(token)

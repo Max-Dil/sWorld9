@@ -28,21 +28,21 @@ local verify = function (user_id, password)
         logs:write("warning", string.format(
             "[services/user/verify.lua] user_id не является числом. user_id: %s, тип: %s",
                 tostring(user_id), type(user_id)))
-        return nil, "user_id не является числом"
+        return nil, "user.id_not_number"
     end
 
     if type(password) ~= "string" then
         logs:write("warning", string.format(
             "[services/user/verify.lua] Пароль не является строкой. user_id: %d, тип: %s",
                 user_id, type(password)))
-        return nil, "Пароль не является строкой"
+        return nil, "user.password_not_string"
     end
 
     if password:len() == 0 then
         logs:write("warning", string.format(
             "[services/user/verify.lua] Пустой пароль. user_id: %d",
                 user_id))
-        return false, "Неверный логин или пароль"
+        return false, "user.invalid_login"
     end
 
     local row, err, state = postgres:query_one([[
@@ -54,13 +54,13 @@ local verify = function (user_id, password)
             logs:write("error", string.format(
                 "[services/user/verify.lua] Ошибка запроса пользователя. user_id: %d, error: %s, sqlstate: %s",
                     user_id, tostring(err), tostring(state)))
-            return nil, "Не удалось проверить пароль"
+            return nil, "user.password_check_failed"
         end
 
         logs:write("warning", string.format(
             "[services/user/verify.lua] Пользователь не найден. user_id: %d",
                 user_id))
-        return false, "Неверный логин или пароль"
+        return false, "user.invalid_login"
     end
 
     local stored_hash = row.password_hash
@@ -71,7 +71,7 @@ local verify = function (user_id, password)
         logs:write("error", string.format(
             "[services/user/verify.lua] Некорректные данные пользователя. user_id: %d",
                 user_id))
-        return nil, "Некорректные данные пользователя"
+        return nil, "user.invalid_credentials"
     end
 
     local computed, hash_err = scram_pbkdf2(password, salt, 6767)
@@ -79,7 +79,7 @@ local verify = function (user_id, password)
         logs:write("error", string.format(
             "[services/user/verify.lua] Не удалось вычислить хеш пароля. user_id: %d, error: %s",
                 user_id, tostring(hash_err)))
-        return nil, "Не удалось вычислить хеш пароля"
+        return nil, "user.password_hash_failed"
     end
 
     computed = base64.encode(computed)
@@ -88,7 +88,7 @@ local verify = function (user_id, password)
         logs:write("info", string.format(
             "[services/user/verify.lua] Неверный пароль. user_id: %d",
                 user_id))
-        return false, "Неверный логин или пароль"
+        return false, "user.invalid_login"
     end
 
     logs:write("info", string.format(

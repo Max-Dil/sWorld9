@@ -6,6 +6,7 @@ local handle_message = require("rest.ws.modules.handle_message")
 local cjson = require("cjson")
 local main_request = require("services.main.request")
 local config = require("libs.config")
+local i18n = require("libs.i18n")
 
 local max_connections_per_ip = config.get_number("WS_MAX_CONNECTIONS_PER_IP")
 
@@ -49,11 +50,12 @@ end
 
 local connect = function (req, res, client_data)
     local host = req.headers["x-real-ip"] or "unknown"
+    local lang = i18n.from_header(req.headers["accept-language"])
 
     if host ~= "unknown" and (ip_connections[host] or 0) >= max_connections_per_ip then
         logs:write("warning",
             string.format("[rest/http/routers/game/endpoints/connect.lua] Too many connections from IP: %s", host))
-        return res:status(429):send("Too many connections from this IP")
+        return res:status(429):send(i18n.t(i18n.locale(req), "ws.too_many_connections"))
     end
 
     local ws, _, err = websocket.upgrade(req, client_data)
@@ -69,6 +71,7 @@ local connect = function (req, res, client_data)
             host))
 
     ws.host = host
+    ws.lang = lang
     ws.__close_handler = close_handler
 
     inc_ip(host)
@@ -76,7 +79,7 @@ local connect = function (req, res, client_data)
     local opcode, token = ws:wreceive(3000)
     if opcode and opcode == websocket.TEXT and token and #token == 43 then
         if sesssions[token] then
-            sesssions[token]:__close_handler(1000, "Session closing")
+            sesssions[token]:__close_handler(1000, "session_replaced")
             sesssions[token] = nil
         end
 
@@ -86,14 +89,14 @@ local connect = function (req, res, client_data)
             logs:write("warning",
                 string.format("[rest/http/routers/game/endpoints/connect.lua] Main server auth error: %s, Host: %s",
                     tostring(err), host))
-            return ws:__close_handler(4001, "Authentication failed")
+            return ws:__close_handler(4001, "auth_failed")
         end
 
         if responce.status ~= 200 then
             logs:write("warning",
                 string.format("[rest/http/routers/game/endpoints/connect.lua] Main server auth error: HTTP %s, Host: %s",
                     tostring(responce.status), host))
-            return ws:__close_handler(4001, "Authentication failed")
+            return ws:__close_handler(4001, "auth_failed")
         end
 
         local user = cjson.decode(responce.body)
@@ -102,7 +105,7 @@ local connect = function (req, res, client_data)
             logs:write("warning",
                 string.format("[rest/http/routers/game/endpoints/connect.lua] Auth error: user not found, Host: %s, Token: %s, Token_Size: %d",
                     host, token, #token))
-            return ws:__close_handler(4001, "Authentication failed")
+            return ws:__close_handler(4001, "auth_failed")
         end
 
         local user_id = user.id
@@ -126,7 +129,7 @@ local connect = function (req, res, client_data)
             local opcode, data = ws:wreceive(5000)
 
             if (not opcode and data == "Closed") or opcode == websocket.CLOSE then
-                return ws:__close_handler(1000, "Client closing")
+                return ws:__close_handler(1000, "client_close")
             end
 
             if opcode and data then
@@ -149,9 +152,9 @@ local connect = function (req, res, client_data)
                         string.format("[rest/http/routers/game/endpoints/connect.lua] WS: Received Pong from  %s",
                             host))
                 elseif opcode == websocket.CLOSE then
-                    return ws:__close_handler(1000, "Client closing")
+                    return ws:__close_handler(1000, "client_close")
                 else
-                    return ws:__close_handler(1000, "Unsorported ws opcode " .. opcode)
+                    return ws:__close_handler(1000, "unsupported_opcode")
                 end
             end
         end
@@ -159,7 +162,7 @@ local connect = function (req, res, client_data)
         logs:write("warning",
             string.format("[rest/http/routers/game/endpoints/connect.lua] Auth token validate error. Host: %s, Token: %s, Size: %d, Opcode: %d",
                 host, token, #token, opcode))
-        return ws:__close_handler(4001, "Authentication failed")
+        return ws:__close_handler(4001, "auth_failed")
     end
 end
 

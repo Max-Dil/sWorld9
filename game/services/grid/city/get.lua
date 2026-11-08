@@ -7,13 +7,13 @@ local get = function (x, y)
         logs:write("warning",
             string.format("[services/grid/city/get.lua] Позиция x должна быть целым числом. X: %s, Тип: %s",
                 tostring(x), type(x)))
-        return nil, "x должен быть целым числом"
+        return nil, "common.x_invalid"
     end
     if type(y) ~= "number" or y % 1 ~= 0 then
         logs:write("warning",
             string.format("[services/grid/city/get.lua] Позиция y должна быть целым числом. Y: %s, Тип: %s",
                 tostring(y), type(y)))
-        return nil, "y должен быть целым числом"
+        return nil, "common.y_invalid"
     end
 
     local stmt, err = sqlite:prepare([[
@@ -27,7 +27,7 @@ local get = function (x, y)
         logs:write("error",
             string.format("[services/grid/city/get.lua] Ошибка подготовки запроса к бд. X: %d, Y: %d, ошибка: %s",
                 x, y, tostring(err)))
-        return nil, "Ошибка подготовки запроса бд"
+        return nil, "common.prepare_failed"
     end
 
     stmt:bind_values(x, y)
@@ -40,12 +40,12 @@ local get = function (x, y)
         logs:write("warning",
             string.format("[services/grid/city/get.lua] Город не найден. X: %d, Y: %d",
                 x, y))
-        return nil, "Город не найден"
+        return nil, "city.not_found"
     else
         logs:write("error",
             string.format("[services/grid/city/get.lua] Ошибка выполнения запроса. X: %d, Y: %d, код: %s, ошибка: %s",
                 x, y, tostring(res), tostring(sqlite:errmsg())))
-        return nil, "Ошибка выполнения запроса"
+        return nil, "common.execute_failed"
     end
 end
 

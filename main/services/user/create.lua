@@ -10,7 +10,7 @@ local create = function (username, password, ip)
         logs:write("warning", string.format(
             "[services/user/create.lua] Никнейм не является строкой. username: %s, тип: %s",
                 tostring(username), type(username)))
-        return nil, "Никнейм не является строкой"
+        return nil, "user.nickname_not_string"
     end
 
     username = username:gsub("^%s*(.-)%s*$", "%1")
@@ -19,35 +19,35 @@ local create = function (username, password, ip)
         logs:write("warning", string.format(
             "[services/user/create.lua] Никнейм должен быть от 3 до 20 символов. username: %s, длина: %d",
                 username, username:len()))
-        return nil, "Никнейм должен быть от 3 до 20 символов"
+        return nil, "user.nickname_length"
     end
 
     if not username:match("^[a-zA-Z0-9_]+$") then
         logs:write("warning", string.format(
             "[services/user/create.lua] Никнейм может содержать только латинские буквы, цифры и нижнее подчеркивание. username: %s",
                 username))
-        return nil, "Никнейм может содержать только латинские буквы, цифры и нижнее подчеркивание"
+        return nil, "user.nickname_format"
     end
 
     if type(password) ~= "string" then
         logs:write("warning", string.format(
             "[services/user/create.lua] Пароль не является строкой. password: %s, тип: %s",
                 tostring(password), type(password)))
-        return nil, "Пароль не является строкой"
+        return nil, "user.password_not_string"
     end
 
     if password:len() < 8 then
         logs:write("warning", string.format(
             "[services/user/create.lua] Пароль должен содержать минимум 8 символов. длина: %d",
                 password:len()))
-        return nil, "Пароль должен содержать минимум 8 символов"
+        return nil, "user.password_min_length"
     end
 
     if password:len() > 50 then
         logs:write("warning", string.format(
             "[services/user/create.lua] Пароль не должен превышать 50 символов. длина: %d",
                 password:len()))
-        return nil, "Пароль не должен превышать 50 символов"
+        return nil, "user.password_max_length"
     end
 
     local salt = uuid()
@@ -57,7 +57,7 @@ local create = function (username, password, ip)
         logs:write("error", string.format(
             "[services/user/create.lua] Не удалось вычислить хеш пароля. username: %s, error: %s",
                 username, tostring(hash_err)))
-        return nil, "Не удалось вычислить хеш пароля"
+        return nil, "user.password_hash_failed"
     end
 
     password_hash = base64.encode(password_hash)
@@ -73,13 +73,13 @@ local create = function (username, password, ip)
             logs:write("warning", string.format(
                 "[services/user/create.lua] Никнейм уже занят. username: %s",
                     username))
-            return nil, "Никнейм уже занят"
+            return nil, "user.nickname_taken"
         end
 
         logs:write("error", string.format(
             "[services/user/create.lua] Не удалось сохранить пользователя. username: %s, error: %s, sqlstate: %s",
                 username, tostring(err), tostring(state)))
-        return nil, "Не удалось создать пользователя"
+        return nil, "user.create_failed"
     end
 
     logs:write("info", string.format(

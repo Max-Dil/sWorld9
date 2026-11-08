@@ -17,12 +17,12 @@ local update = function (server_id, fields)
         logs:write("warning", string.format(
             "[services/server/update.lua] Не валидный server_id. server_id: %s, тип: %s",
                 tostring(server_id), type(server_id)))
-        return nil, "Не валидный server_id"
+        return nil, "server.server_id_invalid"
     end
 
     if type(fields) ~= "table" then
         logs:write("warning", "[services/server/update.lua] Поля не переданы")
-        return nil, "Поля не переданы"
+        return nil, "server.fields_required"
     end
 
     local existing, err, state = postgres:query_one([[
@@ -33,7 +33,7 @@ local update = function (server_id, fields)
         logs:write("warning", string.format(
             "[services/server/update.lua] Сервер не найден. server_id: %d, error: %s, sqlstate: %s",
                 server_id, tostring(err), tostring(state)))
-        return nil, "Сервер не найден"
+        return nil, "server.not_found"
     end
 
     local mode = existing.mode
@@ -49,7 +49,7 @@ local update = function (server_id, fields)
             logs:write("warning", string.format(
                 "[services/server/update.lua] Не валидный режим. mode: %s, тип: %s",
                     tostring(fields.mode), type(fields.mode)))
-            return nil, "Не валидный режим сервера"
+            return nil, "server.mode_invalid"
         end
         mode = fields.mode
     end
@@ -57,14 +57,14 @@ local update = function (server_id, fields)
     if fields.name ~= nil then
         if type(fields.name) ~= "string" then
             logs:write("warning", "[services/server/update.lua] Имя не является строкой")
-            return nil, "Имя не является строкой"
+            return nil, "server.name_not_string"
         end
         fields.name = fields.name:gsub("^%s*(.-)%s*$", "%1")
         if fields.name:len() < 1 or fields.name:len() > 64 then
             logs:write("warning", string.format(
                 "[services/server/update.lua] Имя должно быть от 1 до 64 символов. длина: %d",
                     fields.name:len()))
-            return nil, "Имя должно быть от 1 до 64 символов"
+            return nil, "server.name_length"
         end
         name = fields.name
     end
@@ -72,7 +72,7 @@ local update = function (server_id, fields)
     if fields.host ~= nil then
         if type(fields.host) ~= "string" or fields.host == "" then
             logs:write("warning", "[services/server/update.lua] Не валидный host")
-            return nil, "Не валидный host"
+            return nil, "server.host_invalid"
         end
         host = fields.host
     end
@@ -82,7 +82,7 @@ local update = function (server_id, fields)
             logs:write("warning", string.format(
                 "[services/server/update.lua] Не валидный порт. port: %s, тип: %s",
                     tostring(fields.port), type(fields.port)))
-            return nil, "Не валидный порт"
+            return nil, "server.port_invalid"
         end
         port = fields.port
     end
@@ -90,7 +90,7 @@ local update = function (server_id, fields)
     if fields.max_players ~= nil then
         if type(fields.max_players) ~= "number" or fields.max_players < 1 or fields.max_players > 1000000 then
             logs:write("warning", "[services/server/update.lua] Не валидный max_players")
-            return nil, "Не валидный max_players"
+            return nil, "server.max_players_invalid"
         end
         max_players = fields.max_players
     end
@@ -98,7 +98,7 @@ local update = function (server_id, fields)
     if fields.is_premium ~= nil then
         if type(fields.is_premium) ~= "boolean" then
             logs:write("warning", "[services/server/update.lua] Не валидный is_premium")
-            return nil, "Не валидный is_premium"
+            return nil, "server.is_premium_invalid"
         end
         is_premium = fields.is_premium
     end
@@ -107,7 +107,7 @@ local update = function (server_id, fields)
         if fields.domain ~= nil then
             if type(fields.domain) ~= "string" then
                 logs:write("warning", "[services/server/update.lua] Домен не является строкой")
-                return nil, "Домен не является строкой"
+                return nil, "server.domain_not_string"
             end
 
             domain = fields.domain:gsub("^%s*(.-)%s*$", "%1"):lower()
@@ -116,7 +116,7 @@ local update = function (server_id, fields)
                 logs:write("warning", string.format(
                     "[services/server/update.lua] Не валидный домен. domain: %s",
                         domain))
-                return nil, "Не валидный домен"
+                return nil, "server.domain_invalid"
             end
         end
 
@@ -124,7 +124,7 @@ local update = function (server_id, fields)
             logs:write("warning", string.format(
                 "[services/server/update.lua] Для публичного сервера требуется домен. server_id: %d",
                     server_id))
-            return nil, "Для публичного сервера требуется домен"
+            return nil, "server.domain_required"
         end
     else
         domain = nil
@@ -142,13 +142,13 @@ local update = function (server_id, fields)
             logs:write("warning", string.format(
                 "[services/server/update.lua] Домен уже занят. domain: %s",
                     tostring(domain)))
-            return nil, "Домен уже занят"
+            return nil, "server.domain_taken"
         end
 
         logs:write("error", string.format(
             "[services/server/update.lua] Не удалось обновить сервер. server_id: %d, error: %s, sqlstate: %s",
                 server_id, tostring(uerr), tostring(ustate)))
-        return nil, "Не удалось обновить сервер"
+        return nil, "server.update_failed"
     end
 
     clear_cache()

@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
-    <title>sWorld - админка</title>
+    <title data-i18n="admin.title">sWorld - админка</title>
     <link rel="icon" type="image/x-icon" href="res/images/favicon.ico">
     <link rel="stylesheet" href="css/fonts.css">
     <link rel="stylesheet" href="css/pages/admin.css">
@@ -19,23 +19,24 @@
             <h2>sWorld</h2>
         </div>
         <nav>
-            <a href="menu.html" class="btn">К серверам</a>
-            <a href="index.html" class="btn">На главную</a>
+            <a href="menu.html" class="btn" data-i18n="nav.servers">К серверам</a>
+            <a href="index.html" class="btn" data-i18n="nav.home">На главную</a>
         </nav>
     </header>
 
     <main>
         <section class="admin-container">
             <div class="admin-header">
-                <h1>Админка</h1>
-                <div class="subtitle">серверы, игроки и их права</div>
+                <h1 data-i18n="admin.heading">Админка</h1>
+                <div class="subtitle" data-i18n="admin.subtitle">серверы, игроки и их права</div>
             </div>
 
             <div id="messageContainer"></div>
 
             <div class="tabs">
-                <button type="button" class="tab-btn active" data-tab="servers">Серверы</button>
-                <button type="button" class="tab-btn" data-tab="users">Пользователи</button>
+                <button type="button" class="tab-btn active" data-tab="servers"
+                    data-i18n="admin.tab_servers">Серверы</button>
+                <button type="button" class="tab-btn" data-tab="users" data-i18n="admin.tab_users">Пользователи</button>
             </div>
 
             <div class="tab-panel active" id="tab-servers">
@@ -43,35 +44,37 @@
                     <input type="hidden" id="serverId">
                     <div class="form-row">
                         <div class="form-group">
-                            <label for="name">Название</label>
-                            <input type="text" id="name" placeholder="как назовём?" required>
+                            <label for="name" data-i18n="admin.name">Название</label>
+                            <input type="text" id="name" data-i18n-placeholder="admin.name_placeholder"
+                                placeholder="как назовём?" required>
                         </div>
                         <div class="form-group">
-                            <label for="mode">Режим</label>
+                            <label for="mode" data-i18n="admin.mode">Режим</label>
                             <select id="mode">
-                                <option value="local">Локальный</option>
-                                <option value="public">Публичный</option>
+                                <option value="local" data-i18n="admin.mode_local">Локальный</option>
+                                <option value="public" data-i18n="admin.mode_public">Публичный</option>
                             </select>
                         </div>
                     </div>
                     <div class="form-row">
                         <div class="form-group">
-                            <label for="host">Хост</label>
+                            <label for="host" data-i18n="admin.host">Хост</label>
                             <input type="text" id="host" placeholder="127.0.0.1" required>
                         </div>
                         <div class="form-group">
-                            <label for="port">Порт</label>
+                            <label for="port" data-i18n="admin.port">Порт</label>
                             <input type="number" id="port" placeholder="8081" min="1" max="65535" required>
                         </div>
                     </div>
                     <div class="form-row">
                         <div class="form-group" id="domainGroup">
-                            <label for="domain">Домен</label>
+                            <label for="domain" data-i18n="admin.domain">Домен</label>
                             <input type="text" id="domain" placeholder="game.example.com">
                         </div>
                         <div class="form-group">
-                            <label for="maxPlayers">Лимит игроков</label>
-                            <input type="number" id="maxPlayers" placeholder="например, 5000" min="1" max="1000000">
+                            <label for="maxPlayers" data-i18n="admin.max_players">Лимит игроков</label>
+                            <input type="number" id="maxPlayers" data-i18n-placeholder="admin.max_players_placeholder"
+                                placeholder="например, 5000" min="1" max="1000000">
                         </div>
                     </div>
                     <div class="form-row">
@@ -79,18 +82,20 @@
                             <label class="checkbox-label">
                                 <input type="checkbox" id="isPremium">
                                 <span class="checkmark"></span>
-                                <span class="checkbox-text">Премиум</span>
+                                <span class="checkbox-text" data-i18n="admin.premium">Премиум</span>
                             </label>
                         </div>
                     </div>
                     <div class="form-actions">
-                        <button type="submit" class="btn submit-btn" id="submitBtn">Создать сервер</button>
-                        <button type="button" class="btn reset-btn" id="resetBtn">Сбросить</button>
+                        <button type="submit" class="btn submit-btn" id="submitBtn" data-i18n="admin.submit">Создать
+                            сервер</button>
+                        <button type="button" class="btn reset-btn" id="resetBtn"
+                            data-i18n="admin.reset">Сбросить</button>
                     </div>
                 </form>
 
                 <div id="serverList" class="server-list">
-                    <div class="loading">Тянем список серверов...</div>
+                    <div class="loading" data-i18n="admin.loading_servers">Тянем список серверов...</div>
                 </div>
             </div>
 
@@ -98,38 +103,40 @@
                 <div class="users-controls">
                     <div class="form-row">
                         <div class="form-group">
-                            <input type="text" id="userSearch" placeholder="кого ищем?">
+                            <input type="text" id="userSearch" data-i18n-placeholder="admin.search_placeholder"
+                                placeholder="кого ищем?">
                         </div>
                         <div class="form-group">
                             <select id="userSort">
-                                <option value="id_asc">ID (по возрастанию)</option>
-                                <option value="id_desc">ID (по убыванию)</option>
-                                <option value="username_asc">Никнейм (А-Я)</option>
-                                <option value="username_desc">Никнейм (Я-А)</option>
-                                <option value="created_at_desc">Новые сначала</option>
-                                <option value="created_at_asc">Старые сначала</option>
+                                <option value="id_asc" data-i18n="admin.sort_id_asc">ID (по возрастанию)</option>
+                                <option value="id_desc" data-i18n="admin.sort_id_desc">ID (по убыванию)</option>
+                                <option value="username_asc" data-i18n="admin.sort_name_asc">Никнейм (А-Я)</option>
+                                <option value="username_desc" data-i18n="admin.sort_name_desc">Никнейм (Я-А)</option>
+                                <option value="created_at_desc" data-i18n="admin.sort_new">Новые сначала</option>
+                                <option value="created_at_asc" data-i18n="admin.sort_old">Старые сначала</option>
                             </select>
                         </div>
                         <div class="form-group">
                             <select id="userFilterAdmin">
-                                <option value="">Роль: все</option>
-                                <option value="true">Только админы</option>
-                                <option value="false">Не админы</option>
+                                <option value="" data-i18n="admin.filter_role_all">Роль: все</option>
+                                <option value="true" data-i18n="admin.filter_admins">Только админы</option>
+                                <option value="false" data-i18n="admin.filter_not_admins">Не админы</option>
                             </select>
                         </div>
                         <div class="form-group">
                             <select id="userFilterPremium">
-                                <option value="">Подписка: все</option>
-                                <option value="true">Премиум</option>
-                                <option value="false">Базовые</option>
+                                <option value="" data-i18n="admin.filter_sub_all">Подписка: все</option>
+                                <option value="true" data-i18n="admin.filter_premium">Премиум</option>
+                                <option value="false" data-i18n="admin.filter_basic">Базовые</option>
                             </select>
                         </div>
-                        <button type="button" class="btn action-btn edit" id="applyUserFilters">Применить</button>
+                        <button type="button" class="btn action-btn edit" id="applyUserFilters"
+                            data-i18n="admin.apply">Применить</button>
                     </div>
                 </div>
 
                 <div id="userList" class="server-list">
-                    <div class="loading">Тянем пользователей...</div>
+                    <div class="loading" data-i18n="admin.loading_users">Тянем пользователей...</div>
                 </div>
 
                 <div id="usersPagination" class="users-pagination"></div>
@@ -140,11 +147,14 @@
     <footer>
         <div class="copyright">© 2026 sWorld</div>
         <div class="footer-links">
-            <a href="privacy.html">Политика конфиденциальности</a>
-            <a href="tearms.html">Условия использования</a>
+            <a href="privacy.html" data-i18n="footer.privacy">Политика конфиденциальности</a>
+            <a href="tearms.html" data-i18n="footer.terms">Условия использования</a>
         </div>
     </footer>
 
+    <script src="js/i18n/locales/ru.js"></script>
+    <script src="js/i18n/locales/en.js"></script>
+    <script src="js/i18n/i18n.js"></script>
     <script src="js/pages/admin.js"></script>
 </body>
 

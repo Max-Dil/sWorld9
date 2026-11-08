@@ -10,19 +10,19 @@ local get_price = function (user_id, army_type, army_count)
         logs:write("warning",
             string.format("[services/grid/unit/price.lua] user_id должен быть положительным целым числом. user_id: %s, Тип: %s",
                 tostring(user_id), type(user_id)))
-        return nil, "user_id должен быть положительным целым числом"
+        return nil, "common.user_id_invalid"
     end
     if type(army_type) ~= "number" or army_type % 1 ~= 0 or army_type < 0 then
         logs:write("warning",
             string.format("[services/grid/unit/price.lua] army_type должен быть неотрицательным целым числом. army_type: %s, Тип: %s",
                 tostring(army_type), type(army_type)))
-        return nil, "army_type должен быть неотрицательным целым числом"
+        return nil, "unit.army_type_invalid"
     end
     if type(army_count) ~= "number" or army_count % 1 ~= 0 or army_count <= 0 then
         logs:write("warning",
             string.format("[services/grid/unit/price.lua] army_count должен быть положительным целым числом. army_count: %s, Тип: %s",
                 tostring(army_count), type(army_count)))
-        return nil, "army_count должен быть положительным целым числом"
+        return nil, "unit.count_invalid"
     end
 
     local unit_name = unit_id_type[army_type]
@@ -30,7 +30,7 @@ local get_price = function (user_id, army_type, army_count)
         logs:write("warning",
             string.format("[services/grid/unit/price.lua] Неизвестный тип юнита. army_type: %d",
                 army_type))
-        return nil, "Неизвестный тип юнита"
+        return nil, "unit.type_unknown"
     end
 
     local base_price = unit_price[army_type]
@@ -38,7 +38,7 @@ local get_price = function (user_id, army_type, army_count)
         logs:write("warning",
             string.format("[services/grid/unit/price.lua] Нет цен для типа юнита. army_type: %d",
                 army_type))
-        return nil, "Нет цен для данного типа юнита"
+        return nil, "unit.price_type_missing"
     end
 
     local growth = unit_growth[army_type] or 0
@@ -49,7 +49,7 @@ local get_price = function (user_id, army_type, army_count)
         logs:write("error",
             string.format("[services/grid/unit/price.lua] Ошибка подготовки запроса к бд. Ошибка: %s",
                 tostring(err)))
-        return nil, "Ошибка подготовки запроса бд"
+        return nil, "common.prepare_failed"
     end
 
     stmt:bind_values(user_id)

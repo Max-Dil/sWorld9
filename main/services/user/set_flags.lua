@@ -7,22 +7,22 @@ local set_flags = function (user_id, is_admin, is_premium)
         logs:write("warning", string.format(
             "[services/user/set_flags.lua] user_id не является числом. user_id: %s, тип: %s",
                 tostring(user_id), type(user_id)))
-        return nil, "user_id не является числом"
+        return nil, "user.id_not_number"
     end
 
     if is_admin ~= nil and type(is_admin) ~= "boolean" then
         logs:write("warning", "[services/user/set_flags.lua] Не валидный is_admin")
-        return nil, "Не валидный is_admin"
+        return nil, "user.flags_invalid_admin"
     end
 
     if is_premium ~= nil and type(is_premium) ~= "boolean" then
         logs:write("warning", "[services/user/set_flags.lua] Не валидный is_premium")
-        return nil, "Не валидный is_premium"
+        return nil, "server.is_premium_invalid"
     end
 
     if is_admin == nil and is_premium == nil then
         logs:write("warning", "[services/user/set_flags.lua] Не переданы флаги для обновления")
-        return nil, "Не переданы флаги для обновления"
+        return nil, "user.flags_required"
     end
 
     local row, err, state = postgres:query_one([[
@@ -38,13 +38,13 @@ local set_flags = function (user_id, is_admin, is_premium)
             logs:write("error", string.format(
                 "[services/user/set_flags.lua] Ошибка обновления флагов. user_id: %d, error: %s, sqlstate: %s",
                     user_id, tostring(err), tostring(state)))
-            return nil, "Не удалось обновить флаги"
+            return nil, "user.flags_update_failed"
         end
 
         logs:write("warning", string.format(
             "[services/user/set_flags.lua] Пользователь не найден. user_id: %d",
                 user_id))
-        return nil, "Пользователь не найден"
+        return nil, "user.not_found"
     end
 
     logs:write("info", string.format(

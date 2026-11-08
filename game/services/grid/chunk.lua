@@ -8,42 +8,42 @@ local chunk = function (min_x, max_x, min_y, max_y)
             string.format(
                 "[services/grid/chunk.lua] min_x должен быть числом. min_x: %s, тип: %s",
                     tostring(min_x), type(min_x)))
-        return nil, "min_x должен быть числом"
+        return nil, "grid.min_x_invalid"
     end
     if type(max_x) ~= "number" then
         logs:write("warning",
             string.format(
                 "[services/grid/chunk.lua] max_x должен быть числом. max_x: %s, тип: %s",
                     tostring(max_x), type(max_x)))
-        return nil, "max_x должен быть числом"
+        return nil, "grid.max_x_invalid"
     end
     if type(min_y) ~= "number" then
         logs:write("warning",
             string.format(
                 "[services/grid/chunk.lua] min_y должен быть числом. min_y: %s, тип: %s",
                     tostring(min_y), type(min_y)))
-        return nil, "min_y должен быть числом"
+        return nil, "grid.min_y_invalid"
     end
     if type(max_y) ~= "number" then
         logs:write("warning",
             string.format(
                 "[services/grid/chunk.lua] max_y должен быть числом. max_y: %s, тип: %s",
                     tostring(max_y), type(max_y)))
-        return nil, "max_y должен быть числом"
+        return nil, "grid.max_y_invalid"
     end
     if min_x > max_x then
         logs:write("warning",
             string.format(
                 "[services/grid/chunk.lua] min_x больше max_x. min_x: %s, max_x: %s",
                     tostring(min_x), tostring(max_x)))
-        return nil, "min_x не может быть больше max_x"
+        return nil, "grid.min_max_x_invalid"
     end
     if min_y > max_y then
         logs:write("warning",
             string.format(
                 "[services/grid/chunk.lua] min_y больше max_y. min_y: %s, max_y: %s",
                     tostring(min_y), tostring(max_y)))
-        return nil, "min_y не может быть больше max_y"
+        return nil, "grid.min_max_y_invalid"
     end
 
     local query = [[
@@ -76,7 +76,7 @@ local chunk = function (min_x, max_x, min_y, max_y)
         logs:write("error",
             string.format("[services/grid/chunk.lua] Ошибка подготовки запроса к бд: %s",
                 tostring(err)))
-        return nil, "Ошибка подготовки запроса"
+        return nil, "common.prepare_failed"
     end
 
     stmt:bind_values(min_x, max_x, min_y, max_y)

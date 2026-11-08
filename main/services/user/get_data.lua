@@ -7,7 +7,7 @@ local get_data = function (user_id)
         logs:write("warning", string.format(
             "[services/user/get_data.lua] user_id не является числом. user_id: %s, тип: %s",
                 tostring(user_id), type(user_id)))
-        return nil, "user_id не является числом"
+        return nil, "user.id_not_number"
     end
 
     local row, err, state = postgres:query_one([[
@@ -20,13 +20,13 @@ local get_data = function (user_id)
             logs:write("error", string.format(
                 "[services/user/get_data.lua] Ошибка запроса пользователя. user_id: %d, error: %s, sqlstate: %s",
                     user_id, tostring(err), tostring(state)))
-            return nil, "Не удалось получить пользователя"
+            return nil, "user.get_failed"
         end
 
         logs:write("warning", string.format(
             "[services/user/get_data.lua] Пользователь не найден. user_id: %d",
                 user_id))
-        return nil, "Пользователь не найден"
+        return nil, "user.not_found"
     end
 
     logs:write("info", string.format(

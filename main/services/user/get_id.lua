@@ -7,7 +7,7 @@ local get_id = function (username)
         logs:write("warning", string.format(
             "[services/user/get_id.lua] Никнейм не является строкой. username: %s, тип: %s",
                 tostring(username), type(username)))
-        return nil, "Никнейм не является строкой"
+        return nil, "user.nickname_not_string"
     end
 
     username = username:gsub("^%s*(.-)%s*$", "%1")
@@ -15,7 +15,7 @@ local get_id = function (username)
     if username:len() == 0 then
         logs:write("warning",
             "[services/user/get_id.lua] Пустой никнейм после обрезки пробелов")
-        return nil, "Никнейм не может быть пустым"
+        return nil, "user.nickname_empty"
     end
 
     local row, err, state = postgres:query_one([[
@@ -27,13 +27,13 @@ local get_id = function (username)
             logs:write("error", string.format(
                 "[services/user/get_id.lua] Ошибка запроса пользователя. username: %s, error: %s, sqlstate: %s",
                     username, tostring(err), tostring(state)))
-            return nil, "Не удалось получить пользователя"
+            return nil, "user.get_failed"
         end
 
         logs:write("warning", string.format(
             "[services/user/get_id.lua] Пользователь не найден. username: %s",
                 username))
-        return nil, "Пользователь не найден"
+        return nil, "user.not_found"
     end
 
     logs:write("info", string.format(

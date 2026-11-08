@@ -170,42 +170,42 @@ function showMessage(text, type) {
 function setLoading(isLoading) {
     if (isLoading) {
         submitBtn.disabled = true;
-        submitBtn.textContent = 'Создаём...';
+        submitBtn.textContent = i18n.t('register.submit_loading');
     } else {
         submitBtn.disabled = false;
-        submitBtn.textContent = 'Создать аккаунт';
+        submitBtn.textContent = i18n.t('register.submit');
     }
 }
 
 function validateForm(nickname, password, confirm, agreeTerms) {
     const nicknameRegex = /^[a-zA-Z0-9_]+$/;
     if (!nicknameRegex.test(nickname)) {
-        showMessage('В нике можно латиницу, цифры и _. Больше ничего', 'error');
+        showMessage(i18n.t('register.err_nick_format'), 'error');
         return false;
     }
 
     if (nickname.length < 3 || nickname.length > 20) {
-        showMessage('Ник от 3 до 20 символов, не больше', 'error');
+        showMessage(i18n.t('register.err_nick_length'), 'error');
         return false;
     }
 
     if (password.length < 8) {
-        showMessage('В пароле нужно хотя бы 8 символов', 'error');
+        showMessage(i18n.t('register.err_pass_short'), 'error');
         return false;
     }
 
     if (password.length > 50) {
-        showMessage('Пароль длиннее 50 символов не примем', 'error');
+        showMessage(i18n.t('register.err_pass_long'), 'error');
         return false;
     }
 
     if (password !== confirm) {
-        showMessage('Пароли не совпали. Ещё раз?', 'error');
+        showMessage(i18n.t('register.err_mismatch'), 'error');
         return false;
     }
 
     if (!agreeTerms) {
-        showMessage('Без галочки про условия и политику никак', 'error');
+        showMessage(i18n.t('register.err_terms'), 'error');
         return false;
     }
 
@@ -243,16 +243,16 @@ form.addEventListener('submit', async function (e) {
         const data = await response.json();
 
         if (!response.ok) {
-            showMessage(data.message || 'Аккаунт не создался', 'error');
+            showMessage(data.message || i18n.t('register.err_failed'), 'error');
             setLoading(false);
             return;
         }
 
-        showMessage('Готово. Аккаунт есть', 'success');
+        showMessage(i18n.t('register.done'), 'success');
         form.reset();
         setLoading(false);
     } catch (err) {
-        showMessage('Сервер не отвечает', 'error');
+        showMessage(i18n.t('register.err_no_connection'), 'error');
         setLoading(false);
     }
 });

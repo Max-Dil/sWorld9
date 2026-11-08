@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
-    <title>sWorld - выбор мира</title>
+    <title data-i18n="menu.title">sWorld - выбор мира</title>
     <link rel="icon" type="image/x-icon" href="res/images/favicon.ico">
     <link rel="stylesheet" href="css/fonts.css">
     <link rel="stylesheet" href="css/pages/menu.css">
@@ -19,16 +19,16 @@
             <h2>sWorld</h2>
         </div>
         <nav>
-            <a href="index.html" class="btn">На главную</a>
-            <a href="#" id="logoutBtn" class="btn">Выйти</a>
+            <a href="index.html" class="btn" data-i18n="nav.home">На главную</a>
+            <a href="#" id="logoutBtn" class="btn" data-i18n="nav.logout">Выйти</a>
         </nav>
     </header>
 
     <main>
         <section class="menu-container">
             <div class="menu-header">
-                <h1>Выбор мира</h1>
-                <div class="subtitle">выбери сервер и заходи</div>
+                <h1 data-i18n="menu.heading">Выбор мира</h1>
+                <div class="subtitle" data-i18n="menu.subtitle">выбери сервер и заходи</div>
             </div>
 
             <aside class="menu-side">
@@ -41,13 +41,15 @@
                         </div>
                     </div>
                     <div class="profile-rows">
-                        <div class="info-group clickable" id="telegramGroup" title="нажми, чтобы поменять">
+                        <div class="info-group clickable" id="telegramGroup" data-i18n-title="menu.change_hint"
+                            title="нажми, чтобы поменять">
                             <span class="label">Telegram</span>
-                            <span class="value" id="profileTelegram">Не указан</span>
+                            <span class="value" id="profileTelegram" data-i18n="menu.not_set">Не указан</span>
                         </div>
-                        <div class="info-group clickable" id="chatIdGroup" title="нажми, чтобы поменять">
+                        <div class="info-group clickable" id="chatIdGroup" data-i18n-title="menu.change_hint"
+                            title="нажми, чтобы поменять">
                             <span class="label">Chat ID</span>
-                            <span class="value" id="profileChatId">Не указан</span>
+                            <span class="value" id="profileChatId" data-i18n="menu.not_set">Не указан</span>
                         </div>
                     </div>
                 </div>
@@ -58,13 +60,13 @@
             <div class="menu-main">
                 <div class="list-header">
                     <div class="list-title">
-                        <span>Серверы</span>
+                        <span data-i18n="menu.servers">Серверы</span>
                         <span class="list-count" id="serverCount">0</span>
                     </div>
-                    <button class="btn btn-refresh" id="refreshBtn">Обновить</button>
+                    <button class="btn btn-refresh" id="refreshBtn" data-i18n="menu.refresh">Обновить</button>
                 </div>
                 <div id="serverList" class="server-list">
-                    <div class="loading">Смотрим, что там с серверами...</div>
+                    <div class="loading" data-i18n="menu.loading">Смотрим, что там с серверами...</div>
                 </div>
             </div>
         </section>
@@ -74,21 +76,23 @@
         <div class="modal-content">
             <h3>Telegram</h3>
             <p class="modal-hint">
-                Chat ID выдаёт бот
+                <span data-i18n="menu.modal_hint_prefix">Chat ID выдаёт бот</span>
                 <a href="https://t.me/sWorld_registration_bot" target="_blank">@sWorld_registration_bot</a>.
-                Зайди к нему и сделай, что он скажет.
+                <span data-i18n="menu.modal_hint_suffix">Зайди к нему и сделай, что он скажет.</span>
             </p>
             <div class="form-group">
-                <label for="inputChatId">Chat ID</label>
-                <input type="number" id="inputChatId" placeholder="например, 123456789">
+                <label for="inputChatId" data-i18n="menu.chat_id_label">Chat ID</label>
+                <input type="number" id="inputChatId" data-i18n-placeholder="menu.chat_id_placeholder"
+                    placeholder="например, 123456789">
             </div>
             <div class="form-group">
-                <label for="inputTelegram">Telegram username</label>
-                <input type="text" id="inputTelegram" placeholder="например, stimor_top, без @">
+                <label for="inputTelegram" data-i18n="menu.telegram_label">Telegram username</label>
+                <input type="text" id="inputTelegram" data-i18n-placeholder="menu.telegram_placeholder"
+                    placeholder="например, stimor_top, без @">
             </div>
             <div class="modal-actions">
-                <button class="btn" id="saveTelegramBtn">Сохранить</button>
-                <button class="btn btn-cancel" id="cancelTelegramBtn">Отмена</button>
+                <button class="btn" id="saveTelegramBtn" data-i18n="menu.save">Сохранить</button>
+                <button class="btn btn-cancel" id="cancelTelegramBtn" data-i18n="menu.cancel">Отмена</button>
             </div>
         </div>
     </div>
@@ -96,8 +100,8 @@
     <footer>
         <div class="copyright">© 2026 sWorld</div>
         <div class="footer-links">
-            <a href="privacy.html">Политика конфиденциальности</a>
-            <a href="tearms.html">Условия использования</a>
+            <a href="privacy.html" data-i18n="footer.privacy">Политика конфиденциальности</a>
+            <a href="tearms.html" data-i18n="footer.terms">Условия использования</a>
         </div>
         <div class="socials">
             <a href="https://t.me/stimorWorld">Telegram</a>
@@ -105,6 +109,9 @@
         </div>
     </footer>
 
+    <script src="js/i18n/locales/ru.js"></script>
+    <script src="js/i18n/locales/en.js"></script>
+    <script src="js/i18n/i18n.js"></script>
     <script src="js/pages/menu.js"></script>
 </body>
 

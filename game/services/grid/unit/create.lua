@@ -11,25 +11,25 @@ local create = function (x, y, army_type, army_count, user_id)
         logs:write("warning",
             string.format("[services/grid/unit/create.lua] Позиция x должна быть целым числом. X: %s, Тип: %s",
                 tostring(x), type(x)))
-        return nil, "x должен быть целым числом"
+        return nil, "common.x_invalid"
     end
     if type(y) ~= "number" or y % 1 ~= 0 then
         logs:write("warning",
             string.format("[services/grid/unit/create.lua] Позиция y должна быть целым числом. Y: %s, Тип: %s",
                 tostring(y), type(y)))
-        return nil, "y должен быть целым числом"
+        return nil, "common.y_invalid"
     end
     if type(army_type) ~= "number" or army_type % 1 ~= 0 or army_type <= 0 then
         logs:write("warning",
             string.format("[services/grid/unit/create.lua] Тип армии должен быть положительным целым числом. army_type: %s, Тип: %s",
                 tostring(army_type), type(army_type)))
-        return nil, "army_type должен быть положительным целым числом"
+        return nil, "unit.army_type_invalid"
     end
     if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id <= 0 then
         logs:write("warning",
             string.format("[services/grid/unit/create.lua] id игрока должен быть положительным целым числом. user_id: %s, Тип: %s",
                 tostring(user_id), type(user_id)))
-        return nil, "user_id должен быть положительным целым числом"
+        return nil, "common.user_id_invalid"
     end
 
     local is_cell_exists = cell_check(x, y)
@@ -38,7 +38,7 @@ local create = function (x, y, army_type, army_count, user_id)
         logs:write("warning",
             string.format("[services/grid/unit/create.lua] Попытка создать армию на несуществующей клетке. X: %d, Y: %d",
                 x, y))
-        return nil, "Клетка не найдена"
+        return nil, "grid.cell_not_found"
     end
 
     local unit_name = unit_id_type[army_type]
@@ -47,7 +47,7 @@ local create = function (x, y, army_type, army_count, user_id)
         logs:write("warning",
             string.format("[services/grid/unit/create.lua] Неизвестный тип армии. army_type: %d",
                 army_type))
-        return nil, "Неизвестный тип армии"
+        return nil, "unit.army_type_unknown"
     end
 
     local existing = unit_get(x, y)
@@ -59,7 +59,7 @@ local create = function (x, y, army_type, army_count, user_id)
             logs:write("warning",
                 string.format("[services/grid/unit/create.lua] На этой клетке уже есть чужая или другого типа армия. X: %d, Y: %d, owner: %s, type: %s",
                     x, y, tostring(existing.army_id), tostring(existing.army_type)))
-            return nil, "На этой клетке уже существует армия"
+            return nil, "unit.army_exists"
         end
 
         is_merge = true
@@ -73,7 +73,7 @@ local create = function (x, y, army_type, army_count, user_id)
         local stmt, err = sqlite:prepare("UPDATE cells SET army_id = ?, army_type = ?, army_count = ? WHERE x = ? AND y = ?;")
 
         if not stmt then
-            tx_error = "Ошибка подготовки запроса бд"
+            tx_error = "common.prepare_failed"
             logs:write("error",
                 string.format("[services/grid/unit/create.lua] Ошибка подготовки запроса создания армии. X: %d, Y: %d, ошибка: %s",
                     x, y, tostring(err)))
@@ -85,7 +85,7 @@ local create = function (x, y, army_type, army_count, user_id)
         local res = stmt:step()
 
         if res ~= sqlite.DONE then
-            tx_error = "Ошибка создания армии"
+            tx_error = "unit.create_failed"
             logs:write("error",
                 string.format("[services/grid/unit/create.lua] Ошибка создания армии. X: %d, Y: %d, army_type: %d, army_count: %f, user_id: %d, ошибка: %s",
                     x, y, army_type, final_count, user_id, tostring(sqlite:errmsg())))
@@ -114,7 +114,7 @@ local create = function (x, y, army_type, army_count, user_id)
             string.format("[services/grid/unit/create.lua] Ошибка создания армии. Ошибка: %s, X: %d, Y: %d, army_type: %d, army_count: %f, user_id: %d",
                 message, x, y, army_type, army_count, user_id))
 
-        return nil, "Ошибка создания армии"
+        return nil, "unit.create_failed"
     end
 
     logs:write("info",

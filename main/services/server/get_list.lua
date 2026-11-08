@@ -30,7 +30,7 @@ local get_list = function ()
         logs:write("error", string.format(
             "[services/server/get_list.lua] Ошибка запроса списка серверов. error: %s, sqlstate: %s",
                 tostring(err), tostring(state)))
-        return nil, "Не удалось получить список серверов"
+        return nil, "server.list_failed"
     end
 
     if #rows == 0 then
@@ -50,7 +50,7 @@ local get_list = function ()
         logs:write("error", string.format(
             "[services/server/get_list.lua] Ошибка кодирования JSON. error: %s",
                 tostring(encoded)))
-        return nil, "Ошибка кодирования данных"
+        return nil, "server.list_encode_failed"
     end
 
     local ok_set, set_err = pcall(redis.command, redis, "SETEX", CACHE_KEY, CACHE_TTL, encoded)

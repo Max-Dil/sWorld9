@@ -167,7 +167,7 @@ function getQueryParam(name) {
 
 function saveSession(token, username) {
     localStorage.setItem(KEY_TOKEN, token);
-    localStorage.setItem(KEY_USERNAME, username || 'Игрок');
+    localStorage.setItem(KEY_USERNAME, username || i18n.t('auth.player'));
     sessionStorage.removeItem(KEY_TOKEN);
     sessionStorage.removeItem(KEY_USERNAME);
 }
@@ -205,14 +205,14 @@ function showSession(user) {
     errorContainer.classList.add('hidden');
     sessionContainer.classList.remove('hidden');
 
-    const username = (user && user.username) ? String(user.username) : 'Игрок';
+    const username = (user && user.username) ? String(user.username) : i18n.t('auth.player');
     const initial = username.trim().charAt(0).toUpperCase() || '?';
 
     document.getElementById('profileAvatar').textContent = initial;
     document.getElementById('profileUsername').textContent = username;
-    document.getElementById('profileMeta').textContent = 'на связи';
-    document.getElementById('profileAccount').textContent = (user && user.is_premium) ? 'Премиум' : 'Базовый';
-    document.getElementById('profileTelegram').textContent = (user && user.telegram) ? user.telegram : 'Не указан';
+    document.getElementById('profileMeta').textContent = i18n.t('auth.meta_online');
+    document.getElementById('profileAccount').textContent = (user && user.is_premium) ? i18n.t('auth.premium') : i18n.t('auth.basic');
+    document.getElementById('profileTelegram').textContent = (user && user.telegram) ? user.telegram : i18n.t('auth.not_set');
 }
 
 function redirectToGame() {
@@ -229,21 +229,21 @@ async function readJson(response) {
 
 async function authenticateWithCode(code) {
     showStatus();
-    updateStatus('Сверяем код...');
+    updateStatus(i18n.t('auth.checking_code'));
 
     try {
         const response = await fetch(API_BASE + '/auth/connect/' + encodeURIComponent(code));
         const data = await readJson(response);
 
         if (!response.ok) {
-            throw new Error((data && data.message) || 'Код не подошёл или уже истёк');
+            throw new Error((data && data.message) || i18n.t('auth.err_code'));
         }
 
         if (!data || !data.token || !data.user) {
-            throw new Error('Сервер прислал что-то не то');
+            throw new Error(i18n.t('auth.err_bad_response'));
         }
 
-        updateStatus('Код подошёл. Достаём профиль...');
+        updateStatus(i18n.t('auth.code_ok'));
 
         saveSession(data.token, data.user.username);
         showSession(data.user);
@@ -253,7 +253,7 @@ async function authenticateWithCode(code) {
         }, 500);
     } catch (err) {
         console.error('[game/index] authenticateWithCode error:', err);
-        showError(err.message || 'Не пустило. Вернись в меню серверов и попробуй снова.');
+        showError(err.message || i18n.t('auth.err_generic'));
     }
 }
 
@@ -261,12 +261,12 @@ async function restoreSession() {
     const token = getToken();
 
     if (!token) {
-        showError('Кода нет. Заходи в игру через меню серверов.');
+        showError(i18n.t('auth.err_no_code'));
         return;
     }
 
     showStatus();
-    updateStatus('Проверяем, помним ли тебя...');
+    updateStatus(i18n.t('auth.checking_session'));
 
     try {
         const response = await fetch(API_BASE + '/auth/profile', {
@@ -276,11 +276,11 @@ async function restoreSession() {
 
         if (!response.ok) {
             clearSession();
-            throw new Error((data && data.message) || 'Сессия кончилась');
+            throw new Error((data && data.message) || i18n.t('auth.err_session'));
         }
 
         if (!data) {
-            throw new Error('Профиль пустой, так не бывает');
+            throw new Error(i18n.t('auth.err_empty_profile'));
         }
 
         saveSession(token, data.username);
@@ -291,7 +291,7 @@ async function restoreSession() {
         }, 500);
     } catch (err) {
         console.error('[game/index] restoreSession error:', err);
-        showError(err.message || 'Сессии нет. Заходи через меню серверов.');
+        showError(err.message || i18n.t('auth.err_no_session'));
     }
 }
 

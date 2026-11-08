@@ -429,7 +429,7 @@ document.addEventListener('DOMContentLoaded', (async function () {
                 font-size: 24px;
                 margin-bottom: 20px;
                 text-align: center;
-            ">Загрузка...</div>
+            ">${i18n.t('game.loading')}</div>
             <div style="
                 width: 40px;
                 height: 40px;

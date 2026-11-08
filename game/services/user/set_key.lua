@@ -7,14 +7,14 @@ local set_key = function (user_id, set_clause, value)
         logs:write("warning", string.format(
             "[services/user/set_key.lua] user_id не является целым числом. user_id: %s, тип: %s",
                 tostring(user_id), type(user_id)))
-        return nil, "user_id не является целым числом"
+        return nil, "user.id_invalid"
     end
 
     if type(set_clause) ~= "string" or set_clause == "" then
         logs:write("warning", string.format(
             "[services/user/set_key.lua] set_clause не является строкой или пустой. set_clause: %s, тип: %s",
                 tostring(set_clause), type(set_clause)))
-        return nil, "set_clause не является строкой или пустой"
+        return nil, "user.set_clause_invalid"
     end
 
     local sql = "UPDATE users SET " .. set_clause .. " WHERE id = ?"
@@ -32,7 +32,7 @@ local set_key = function (user_id, set_clause, value)
         logs:write("error", string.format(
             "[services/user/set_key.lua] Не удалось обновить данные. user_id: %d, set_clause: %s, код: %s, ошибка: %s",
                 user_id, set_clause, tostring(res), sqlite:errmsg()))
-        return nil, "Не удалось обновить данные"
+        return nil, "user.update_failed"
     end
 
     return true

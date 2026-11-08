@@ -7,7 +7,7 @@ local remove = function (user_id)
         logs:write("warning", string.format(
             "[services/user/remove.lua] user_id не является числом. user_id: %s, тип: %s",
                 tostring(user_id), type(user_id)))
-        return nil, "user_id не является числом"
+        return nil, "user.id_not_number"
     end
 
     local row, err, state = postgres:query_one([[
@@ -19,13 +19,13 @@ local remove = function (user_id)
             logs:write("error", string.format(
                 "[services/user/remove.lua] Не удалось удалить пользователя. user_id: %d, error: %s, sqlstate: %s",
                     user_id, tostring(err), tostring(state)))
-            return nil, "Не удалось удалить пользователя"
+            return nil, "user.remove_failed"
         end
 
         logs:write("warning", string.format(
             "[services/user/remove.lua] Пользователь не найден. user_id: %d",
                 user_id))
-        return nil, "Пользователь не найден"
+        return nil, "user.not_found"
     end
 
     logs:write("info", string.format(
