@@ -236,7 +236,7 @@ async function authenticateWithCode(code) {
         const data = await readJson(response);
 
         if (!response.ok) {
-            throw new Error((data && data.message) || i18n.t('auth.err_code'));
+            throw new Error((data && data.code) ? i18n.t(data.code) : i18n.t('auth.err_code'));
         }
 
         if (!data || !data.token || !data.user) {
@@ -276,7 +276,7 @@ async function restoreSession() {
 
         if (!response.ok) {
             clearSession();
-            throw new Error((data && data.message) || i18n.t('auth.err_session'));
+            throw new Error((data && data.code) ? i18n.t(data.code) : i18n.t('auth.err_session'));
         }
 
         if (!data) {

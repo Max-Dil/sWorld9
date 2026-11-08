@@ -240,8 +240,12 @@ async function connectToServer(server, playBtn) {
 
         const data = await response.json().catch(() => null);
 
-        if (!response.ok || !data || !data.code) {
-            throw new Error((data && data.message) || i18n.t('menu.err_no_code'));
+        if (!response.ok) {
+            throw new Error((data && data.code) ? i18n.t(data.code) : i18n.t('menu.err_no_code'));
+        }
+
+        if (!data || !data.code) {
+            throw new Error(i18n.t('menu.err_no_code'));
         }
 
         const gameUrl = buildGameUrl(server, data.code);
@@ -496,7 +500,7 @@ async function saveTelegramData() {
             window.location.href = 'login.html';
         } else {
             const data = await response.json().catch(() => ({}));
-            showMessage(data.message || i18n.t('menu.err_save'), 'error');
+            showMessage((data && data.code) ? i18n.t(data.code) : i18n.t('menu.err_save'), 'error');
         }
     } catch (err) {
         showMessage(i18n.t('menu.err_no_connection'), 'error');

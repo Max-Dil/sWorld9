@@ -253,9 +253,7 @@ form.addEventListener('submit', async function (e) {
         }
 
         if (!response.ok) {
-            const msg = (data && data.message)
-                ? data.message
-                : i18n.t('login.err_server', {status: response.status});
+            const msg = (data && data.code) ? i18n.t(data.code) : i18n.t('login.err_server', {status: response.status});
             showMessage(msg, 'error');
             setLoading(false);
             return;
@@ -271,7 +269,7 @@ form.addEventListener('submit', async function (e) {
         saveSession(token, nickname, remember);
 
         showMessage(
-            (data && data.message) || i18n.t('login.done'),
+            (data && data.code) ? i18n.t(data.code, {name: nickname}) : i18n.t('login.done'),
             'success'
         );
 

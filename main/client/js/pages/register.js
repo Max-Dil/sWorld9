@@ -243,7 +243,7 @@ form.addEventListener('submit', async function (e) {
         const data = await response.json();
 
         if (!response.ok) {
-            showMessage(data.message || i18n.t('register.err_failed'), 'error');
+            showMessage((data && data.code) ? i18n.t(data.code) : i18n.t('register.err_failed'), 'error');
             setLoading(false);
             return;
         }

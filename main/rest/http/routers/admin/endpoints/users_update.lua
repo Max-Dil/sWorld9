@@ -2,18 +2,16 @@
 local user_set_flags = require("services.user.set_flags")
 local user_telegram_update = require("services.user.telegram_update")
 local logs = require("luhtp.logs")
-local i18n = require("libs.i18n")
 
 local users_update = function (req, res)
     local host = req.headers["x-real-ip"] or "unknown"
-    local t = i18n.translator(i18n.locale(req))
     local user_id = tonumber(req.params.id)
 
     if not user_id then
         logs:write("warning", string.format(
             "[main.rest.http.routers.admin.endpoints.users_update] Не валидный id пользователя. id: %s, Host: %s",
                 tostring(req.params.id), host))
-        return res:status(400):json({code = "user.id_invalid", message = t("user.id_invalid")})
+        return res:status(400):json({code = "user.id_invalid"})
     end
 
     local body = req:json()
@@ -22,21 +20,21 @@ local users_update = function (req, res)
         logs:write("warning", string.format(
             "[main.rest.http.routers.admin.endpoints.users_update] Пустое тело запроса. user_id: %d, Host: %s",
                 user_id, host))
-        return res:status(400):json({code = "common.empty_body", message = t("common.empty_body")})
+        return res:status(400):json({code = "common.empty_body"})
     end
 
     if body.is_admin ~= nil and type(body.is_admin) ~= "boolean" then
         logs:write("warning", string.format(
             "[main.rest.http.routers.admin.endpoints.users_update] Не валидный is_admin. user_id: %d, Host: %s",
                 user_id, host))
-        return res:status(400):json({code = "user.flags_invalid_admin", message = t("user.flags_invalid_admin")})
+        return res:status(400):json({code = "user.flags_invalid_admin"})
     end
 
     if body.is_premium ~= nil and type(body.is_premium) ~= "boolean" then
         logs:write("warning", string.format(
             "[main.rest.http.routers.admin.endpoints.users_update] Не валидный is_premium. user_id: %d, Host: %s",
                 user_id, host))
-        return res:status(400):json({code = "user.flags_invalid_premium", message = t("user.flags_invalid_premium")})
+        return res:status(400):json({code = "user.flags_invalid_premium"})
     end
 
     if body.is_admin ~= nil or body.is_premium ~= nil then
@@ -45,7 +43,7 @@ local users_update = function (req, res)
             logs:write("error", string.format(
                 "[main.rest.http.routers.admin.endpoints.users_update] Не удалось обновить флаги. user_id: %d, error: %s, Host: %s",
                     user_id, tostring(err), host))
-            return res:status(400):json({code = err or "user.update_failed", message = t(err or "user.update_failed")})
+            return res:status(400):json({code = err or "user.update_failed"})
         end
         return res:status(200):json({user = user})
     end
@@ -58,7 +56,7 @@ local users_update = function (req, res)
                 logs:write("warning", string.format(
                     "[main.rest.http.routers.admin.endpoints.users_update] Не валидный tg_chat_id. user_id: %d, Host: %s",
                         user_id, host))
-                return res:status(400):json({code = "user.tg_chat_id_number", message = t("user.tg_chat_id_number")})
+                return res:status(400):json({code = "user.tg_chat_id_number"})
             end
         end
 
@@ -67,7 +65,7 @@ local users_update = function (req, res)
             logs:write("error", string.format(
                 "[main.rest.http.routers.admin.endpoints.users_update] Не удалось обновить telegram. user_id: %d, error: %s, Host: %s",
                     user_id, tostring(err), host))
-            return res:status(400):json({code = err or "user.telegram_update_failed", message = t(err or "user.telegram_update_failed")})
+            return res:status(400):json({code = err or "user.telegram_update_failed"})
         end
         return res:status(200):json({user = user})
     end
@@ -75,7 +73,7 @@ local users_update = function (req, res)
     logs:write("warning", string.format(
         "[main.rest.http.routers.admin.endpoints.users_update] Не переданы поля для обновления. user_id: %d, Host: %s",
             user_id, host))
-    return res:status(400):json({code = "user.update_fields_required", message = t("user.update_fields_required")})
+    return res:status(400):json({code = "user.update_fields_required"})
 end
 
 return users_update

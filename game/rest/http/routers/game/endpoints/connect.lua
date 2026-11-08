@@ -6,7 +6,6 @@ local handle_message = require("rest.ws.modules.handle_message")
 local cjson = require("cjson")
 local main_request = require("services.main.request")
 local config = require("libs.config")
-local i18n = require("libs.i18n")
 
 local max_connections_per_ip = config.get_number("WS_MAX_CONNECTIONS_PER_IP")
 
@@ -50,12 +49,11 @@ end
 
 local connect = function (req, res, client_data)
     local host = req.headers["x-real-ip"] or "unknown"
-    local lang = i18n.from_header(req.headers["accept-language"])
 
     if host ~= "unknown" and (ip_connections[host] or 0) >= max_connections_per_ip then
         logs:write("warning",
             string.format("[rest/http/routers/game/endpoints/connect.lua] Too many connections from IP: %s", host))
-        return res:status(429):send(i18n.t(i18n.locale(req), "ws.too_many_connections"))
+        return res:status(429):json({code = "ws.too_many_connections"})
     end
 
     local ws, _, err = websocket.upgrade(req, client_data)
@@ -71,7 +69,6 @@ local connect = function (req, res, client_data)
             host))
 
     ws.host = host
-    ws.lang = lang
     ws.__close_handler = close_handler
 
     inc_ip(host)

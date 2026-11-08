@@ -91,21 +91,24 @@ const connectWebSocket = (handle_message, currentToken) => {
             }
 
             if (data.error) {
-                console.error("WebSocket error:", data.error, "Request ID:", data.request_id || "N/A", data);
-                if (data.error.includes("Invalid authorization header") ||
-                    data.error.includes("User not found") ||
-                    data.error.includes("Maximum 2 connections")) {
+                const errorKey = String(data.error);
+                console.error("WebSocket error:", errorKey, "Request ID:", data.request_id || "N/A", data);
+                if (errorKey.startsWith('common.') ||
+                    errorKey.startsWith('auth.') ||
+                    errorKey.startsWith('main.')) {
                     websocket.close();
                     window.location.href = 'index.html';
+                    return;
                 }
+                const translated = (window.i18n && window.i18n.t) ? window.i18n.t(errorKey) : errorKey;
                 if (data.request_id && pendingRequests.has(data.request_id)) {
                     const request = pendingRequests.get(data.request_id);
                     clearTimeout(request.timeoutId);
                     pendingRequests.delete(data.request_id);
                     if (request.resolve) {
-                        request.reject(new Error(`Server error: ${data.error}`));
+                        request.reject(new Error(translated));
                     } else if (request.callback) {
-                        request.callback(new Error(`Server error: ${data.error}`), null);
+                        request.callback(new Error(translated), null);
                     }
                 }
                 return;

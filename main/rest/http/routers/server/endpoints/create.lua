@@ -1,18 +1,16 @@
 -- main/rest/http/routers/server/endpoints/create.lua
 local server_create = require("services.server.create")
 local logs = require("luhtp.logs")
-local i18n = require("libs.i18n")
 
 local create = function (req, res)
     local host = req.headers["x-real-ip"] or "unknown"
-    local t = i18n.translator(i18n.locale(req))
     local body = req:json()
 
     if not body then
         logs:write("warning", string.format(
             "[main.rest.http.routers.server.endpoints.create] Пустое тело запроса. Host: %s",
                 host))
-        return res:status(400):json({code = "common.empty_body", message = t("common.empty_body")})
+        return res:status(400):json({code = "common.empty_body"})
     end
 
     local server, err = server_create(
@@ -29,7 +27,7 @@ local create = function (req, res)
         logs:write("error", string.format(
             "[main.rest.http.routers.server.endpoints.create] Не удалось создать сервер. error: %s, Host: %s",
                 tostring(err), host))
-        return res:status(400):json({code = err or "server.create_failed", message = t(err or "server.create_failed")})
+        return res:status(400):json({code = err or "server.create_failed"})
     end
 
     return res:status(200):json({server = server})

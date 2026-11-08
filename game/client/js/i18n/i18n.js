@@ -1,13 +1,13 @@
 (function () {
     const KEY_LANG = 'lang';
-    const defaultLang = 'ru';
+    const defaultLang = 'en';
     const locales = window.I18N_LOCALES || {};
 
     function detectLang() {
         try {
             const saved = localStorage.getItem(KEY_LANG);
             if (saved && locales[saved]) return saved;
-        } catch (err) {}
+        } catch (err) { }
 
         const candidates = navigator.languages || [navigator.language || defaultLang];
         for (const tag of candidates) {
@@ -63,7 +63,7 @@
         lang = newLang;
         try {
             localStorage.setItem(KEY_LANG, newLang);
-        } catch (err) {}
+        } catch (err) { }
         document.documentElement.lang = lang;
     }
 

@@ -400,7 +400,7 @@ async function removeServer(id) {
 
         if (!response.ok) {
             const data = await response.json().catch(() => ({}));
-            showMessage(data.message || i18n.t('admin.err_remove_server'), 'error');
+            showMessage((data && data.code) ? i18n.t(data.code) : i18n.t('admin.err_remove_server'), 'error');
             return;
         }
 
@@ -465,7 +465,7 @@ form.addEventListener('submit', async function (e) {
         const data = await response.json().catch(() => ({}));
 
         if (!response.ok) {
-            showMessage(data.message || i18n.t('admin.err_save'), 'error');
+            showMessage((data && data.code) ? i18n.t(data.code) : i18n.t('admin.err_save'), 'error');
             submitBtn.disabled = false;
             return;
         }
@@ -716,7 +716,7 @@ async function updateUser(id, payload) {
         const data = await response.json().catch(() => ({}));
 
         if (!response.ok) {
-            showMessage(data.message || i18n.t('admin.err_update'), 'error');
+            showMessage((data && data.code) ? i18n.t(data.code) : i18n.t('admin.err_update'), 'error');
             return;
         }
 
@@ -756,7 +756,7 @@ async function showUserSession(id) {
         const data = await response.json().catch(() => ({}));
 
         if (!response.ok) {
-            showMessage(data.message || i18n.t('admin.err_session'), 'error');
+            showMessage((data && data.code) ? i18n.t(data.code) : i18n.t('admin.err_session'), 'error');
             return;
         }
 
@@ -786,7 +786,7 @@ async function endUserSession(id) {
         const data = await response.json().catch(() => ({}));
 
         if (!response.ok) {
-            showMessage(data.message || i18n.t('admin.err_session_end'), 'error');
+            showMessage((data && data.code) ? i18n.t(data.code) : i18n.t('admin.err_session_end'), 'error');
             return;
         }
 
@@ -810,7 +810,7 @@ async function removeUser(id) {
         const data = await response.json().catch(() => ({}));
 
         if (!response.ok) {
-            showMessage(data.message || i18n.t('admin.err_remove_user'), 'error');
+            showMessage((data && data.code) ? i18n.t(data.code) : i18n.t('admin.err_remove_user'), 'error');
             return;
         }
 

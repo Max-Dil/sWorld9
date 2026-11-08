@@ -2,11 +2,9 @@
 local user_list = require("services.user.list")
 local session_get_token = require("services.user.session.get_token")
 local logs = require("luhtp.logs")
-local i18n = require("libs.i18n")
 
 local users_list = function (req, res)
     local host = req.headers["x-real-ip"] or "unknown"
-    local t = i18n.translator(i18n.locale(req))
 
     local page = tonumber(req.query.page)
     local limit = tonumber(req.query.limit)
@@ -22,7 +20,7 @@ local users_list = function (req, res)
         logs:write("error", string.format(
             "[main.rest.http.routers.admin.endpoints.users_list] Не удалось получить список пользователей. error: %s, Host: %s",
                 tostring(err), host))
-        return res:status(500):json({code = err or "user.list_failed", message = t(err or "user.list_failed")})
+        return res:status(500):json({code = err or "user.list_failed"})
     end
 
     for _, user in ipairs(result.users) do
