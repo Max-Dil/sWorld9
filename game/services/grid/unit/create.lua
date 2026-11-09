@@ -25,6 +25,12 @@ local create = function (x, y, army_type, army_count, user_id)
                 tostring(army_type), type(army_type)))
         return nil, "unit.army_type_invalid"
     end
+    if type(army_count) ~= "number" or army_count <= 0 or army_count % 1 ~= 0 then
+        logs:write("warning",
+            string.format("[services/grid/unit/create.lua] Количество юнитов должно быть положительным целым числом. army_count: %s, Тип: %s",
+                tostring(army_count), type(army_count)))
+        return nil, "unit.count_invalid"
+    end
     if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id <= 0 then
         logs:write("warning",
             string.format("[services/grid/unit/create.lua] id игрока должен быть положительным целым числом. user_id: %s, Тип: %s",

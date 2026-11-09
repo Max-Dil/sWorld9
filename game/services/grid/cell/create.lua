@@ -5,7 +5,7 @@ local cell_check = require("services.grid.cell.check")
 local spawn_on_create = require("services.grid.spawn.on_create")
 local transaction = require("services.transaction")
 
-local create = function (x, y, user_id, wood, stone, iron, gold)
+local create = function(x, y, user_id, wood, stone, iron, gold)
     if type(x) ~= "number" or x % 1 ~= 0 then
         logs:write("warning",
             string.format("[services/grid/cell/create.lua] Позиция x должна быть целым числом. X: %s, Тип: %s",
@@ -18,10 +18,11 @@ local create = function (x, y, user_id, wood, stone, iron, gold)
                 tostring(y), type(y)))
         return nil, "common.y_invalid"
     end
-    if type(user_id) ~= "number" or user_id % 1 ~= 0 then
+    if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id <= 0 then
         logs:write("warning",
-            string.format("[services/grid/cell/create.lua] id игрока должен быть целым числом. ID: %s, Тип: %s",
-                tostring(user_id), type(user_id)))
+            string.format(
+                "[services/grid/cell/create.lua] id игрока должен быть положительным целым числом. ID: %s, Тип: %s",
+                    tostring(user_id), type(user_id)))
         return nil, "common.user_id_invalid"
     end
 
@@ -29,8 +30,9 @@ local create = function (x, y, user_id, wood, stone, iron, gold)
 
     if is_exists then
         logs:write("warning",
-            string.format("[services/grid/cell/create.lua] На этом месте пытались создать клетку, но место занято. X: %d, Y: %d, User_ID: %d",
-                x, y, user_id))
+            string.format(
+                "[services/grid/cell/create.lua] На этом месте пытались создать клетку, но место занято. X: %d, Y: %d, User_ID: %d",
+                    x, y, user_id))
         return nil, "grid.cell_exists"
     end
 
@@ -40,7 +42,7 @@ local create = function (x, y, user_id, wood, stone, iron, gold)
     gold = gold or math.random(0, 2000)
 
     local tx_error
-    local tx_callback = function ()
+    local tx_callback = function()
         local stmt, err = sqlite:prepare([[
             INSERT INTO cells
             (
@@ -94,8 +96,21 @@ local create = function (x, y, user_id, wood, stone, iron, gold)
         if res ~= sqlite.DONE then
             tx_error = "grid.cell_create_failed"
             logs:write("error",
-                string.format("[services/grid/cell/create.lua] Ошибка создания новой клетки. Ошибка: %s, User_ID: %d, X: %d, Y: %d, wood: %d, stone: %d, iron: %d, gold: %d",
-                    tostring(sqlite:errmsg()), user_id, x, y, wood, stone, iron, gold))
+                string.format(
+                    "[services/grid/cell/create.lua] Ошибка создания новой клетки. Ошибка: %s, User_ID: %d, X: %d, Y: %d, wood: %d, stone: %d, iron: %d, gold: %d",
+                        tostring(sqlite:errmsg()), user_id, x, y, wood, stone, iron, gold))
+            error(tx_error)
+        end
+
+        local ok_cells, cells_err = sqlite:execute(
+            "UPDATE users SET count_cells = count_cells + 1 WHERE id = ?;", user_id)
+
+        if ok_cells ~= sqlite.DONE then
+            tx_error = "grid.cell_create_failed"
+            logs:write("error",
+                string.format(
+                    "[services/grid/cell/create.lua] Ошибка обновления счётчика клеток. User_ID: %d, X: %d, Y: %d, ошибка: %s",
+                        user_id, x, y, tostring(cells_err) or tostring(sqlite:errmsg())))
             error(tx_error)
         end
 
@@ -104,8 +119,9 @@ local create = function (x, y, user_id, wood, stone, iron, gold)
         if not ok_spawn then
             tx_error = "grid.spawn_update_failed"
             logs:write("error",
-                string.format("[services/grid/cell/create.lua] Ошибка пересчёта мест спавна после создания клетки. X: %d, Y: %d, ошибка: %s",
-                    x, y, tostring(spawn_err)))
+                string.format(
+                    "[services/grid/cell/create.lua] Ошибка пересчёта мест спавна после создания клетки. X: %d, Y: %d, ошибка: %s",
+                        x, y, tostring(spawn_err)))
             error(tx_error)
         end
     end
@@ -116,8 +132,9 @@ local create = function (x, y, user_id, wood, stone, iron, gold)
         local message = tx_error or tostring(err)
 
         logs:write("error",
-            string.format("[services/grid/cell/create.lua] Ошибка создания клетки. Ошибка: %s, User_ID: %d, X: %d, Y: %d",
-                message, user_id, x, y))
+            string.format(
+                "[services/grid/cell/create.lua] Ошибка создания клетки. Ошибка: %s, User_ID: %d, X: %d, Y: %d",
+                    message, user_id, x, y))
 
         return nil, message
     end
