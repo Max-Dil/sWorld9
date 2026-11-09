@@ -5,6 +5,7 @@ local messages = require("rest.ws.modules.messages")
 local handle_message = require("rest.ws.modules.handle_message")
 local cjson = require("cjson")
 local main_request = require("services.main.request")
+local user_update_auth = require("services.user.update_auth")
 local config = require("libs.config")
 
 local max_connections_per_ip = config.get_number("WS_MAX_CONNECTIONS_PER_IP")
@@ -107,13 +108,26 @@ local connect = function (req, res, client_data)
 
         local user_id = user.id
 
+        local telegram = type(user.telegram) == "string" and user.telegram or nil
+        local tg_chat_id = type(user.tg_chat_id) == "number" and user.tg_chat_id or nil
+        local is_admin = user.is_admin == true
+
+        local ok_update, update_err = user_update_auth(user_id, telegram, tg_chat_id, is_admin)
+        if not ok_update then
+            logs:write("error",
+                string.format("[rest/http/routers/game/endpoints/connect.lua] Не удалось обновить данные пользователя. user_id: %s, ошибка: %s, Host: %s",
+                    tostring(user_id), tostring(update_err), host))
+            return ws:__close_handler(1011, "internal_error")
+        end
+
         sesssions[token] = ws
 
         ws.token = token
         ws.user_id = user_id
-        ws.telegram = user.telegram
-        ws.tg_chat_id = user.tg_chat_id
+        ws.telegram = telegram
+        ws.tg_chat_id = tg_chat_id
         ws.is_premium = user.is_premium
+        ws.is_admin = is_admin
         ws.loaded_chunks = {}
 
         messages.new_client(ws, user_id)

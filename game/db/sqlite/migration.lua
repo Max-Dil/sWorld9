@@ -20,6 +20,7 @@ local migration = function (sqlite)
             id                        INTEGER PRIMARY KEY NOT NULL, -- сам индекс создаст
             telegram                  TEXT,
             tg_chat_id                BIGINT,
+            is_admin                  INTEGER NOT NULL DEFAULT 0,
 
             creation_cost             REAL,
             color                     TEXT,
