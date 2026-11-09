@@ -5,7 +5,7 @@ local cell_check = require("services.grid.cell.check")
 local spawn_on_create = require("services.grid.spawn.on_create")
 local transaction = require("services.transaction")
 
-local create = function (x, y, user_id)
+local create = function (x, y, user_id, wood, stone, iron, gold)
     if type(x) ~= "number" or x % 1 ~= 0 then
         logs:write("warning",
             string.format("[services/grid/cell/create.lua] Позиция x должна быть целым числом. X: %s, Тип: %s",
@@ -34,10 +34,10 @@ local create = function (x, y, user_id)
         return nil, "grid.cell_exists"
     end
 
-    local wood  = math.random(0, 10000)
-    local stone = math.random(0, 7500)
-    local iron  = math.random(0, 5000)
-    local gold  = math.random(0, 2500)
+    wood = wood or math.random(0, 5000)
+    stone = stone or math.random(0, 4000)
+    iron = iron or math.random(0, 3000)
+    gold = gold or math.random(0, 2000)
 
     local tx_error
     local tx_callback = function ()
