@@ -1,3 +1,4 @@
+// client/js/i18n/i18n.js
 (function () {
     const KEY_LANG = 'lang';
     const defaultLang = 'ru';

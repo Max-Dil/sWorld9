@@ -1,3 +1,4 @@
+// client/js/game/websockets.js
 import LuaSer from '/js/game/luaser.js';
 
 const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';

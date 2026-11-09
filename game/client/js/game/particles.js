@@ -1,3 +1,4 @@
+// client/js/game/particles.js
 let PIXEL_SIZE = 0;
 const Particles = {
     explosions: [],

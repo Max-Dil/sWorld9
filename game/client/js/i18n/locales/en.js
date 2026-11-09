@@ -1,3 +1,4 @@
+// client/js/i18n/locales/en.js
 window.I18N_LOCALES = window.I18N_LOCALES || {};
 I18N_LOCALES.en = {
     "nav.home": "Home",

@@ -1,3 +1,4 @@
+// client/js/i18n/locales/ru.js
 window.I18N_LOCALES = window.I18N_LOCALES || {};
 I18N_LOCALES.ru = {
     "nav.home": "На главную",

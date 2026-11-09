@@ -1,3 +1,4 @@
+// client/js/pages/index.js
 (function () {
     const canvas = document.getElementById('background');
     const ctx = canvas.getContext('2d');

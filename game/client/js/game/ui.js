@@ -1,3 +1,4 @@
+// client/js/game/ui.js
 (function () {
     let activeDropdown = null;
 

@@ -1,3 +1,4 @@
+// client/js/pages/index.js
 const API_BASE = window.location.origin;
 const KEY_TOKEN = 'authToken';
 const KEY_USERNAME = 'username';

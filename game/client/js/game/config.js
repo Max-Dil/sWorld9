@@ -1,3 +1,4 @@
+// client/js/game/config.js
 export const PIXEL_SIZE = 15;
 export const CAMERA_SPEED = 30;
 export const TAP_THRESHOLD = 20;

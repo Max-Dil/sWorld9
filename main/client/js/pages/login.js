@@ -1,3 +1,4 @@
+// client/js/pages/login.js
 const API = "http://127.0.0.1:8080/auth/login";
 
 const KEY_TOKEN = 'authToken';

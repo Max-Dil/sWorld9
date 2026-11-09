@@ -1,3 +1,4 @@
+// client/js/pages/game.js
 import {
     sendAsyncMessage,
     sendCallbackMessage,
