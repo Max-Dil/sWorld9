@@ -1,8 +1,8 @@
 -- game/services/grid/build/downgrade.lua
 local sqlite = require("db.sqlite.sqlite")
 local logs = require("luhtp.logs")
-local build_check = require("services.grid.build.check")
 local build_get = require("services.grid.build.get")
+local build_remove = require("services.grid.build.remove")
 local transaction = require("services.transaction")
 local get_key = require("services.user.get_key")
 local set_key = require("services.user.set_key")
@@ -25,39 +25,37 @@ local downgrade = function (x, y)
         return nil, "common.y_invalid"
     end
 
-    local is_build_exists = build_check(x, y)
-
-    if not is_build_exists then
+    local build_data, get_err = build_get(x, y)
+    if not build_data then
         logs:write("warning",
-            string.format("[services/grid/build/downgrade.lua] Пытались ухудшить несуществующее здание. X: %d, Y: %d",
-                x, y))
+            string.format("[services/grid/build/downgrade.lua] Пытались ухудшить несуществующее здание. X: %d, Y: %d, ошибка: %s",
+                x, y, tostring(get_err)))
         return nil, "build.not_found"
     end
 
+    if build_data.build_level <= 1 then
+        local ok_remove, remove_err = build_remove(x, y)
+        if not ok_remove then
+            logs:write("error",
+                string.format("[services/grid/build/downgrade.lua] Ошибка удаления здания при ухудшении с 1 уровня. X: %d, Y: %d, ошибка: %s",
+                    x, y, tostring(remove_err)))
+            return nil, remove_err or "build.downgrade_failed"
+        end
+
+        logs:write("info",
+            string.format("[services/grid/build/downgrade.lua] Здание удалено при ухудшении с 1 уровня. X: %d, Y: %d",
+                x, y))
+
+        return true
+    end
+
+    local user_id     = build_data.user_id
+    local build_type  = build_data.build_type
+    local build_level = build_data.build_level
+    local new_level   = build_level - 1
+
     local tx_error
     local tx_callback = function ()
-        local build_data, get_err = build_get(x, y)
-        if not build_data then
-            tx_error = "Ошибка получения данных здания"
-            logs:write("error",
-                string.format("[services/grid/build/downgrade.lua] Ошибка получения данных здания. X: %d, Y: %d, ошибка: %s",
-                    x, y, tostring(get_err)))
-            error(tx_error)
-        end
-
-        local user_id     = build_data.user_id
-        local build_type  = build_data.build_type
-        local build_level = build_data.build_level
-        local new_level   = build_level - 1
-
-        if new_level < 1 then
-            tx_error = "Уровень здания не может быть меньше 1"
-            logs:write("warning",
-                string.format("[services/grid/build/downgrade.lua] Попытка ухудшить здание ниже 1 уровня. X: %d, Y: %d, build_type: %d, build_level: %d",
-                    x, y, build_type, build_level))
-            error(tx_error)
-        end
-
         local limit_info = limit_config[build_type]
 
         local stmt, err = sqlite:prepare([[
@@ -124,12 +122,12 @@ local downgrade = function (x, y)
                 if old_val and new_val then
                     local delta = new_val - old_val
                     if delta ~= 0 then
-                        local current, get_err = get_key(user_id, limit_key)
+                        local current, l_get_err = get_key(user_id, limit_key)
                         if not current then
                             tx_error = "Ошибка получения текущего лимита " .. limit_key
                             logs:write("error",
                                 string.format("[services/grid/build/downgrade.lua] Ошибка получения текущего лимита. user_id: %d, limit_key: %s, ошибка: %s",
-                                    user_id, limit_key, tostring(get_err)))
+                                    user_id, limit_key, tostring(l_get_err)))
                             error(tx_error)
                         end
 
