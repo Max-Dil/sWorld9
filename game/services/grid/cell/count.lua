@@ -10,9 +10,7 @@ local count = function (user_id)
         return nil, "common.user_id_invalid"
     end
 
-    local stmt, err = sqlite:prepare([[
-        SELECT COUNT(*) AS cnt FROM cells WHERE user_id = ?;
-    ]])
+    local stmt, err = sqlite:prepare("SELECT count_cells FROM users WHERE id = ?;")
 
     if not stmt then
         logs:write("error",
@@ -28,7 +26,10 @@ local count = function (user_id)
     if res == sqlite.ROW then
         return tonumber(stmt:get_value(0)) or 0
     elseif res == sqlite.DONE then
-        return 0
+        logs:write("warning",
+            string.format("[services/grid/cell/count.lua] Данные игрока не найдены. user_id: %d",
+                user_id))
+        return nil, "common.player_not_found"
     end
 
     logs:write("error",
