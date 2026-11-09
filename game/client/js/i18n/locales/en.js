@@ -160,4 +160,7 @@ I18N_LOCALES.en = {
     "ws.handler_not_found": "Message handler not found",
     "ws.handler_error": "Handler error",
     "ws.too_many_connections": "Too many connections from this IP",
+    "grid.spawn_update_failed": "Failed to update free spawn places",
+    "grid.spawn_random_failed": "Failed to get a random spawn place",
+    "grid.spawn_not_found": "No available spawn places",
 };
