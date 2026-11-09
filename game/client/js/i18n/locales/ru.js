@@ -161,7 +161,10 @@ I18N_LOCALES.ru = {
     "ws.handler_not_found": "Не удалось найти обработчик сообщения",
     "ws.handler_error": "Ошибка в обработчике",
     "ws.too_many_connections": "Слишком много подключений с этого IP",
-    "grid.spawn_update_failed": "Ошибка обновления свободных мест спавна",
     "grid.spawn_random_failed": "Ошибка получения случайного места спавна",
     "grid.spawn_not_found": "Нет доступных мест для спавна",
+    "user.reset_failed": "Не удалось сбросить данные",
+    "user.not_found": "Пользователь не найден",
+    "user.create_failed": "Не удалось создать данные",
+    "user.check_failed": "Не удалось проверить данные",
 };

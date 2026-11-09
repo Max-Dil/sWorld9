@@ -109,7 +109,6 @@ I18N_LOCALES.en = {
     "grid.cell_exists": "A cell already exists at this location",
     "grid.cell_create_failed": "Cell creation error",
     "grid.cell_remove_failed": "Cell removal error",
-    "grid.spawn_update_failed": "Failed to update free spawn places",
     "grid.min_x_invalid": "min_x must be a number",
     "grid.max_x_invalid": "max_x must be a number",
     "grid.min_y_invalid": "min_y must be a number",
@@ -164,4 +163,8 @@ I18N_LOCALES.en = {
     "grid.spawn_update_failed": "Failed to update free spawn places",
     "grid.spawn_random_failed": "Failed to get a random spawn place",
     "grid.spawn_not_found": "No available spawn places",
+    "user.reset_failed": "Failed to reset data",
+    "user.not_found": "User not found",
+    "user.create_failed": "Failed to create data",
+    "user.check_failed": "Failed to check data",
 };

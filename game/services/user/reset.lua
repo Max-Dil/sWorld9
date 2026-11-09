@@ -2,6 +2,7 @@
 local sqlite = require("db.sqlite.sqlite")
 local logs = require("luhtp.logs")
 local hex_color = require("libs.hex_color")
+local defaults = require("services.user.defaults")
 
 local reset = function (user_id)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 then
@@ -11,96 +12,69 @@ local reset = function (user_id)
         return nil, "user.id_invalid"
     end
 
-    local res = sqlite:execute("DELETE FROM users WHERE id = ?", user_id)
-    if res ~= sqlite.DONE then
-        logs:write("error", string.format(
-            "[services/user/reset.lua] Не удалось удалить старые данные. user_id: %d, код: %s",
-                user_id, tostring(res)))
-        return nil, "user.reset_remove_failed"
-    end
-
     local color = hex_color()
 
-    res = sqlite:execute([[
-        INSERT INTO users (
-            id,
-            creation_cost,
-            color,
-            capital_X,
-            capital_Y,
-            money,
-            limit_money,
-            energy,
-            wood,
-            stone,
-            iron,
-            gold,
-            limit_resources,
-            military,
-            limit_military,
-            count_cells,
-            ideology,
-            count_unit,
-            count_tank,
-            count_artillery,
-            count_nuclear_artillery,
-            count_build_logger,
-            count_build_quarry,
-            count_build_metallurgical,
-            count_build_gold,
-            count_build_bank,
-            count_build_warehouse,
-            count_build_housing,
-            count_build_fortress,
-            count_build_barracks,
-            count_build_tank,
-            count_build_gunner
-        ) VALUES (
-            ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-            ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-            ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-            ?, ?
-        );
+    local res = sqlite:execute([[
+        UPDATE users SET
+            creation_cost             = ?,
+            color                     = ?,
+            capital_X                 = ?,
+            capital_Y                 = ?,
+            money                     = ?,
+            limit_money               = ?,
+            energy                    = ?,
+            wood                      = ?,
+            stone                     = ?,
+            iron                      = ?,
+            gold                      = ?,
+            limit_resources           = ?,
+            military                  = ?,
+            limit_military            = ?,
+            count_cells               = ?,
+            ideology                  = ?,
+            count_unit                = ?,
+            count_tank                = ?,
+            count_artillery           = ?,
+            count_nuclear_artillery   = ?,
+            count_build_logger        = ?,
+            count_build_quarry        = ?,
+            count_build_metallurgical = ?,
+            count_build_gold          = ?,
+            count_build_bank          = ?,
+            count_build_warehouse     = ?,
+            count_build_housing       = ?,
+            count_build_fortress      = ?,
+            count_build_barracks      = ?,
+            count_build_tank          = ?,
+            count_build_gunner        = ?
+        WHERE id = ?;
     ]],
-        user_id,      -- id
-        1.0,          -- creation_cost
-        color,        -- color
-        nil,          -- capital_X
-        nil,          -- capital_Y
-        100,          -- money
-        100,          -- limit_money
-        3,            -- energy
-        0,            -- wood
-        0,            -- stone
-        0,            -- iron
-        0,            -- gold
-        100,          -- limit_resources
-        0,            -- military
-        0,            -- limit_military
-        0,            -- count_cells
-        1,            -- ideology
-        0,            -- count_unit
-        0,            -- count_tank
-        0,            -- count_artillery
-        0,            -- count_nuclear_artillery
-        0,            -- count_build_logger
-        0,            -- count_build_quarry
-        0,            -- count_build_metallurgical
-        0,            -- count_build_gold
-        0,            -- count_build_bank
-        0,            -- count_build_warehouse
-        0,            -- count_build_housing
-        0,            -- count_build_fortress
-        0,            -- count_build_barracks
-        0,            -- count_build_tank
-        0             -- count_build_gunner
+        defaults.creation_cost, color,
+        defaults.capital_X, defaults.capital_Y,
+        defaults.money, defaults.limit_money, defaults.energy,
+        defaults.wood, defaults.stone, defaults.iron, defaults.gold, defaults.limit_resources,
+        defaults.military, defaults.limit_military,
+        defaults.count_cells, defaults.ideology,
+        defaults.count_unit, defaults.count_tank, defaults.count_artillery, defaults.count_nuclear_artillery,
+        defaults.count_build_logger, defaults.count_build_quarry, defaults.count_build_metallurgical,
+        defaults.count_build_gold, defaults.count_build_bank, defaults.count_build_warehouse,
+        defaults.count_build_housing, defaults.count_build_fortress, defaults.count_build_barracks,
+        defaults.count_build_tank, defaults.count_build_gunner,
+        user_id
     )
 
     if res ~= sqlite.DONE then
         logs:write("error", string.format(
-            "[services/user/reset.lua] Не удалось создать новые данные. user_id: %d, код: %s, ошибка: %s",
+            "[services/user/reset.lua] Не удалось сбросить данные. user_id: %d, код: %s, ошибка: %s",
                 user_id, tostring(res), sqlite:errmsg()))
-        return nil, "user.reset_create_failed"
+        return nil, "user.reset_failed"
+    end
+
+    if sqlite:changes() == 0 then
+        logs:write("warning", string.format(
+            "[services/user/reset.lua] Пользователь не найден. user_id: %d",
+                user_id))
+        return nil, "user.not_found"
     end
 
     logs:write("info", string.format(

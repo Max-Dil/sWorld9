@@ -7,6 +7,8 @@ local cjson = require("cjson")
 local main_request = require("services.main.request")
 local user_update_auth = require("services.user.update_auth")
 local config = require("libs.config")
+local user_check = require("services.user.check")
+local user_create = require("services.user.create")
 
 local max_connections_per_ip = config.get_number("WS_MAX_CONNECTIONS_PER_IP")
 
@@ -111,6 +113,27 @@ local connect = function (req, res, client_data)
         local telegram = type(user.telegram) == "string" and user.telegram or nil
         local tg_chat_id = type(user.tg_chat_id) == "number" and user.tg_chat_id or nil
         local is_admin = user.is_admin == true
+
+        local user_exists, check_err = user_check(user_id)
+        if user_exists == nil then
+            logs:write("error",
+                string.format("[rest/http/routers/game/endpoints/connect.lua] Не удалось проверить данные пользователя. user_id: %s, ошибка: %s, Host: %s",
+                    tostring(user_id), tostring(check_err), host))
+            return ws:__close_handler(1011, "internal_error")
+        end
+
+        if not user_exists then
+            local ok_create, create_err = user_create(user_id)
+            if not ok_create then
+                logs:write("error",
+                    string.format("[rest/http/routers/game/endpoints/connect.lua] Не удалось создать данные пользователя. user_id: %s, ошибка: %s, Host: %s",
+                        tostring(user_id), tostring(create_err), host))
+                return ws:__close_handler(1011, "internal_error")
+            end
+            logs:write("info",
+                string.format("[rest/http/routers/game/endpoints/connect.lua] Созданы данные пользователя. user_id: %s, Host: %s",
+                    tostring(user_id), host))
+        end
 
         local ok_update, update_err = user_update_auth(user_id, telegram, tg_chat_id, is_admin)
         if not ok_update then
