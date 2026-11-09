@@ -30,3 +30,5 @@ main.lua через `require("libs.env")` и `doenv("deploy/.env")`, после
 чего настройки читаются из переменных окружения через модуль
 `libs/config` (`config.get`, `config.get_number`, `config.get_bool`).
 Отдельных конфиг-файлов (conf/*.json) в сервисах быть не должно.
+
+Гонок данных в game не существует, sqlite однопточен
