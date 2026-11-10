@@ -8,8 +8,6 @@ local transaction = require("services.transaction")
 local get_key = require("services.user.get_key")
 local set_key = require("services.user.set_key")
 local limit_config = require("states.build.limit")
-local defend_config = require("states.build.defend")
-local defend_increase = require("services.grid.defend.increase")
 
 local create = function (x, y, build_type, build_level)
     if type(x) ~= "number" or x % 1 ~= 0 then
@@ -114,21 +112,6 @@ local create = function (x, y, build_type, build_level)
                 string.format("[services/grid/build/create.lua] Ошибка создания здания. X: %d, Y: %d, build_type: %d, build_level: %d, ошибка: %s",
                     x, y, build_type, build_level, tostring(sqlite:errmsg())))
             error(tx_error)
-        end
-
-        local defend_values = defend_config[build_type]
-        if defend_values then
-            local defend_boost = defend_values[build_level]
-            if defend_boost then
-                local ok_def, def_err = defend_increase(x, y, defend_boost)
-                if not ok_def then
-                    tx_error = "Ошибка повышения защиты клетки"
-                    logs:write("error",
-                        string.format("[services/grid/build/create.lua] Ошибка повышения защиты клетки. X: %d, Y: %d, boost: %d, ошибка: %s",
-                            x, y, defend_boost, tostring(def_err)))
-                    error(tx_error)
-                end
-            end
         end
 
         if user_id then

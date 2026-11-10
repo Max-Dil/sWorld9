@@ -1,5 +1,4 @@
 -- game/services/grid/spawn/spawn.lua
--- game/services/grid/spawn/spawn.lua
 local sqlite = require("db.sqlite.sqlite")
 local logs = require("luhtp.logs")
 local transaction = require("services.transaction")
@@ -12,11 +11,6 @@ local unit_create = require("services.grid.unit.create")
 local get_random = require("services.grid.spawn.get_random")
 local build_type_id = require("states.build.id_type")
 local unit_type_id = require("states.unit.id_type")
-
-local NEIGHBOR_COUNT = 4
-local NEIGHBOR_RESOURCE = 10000
-local START_INFANTRY = 3
-local START_BUILD_LEVEL = 1
 
 local spawn = function (user_id, language)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id <= 0 then
@@ -169,7 +163,7 @@ local spawn = function (user_id, language)
                 error(tx_error)
             end
 
-            local ok, err = build_create(x, y, capital_type, START_BUILD_LEVEL)
+            local ok, err = build_create(x, y, capital_type, 1)
 
             if not ok then
                 tx_error = err or "build.create_failed"
@@ -181,16 +175,16 @@ local spawn = function (user_id, language)
         end
 
         do
-            local infantry_type = unit_type_id.unit
+            local infantry_type = unit_type_id.tank
 
             if type(infantry_type) ~= "number" then
                 tx_error = "spawn.army_failed"
                 logs:write("error",
-                    "[services/grid/spawn/spawn.lua] Не удалось получить тип юнита unit")
+                    "[services/grid/spawn/spawn.lua] Не удалось получить тип юнита tank")
                 error(tx_error)
             end
 
-            local ok, err = unit_create(x, y, infantry_type, START_INFANTRY, user_id)
+            local ok, err = unit_create(x, y, infantry_type, 1, user_id)
 
             if not ok then
                 tx_error = err or "unit.create_failed"
@@ -216,7 +210,7 @@ local spawn = function (user_id, language)
             local created = 0
 
             for i = 1, #directions do
-                if created >= NEIGHBOR_COUNT then
+                if created >= 4 then
                     break
                 end
 
@@ -226,7 +220,7 @@ local spawn = function (user_id, language)
                 if not cell_check(nx, ny) then
                     local ok, err = cell_create(
                         nx, ny, user_id,
-                        NEIGHBOR_RESOURCE, NEIGHBOR_RESOURCE, NEIGHBOR_RESOURCE, NEIGHBOR_RESOURCE)
+                        10000, 10000, 10000, 10000)
 
                     if not ok then
                         tx_error = err or "grid.cell_create_failed"
@@ -240,7 +234,7 @@ local spawn = function (user_id, language)
                 end
             end
 
-            if created < NEIGHBOR_COUNT then
+            if created < 4 then
                 tx_error = "spawn.no_free_neighbors"
                 logs:write("warning",
                     string.format("[services/grid/spawn/spawn.lua] Недостаточно свободных клеток вокруг спавна. user_id: %d, X: %d, Y: %d, создано: %d",
@@ -262,7 +256,7 @@ local spawn = function (user_id, language)
         end
 
         do
-            local total_cells = 1 + NEIGHBOR_COUNT
+            local total_cells = 1 + 4
 
             local ok, err = sqlite:execute(
                 "UPDATE users SET capital_X = ?, capital_Y = ?, count_cells = count_cells + ? WHERE id = ?;",

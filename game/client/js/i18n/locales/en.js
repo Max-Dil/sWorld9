@@ -167,4 +167,8 @@ I18N_LOCALES.en = {
     "user.not_found": "User not found",
     "user.create_failed": "Failed to create data",
     "user.check_failed": "Failed to check data",
+    "user.camera_invalid": "Invalid camera data",
+    "common.language_invalid": "language must be 'en' or 'ru'",
+    "spawn.player_has_cells": "You already have cells, respawn is not possible",
+    "spawn.no_free_neighbors": "Not enough free cells around the spawn place",
 };

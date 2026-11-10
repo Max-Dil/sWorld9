@@ -1,0 +1,48 @@
+-- game/rest/ws/handlers/user/spawn.lua
+local logs = require("luhtp.logs")
+local spawn_spawn = require("services.grid.spawn.spawn")
+local user_get_key = require("services.user.get_key")
+
+local spawn = function (result, data, ws)
+    local user_id = ws.user_id
+
+    local language = type(data.language) == "string" and data.language or nil
+
+    local ok, err = spawn_spawn(user_id, language)
+
+    if not ok then
+        logs:write("warning",
+            string.format("[rest/ws/handlers/user/spawn.lua] Спавн не выполнен. user_id: %d, ошибка: %s",
+                user_id, tostring(err)))
+        result.error = err
+        return
+    end
+
+    local x, x_err = user_get_key(user_id, "capital_X")
+
+    if type(x) ~= "number" then
+        logs:write("error",
+            string.format("[rest/ws/handlers/user/spawn.lua] Не удалось получить capital_X. user_id: %d, ошибка: %s",
+                user_id, tostring(x_err)))
+        result.error = x_err or "user.not_found"
+        return
+    end
+
+    local y, y_err = user_get_key(user_id, "capital_Y")
+
+    if type(y) ~= "number" then
+        logs:write("error",
+            string.format("[rest/ws/handlers/user/spawn.lua] Не удалось получить capital_Y. user_id: %d, ошибка: %s",
+                user_id, tostring(y_err)))
+        result.error = y_err or "user.not_found"
+        return
+    end
+
+    logs:write("info",
+        string.format("[rest/ws/handlers/user/spawn.lua] Игрок заспавнен. user_id: %d, X: %d, Y: %d",
+            user_id, x, y))
+
+    result.data = { x = x, y = y }
+end
+
+return spawn
