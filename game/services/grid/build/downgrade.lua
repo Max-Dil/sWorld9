@@ -9,7 +9,6 @@ local set_key = require("services.user.set_key")
 local grid_get_key = require("services.grid.get_key")
 local grid_set_key = require("services.grid.set_key")
 local limit_config = require("states.build.limit")
-local defend_config = require("states.build.defend")
 
 local downgrade = function (x, y)
     if type(x) ~= "number" or x % 1 ~= 0 then
@@ -49,15 +48,16 @@ local downgrade = function (x, y)
         return true
     end
 
-    local user_id     = build_data.user_id
-    local build_type  = build_data.build_type
+    local user_id = build_data.user_id
+    local build_type = build_data.build_type
     local build_level = build_data.build_level
-    local new_level   = build_level - 1
+    local new_level = build_level - 1
 
     local tx_error
     local tx_callback = function ()
         local limit_info = limit_config[build_type]
 
+        -- TODO: использовать grid.set_key
         local stmt, err = sqlite:prepare([[
             UPDATE cells
             SET build_level = ?
@@ -82,37 +82,6 @@ local downgrade = function (x, y)
                 string.format("[services/grid/build/downgrade.lua] Ошибка ухудшения здания. X: %d, Y: %d, build_type: %d, build_level: %d, ошибка: %s",
                     x, y, build_type, build_level, tostring(sqlite:errmsg())))
             error(tx_error)
-        end
-
-        local defend_values = defend_config[build_type]
-        if defend_values then
-            local old_defend = defend_values[build_level]
-            local new_defend = defend_values[new_level]
-            if old_defend and new_defend then
-                local delta = old_defend - new_defend
-                if delta ~= 0 then
-                    local current_defender, get_def_err = grid_get_key(x, y, "defender")
-                    if current_defender == nil then
-                        tx_error = "Ошибка получения текущей защиты клетки"
-                        logs:write("error",
-                            string.format("[services/grid/build/downgrade.lua] Ошибка получения текущей защиты клетки. X: %d, Y: %d, ошибка: %s",
-                                x, y, tostring(get_def_err)))
-                        error(tx_error)
-                    end
-
-                    local new_defender = current_defender - delta
-                    if new_defender < 0 then new_defender = 0 end
-
-                    local ok_def, def_err = grid_set_key(x, y, "defender = ?", new_defender)
-                    if not ok_def then
-                        tx_error = "Ошибка установки защиты клетки"
-                        logs:write("error",
-                            string.format("[services/grid/build/downgrade.lua] Ошибка установки защиты клетки. X: %d, Y: %d, new_defender: %d, ошибка: %s",
-                                x, y, new_defender, tostring(def_err)))
-                        error(tx_error)
-                    end
-                end
-            end
         end
 
         if limit_info then

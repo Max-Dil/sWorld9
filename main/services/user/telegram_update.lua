@@ -3,9 +3,9 @@ local postgres = require("db.postgres.postgres")
 local logs = require("luhtp.logs")
 
 local telegram_update = function (user_id, telegram, tg_chat_id)
-    if type(user_id) ~= "number" then
+    if type(user_id) ~= "number" or user_id % 1 ~= 0 then
         logs:write("warning", string.format(
-            "[services/user/telegram_update.lua] user_id не является числом. user_id: %s, тип: %s",
+            "[services/user/telegram_update.lua] user_id не является целым числом. user_id: %s, тип: %s",
                 tostring(user_id), type(user_id)))
         return nil, "user.id_not_number"
     end

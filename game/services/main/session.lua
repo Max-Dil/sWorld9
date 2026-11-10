@@ -4,7 +4,7 @@ local request = require("services.main.request")
 local logs = require("luhtp.logs")
 
 local MAX_CODE_LENGTH = 64
-local MAX_TOKEN_LENGTH = 256
+local MAX_TOKEN_LENGTH = 43
 
 local decode_body = function (body)
     if type(body) ~= "string" or body == "" then

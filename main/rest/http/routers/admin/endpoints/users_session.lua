@@ -1,6 +1,5 @@
 -- main/rest/http/routers/admin/endpoints/users_session.lua
 local session_get_token = require("services.user.session.get_token")
-local session_end = require("services.user.session.end")
 local logs = require("luhtp.logs")
 
 local users_session = function (req, res)

@@ -37,7 +37,7 @@ user (get/set_key/get_key/reset), transaction (SAVEPOINT), связь с main
 Фоновая корутина (запуск из `main.lua` через `luhtp.spawn`, как periodic
 коммит SQLite): раз в тик —
 
-- начисление энергии `+1..+5` (лимит 128, `capital` уровни дают до +4 через
+- начисление энергии `+1..+5` (лимит 72, `capital` уровни дают до +4 через
   `states/build/energy.lua`),
 - добыча ресурсов по `states/build/factory.lua` (учёт недостроенных: здание
   с активным таймером не работает),

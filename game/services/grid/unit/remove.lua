@@ -2,8 +2,8 @@
 local sqlite = require("db.sqlite.sqlite")
 local logs = require("luhtp.logs")
 local unit_check = require("services.grid.unit.check")
-local unit_id_type = require("states.unit.id_type")
 local transaction = require("services.transaction")
+local unit_id_type = require("states.unit.id_type")
 
 local remove = function (x, y)
     if type(x) ~= "number" or x % 1 ~= 0 then
@@ -33,7 +33,7 @@ local remove = function (x, y)
         local user_id, army_type, army_count
 
         do
-            local stmt, err = sqlite:prepare([[SELECT army_id, army_type, army_count FROM cells WHERE x = ? AND y = ?;]])
+            local stmt, err = sqlite:prepare("SELECT army_id, army_type, army_count FROM cells WHERE x = ? AND y = ?;")
 
             if not stmt then
                 tx_error = "common.prepare_failed"
@@ -85,10 +85,13 @@ local remove = function (x, y)
         if user_id and unit_name and army_count then
             local count_col = "count_" .. unit_name
 
+            -- TODO: использовать user.set_key
             local ok, err = sqlite:execute(
                 string.format("UPDATE users SET %s = %s - ? WHERE id = ? AND %s >= ?;",
                     count_col, count_col, count_col),
                 army_count, user_id, army_count)
+
+            -- TODO: нету обработки ошибки пдоготовки запроса
 
             if ok ~= sqlite.DONE then
                 tx_error = "Ошибка обновления счётчика юнитов"

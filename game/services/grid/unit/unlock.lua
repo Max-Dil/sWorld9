@@ -17,6 +17,7 @@ local unlock = function (x, y)
         return nil, "common.y_invalid"
     end
 
+    -- TODO: сделать сброс sql запросом одним execute
     local ok, err = grid_set_key(x, y, "unit_timer = ?", nil)
     if not ok then
         logs:write("error", string.format(

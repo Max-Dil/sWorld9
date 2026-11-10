@@ -23,8 +23,10 @@ local set_key = function (user_id, set_clause, value)
     if type(value) == "table" then
         local n = #value
         value[n + 1] = user_id
+        -- TODO: ошибку подготовки запроса не обрабатывают
         res = sqlite:execute(sql, table.unpack(value, 1, n + 1))
     else
+        -- TODO: ошибку подготовки запроса не обрабатывают
         res = sqlite:execute(sql, value, user_id)
     end
 

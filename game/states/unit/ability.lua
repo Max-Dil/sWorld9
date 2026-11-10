@@ -12,9 +12,9 @@ local type_id = require("states.unit.type_id")
 
 local exports = {}
 
--- exports[type_id.sniper]            = { "aim" }
--- exports[type_id.spetsnaz]          = { "fortress" }
-exports[type_id.artillery]         = { "no_occupation" }
+-- exports[type_id.sniper] = { "aim" }
+-- exports[type_id.spetsnaz] = { "fortress" }
+exports[type_id.artillery] = { "no_occupation" }
 exports[type_id.nuclear_artillery] = { "nuclear", "nuclear_died", "no_occupation" }
 
 return exports

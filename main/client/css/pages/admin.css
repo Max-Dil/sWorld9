@@ -48,7 +48,6 @@ body {
     z-index: 0;
     opacity: 0.5;
     pointer-events: none;
-    filter: blur(0.8px) brightness(0.9);
 }
 
 header {
@@ -59,8 +58,6 @@ header {
     align-items: center;
     padding: 20px 36px;
     background: rgba(8, 8, 8, 0.4);
-    backdrop-filter: blur(16px) saturate(180%);
-    -webkit-backdrop-filter: blur(16px) saturate(180%);
     border-bottom: 1px solid var(--border-subtle);
     margin: 16px 24px 0 24px;
     border-radius: 64px;
@@ -91,7 +88,6 @@ header {
     padding-left: 16px;
     line-height: 1;
     font-family: 'Inter', sans-serif;
-    text-shadow: 0 2px 5px rgba(0, 0, 0, 0.6);
 }
 
 nav {
@@ -110,8 +106,6 @@ nav {
     border-radius: 100px;
     transition: var(--transition);
     letter-spacing: 1px;
-    backdrop-filter: blur(4px);
-    box-shadow: 0 8px 20px -12px black;
     text-transform: uppercase;
     cursor: pointer;
     display: inline-flex;
@@ -138,7 +132,6 @@ nav {
     background: rgba(255, 255, 255, 0.1);
     color: white;
     transform: scale(1.02) translateY(-3px);
-    box-shadow: 0 22px 30px -16px rgba(192, 192, 192, 0.3);
 }
 
 .btn:hover::before {
@@ -168,8 +161,6 @@ main {
 
 .admin-container {
     background: var(--panel-bg);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
     border-radius: 48px;
     padding: 50px 60px;
     max-width: 1000px;
@@ -237,7 +228,6 @@ main {
 .tab-btn.active {
     background: rgba(255, 255, 255, 0.09);
     color: white;
-    box-shadow: 0 6px 22px -10px rgba(192, 192, 192, 0.4);
 }
 
 .tab-panel {
@@ -292,7 +282,6 @@ main {
     font-family: inherit;
     transition: var(--transition);
     outline: none;
-    backdrop-filter: blur(4px);
 }
 
 .form-group select {
@@ -309,7 +298,6 @@ main {
 .form-group select:focus {
     border-color: var(--accent-steel);
     background: rgba(0, 0, 0, 0.5);
-    box-shadow: 0 0 20px rgba(192, 192, 192, 0.1);
 }
 
 .form-group input::placeholder {
@@ -566,8 +554,6 @@ main {
     max-height: min(360px, 60vh);
     overflow-y: auto;
     background: rgba(16, 16, 16, 0.97);
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
     border: 1px solid var(--border-subtle);
     border-radius: 22px;
     padding: 8px;
@@ -575,7 +561,6 @@ main {
     flex-direction: column;
     gap: 2px;
     z-index: 200;
-    box-shadow: 0 24px 48px -16px rgba(0, 0, 0, 0.95);
 }
 
 .menu-dropdown.open {
@@ -655,8 +640,6 @@ footer {
     align-items: center;
     padding: 30px 48px;
     background: rgba(0, 0, 0, 0.2);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
     margin: 0 24px 20px 24px;
     border-radius: 80px;
     color: var(--text-soft);

@@ -14,6 +14,7 @@ local create = function (user_id)
 
     local color = hex_color()
 
+    -- TODO: ошибку подготовки запроса не обрабатывают
     local res = sqlite:execute([[
         INSERT OR IGNORE INTO users (
             id,
@@ -62,7 +63,7 @@ local create = function (user_id)
         return nil, "user.create_failed"
     end
 
-    local created = (sqlite:changes() == 1)
+    local created = sqlite:changes() == 1
 
     logs:write("info", string.format(
         "[services/user/create.lua] user_id: %d, %s",

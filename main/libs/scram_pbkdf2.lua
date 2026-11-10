@@ -2,9 +2,11 @@
 local ffi = require("ffi")
 
 ffi.cdef[[
-    void scram_pbkdf2(const char *password, size_t password_len,
-                      const char *salt, size_t salt_len,
-                      uint32_t iterations, uint8_t output[32]);
+    void scram_pbkdf2(
+        const char *password, size_t password_len,
+        const char *salt, size_t salt_len,
+        uint32_t iterations, uint8_t output[32]
+    );
 ]]
 local libscram = ffi.load("./bin/libscram_pbkdf2.so")
 

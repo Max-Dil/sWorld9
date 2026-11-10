@@ -1,5 +1,5 @@
 /* client/css/fonts.css */
-/* Обычный (Regular) */
+/* Regular */
 @font-face {
     font-family: 'JetBrains Mono';
     src: url('/res/fonts/JetBrainsMono-Regular.woff2') format('woff2');
@@ -8,7 +8,7 @@
     font-display: swap;
 }
 
-/* Курсив (Italic) */
+/* Italic */
 @font-face {
     font-family: 'JetBrains Mono';
     src: url('/res/fonts/JetBrainsMono-Italic.woff2') format('woff2');
@@ -17,7 +17,7 @@
     font-display: swap;
 }
 
-/* Полужирный (Bold) */
+/* Bold */
 @font-face {
     font-family: 'JetBrains Mono';
     src: url('/res/fonts/JetBrainsMono-Bold.woff2') format('woff2');

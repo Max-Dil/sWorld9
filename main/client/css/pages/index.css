@@ -44,7 +44,6 @@ body {
     z-index: 0;
     opacity: 0.5;
     pointer-events: none;
-    filter: blur(0.8px) brightness(0.9);
 }
 
 header {
@@ -55,8 +54,6 @@ header {
     align-items: center;
     padding: 20px 36px;
     background: rgba(8, 8, 8, 0.4);
-    backdrop-filter: blur(16px) saturate(180%);
-    -webkit-backdrop-filter: blur(16px) saturate(180%);
     border-bottom: 1px solid var(--border-subtle);
     margin: 16px 24px 0 24px;
     border-radius: 64px;
@@ -88,7 +85,6 @@ header {
     line-height: 1;
     font-family: 'Inter', sans-serif;
     font-weight: 300;
-    text-shadow: 0 2px 5px rgba(0, 0, 0, 0.6);
 }
 
 nav {
@@ -107,8 +103,6 @@ nav {
     border-radius: 100px;
     transition: var(--transition);
     letter-spacing: 1px;
-    backdrop-filter: blur(4px);
-    box-shadow: 0 8px 20px -12px black;
     text-transform: uppercase;
     cursor: pointer;
     display: inline-flex;
@@ -134,7 +128,6 @@ nav {
     background: rgba(255, 255, 255, 0.1);
     color: white;
     transform: scale(1.02) translateY(-3px);
-    box-shadow: 0 22px 30px -16px rgba(192, 192, 192, 0.3);
 }
 
 .btn:hover::before {
@@ -181,8 +174,6 @@ h1 {
     margin: 0 auto 40px;
     padding: 40px 56px;
     background: var(--panel-bg);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
     border-radius: 48px;
     font-size: clamp(1.2rem, 3vw, 1.5rem);
     color: var(--text-soft);
@@ -197,7 +188,6 @@ h1 {
 .description p {
     margin: 0;
     line-height: 1.7;
-    text-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
 }
 
 .highlight {
@@ -225,7 +215,6 @@ h1 {
     padding: 16px 32px;
     font-size: 1.15rem;
     background: rgba(255, 255, 255, 0.03);
-    box-shadow: 0 15px 25px -20px black;
     font-weight: 400;
 }
 
@@ -237,8 +226,6 @@ footer {
     align-items: center;
     padding: 30px 48px;
     background: rgba(0, 0, 0, 0.2);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
     margin: 0 24px 20px 24px;
     border-radius: 80px;
     color: var(--text-soft);

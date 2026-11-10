@@ -20,8 +20,8 @@ local get = function (x, y)
         SELECT invader_id, army_id, army_type, army_count, is_active
         FROM cells
         WHERE x = ? AND y = ?
-          AND army_type  IS NOT NULL AND army_type  > 0
-          AND army_count IS NOT NULL AND army_count > 0;
+            AND army_type  IS NOT NULL AND army_type  > 0
+            AND army_count IS NOT NULL AND army_count > 0;
     ]])
 
     if not stmt then

@@ -14,21 +14,21 @@ local ffi_copy, ffi_string, ffi_cast, ffi_new, ffi_typeof, ffi_sizeof =
 local ok_tn, table_new = pcall(require, "table.new")
 if not ok_tn then table_new = function() return {} end end
 
-local CU8P           = ffi_typeof("const uint8_t*")
-local I16P           = ffi_typeof("int16_t*")
-local I32P           = ffi_typeof("int32_t*")
-local F64P           = ffi_typeof("double*")
-local I64P           = ffi_typeof("int64_t*")
-local U64P           = ffi_typeof("uint64_t*")
-local CT_I64         = ffi_typeof("int64_t")
-local CT_U64         = ffi_typeof("uint64_t")
-local CT_VIEW        = ffi_typeof("struct { const void *p; size_t n; uint8_t k; }")
+local CU8P = ffi_typeof("const uint8_t*")
+local I16P = ffi_typeof("int16_t*")
+local I32P = ffi_typeof("int32_t*")
+local F64P = ffi_typeof("double*")
+local I64P = ffi_typeof("int64_t*")
+local U64P = ffi_typeof("uint64_t*")
+local CT_I64 = ffi_typeof("int64_t")
+local CT_U64 = ffi_typeof("uint64_t")
+local CT_VIEW = ffi_typeof("struct { const void *p; size_t n; uint8_t k; }")
 
-local MAXSAFE_I      = 9007199254740992LL
-local MAXSAFE_U      = 9007199254740992ULL
+local MAXSAFE_I = 9007199254740992LL
+local MAXSAFE_U = 9007199254740992ULL
 
-local KIND_ID        = { u8 = 0, i8 = 1, u16 = 2, i16 = 3, u32 = 4, i32 = 5, f32 = 6, f64 = 7, i64 = 8, u64 = 9 }
-local KIND_NAME      = {
+local KIND_ID = { u8 = 0, i8 = 1, u16 = 2, i16 = 3, u32 = 4, i32 = 5, f32 = 6, f64 = 7, i64 = 8, u64 = 9 }
+local KIND_NAME  = {
     [0] = "uint8_t",
     "int8_t",
     "uint16_t",
@@ -40,7 +40,7 @@ local KIND_NAME      = {
     "int64_t",
     "uint64_t"
 }
-local KSIZE          = { [0] = 1, 1, 2, 2, 4, 4, 4, 8, 8, 8 }
+local KSIZE = { [0] = 1, 1, 2, 2, 4, 4, 4, 8, 8, 8 }
 local KIND_BY_CNAME  = {
     ["unsigned char"] = 0,
     ["char"] = 1,
@@ -536,9 +536,10 @@ function M.view(kind, ptr, count)
 end
 
 local default = new()
-M.encode      = default.encode
-M.encode_raw  = default.encode_raw
-M.decode      = default.decode
-M.shrink      = default.shrink
+
+M.encode = default.encode
+M.encode_raw = default.encode_raw
+M.decode = default.decode
+M.shrink = default.shrink
 
 return M

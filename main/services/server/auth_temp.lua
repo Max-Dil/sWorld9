@@ -7,7 +7,6 @@ local logs = require("luhtp.logs")
 
 local CODE_PREFIX = "server:auth:code:"
 local DEFAULT_TTL = 180
-local MAX_TOKEN_LENGTH = 256
 
 local get_ttl = function ()
     local ttl = config.get_number("SERVER_AUTH_CODE_TTL")
@@ -28,11 +27,12 @@ local auth_temp = function (token)
     end
 
     if token == "" then
-        logs:write("warning", "[services/server/auth_temp.lua] Передан пустой токен")
+        logs:write("warning",
+            "[services/server/auth_temp.lua] Передан пустой токен")
         return nil, "server.token_invalid"
     end
 
-    if #token > MAX_TOKEN_LENGTH then
+    if #token > 43 then
         logs:write("warning", string.format(
             "[services/server/auth_temp.lua] Токен слишком большой. размер: %d",
                 #token))
@@ -51,8 +51,7 @@ local auth_temp = function (token)
     local code = uuid()
     local ttl = get_ttl()
 
-    local ok, result, set_err = pcall(redis.command, redis,
-        "SETEX", CODE_PREFIX .. code, ttl, token)
+    local ok, result, set_err = pcall(redis.command, redis, "SETEX", CODE_PREFIX .. code, ttl, token)
 
     if not ok then
         logs:write("error", string.format(

@@ -1,7 +1,7 @@
 -- game/services/grid/remove.lua
 local cell_remove = require("services.grid.cell.remove")
-local cell_check  = require("services.grid.cell.check")
-local city_check  = require("services.grid.city.check")
+local cell_check = require("services.grid.cell.check")
+local city_check = require("services.grid.city.check")
 local city_remove = require("services.grid.city.remove")
 local transaction = require("services.transaction")
 local logs = require("luhtp.logs")
@@ -42,6 +42,7 @@ local remove = function (x, y)
             end
         end
 
+        -- TODO: надо удалять все рекурсивно а не одну cell
         local ok, err = cell_remove(x, y)
 
         if not ok then

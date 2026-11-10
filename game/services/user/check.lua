@@ -10,9 +10,8 @@ local check = function (user_id)
         return nil, "user.id_invalid"
     end
 
-    local res = sqlite:execute(
-        "SELECT 1 FROM users WHERE id = ? LIMIT 1", user_id)
-
+    -- TODO: ошибку подготовки запроса не обрабатывают
+    local res = sqlite:execute("SELECT 1 FROM users WHERE id = ? LIMIT 1", user_id)
     return res == sqlite.ROW
 end
 

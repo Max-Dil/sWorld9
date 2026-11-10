@@ -31,8 +31,10 @@ local set_key = function (x, y, set_clause, value)
         local n = #value
         value[n + 1] = x
         value[n + 2] = y
+        -- TODO: ошибку подготовки запроса не обрабатывают
         res = sqlite:execute(sql, table.unpack(value, 1, n + 2))
     else
+        -- TODO: ошибку подготовки запроса не обрабатывают
         res = sqlite:execute(sql, value, x, y)
     end
 

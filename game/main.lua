@@ -29,7 +29,7 @@ local shutdown = function (success, err)
     end
 end
 
-luhtp.signal.register("INT",  shutdown)
+luhtp.signal.register("INT", shutdown)
 luhtp.signal.register("TERM", shutdown)
 luhtp.signal.register("QUIT", shutdown)
 

@@ -73,6 +73,7 @@ local users_update = function (req, res)
     logs:write("warning", string.format(
         "[main.rest.http.routers.admin.endpoints.users_update] Не переданы поля для обновления. user_id: %d, Host: %s",
             user_id, host))
+
     return res:status(400):json({code = "user.update_fields_required"})
 end
 

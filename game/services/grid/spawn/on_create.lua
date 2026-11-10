@@ -4,52 +4,7 @@ local sqlite = require("db.sqlite.sqlite")
 local logs = require("luhtp.logs")
 
 local distance = config.get_number("SPAWN_DISTANCE") or 6
-
-if type(distance) ~= "number" or distance % 1 ~= 0 or distance < 1 then
-    logs:write("error",
-        string.format("[services/grid/spawn/on_create.lua] Некорректная настройка SPAWN_DISTANCE. Значение: %s",
-            tostring(config.get("SPAWN_DISTANCE"))))
-    error("Некорректная настройка SPAWN_DISTANCE")
-end
-
-local delete_close = [[
-    DELETE FROM spawn_places
-    WHERE x >= ? AND x <= ? AND y >= ? AND y <= ?;
-]]
-
-local insert_ring = [[
-    WITH RECURSIVE
-        params(x0, y0, d) AS (
-            VALUES (?, ?, ?)
-        ),
-        seq(i, x0, y0, d) AS (
-            SELECT -d, x0, y0, d FROM params
-            UNION ALL
-            SELECT i + 1, x0, y0, d FROM seq WHERE i < d
-        ),
-        ring(x, y, d) AS (
-            SELECT x0 + i, y0 - d, d FROM seq
-            UNION ALL
-            SELECT x0 + i, y0 + d, d FROM seq
-            UNION ALL
-            SELECT x0 - d, y0 + i, d FROM seq WHERE i > -d AND i < d
-            UNION ALL
-            SELECT x0 + d, y0 + i, d FROM seq WHERE i > -d AND i < d
-        )
-    INSERT OR IGNORE INTO spawn_places (x, y)
-    SELECT ring.x, ring.y
-    FROM ring
-    WHERE NOT EXISTS (
-          SELECT 1 FROM cells
-          WHERE cells.x = ring.x AND cells.y = ring.y
-      )
-      AND NOT EXISTS (
-          SELECT 1 FROM cells
-          WHERE cells.x >= ring.x - ring.d + 1 AND cells.x <= ring.x + ring.d - 1
-            AND cells.y >= ring.y - ring.d + 1 AND cells.y <= ring.y + ring.d - 1
-      );
-]]
-
+ 
 local on_create = function (x, y)
     if type(x) ~= "number" or x % 1 ~= 0 then
         logs:write("warning",
@@ -64,8 +19,11 @@ local on_create = function (x, y)
         return nil, "common.y_invalid"
     end
 
-    local res = sqlite:execute(delete_close,
-        x - distance + 1, x + distance - 1, y - distance + 1, y + distance - 1)
+    -- TODO: ошибку подготовки запроса не обрабатывают
+    local res = sqlite:execute([[
+        DELETE FROM spawn_places
+        WHERE x >= ? AND x <= ? AND y >= ? AND y <= ?;
+    ]], x - distance + 1, x + distance - 1, y - distance + 1, y + distance - 1)
 
     if res ~= sqlite.DONE then
         logs:write("error",
@@ -76,7 +34,39 @@ local on_create = function (x, y)
 
     local removed = sqlite:changes()
 
-    res = sqlite:execute(insert_ring, x, y, distance)
+    -- TODO: ошибку подготовки запроса не обрабатывают
+    res = sqlite:execute([[
+        WITH RECURSIVE
+            params(x0, y0, d) AS (
+                VALUES (?, ?, ?)
+            ),
+            seq(i, x0, y0, d) AS (
+                SELECT -d, x0, y0, d FROM params
+                UNION ALL
+                SELECT i + 1, x0, y0, d FROM seq WHERE i < d
+            ),
+            ring(x, y, d) AS (
+                SELECT x0 + i, y0 - d, d FROM seq
+                UNION ALL
+                SELECT x0 + i, y0 + d, d FROM seq
+                UNION ALL
+                SELECT x0 - d, y0 + i, d FROM seq WHERE i > -d AND i < d
+                UNION ALL
+                SELECT x0 + d, y0 + i, d FROM seq WHERE i > -d AND i < d
+            )
+        INSERT OR IGNORE INTO spawn_places (x, y)
+        SELECT ring.x, ring.y
+        FROM ring
+        WHERE NOT EXISTS (
+                SELECT 1 FROM cells
+                WHERE cells.x = ring.x AND cells.y = ring.y
+            )
+            AND NOT EXISTS (
+                SELECT 1 FROM cells
+                WHERE cells.x >= ring.x - ring.d + 1 AND cells.x <= ring.x + ring.d - 1
+                    AND cells.y >= ring.y - ring.d + 1 AND cells.y <= ring.y + ring.d - 1
+            );
+    ]], x, y, distance)
 
     if res ~= sqlite.DONE then
         logs:write("error",

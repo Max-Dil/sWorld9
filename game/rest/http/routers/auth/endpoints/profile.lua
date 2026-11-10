@@ -3,7 +3,6 @@ local session = require("services.main.session")
 local logs = require("luhtp.logs")
 
 local PREFIX = "Bearer "
-local MAX_TOKEN_LENGTH = 256
 
 local profile = function (req, res)
     local host = req.headers["x-real-ip"] or "unknown"
@@ -25,7 +24,7 @@ local profile = function (req, res)
 
     local token = header:sub(#PREFIX + 1)
 
-    if token == "" or #token > MAX_TOKEN_LENGTH then
+    if token == "" or #token > 43 then
         logs:write("warning", string.format(
             "[game.rest.http.routers.auth.endpoints.profile] Не валидный токен сессии. Host: %s",
                 host))

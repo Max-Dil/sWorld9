@@ -31,7 +31,7 @@ local migration = function (sqlite)
             money                     INTEGER,
             limit_money               INTEGER,
 
-            energy                    INTEGER, -- лимит 128
+            energy                    INTEGER, -- лимит 72
 
             wood                      INTEGER,
             stone                     INTEGER,

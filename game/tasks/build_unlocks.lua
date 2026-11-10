@@ -58,9 +58,7 @@ local process = function ()
             or type(row.build_timer) ~= "number" then
             logs:write("warning", string.format(
                 "[tasks/build_unlocks.lua] Некорректная запись блокировки здания. x: %s, y: %s, build_timer: %s",
-                    tostring(type(row) == "table" and row.x or nil),
-                    tostring(type(row) == "table" and row.y or nil),
-                    tostring(type(row) == "table" and row.build_timer or nil)))
+                    tostring(type(row) == "table" and row.x or nil), tostring(type(row) == "table" and row.y or nil), tostring(type(row) == "table" and row.build_timer or nil)))
         elseif row.build_timer <= now then
             local ok, unlock_err = build_unlock(row.x, row.y)
             if not ok then

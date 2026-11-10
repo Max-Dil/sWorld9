@@ -16,7 +16,8 @@ local get_list = function ()
     end
 
     if cached then
-        logs:write("info", "[services/server/get_list.lua] Список серверов получен из кэша")
+        logs:write("info",
+            "[services/server/get_list.lua] Список серверов получен из кэша")
         return cached
     end
 
@@ -41,7 +42,8 @@ local get_list = function ()
                     tostring(set_err_empty)))
         end
 
-        logs:write("info", "[services/server/get_list.lua] Список серверов пуст")
+        logs:write("info",
+            "[services/server/get_list.lua] Список серверов пуст")
         return "[]"
     end
 

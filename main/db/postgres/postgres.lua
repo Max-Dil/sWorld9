@@ -32,8 +32,7 @@ local init = function (self)
     if not pool then
         logs:write("error",
             string.format("[main/db/postgres/postgres.lua] Error create postgres pool. error: %s, host: %s, port: %s, dbname: %s, user: %s, max_conns: %s",
-                tostring(err), tostring(conf.host), tostring(conf.port),
-                tostring(conf.dbname), tostring(conf.user), tostring(conf.max_conns)))
+                tostring(err), tostring(conf.host), tostring(conf.port), tostring(conf.dbname), tostring(conf.user), tostring(conf.max_conns)))
         return nil, err
     end
 
@@ -54,6 +53,7 @@ local query = function (self, sql, ...)
                 tostring(a), tostring(b), tostring(sql)))
         return nil, a, b
     end
+
     return rows, a
 end
 
@@ -62,6 +62,7 @@ local query_one = function (self, sql, ...)
     if not rows then
         return nil, err, state
     end
+
     return rows[1]
 end
 
@@ -73,9 +74,11 @@ local prepare = function (self, name, sql)
     local ok, err = self.pool:prepare(name, sql)
     if not ok then
         logs:write("error",
-            string.format("[main/db/postgres/postgres.lua] prepare failed. name: %s, error: %s", tostring(name), tostring(err)))
+            string.format("[main/db/postgres/postgres.lua] prepare failed. name: %s, error: %s",
+                tostring(name), tostring(err)))
         return nil, err
     end
+
     return true
 end
 
@@ -91,6 +94,7 @@ local execute = function (self, name, ...)
                 tostring(name), tostring(a), tostring(b)))
         return nil, a, b
     end
+
     return rows, a
 end
 
@@ -101,9 +105,12 @@ local acquire = function (self)
 
     local conn, err = self.pool:acquire()
     if not conn then
-        logs:write("error", string.format("[main/db/postgres/postgres.lua] acquire failed. error: %s", tostring(err)))
+        logs:write("error",
+            string.format("[main/db/postgres/postgres.lua] acquire failed. error: %s",
+                tostring(err)))
         return nil, err
     end
+
     return conn
 end
 
@@ -114,7 +121,9 @@ local transaction = function (self, fn)
 
     local conn, err = self.pool:acquire()
     if not conn then
-        logs:write("error", string.format("[main/db/postgres/postgres.lua] transaction: acquire failed. error: %s", tostring(err)))
+        logs:write("error",
+            string.format("[main/db/postgres/postgres.lua] transaction: acquire failed. error: %s",
+                tostring(err)))
         return nil, err
     end
 
@@ -161,6 +170,7 @@ local ping = function (self)
     if not rows then
         return nil, err, state
     end
+
     return true
 end
 
@@ -169,6 +179,7 @@ local close = function (self)
         self.pool:close()
         self.pool = nil
     end
+
     return true
 end
 

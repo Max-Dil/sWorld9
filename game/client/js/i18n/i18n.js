@@ -8,7 +8,7 @@
         try {
             const saved = localStorage.getItem(KEY_LANG);
             if (saved && locales[saved]) return saved;
-        } catch (err) { }
+        } catch (err) {}
 
         const candidates = navigator.languages || [navigator.language || defaultLang];
         for (const tag of candidates) {
@@ -85,7 +85,9 @@
     }
 
     window.i18n = {
-        get lang() { return lang; },
+        get lang() {
+            return lang;
+        },
         t: t,
         apply: apply,
         setLang: setLang

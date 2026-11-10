@@ -3,9 +3,7 @@ local bit = require("bit")
 local ffi = require("ffi")
 
 local string_byte = string.byte
-local math_floor  = math.floor
-
-local M = {}
+local math_floor = math.floor
 
 local B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
 local B64_BYTES = ffi.new("const uint8_t[65]", B64)
@@ -33,7 +31,7 @@ local function b64_encode(data)
 
     while i < n - 2 do
         local b1, b2, b3 = src[i], src[i + 1], src[i + 2]
-        dst[j]     = B64_BYTES[bit.rshift(b1, 2)]
+        dst[j] = B64_BYTES[bit.rshift(b1, 2)]
         dst[j + 1] = B64_BYTES[bit.bor(bit.lshift(bit.band(b1, 3), 4), bit.rshift(b2, 4))]
         dst[j + 2] = B64_BYTES[bit.bor(bit.lshift(bit.band(b2, 15), 2), bit.rshift(b3, 6))]
         dst[j + 3] = B64_BYTES[bit.band(b3, 63)]
@@ -44,12 +42,12 @@ local function b64_encode(data)
     local rem = n - i
     if rem == 1 then
         local b1 = src[i]
-        dst[j]     = B64_BYTES[bit.rshift(b1, 2)]
+        dst[j] = B64_BYTES[bit.rshift(b1, 2)]
         dst[j + 1] = B64_BYTES[bit.lshift(bit.band(b1, 3), 4)]
         j = j + 2
     elseif rem == 2 then
         local b1, b2 = src[i], src[i + 1]
-        dst[j]     = B64_BYTES[bit.rshift(b1, 2)]
+        dst[j] = B64_BYTES[bit.rshift(b1, 2)]
         dst[j + 1] = B64_BYTES[bit.bor(bit.lshift(bit.band(b1, 3), 4), bit.rshift(b2, 4))]
         dst[j + 2] = B64_BYTES[bit.lshift(bit.band(b2, 15), 2)]
         j = j + 3
@@ -92,7 +90,9 @@ local function b64_decode(s)
     return ffi.string(dst, j)
 end
 
-M.encode = b64_encode
-M.decode = b64_decode
+local exports = {}
 
-return M
+exports.encode = b64_encode
+exports.decode = b64_decode
+
+return exports

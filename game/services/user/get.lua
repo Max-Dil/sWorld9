@@ -1,5 +1,5 @@
 -- game/services/user/get.lua
-local db   = require("db.sqlite.sqlite")
+local sqlite = require("db.sqlite.sqlite")
 local logs = require("luhtp.logs")
 
 local get = function (user_id)
@@ -10,20 +10,20 @@ local get = function (user_id)
         return nil, "user.id_invalid"
     end
 
-    local stmt, err = db:prepare("SELECT * FROM users WHERE id = ?")
+    local stmt, err = sqlite:prepare("SELECT * FROM users WHERE id = ?")
     if not stmt then
         logs:write("error", string.format(
             "[services/user/get.lua] Не удалось подготовить запрос. user_id: %d, ошибка: %s",
-                user_id, err or db:errmsg()))
+                user_id, err or sqlite:errmsg()))
         return nil, "common.prepare_failed"
     end
 
     stmt:bind_values(user_id)
     local res = stmt:step()
 
-    if res == db.ROW then
+    if res == sqlite.ROW then
         return stmt:get_named_values()
-    elseif res == db.DONE then
+    elseif res == sqlite.DONE then
         logs:write("warning", string.format(
             "[services/user/get.lua] Данные игрока не найдены. user_id: %d",
                 user_id))
@@ -31,7 +31,7 @@ local get = function (user_id)
     else
         logs:write("error", string.format(
             "[services/user/get.lua] Ошибка при выполнении запроса. user_id: %d, код: %s, ошибка: %s",
-                user_id, tostring(res), db:errmsg()))
+                user_id, tostring(res), sqlite:errmsg()))
         return nil, "common.execute_failed"
     end
 end

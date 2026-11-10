@@ -22,15 +22,15 @@ local create = function (x, y, build_type, build_level)
                 tostring(y), type(y)))
         return nil, "common.y_invalid"
     end
-    if type(build_type) ~= "number" or build_type % 1 ~= 0 or build_type <= -1 then
+    if type(build_type) ~= "number" or build_type % 1 ~= 0 then
         logs:write("warning",
-            string.format("[services/grid/build/create.lua] Тип здания должен быть положительным целым числом. build_type: %s, Тип: %s",
+            string.format("[services/grid/build/create.lua] Тип здания должен быть целым числом. build_type: %s, Тип: %s",
                 tostring(build_type), type(build_type)))
         return nil, "build.type_invalid"
     end
-    if type(build_level) ~= "number" or build_level % 1 ~= 0 or build_level <= 0 then
+    if type(build_level) ~= "number" or build_level % 1 ~= 00 then
         logs:write("warning",
-            string.format("[services/grid/build/create.lua] Уровень здания должен быть положительным целым числом. build_level: %s, Тип: %s",
+            string.format("[services/grid/build/create.lua] Уровень здания должен быть целым числом. build_level: %s, Тип: %s",
                 tostring(build_level), type(build_level)))
         return nil, "build.level_invalid"
     end
@@ -69,6 +69,7 @@ local create = function (x, y, build_type, build_level)
         local user_id
 
         do
+            -- TODO: использовать grid.get_key
             local stmt, err = sqlite:prepare("SELECT user_id FROM cells WHERE x = ? AND y = ?;")
 
             if not stmt then
@@ -88,6 +89,7 @@ local create = function (x, y, build_type, build_level)
             end
         end
 
+        -- TODO: использовать grid.set_key
         local stmt, err = sqlite:prepare([[
             UPDATE cells
             SET build_type = ?, build_level = ?
@@ -115,6 +117,7 @@ local create = function (x, y, build_type, build_level)
         end
 
         if user_id then
+            -- TODO: использовать user.get_key + user.set_key
             local ok, err = sqlite:execute(
                 string.format("UPDATE users SET %s = %s + 1 WHERE id = ?;", count_col, count_col), user_id)
 

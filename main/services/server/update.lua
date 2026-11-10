@@ -3,15 +3,6 @@ local postgres = require("db.postgres.postgres")
 local redis = require("db.redis.redis")
 local logs = require("luhtp.logs")
 
-local clear_cache = function ()
-    local ok, err = pcall(redis.command, redis, "DEL", "servers:list")
-    if not ok then
-        logs:write("error", string.format(
-            "[services/server/update.lua] Ошибка Redis при очистке кэша. ошибка: %s",
-                tostring(err)))
-    end
-end
-
 local update = function (server_id, fields)
     if type(server_id) ~= "number" then
         logs:write("warning", string.format(
@@ -60,10 +51,11 @@ local update = function (server_id, fields)
             return nil, "server.name_not_string"
         end
         fields.name = fields.name:gsub("^%s*(.-)%s*$", "%1")
-        if fields.name:len() < 1 or fields.name:len() > 64 then
+        local fields_name_len = fields.name:len()
+        if fields_name_len < 1 or fields_name_len > 64 then
             logs:write("warning", string.format(
                 "[services/server/update.lua] Имя должно быть от 1 до 64 символов. длина: %d",
-                    fields.name:len()))
+                    fields_name_len))
             return nil, "server.name_length"
         end
         name = fields.name
@@ -71,7 +63,8 @@ local update = function (server_id, fields)
 
     if fields.host ~= nil then
         if type(fields.host) ~= "string" or fields.host == "" then
-            logs:write("warning", "[services/server/update.lua] Не валидный host")
+            logs:write("warning",
+                "[services/server/update.lua] Не валидный host")
             return nil, "server.host_invalid"
         end
         host = fields.host
@@ -89,7 +82,8 @@ local update = function (server_id, fields)
 
     if fields.max_players ~= nil then
         if type(fields.max_players) ~= "number" or fields.max_players < 1 or fields.max_players > 1000000 then
-            logs:write("warning", "[services/server/update.lua] Не валидный max_players")
+            logs:write("warning",
+                "[services/server/update.lua] Не валидный max_players")
             return nil, "server.max_players_invalid"
         end
         max_players = fields.max_players
@@ -97,7 +91,8 @@ local update = function (server_id, fields)
 
     if fields.is_premium ~= nil then
         if type(fields.is_premium) ~= "boolean" then
-            logs:write("warning", "[services/server/update.lua] Не валидный is_premium")
+            logs:write("warning",
+                "[services/server/update.lua] Не валидный is_premium")
             return nil, "server.is_premium_invalid"
         end
         is_premium = fields.is_premium
@@ -106,7 +101,8 @@ local update = function (server_id, fields)
     if mode == "public" then
         if fields.domain ~= nil then
             if type(fields.domain) ~= "string" then
-                logs:write("warning", "[services/server/update.lua] Домен не является строкой")
+                logs:write("warning",
+                    "[services/server/update.lua] Домен не является строкой")
                 return nil, "server.domain_not_string"
             end
 
@@ -151,7 +147,12 @@ local update = function (server_id, fields)
         return nil, "server.update_failed"
     end
 
-    clear_cache()
+    local ok, err = pcall(redis.command, redis, "DEL", "servers:list")
+    if not ok then
+        logs:write("error", string.format(
+            "[services/server/update.lua] Ошибка Redis при очистке кэша. ошибка: %s",
+                tostring(err)))
+    end
 
     logs:write("info", string.format(
         "[services/server/update.lua] Сервер обновлён. id: %s, mode: %s, name: %s",

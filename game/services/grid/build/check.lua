@@ -33,7 +33,6 @@ local check = function (x, y)
     stmt:bind_values(x, y)
 
     local res = stmt:step()
-
     return res == sqlite.ROW
 end
 

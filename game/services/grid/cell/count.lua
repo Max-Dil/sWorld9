@@ -3,13 +3,14 @@ local sqlite = require("db.sqlite.sqlite")
 local logs = require("luhtp.logs")
 
 local count = function (user_id)
-    if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id <= 0 then
+    if type(user_id) ~= "number" or user_id % 1 ~= 0 then
         logs:write("warning",
-            string.format("[services/grid/cell/count.lua] user_id должен быть положительным целым числом. user_id: %s, тип: %s",
+            string.format("[services/grid/cell/count.lua] user_id должен быть целым числом. user_id: %s, тип: %s",
                 tostring(user_id), type(user_id)))
         return nil, "common.user_id_invalid"
     end
 
+    -- TODO: использовать user.get_key
     local stmt, err = sqlite:prepare("SELECT count_cells FROM users WHERE id = ?;")
 
     if not stmt then
@@ -24,7 +25,7 @@ local count = function (user_id)
     local res = stmt:step()
 
     if res == sqlite.ROW then
-        return tonumber(stmt:get_value(0)) or 0
+        return stmt:get_value(0)
     elseif res == sqlite.DONE then
         logs:write("warning",
             string.format("[services/grid/cell/count.lua] Данные игрока не найдены. user_id: %d",

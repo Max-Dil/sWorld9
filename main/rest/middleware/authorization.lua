@@ -2,7 +2,7 @@
 local session_get_id = require("services.user.session.get_id")
 local logs = require("luhtp.logs")
 
-local authorization = function (req, res, next)
+local authorization = function (req, _, next)
     local header = req.headers.authorization
 
     if not header then
@@ -18,7 +18,7 @@ local authorization = function (req, res, next)
 
     local token = string.sub(header, #prefix + 1)
 
-    if token == "" or #token > 256 then
+    if token == "" or #token > 43 then
         return next()
     end
 

@@ -185,10 +185,12 @@ local function safe_html(template, data)
     end)
 end
 
-return {
-    escape = html_escape,
-    html_escape = html_escape,
-    safe_html = safe_html,
-    is_safe_content = is_safe_content,
-    validate_utf8 = validate_utf8
-}
+local exports = {}
+
+exports.escape = html_escape
+exports.html_escape = html_escape
+exports.safe_html = safe_html
+exports.is_safe_content = is_safe_content
+exports.validate_utf8 = validate_utf8
+
+return exports

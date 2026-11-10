@@ -19,21 +19,21 @@ local create = function (x, y, army_type, army_count, user_id)
                 tostring(y), type(y)))
         return nil, "common.y_invalid"
     end
-    if type(army_type) ~= "number" or army_type % 1 ~= 0 or army_type <= 0 then
+    if type(army_type) ~= "number" or army_type % 1 ~= 0 then
         logs:write("warning",
-            string.format("[services/grid/unit/create.lua] Тип армии должен быть положительным целым числом. army_type: %s, Тип: %s",
+            string.format("[services/grid/unit/create.lua] Тип армии должен быть целым числом. army_type: %s, Тип: %s",
                 tostring(army_type), type(army_type)))
         return nil, "unit.army_type_invalid"
     end
-    if type(army_count) ~= "number" or army_count <= 0 or army_count % 1 ~= 0 then
+    if type(army_count) ~= "number" or army_count % 1 ~= 0 then
         logs:write("warning",
-            string.format("[services/grid/unit/create.lua] Количество юнитов должно быть положительным целым числом. army_count: %s, Тип: %s",
+            string.format("[services/grid/unit/create.lua] Количество юнитов должно быть целым числом. army_count: %s, Тип: %s",
                 tostring(army_count), type(army_count)))
         return nil, "unit.count_invalid"
     end
-    if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id <= 0 then
+    if type(user_id) ~= "number" or user_id % 1 ~= 0 then
         logs:write("warning",
-            string.format("[services/grid/unit/create.lua] id игрока должен быть положительным целым числом. user_id: %s, Тип: %s",
+            string.format("[services/grid/unit/create.lua] id игрока должен быть целым числом. user_id: %s, Тип: %s",
                 tostring(user_id), type(user_id)))
         return nil, "common.user_id_invalid"
     end
@@ -76,7 +76,8 @@ local create = function (x, y, army_type, army_count, user_id)
 
     local tx_error
     local tx_callback = function ()
-        local stmt, err = sqlite:prepare("UPDATE cells SET army_id = ?, army_type = ?, army_count = ? WHERE x = ? AND y = ?;")
+        -- TODO: использовать grid.set_key
+        local stmt, err = sqlite:prepare("UPDATE cells SET army_id = ?, army_type = ?, army_count = ? WHERE x = ? AND y = ?")
 
         if not stmt then
             tx_error = "common.prepare_failed"
@@ -98,6 +99,7 @@ local create = function (x, y, army_type, army_count, user_id)
             error(tx_error)
         end
 
+        -- TODO: использовать user.set_key
         local ok, err = sqlite:execute(
             string.format("UPDATE users SET %s = %s + ? WHERE id = ?;", count_col, count_col),
             army_count, user_id)

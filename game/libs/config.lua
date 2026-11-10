@@ -1,6 +1,4 @@
 -- game/libs/config.lua
-local config = {}
-
 local get = function (name)
     return os.getenv(name)
 end
@@ -21,8 +19,10 @@ local get_bool = function (name)
     return value == "true" or value == "1" or value == "yes" or value == "on"
 end
 
-config.get = get
-config.get_number = get_number
-config.get_bool = get_bool
+local exports = {}
 
-return config
+exports.get = get
+exports.get_number = get_number
+exports.get_bool = get_bool
+
+return exports

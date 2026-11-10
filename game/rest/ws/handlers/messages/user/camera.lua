@@ -79,11 +79,13 @@ end
 local camera = function (result, data, ws)
     local x, y, scale, width, height = data.x, data.y, data.scale, data.width, data.height
 
-    if type(x) ~= "number" or x ~= x or math.abs(x) > MAX_OFFSET
+    if
+        type(x) ~= "number" or x ~= x or math.abs(x) > MAX_OFFSET
         or type(y) ~= "number" or y ~= y or math.abs(y) > MAX_OFFSET
         or type(scale) ~= "number" or scale ~= scale
         or type(width) ~= "number" or width ~= width
-        or type(height) ~= "number" or height ~= height then
+        or type(height) ~= "number" or height ~= height
+    then
         logs:write("warning",
             string.format("[rest/ws/handlers/user/camera.lua] Некорректные данные камеры. x: %s, y: %s, scale: %s, width: %s, height: %s, user_id: %s",
                 tostring(x), tostring(y), tostring(scale), tostring(width), tostring(height), tostring(ws.user_id)))

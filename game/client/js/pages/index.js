@@ -54,8 +54,14 @@ const MAIN_URL = isLocal ? 'http://127.0.0.1:8080' : 'https://nesworld.ru';
                 const img = new Image();
                 img.crossOrigin = 'anonymous';
                 img.src = src;
-                img.onload = () => { loaded[idx] = img; res(); };
-                img.onerror = () => { loaded[idx] = null; res(); };
+                img.onload = () => {
+                    loaded[idx] = img;
+                    res();
+                };
+                img.onerror = () => {
+                    loaded[idx] = null;
+                    res();
+                };
             })
         );
         Promise.all(promises).then(() => {
@@ -121,7 +127,9 @@ const MAIN_URL = isLocal ? 'http://127.0.0.1:8080' : 'https://nesworld.ru';
     function populate() {
         if (!w || !h) return;
         const count = Math.min(22, Math.floor((w * h) / 38000));
-        particles = Array.from({ length: count }, () => new Particle());
+        particles = Array.from({
+            length: count
+        }, () => new Particle());
     }
 
     function animate() {
@@ -141,6 +149,7 @@ const MAIN_URL = isLocal ? 'http://127.0.0.1:8080' : 'https://nesworld.ru';
         mouse.y = e.clientY;
     });
     document.addEventListener('mouseleave', () => (mouse.x = mouse.y = null));
+
     document.addEventListener('touchmove', e => {
         if (e.target === canvas || e.target === document.body) {
             if (e.touches[0]) {

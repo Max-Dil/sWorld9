@@ -3,6 +3,7 @@ local sqlite = require("db.sqlite.sqlite")
 local logs = require("luhtp.logs")
 local generate_name = require("libs.generate_name")
 
+-- TODO: нет валидации language
 local create = function (x, y, language)
     if type(x) ~= "number" or x % 1 ~= 0 then
         logs:write("warning",

@@ -13,9 +13,9 @@ local build_type_id = require("states.build.type_id")
 local unit_type_id = require("states.unit.type_id")
 
 local spawn = function (user_id, language)
-    if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id <= 0 then
+    if type(user_id) ~= "number" or user_id % 1 ~= 0 then
         logs:write("warning",
-            string.format("[services/grid/spawn/spawn.lua] user_id должен быть положительным целым числом. user_id: %s, тип: %s",
+            string.format("[services/grid/spawn/spawn.lua] user_id должен быть целым числом. user_id: %s, тип: %s",
                 tostring(user_id), type(user_id)))
         return nil, "common.user_id_invalid"
     end
@@ -35,6 +35,7 @@ local spawn = function (user_id, language)
 
     local tx_callback = function ()
         do
+            -- TODO: использовать готовую клонку в users (count_cells)
             local stmt, err = sqlite:prepare("SELECT COUNT(*) FROM cells WHERE user_id = ?;")
 
             if not stmt then
@@ -92,6 +93,7 @@ local spawn = function (user_id, language)
         local y
 
         do
+            -- TODO: нам надо просто проверить есть ли клетки на карте, необязательно считать количество всех
             local stmt, err = sqlite:prepare("SELECT COUNT(*) FROM cells;")
 
             if not stmt then
@@ -218,9 +220,7 @@ local spawn = function (user_id, language)
                 local ny = y + directions[i][2]
 
                 if not cell_check(nx, ny) then
-                    local ok, err = cell_create(
-                        nx, ny, user_id,
-                        10000, 10000, 10000, 10000)
+                    local ok, err = cell_create(nx, ny, user_id, 10000, 10000, 10000, 10000)
 
                     if not ok then
                         tx_error = err or "grid.cell_create_failed"
@@ -258,6 +258,7 @@ local spawn = function (user_id, language)
         do
             local total_cells = 1 + 4
 
+            -- TODO: использовать user.set_key, count_cells ставить на 5
             local ok, err = sqlite:execute(
                 "UPDATE users SET capital_X = ?, capital_Y = ?, count_cells = count_cells + ? WHERE id = ?;",
                 x, y, total_cells, user_id)

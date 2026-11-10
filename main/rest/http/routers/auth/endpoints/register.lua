@@ -6,6 +6,7 @@ local register = function (req, res)
     local host = req.headers["x-real-ip"] or "unknown"
     local body = req:json()
 
+    ---@diagnostic disable-next-line: redundant-parameter
     local result, err = user_create(body.username, body.password, host)
     if not result then
         logs:write("error", string.format(

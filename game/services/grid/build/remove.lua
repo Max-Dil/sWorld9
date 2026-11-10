@@ -8,8 +8,6 @@ local transaction = require("services.transaction")
 local get_key = require("services.user.get_key")
 local set_key = require("services.user.set_key")
 local limit_config = require("states.build.limit")
-local defend_config = require("states.build.defend")
-local defend_decrease = require("services.grid.defend.decrease")
 
 local remove = function (x, y)
     if type(x) ~= "number" or x % 1 ~= 0 then
@@ -45,24 +43,9 @@ local remove = function (x, y)
             error(tx_error)
         end
 
-        local user_id     = build_data.user_id
-        local build_type  = build_data.build_type
+        local user_id = build_data.user_id
+        local build_type = build_data.build_type
         local build_level = build_data.build_level
-
-        local defend_values = defend_config[build_type]
-        if defend_values then
-            local defend_boost = defend_values[build_level]
-            if defend_boost then
-                local ok_def, def_err = defend_decrease(x, y, defend_boost)
-                if not ok_def then
-                    tx_error = "Ошибка понижения защиты клетки"
-                    logs:write("error",
-                        string.format("[services/grid/build/remove.lua] Ошибка понижения защиты клетки. X: %d, Y: %d, boost: %d, ошибка: %s",
-                            x, y, defend_boost, tostring(def_err)))
-                    error(tx_error)
-                end
-            end
-        end
 
         local stmt, err = sqlite:prepare([[
             UPDATE cells
@@ -96,9 +79,10 @@ local remove = function (x, y)
             if build_name then
                 local count_col = "count_build_" .. build_name
 
+                -- TODO: использовать user.set_key
                 local ok, err = sqlite:execute(
-                    string.format("UPDATE users SET %s = %s - 1 WHERE id = ? AND %s > 0;",
-                        count_col, count_col, count_col),
+                    string.format("UPDATE users SET %s = %s - 1 WHERE id = ?;",
+                        count_col, count_col),
                     user_id)
 
                 if ok ~= sqlite.DONE then

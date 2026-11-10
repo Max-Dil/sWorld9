@@ -22,17 +22,7 @@ local update = function (req, res)
         return res:status(400):json({code = "server.id_invalid"})
     end
 
-    local fields = {}
-
-    if body.mode ~= nil then fields.mode = body.mode end
-    if body.name ~= nil then fields.name = body.name end
-    if body.domain ~= nil then fields.domain = body.domain end
-    if body.host ~= nil then fields.host = body.host end
-    if body.port ~= nil then fields.port = body.port end
-    if body.max_players ~= nil then fields.max_players = body.max_players end
-    if body.is_premium ~= nil then fields.is_premium = body.is_premium end
-
-    local server, err = server_update(server_id, fields)
+    local server, err = server_update(server_id, body)
 
     if not server then
         logs:write("error", string.format(

@@ -15,10 +15,11 @@ local create = function (username, password, ip)
 
     username = username:gsub("^%s*(.-)%s*$", "%1")
 
-    if username:len() < 3 or username:len() > 20 then
+    local username_len = username:len()
+    if username_len < 3 or username_len > 20 then
         logs:write("warning", string.format(
             "[services/user/create.lua] Никнейм должен быть от 3 до 20 символов. username: %s, длина: %d",
-                username, username:len()))
+                username, username_len))
         return nil, "user.nickname_length"
     end
 
@@ -36,17 +37,18 @@ local create = function (username, password, ip)
         return nil, "user.password_not_string"
     end
 
-    if password:len() < 8 then
+    local password_len = password:len()
+    if password_len < 8 then
         logs:write("warning", string.format(
             "[services/user/create.lua] Пароль должен содержать минимум 8 символов. длина: %d",
-                password:len()))
+                password_len))
         return nil, "user.password_min_length"
     end
 
-    if password:len() > 50 then
+    if password_len > 50 then
         logs:write("warning", string.format(
             "[services/user/create.lua] Пароль не должен превышать 50 символов. длина: %d",
-                password:len()))
+                password_len))
         return nil, "user.password_max_length"
     end
 

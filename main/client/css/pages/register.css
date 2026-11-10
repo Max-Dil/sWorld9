@@ -47,7 +47,6 @@ body {
     z-index: 0;
     opacity: 0.5;
     pointer-events: none;
-    filter: blur(0.8px) brightness(0.9);
 }
 
 header {
@@ -58,8 +57,6 @@ header {
     align-items: center;
     padding: 20px 36px;
     background: rgba(8, 8, 8, 0.4);
-    backdrop-filter: blur(16px) saturate(180%);
-    -webkit-backdrop-filter: blur(16px) saturate(180%);
     border-bottom: 1px solid var(--border-subtle);
     margin: 16px 24px 0 24px;
     border-radius: 64px;
@@ -91,7 +88,6 @@ header {
     line-height: 1;
     font-family: 'Inter', sans-serif;
     font-weight: 300;
-    text-shadow: 0 2px 5px rgba(0, 0, 0, 0.6);
 }
 
 nav {
@@ -110,8 +106,6 @@ nav {
     border-radius: 100px;
     transition: var(--transition);
     letter-spacing: 1px;
-    backdrop-filter: blur(4px);
-    box-shadow: 0 8px 20px -12px black;
     text-transform: uppercase;
     cursor: pointer;
     display: inline-flex;
@@ -137,7 +131,6 @@ nav {
     background: rgba(255, 255, 255, 0.1);
     color: white;
     transform: scale(1.02) translateY(-3px);
-    box-shadow: 0 22px 30px -16px rgba(192, 192, 192, 0.3);
 }
 
 .btn:hover::before {
@@ -173,7 +166,6 @@ main {
     padding: 50px 60px;
     max-width: 520px;
     width: 100%;
-    box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.8);
     border: 1px solid var(--border-subtle);
     opacity: 0;
     animation: fadeSlideUp 1s ease-out forwards;
@@ -225,13 +217,11 @@ main {
     font-family: inherit;
     transition: var(--transition);
     outline: none;
-    backdrop-filter: blur(4px);
 }
 
 .form-group input:focus {
     border-color: var(--accent-steel);
     background: rgba(0, 0, 0, 0.5);
-    box-shadow: 0 0 20px rgba(192, 192, 192, 0.1);
 }
 
 .form-group input::placeholder {
@@ -393,8 +383,6 @@ footer {
     align-items: center;
     padding: 30px 48px;
     background: rgba(0, 0, 0, 0.2);
-    backdrop-filter: blur(18px);
-    -webkit-backdrop-filter: blur(18px);
     margin: 0 24px 20px 24px;
     border-radius: 80px;
     color: var(--text-soft);

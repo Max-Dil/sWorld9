@@ -3,12 +3,11 @@ local sqlite = require("db.sqlite.sqlite")
 local logs = require("luhtp.logs")
 
 local locks = function ()
-    local sql = "SELECT x, y, build_timer FROM cells WHERE build_timer IS NOT NULL"
-    local stmt, err = sqlite:prepare(sql)
+    local stmt, err = sqlite:prepare("SELECT x, y, build_timer FROM cells WHERE build_timer IS NOT NULL")
     if not stmt then
         logs:write("error", string.format(
-            "[services/grid/build/locks.lua] Не удалось подготовить запрос. sql: %s, ошибка: %s",
-                sql, err or sqlite:errmsg()))
+            "[services/grid/build/locks.lua] Не удалось подготовить запрос. ошибка: %s",
+                tostring(err)))
         return nil, "common.prepare_failed"
     end
 

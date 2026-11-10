@@ -58,9 +58,7 @@ local process = function ()
             or type(row.unit_timer) ~= "number" then
             logs:write("warning", string.format(
                 "[tasks/unit_unlocks.lua] Некорректная запись блокировки юнита. x: %s, y: %s, unit_timer: %s",
-                    tostring(type(row) == "table" and row.x or nil),
-                    tostring(type(row) == "table" and row.y or nil),
-                    tostring(type(row) == "table" and row.unit_timer or nil)))
+                    tostring(type(row) == "table" and row.x or nil), tostring(type(row) == "table" and row.y or nil), tostring(type(row) == "table" and row.unit_timer or nil)))
         elseif row.unit_timer <= now then
             local ok, unlock_err = unit_unlock(row.x, row.y)
             if not ok then

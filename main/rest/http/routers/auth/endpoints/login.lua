@@ -42,11 +42,10 @@ local login = function (req, res)
         return res:status(500):json({code = session_err})
     end
 
-    return res:status(200)
-        :json({
-            token = token,
-            code = "auth.welcome"
-        })
+    return res:status(200):json({
+        token = token,
+        code = "auth.welcome"
+    })
 end
 
 return login

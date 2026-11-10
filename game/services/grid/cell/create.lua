@@ -18,10 +18,10 @@ local create = function(x, y, user_id, wood, stone, iron, gold)
                 tostring(y), type(y)))
         return nil, "common.y_invalid"
     end
-    if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id <= 0 then
+    if type(user_id) ~= "number" or user_id % 1 ~= 0 then
         logs:write("warning",
             string.format(
-                "[services/grid/cell/create.lua] id игрока должен быть положительным целым числом. ID: %s, Тип: %s",
+                "[services/grid/cell/create.lua] id игрока должен быть целым числом. ID: %s, Тип: %s",
                     tostring(user_id), type(user_id)))
         return nil, "common.user_id_invalid"
     end
@@ -96,20 +96,17 @@ local create = function(x, y, user_id, wood, stone, iron, gold)
         if res ~= sqlite.DONE then
             tx_error = "grid.cell_create_failed"
             logs:write("error",
-                string.format(
-                    "[services/grid/cell/create.lua] Ошибка создания новой клетки. Ошибка: %s, User_ID: %d, X: %d, Y: %d, wood: %d, stone: %d, iron: %d, gold: %d",
+                string.format("[services/grid/cell/create.lua] Ошибка создания новой клетки. Ошибка: %s, User_ID: %d, X: %d, Y: %d, wood: %d, stone: %d, iron: %d, gold: %d",
                         tostring(sqlite:errmsg()), user_id, x, y, wood, stone, iron, gold))
             error(tx_error)
         end
 
-        local ok_cells, cells_err = sqlite:execute(
-            "UPDATE users SET count_cells = count_cells + 1 WHERE id = ?;", user_id)
+        local ok_cells, cells_err = sqlite:execute("UPDATE users SET count_cells = count_cells + 1 WHERE id = ?;", user_id)
 
         if ok_cells ~= sqlite.DONE then
             tx_error = "grid.cell_create_failed"
             logs:write("error",
-                string.format(
-                    "[services/grid/cell/create.lua] Ошибка обновления счётчика клеток. User_ID: %d, X: %d, Y: %d, ошибка: %s",
+                string.format("[services/grid/cell/create.lua] Ошибка обновления счётчика клеток. User_ID: %d, X: %d, Y: %d, ошибка: %s",
                         user_id, x, y, tostring(cells_err) or tostring(sqlite:errmsg())))
             error(tx_error)
         end

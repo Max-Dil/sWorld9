@@ -1,8 +1,9 @@
 -- main/services/user/verify.lua
+local bit = require("bit")
+
 local logs = require("luhtp.logs")
 local scram_pbkdf2 = require("libs.scram_pbkdf2")
 local base64 = require("libs.base64")
-local bit = require("bit")
 local postgres = require("db.postgres.postgres")
 
 local safe_equal = function (a, b)
@@ -23,10 +24,9 @@ local safe_equal = function (a, b)
 end
 
 local verify = function (user_id, password)
-    if type(user_id) ~= "number" then
-        -- здесь user_id может быть чем угодно, поэтому оставляем tostring/%s
+    if type(user_id) ~= "number" or user_id % 1 ~= 0 then
         logs:write("warning", string.format(
-            "[services/user/verify.lua] user_id не является числом. user_id: %s, тип: %s",
+            "[services/user/verify.lua] user_id не является целым числом. user_id: %s, тип: %s",
                 tostring(user_id), type(user_id)))
         return nil, "user.id_not_number"
     end

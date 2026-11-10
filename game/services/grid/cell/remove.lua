@@ -23,6 +23,7 @@ local remove = function (x, y)
 
     local tx_error
     local tx_callback = function ()
+        -- TODO: использовать grid.get_key
         local sel_stmt, sel_err = sqlite:prepare(
             "SELECT user_id, army_id, army_type, army_count FROM cells WHERE x = ? AND y = ?;")
 
@@ -46,9 +47,9 @@ local remove = function (x, y)
             error(tx_error)
         end
 
-        local user_id    = sel_stmt:get_value(0)
-        local army_id    = sel_stmt:get_value(1)
-        local army_type  = sel_stmt:get_value(2)
+        local user_id = sel_stmt:get_value(0)
+        local army_id = sel_stmt:get_value(1)
+        local army_type = sel_stmt:get_value(2)
         local army_count = sel_stmt:get_value(3)
 
         local has_build = build_check(x, y)
@@ -68,10 +69,7 @@ local remove = function (x, y)
             if unit_name then
                 local count_col = "count_" .. unit_name
 
-                local ok_unit, unit_err = sqlite:execute(
-                    string.format("UPDATE users SET %s = MAX(%s - ?, 0) WHERE id = ?;",
-                        count_col, count_col),
-                    army_count, army_id)
+                local ok_unit, unit_err = sqlite:execute(string.format("UPDATE users SET %s = MAX(%s - ?, 0) WHERE id = ?;", count_col, count_col), army_count, army_id)
 
                 if ok_unit ~= sqlite.DONE then
                     tx_error = "unit.remove_failed"
@@ -84,8 +82,7 @@ local remove = function (x, y)
         end
 
         if user_id then
-            local ok_cells, cells_err = sqlite:execute(
-                "UPDATE users SET count_cells = MAX(count_cells - 1, 0) WHERE id = ?;", user_id)
+            local ok_cells, cells_err = sqlite:execute("UPDATE users SET count_cells = MAX(count_cells - 1, 0) WHERE id = ?;", user_id)
 
             if ok_cells ~= sqlite.DONE then
                 tx_error = "grid.cell_remove_failed"

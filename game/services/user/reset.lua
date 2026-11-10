@@ -14,6 +14,7 @@ local reset = function (user_id)
 
     local color = hex_color()
 
+    -- TODO: ошибку подготовки запроса не обрабатывают
     local res = sqlite:execute([[
         UPDATE users SET
             creation_cost             = ?,

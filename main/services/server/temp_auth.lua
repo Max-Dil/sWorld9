@@ -4,7 +4,6 @@ local session_get_id = require("services.user.session.get_id")
 local logs = require("luhtp.logs")
 
 local CODE_PREFIX = "server:auth:code:"
-local MAX_CODE_LENGTH = 64
 
 local CONSUME_CODE_SCRIPT = [[
     local token = redis.call('GET', KEYS[1])
@@ -23,11 +22,12 @@ local temp_auth = function (code)
     end
 
     if code == "" then
-        logs:write("warning", "[services/server/temp_auth.lua] Передан пустой код")
+        logs:write("warning",
+            "[services/server/temp_auth.lua] Передан пустой код")
         return nil, "server.code_invalid"
     end
 
-    if #code > MAX_CODE_LENGTH then
+    if #code > 64 then
         logs:write("warning", string.format(
             "[services/server/temp_auth.lua] Код слишком большой. размер: %d",
                 #code))
@@ -41,8 +41,7 @@ local temp_auth = function (code)
         return nil, "server.code_invalid"
     end
 
-    local ok, token, err = pcall(redis.command, redis,
-        "EVAL", CONSUME_CODE_SCRIPT, 1, CODE_PREFIX .. code)
+    local ok, token, err = pcall(redis.command, redis, "EVAL", CONSUME_CODE_SCRIPT, 1, CODE_PREFIX .. code)
 
     if not ok then
         logs:write("error", string.format(

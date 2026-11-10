@@ -214,7 +214,7 @@ local authorization = function (req, res, next)
 
     local token = string.sub(header, #prefix + 1)
 
-    if token == "" or #token > 256 then
+    if token == "" or #token > 43 then
         return next()
     end
 

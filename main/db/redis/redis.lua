@@ -15,6 +15,7 @@ local init = function (self)
                 err, tostring(redis_host), tostring(redis_port), tostring(redis_timeout_ms)))
         return nil, err
     end
+
     self.conn = conn
     return true
 end
@@ -24,6 +25,7 @@ local command = function (self, ...)
         logs:write("error", "db.redis_not_connected")
         return nil, "db.redis_not_connected"
     end
+
     return self.conn:command(...)
 end
 
@@ -32,6 +34,7 @@ local close = function (self)
         self.conn:close()
         self.conn = nil
     end
+
     return true
 end
 

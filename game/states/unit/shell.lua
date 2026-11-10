@@ -1,5 +1,5 @@
--- states/unit/shell.lua (расход за одну атаку)
-local type_id          = require("states.unit.type_id")
+-- states/unit/shell.lua
+local type_id = require("states.unit.type_id")
 local resource_type_id = require("states.resource.type_id")
 
 local exports = {}

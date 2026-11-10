@@ -3,6 +3,7 @@ local sqlite = require("db.sqlite.sqlite")
 local logs = require("luhtp.logs")
 
 local chunk = function (min_x, max_x, min_y, max_y)
+    -- TODO: на целое проверять
     if type(min_x) ~= "number" then
         logs:write("warning",
             string.format(

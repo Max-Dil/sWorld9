@@ -5,7 +5,7 @@ local logs = require("luhtp.logs")
 
 local DEFAULT_TIMEOUT_MS = 5000
 local MAX_RESPONSE_BYTES = 1024 * 1024
-local MAX_TOKEN_LENGTH = 256
+local MAX_TOKEN_LENGTH = 43
 
 local get_timeout = function ()
     local timeout_ms = config.get_number("MAIN_SERVER_TIMEOUT_MS")

@@ -23,8 +23,7 @@ local function get_time_local()
     if now ~= cached_ts then
         cached_ts = now
         local t = os_date("*t", now)
-        cached_ts_str = s_format("%02d/%s/%04d:%02d:%02d:%02d %s",
-            t.day, MONTHS[t.month], t.year, t.hour, t.min, t.sec, os_date("%z", now))
+        cached_ts_str = s_format("%02d/%s/%04d:%02d:%02d:%02d %s", t.day, MONTHS[t.month], t.year, t.hour, t.min, t.sec, os_date("%z", now))
     end
     return cached_ts_str
 end
@@ -46,7 +45,7 @@ local function safe_field(v)
     if v == nil or v == "" then return "-" end
     if type(v) ~= "string" then v = tostring(v) end
     if s_find(v, '[%c"]') then
-        return (s_gsub(v, '[%c"]', " "))
+        return s_gsub(v, '[%c"]', " ")
     end
     return v
 end
@@ -104,8 +103,7 @@ return function(req, res, next_mw)
         user_agent = safe_field(headers["user-agent"])
     end
 
-    logs:write("access", s_format(
-        '%s - %s [%s] "%s" %d %d "%s" "%s"',
-        ip, user, ts, request_line, status, bytes, referer, user_agent
-    ))
+    logs:write("access",
+        s_format('%s - %s [%s] "%s" %d %d "%s" "%s"',
+            ip, user, ts, request_line, status, bytes, referer, user_agent))
 end

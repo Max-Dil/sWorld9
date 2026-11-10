@@ -2,7 +2,11 @@
 local ffi = require("ffi")
 
 ffi.cdef[[
-    int setenv(const char *name, const char *value, int overwrite);
+    int setenv(
+        const char *name,
+        const char *value,
+        int overwrite
+    );
 ]]
 
 local function setenv(name, value)
@@ -28,6 +32,7 @@ local function load_env_file(filename)
             end
         end
     end
+
     file:close()
     return true
 end

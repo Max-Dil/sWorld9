@@ -3,15 +3,6 @@ local postgres = require("db.postgres.postgres")
 local redis = require("db.redis.redis")
 local logs = require("luhtp.logs")
 
-local clear_cache = function ()
-    local ok, err = pcall(redis.command, redis, "DEL", "servers:list")
-    if not ok then
-        logs:write("error", string.format(
-            "[services/server/create.lua] Ошибка Redis при очистке кэша. ошибка: %s",
-                tostring(err)))
-    end
-end
-
 local create = function (mode, name, host, port, domain, max_players, is_premium)
     if type(mode) ~= "string" or (mode ~= "local" and mode ~= "public") then
         logs:write("warning", string.format(
@@ -29,10 +20,11 @@ local create = function (mode, name, host, port, domain, max_players, is_premium
 
     name = name:gsub("^%s*(.-)%s*$", "%1")
 
-    if name:len() < 1 or name:len() > 64 then
+    local name_len = name:len()
+    if name_len < 1 or name_len > 64 then
         logs:write("warning", string.format(
             "[services/server/create.lua] Имя должно быть от 1 до 64 символов. длина: %d",
-                name:len()))
+                name_len))
         return nil, "server.name_length"
     end
 
@@ -112,7 +104,12 @@ local create = function (mode, name, host, port, domain, max_players, is_premium
         return nil, "server.create_failed"
     end
 
-    clear_cache()
+    local ok, err = pcall(redis.command, redis, "DEL", "servers:list")
+    if not ok then
+        logs:write("error", string.format(
+            "[services/server/create.lua] Ошибка Redis при очистке кэша. ошибка: %s",
+                tostring(err)))
+    end
 
     logs:write("info", string.format(
         "[services/server/create.lua] Сервер создан. id: %s, mode: %s, name: %s",

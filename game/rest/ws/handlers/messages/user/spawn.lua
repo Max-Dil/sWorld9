@@ -6,9 +6,7 @@ local user_get_key = require("services.user.get_key")
 local spawn = function (result, data, ws)
     local user_id = ws.user_id
 
-    local language = type(data.language) == "string" and data.language or nil
-
-    local ok, err = spawn_spawn(user_id, language)
+    local ok, err = spawn_spawn(user_id, data.language)
 
     if not ok then
         logs:write("warning",

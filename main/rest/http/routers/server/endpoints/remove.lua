@@ -4,7 +4,6 @@ local logs = require("luhtp.logs")
 
 local remove = function (req, res)
     local host = req.headers["x-real-ip"] or "unknown"
-
     local server_id = tonumber(req.params.id)
 
     if not server_id then

@@ -8,6 +8,7 @@ const KEY_LOGIN = 'saved_login';
 (function () {
     const canvas = document.getElementById('background');
     const ctx = canvas.getContext('2d');
+
     let animFrame;
     let particles = [];
     let images = [];
@@ -49,8 +50,14 @@ const KEY_LOGIN = 'saved_login';
                 const img = new Image();
                 img.crossOrigin = 'anonymous';
                 img.src = src;
-                img.onload = () => { loaded[idx] = img; res(); };
-                img.onerror = () => { loaded[idx] = null; res(); };
+                img.onload = () => {
+                    loaded[idx] = img;
+                    res();
+                };
+                img.onerror = () => {
+                    loaded[idx] = null;
+                    res();
+                };
             })
         );
         Promise.all(promises).then(() => {
@@ -115,12 +122,16 @@ const KEY_LOGIN = 'saved_login';
 
     function populate() {
         if (!w || !h) return;
+
         const count = Math.min(22, Math.floor((w * h) / 38000));
-        particles = Array.from({ length: count }, () => new Particle());
+        particles = Array.from({
+            length: count
+        }, () => new Particle());
     }
 
     function animate() {
         if (!ctx) return;
+
         ctx.clearRect(0, 0, w, h);
         if (ready && particles.length) {
             particles.forEach(p => {
@@ -136,6 +147,7 @@ const KEY_LOGIN = 'saved_login';
         mouse.y = e.clientY;
     });
     document.addEventListener('mouseleave', () => (mouse.x = mouse.y = null));
+
     document.addEventListener('touchmove', e => {
         if (e.target === canvas || e.target === document.body) {
             if (e.touches[0]) {

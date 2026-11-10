@@ -1,5 +1,4 @@
 -- main/services/user/session/get_id.lua
-
 local redis = require("db.redis.redis")
 local logs = require("luhtp.logs")
 local config = require("libs.config")
@@ -25,7 +24,7 @@ local get_id = function (token)
         return nil, "session.token_required"
     end
 
-    if #token > 256 then
+    if #token > 43 then
         logs:write("warning", string.format(
             "[services/user/session/get_id.lua] Токен слишком большой. size: %s",
                 #token))
