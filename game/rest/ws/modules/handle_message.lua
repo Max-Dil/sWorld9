@@ -76,7 +76,13 @@ local handle_message = function (ws, message, host)
         string.format("[rest/ws/modules/handle_message.lua] Новое сообщение: %s, ip: %s",
             message, host))
 
-    return luaser.encode(handle(ws, data))
+    local result = handle(ws, data)
+
+    if result.not_send then
+        return nil
+    end
+
+    return luaser.encode(result)
 end
 
 return handle_message

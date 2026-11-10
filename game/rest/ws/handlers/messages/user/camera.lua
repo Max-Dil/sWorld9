@@ -98,6 +98,7 @@ local camera = function (result, data, ws)
     ws.height = math.max(1, math.min(height, MAX_SIZE))
 
     load_visible_chunks(ws)
+    result.not_send = true
 end
 
 return camera

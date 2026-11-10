@@ -169,10 +169,11 @@ local connect = function (req, res, client_data)
             if opcode and data then
                 if opcode == websocket.BINARY then
                     local ok, result = pcall(handle_message, ws, data, host)
-                    if not ok or not result  then
+                    if not ok then
                         logs:write("error",
                             string.format("[rest/http/routers/game/endpoints/connect.lua] Ошибка при обработке сообщения. Сообщение: %s, IP: %s, Ошибка: %s",
                                 data:sub(1, 10), host, tostring(result)))
+                    elseif not result then
                     else
                         ws:send(websocket.BINARY, result)
                     end

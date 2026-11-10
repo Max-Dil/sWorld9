@@ -150,6 +150,13 @@ document.addEventListener('DOMContentLoaded', (async function () {
         if (now - lastCameraUpdate < 300) return;
         updateHudCoords();
         lastCameraUpdate = now;
+        sendMessage("user_camera", {
+            width: canvas.width,
+            height: canvas.height,
+            scale: camera.scale,
+            x: Math.ceil(camera.x),
+            y: Math.ceil(camera.y)
+        });
     };
 
     (function () {
@@ -451,7 +458,9 @@ document.addEventListener('DOMContentLoaded', (async function () {
 
         Particles.init(PIXEL_SIZE);
 
-        // console.log(await sendAsyncMessage("user_data"));
+        userData = (await sendAsyncMessage("user_data")).data;
+        console.log(userData);
+
         states = (await sendAsyncMessage("default_states")).data;
         console.log("states", states);
 
