@@ -34,7 +34,7 @@ local get = function (x, y)
     local res = stmt:step()
 
     if res == sqlite.ROW then
-        return stmt:get_names_values()
+        return stmt:get_named_values()
     elseif res == sqlite.DONE then
         logs:write("warning",
             string.format("[services/grid/cell/get.lua] Клетка не найдена. X: %d, Y: %d", x, y))

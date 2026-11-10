@@ -166,7 +166,6 @@ I18N_LOCALES.ru = {
     "user.reset_failed": "Не удалось сбросить данные",
     "user.not_found": "Пользователь не найден",
     "user.create_failed": "Не удалось создать данные",
-    "user.check_failed": "Не удалось проверить данные",
     "user.camera_invalid": "Некорректные данные камеры",
     "common.language_invalid": "language должен быть 'en' или 'ru'",
     "spawn.player_has_cells": "У вас уже есть клетки, повторный спавн невозможен",

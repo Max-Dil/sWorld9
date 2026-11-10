@@ -3,7 +3,7 @@ local sqlite = require("db.sqlite.sqlite")
 local logs = require("luhtp.logs")
 local generate_name = require("libs.generate_name")
 
-local create = function (x, y)
+local create = function (x, y, language)
     if type(x) ~= "number" or x % 1 ~= 0 then
         logs:write("warning",
             string.format("[services/grid/city/create.lua] Позиция x должна быть целым числом. X: %s, Тип: %s",
@@ -29,7 +29,7 @@ local create = function (x, y)
         return nil, "common.prepare_failed"
     end
 
-    local city_name = generate_name()
+    local city_name = generate_name(language)
 
     stmt:bind_values(x, y, city_name)
 

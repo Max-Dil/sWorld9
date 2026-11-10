@@ -22,7 +22,7 @@ local get = function (user_id)
     local res = stmt:step()
 
     if res == db.ROW then
-        return stmt:get_names_values()
+        return stmt:get_named_values()
     elseif res == db.DONE then
         logs:write("warning", string.format(
             "[services/user/get.lua] Данные игрока не найдены. user_id: %d",

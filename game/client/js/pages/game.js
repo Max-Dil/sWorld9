@@ -458,11 +458,35 @@ document.addEventListener('DOMContentLoaded', (async function () {
 
         Particles.init(PIXEL_SIZE);
 
-        userData = (await sendAsyncMessage("user_data")).data;
+        userData = (await sendAsyncMessage("user_get_data")).data;
         console.log(userData);
 
         states = (await sendAsyncMessage("default_states")).data;
         console.log("states", states);
+
+        let capitalX = userData ? userData.capital_X : undefined;
+        let capitalY = userData ? userData.capital_Y : undefined;
+
+        if (typeof capitalX !== 'number' || typeof capitalY !== 'number') {
+            const spawnResponse = await sendAsyncMessage("user_spawn", {
+                language: (i18n && i18n.language) || navigator.language,
+            });
+            if (
+                spawnResponse &&
+                spawnResponse.data &&
+                typeof spawnResponse.data.x === 'number' &&
+                typeof spawnResponse.data.y === 'number'
+            ) {
+                capitalX = spawnResponse.data.x;
+                capitalY = spawnResponse.data.y;     
+                if (userData) {
+                    userData.capitalX = capitalX;
+                    userData.capitalY = capitalY;
+                }
+            } else {
+                console.error("Не удалось выполнить спавн пользователя:", spawnResponse);
+            }
+        }
 
         overlay.remove();
 

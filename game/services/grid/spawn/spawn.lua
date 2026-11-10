@@ -9,8 +9,8 @@ local city_create = require("services.grid.city.create")
 local build_create = require("services.grid.build.create")
 local unit_create = require("services.grid.unit.create")
 local get_random = require("services.grid.spawn.get_random")
-local build_type_id = require("states.build.id_type")
-local unit_type_id = require("states.unit.id_type")
+local build_type_id = require("states.build.type_id")
+local unit_type_id = require("states.unit.type_id")
 
 local spawn = function (user_id, language)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id <= 0 then
@@ -244,7 +244,7 @@ local spawn = function (user_id, language)
         end
 
         do
-            local ok, err = city_create(x, y)
+            local ok, err = city_create(x, y, language)
 
             if not ok then
                 tx_error = err or "city.create_failed"

@@ -26,6 +26,7 @@ local defaults = {
     count_artillery           = 0,
     count_nuclear_artillery   = 0,
 
+    count_build_capital       = 0,
     count_build_logger        = 0,
     count_build_quarry        = 0,
     count_build_metallurgical = 0,

@@ -50,6 +50,7 @@ local migration = function (sqlite)
             count_artillery           INTEGER, -- количество артиллерий
             count_nuclear_artillery   INTEGER, -- количество ядерных артиллерий
 
+            count_build_capital       INTEGER,
             count_build_logger        INTEGER,
             count_build_quarry        INTEGER,
             count_build_metallurgical INTEGER,

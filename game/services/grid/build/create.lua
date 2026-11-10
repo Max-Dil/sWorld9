@@ -22,7 +22,7 @@ local create = function (x, y, build_type, build_level)
                 tostring(y), type(y)))
         return nil, "common.y_invalid"
     end
-    if type(build_type) ~= "number" or build_type % 1 ~= 0 or build_type <= 0 then
+    if type(build_type) ~= "number" or build_type % 1 ~= 0 or build_type <= -1 then
         logs:write("warning",
             string.format("[services/grid/build/create.lua] Тип здания должен быть положительным целым числом. build_type: %s, Тип: %s",
                 tostring(build_type), type(build_type)))

@@ -116,7 +116,7 @@ stmt:bind_values(x, y)
 local res = stmt:step()
 
 if res == sqlite.ROW then
-    local row = stmt:get_names_values()
+    local row = stmt:get_named_values()
 elseif res == sqlite.DONE then
     return nil, "grid.cell_data_not_found"
 else
@@ -125,7 +125,7 @@ end
 ```
 
 - `sqlite.ROW = 100`, `sqlite.DONE = 101` (константы продублированы на объекте).
-- Читалки: `stmt:get_names_values()` (таблица имя→значение), `stmt:get_values()`
+- Читалки: `stmt:get_named_values()` (таблица имя→значение), `stmt:get_values()`
   (массив), `stmt:get_value(0)` (одна колонка), `for row in stmt:nrows()`
   (много строк, например `services/grid/chunk.lua`).
 
