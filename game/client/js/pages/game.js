@@ -12,6 +12,8 @@ import {
     TAP_THRESHOLD,
     CHUNK_SIZE
 } from '/js/game/config.js';
+import { images, low32images, loadAllImages } from '/js/game/images.js';
+import { createEmojiSprites } from '/js/game/emojiSprites.js';
 
 document.addEventListener('DOMContentLoaded', (async function () {
     function sanitizeAndDisplay(text) {
@@ -104,6 +106,8 @@ document.addEventListener('DOMContentLoaded', (async function () {
         ArrowLeft: false, ArrowRight: false, ArrowUp: false, ArrowDown: false,
         // KeyA: false, KeyD: false, KeyW: false, KeyS: false
     };
+
+    let emojiSprites = {};
 
     const grid = { _rowCounts: {} };
     let userData = {};
@@ -405,6 +409,86 @@ document.addEventListener('DOMContentLoaded', (async function () {
         }
         await connectWebSocket(function (data) {
             switch (data.type) {
+                case "user_get_data":
+                    if (!data.data) {
+                        sendCallbackMessage("user_get_data", function (err, data) {
+                            if (!err) {
+                                if (data.data) {
+                                    userData = data.data;
+                                    updateStats(userData, states);
+                                }
+                            } else {
+                                showNotification(String(err?.message || err || 'Неизвестная ошибка'), "error");
+                            }
+                        });
+                    } else {
+                        userData = data.data;
+                        updateStats(userData, states);
+                    }
+                    break;
+
+                case "chunks_update": {
+                    const chunksData = data.data;
+                    for (let i = 0; i < chunksData.length; i++) {
+                        const chunkCells = chunksData[i];
+                        for (let j = 0; j < chunkCells.length; j++) {
+                            const cell = chunkCells[j];
+                            addCell(cell.x, cell.y, cell);
+                        }
+                    }
+                    renderCache.needsRedraw = true;
+                    break;
+                }
+
+                case "cells_update": {
+                    const items = data.data;
+                    for (let i = 0, len = items.length; i < len; i++) {
+                        const cell = items[i];
+                        addCell(cell.x, cell.y, cell);
+                    }
+                    renderCache.needsRedraw = true;
+                    break;
+                }
+
+                case "cell_update": {
+                    const cell = data.data;
+                    addCell(cell.x, cell.y, cell);
+                    renderCache.needsRedraw = true;
+                    break;
+                }
+
+                case "chunks_remove": {
+                    const removeKeys = data.data;
+                    for (let i = 0; i < removeKeys.length; i++) {
+                        const bounds = getChunkBounds(removeKeys[i]);
+                        for (let y = bounds.yMin; y <= bounds.yMax; y++) {
+                            if (!grid[y]) continue;
+                            for (let x = bounds.xMin; x <= bounds.xMax; x++) {
+                                if (grid[y] && grid[y][x]) deleteCell(x, y);
+                            }
+                        }
+                    }
+                    renderCache.needsRedraw = true;
+                    break;
+                }
+
+                case "cells_remove": {
+                    const keys = data.data;
+                    for (let i = 0, len = keys.length; i < len; i++) {
+                        const position = keys[i];
+                        deleteCell(position[1], position[2]);
+                    }
+                    renderCache.needsRedraw = true;
+                    break;
+                }
+
+                case "cell_remove": {
+                    const position = data.data;
+                    deleteCell(position[0], position[1]);
+                    renderCache.needsRedraw = true;
+                    break;
+                }
+
                 default:
                     console.log("Unhandled message:", data, "Request ID:", data.request_id || "N/A");
                     break;
@@ -456,11 +540,23 @@ document.addEventListener('DOMContentLoaded', (async function () {
         `;
         document.body.appendChild(overlay);
 
+        const updateStatus = (text) => {
+            const statusEl = document.getElementById('loading-status');
+            if (statusEl) statusEl.textContent = text;
+        };
+        
+        updateStatus('Загрузка изображений...');
+        await loadAllImages();
+        emojiSprites = createEmojiSprites(PIXEL_SIZE);
+
+        updateStatus('Инициализация частиц...');
         Particles.init(PIXEL_SIZE);
 
+        updateStatus('Загрузка данных пользователя...');
         userData = (await sendAsyncMessage("user_get_data")).data;
         console.log(userData);
 
+        updateStatus('Загрузка данных игры...');
         states = (await sendAsyncMessage("default_states")).data;
         console.log("states", states);
 
@@ -468,6 +564,7 @@ document.addEventListener('DOMContentLoaded', (async function () {
         let capitalY = userData ? userData.capital_Y : undefined;
 
         if (typeof capitalX !== 'number' || typeof capitalY !== 'number') {
+            updateStatus('Поиск места для спавна...');
             const spawnResponse = await sendAsyncMessage("user_spawn", {
                 language: (i18n && i18n.language) || navigator.language,
             });
@@ -478,7 +575,7 @@ document.addEventListener('DOMContentLoaded', (async function () {
                 typeof spawnResponse.data.y === 'number'
             ) {
                 capitalX = spawnResponse.data.x;
-                capitalY = spawnResponse.data.y;     
+                capitalY = spawnResponse.data.y;
                 if (userData) {
                     userData.capitalX = capitalX;
                     userData.capitalY = capitalY;
@@ -487,6 +584,7 @@ document.addEventListener('DOMContentLoaded', (async function () {
                 console.error("Не удалось выполнить спавн пользователя:", spawnResponse);
             }
         }
+        updateStatus('Перенос к столице...');
 
         overlay.remove();
 
