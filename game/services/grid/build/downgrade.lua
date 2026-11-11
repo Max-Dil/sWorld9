@@ -1,5 +1,4 @@
 -- game/services/grid/build/downgrade.lua
-local sqlite = require("db.sqlite.sqlite")
 local logs = require("luhtp.logs")
 local build_get = require("services.grid.build.get")
 local build_remove = require("services.grid.build.remove")

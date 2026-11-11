@@ -2,6 +2,8 @@
 local logs = require("luhtp.logs")
 local spawn_spawn = require("services.grid.spawn.spawn")
 local user_get_key = require("services.user.get_key")
+local grid_get = require("grid.get")
+local messages = require("rest.ws.modules.messages")
 
 local spawn = function (result, data, ws)
     local user_id = ws.user_id
@@ -39,6 +41,8 @@ local spawn = function (result, data, ws)
     logs:write("info",
         string.format("[rest/ws/handlers/user/spawn.lua] Игрок заспавнен. user_id: %d, X: %d, Y: %d",
             user_id, x, y))
+
+    messages.send_visible("update_cell", grid_get(x, y), x, y)
 
     result.data = { x = x, y = y }
 end
