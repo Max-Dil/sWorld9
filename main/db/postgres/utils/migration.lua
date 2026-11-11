@@ -1,4 +1,4 @@
--- main/db/postgres/migration.lua
+-- main/db/postgres/utils/migration.lua
 local migration = function (postgres)
     local ok, err, state = postgres:query([[
         CREATE TABLE IF NOT EXISTS users (

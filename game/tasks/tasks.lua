@@ -1,7 +1,7 @@
--- game/tasks/init.lua
+-- game/tasks/tasks.lua
 local logs = require("luhtp.logs")
-local unit_unlocks = require("tasks.unit_unlocks")
-local build_unlocks = require("tasks.build_unlocks")
+local unit_unlocks = require("tasks.works.unit_unlocks")
+local build_unlocks = require("tasks.works.build_unlocks")
 
 local init = function (self)
     self.unit_unlocks = unit_unlocks
@@ -11,7 +11,7 @@ local init = function (self)
     self.build_unlocks:init()
 
     logs:write("info",
-        "[tasks/init.lua] Задачи запущены: unit_unlocks, build_unlocks")
+        "[tasks/tasks.lua] Задачи запущены: unit_unlocks, build_unlocks")
 end
 
 local close = function (self)
@@ -24,7 +24,7 @@ local close = function (self)
     end
 
     logs:write("info",
-        "[tasks/init.lua] Задачи остановлены: unit_unlocks, build_unlocks")
+        "[tasks/tasks.lua] Задачи остановлены: unit_unlocks, build_unlocks")
 end
 
 local exports = {}

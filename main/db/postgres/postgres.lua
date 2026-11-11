@@ -2,7 +2,7 @@
 local psql = require("luhtp.psql")
 local config = require("libs.config")
 local logs = require("luhtp.logs")
-local migration = require("db.postgres.migration")
+local migration = require("db.postgres.utils.migration")
 
 local not_connected = function ()
     logs:write("error", "db.postgres_not_connected")

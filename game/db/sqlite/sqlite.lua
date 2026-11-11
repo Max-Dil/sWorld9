@@ -3,7 +3,7 @@ local config = require("libs.config")
 local luhtp = require("luhtp.init")
 local lsqlite3 = require("lsqlite3")
 local logs = require("luhtp.logs")
-local migration = require("db.sqlite.migration")
+local migration = require("db.sqlite.utils.migration")
 
 local errmsg = function (self)
     return self.db:errmsg() or "unknown error"

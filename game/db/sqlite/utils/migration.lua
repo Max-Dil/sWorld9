@@ -1,4 +1,4 @@
--- game/db/sqlite/migration.lua
+-- game/db/sqlite/utils/migration.lua
 local logs = require("luhtp.logs")
 
 local migration = function (sqlite)
@@ -6,7 +6,7 @@ local migration = function (sqlite)
         local res, err = sqlite:execute(sql)
         if res ~= sqlite.DONE then
             local msg = string.format(
-                "[db/sqlite/migration.lua] migration error: code=%s, errmsg=%s, sql=%s",
+                "[db/sqlite/utils/migration.lua] migration error: code=%s, errmsg=%s, sql=%s",
                     tostring(res), tostring(err or sqlite:errmsg()), tostring(sql))
             print(msg)
             logs:write("error", msg)
