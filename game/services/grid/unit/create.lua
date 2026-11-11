@@ -1,10 +1,12 @@
 -- game/services/grid/unit/create.lua
-local sqlite = require("db.sqlite.sqlite")
 local logs = require("luhtp.logs")
 local cell_check = require("services.grid.cell.check")
 local unit_get = require("services.grid.unit.get")
 local unit_id_type = require("states.unit.id_type")
 local transaction = require("services.transaction")
+local grid_set_key = require("services.grid.set_key")
+local user_get_key = require("services.user.get_key")
+local user_set_key = require("services.user.set_key")
 
 local create = function (x, y, army_type, army_count, user_id)
     if type(x) ~= "number" or x % 1 ~= 0 then
@@ -76,39 +78,34 @@ local create = function (x, y, army_type, army_count, user_id)
 
     local tx_error
     local tx_callback = function ()
-        -- TODO: использовать grid.set_key
-        local stmt, err = sqlite:prepare("UPDATE cells SET army_id = ?, army_type = ?, army_count = ? WHERE x = ? AND y = ?")
+        local ok_set, set_err = grid_set_key(x, y, "army_id = ?, army_type = ?, army_count = ?",
+            { user_id, army_type, final_count })
 
-        if not stmt then
-            tx_error = "common.prepare_failed"
-            logs:write("error",
-                string.format("[services/grid/unit/create.lua] Ошибка подготовки запроса создания армии. X: %d, Y: %d, ошибка: %s",
-                    x, y, tostring(err)))
-            error(tx_error)
-        end
-
-        stmt:bind_values(user_id, army_type, final_count, x, y)
-
-        local res = stmt:step()
-
-        if res ~= sqlite.DONE then
-            tx_error = "unit.create_failed"
+        if not ok_set then
+            tx_error = set_err or "unit.create_failed"
             logs:write("error",
                 string.format("[services/grid/unit/create.lua] Ошибка создания армии. X: %d, Y: %d, army_type: %d, army_count: %f, user_id: %d, ошибка: %s",
-                    x, y, army_type, final_count, user_id, tostring(sqlite:errmsg())))
+                    x, y, army_type, final_count, user_id, tostring(set_err)))
             error(tx_error)
         end
 
-        -- TODO: использовать user.set_key
-        local ok, err = sqlite:execute(
-            string.format("UPDATE users SET %s = %s + ? WHERE id = ?;", count_col, count_col),
-            army_count, user_id)
+        local current, get_err = user_get_key(user_id, count_col)
 
-        if ok ~= sqlite.DONE then
-            tx_error = "Ошибка обновления счётчика юнитов"
+        if not current then
+            tx_error = get_err or "Ошибка получения счётчика юнитов"
+            logs:write("error",
+                string.format("[services/grid/unit/create.lua] Ошибка получения счётчика юнитов. user_id: %d, колонка: %s, ошибка: %s",
+                    user_id, count_col, tostring(get_err)))
+            error(tx_error)
+        end
+
+        local ok_count, count_err = user_set_key(user_id, count_col .. " = ?", current + army_count)
+
+        if not ok_count then
+            tx_error = count_err or "Ошибка обновления счётчика юнитов"
             logs:write("error",
                 string.format("[services/grid/unit/create.lua] Ошибка обновления счётчика юнитов. user_id: %d, колонка: %s, army_count: %f, ошибка: %s",
-                    user_id, count_col, army_count, tostring(err) or tostring(sqlite:errmsg())))
+                    user_id, count_col, army_count, tostring(count_err)))
             error(tx_error)
         end
     end

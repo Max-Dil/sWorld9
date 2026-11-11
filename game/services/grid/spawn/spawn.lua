@@ -11,6 +11,8 @@ local unit_create = require("services.grid.unit.create")
 local get_random = require("services.grid.spawn.get_random")
 local build_type_id = require("states.build.type_id")
 local unit_type_id = require("states.unit.type_id")
+local user_get_key = require("services.user.get_key")
+local user_set_key = require("services.user.set_key")
 
 local spawn = function (user_id, language)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 then
@@ -35,36 +37,13 @@ local spawn = function (user_id, language)
 
     local tx_callback = function ()
         do
-            -- TODO: использовать готовую клонку в users (count_cells)
-            local stmt, err = sqlite:prepare("SELECT COUNT(*) FROM cells WHERE user_id = ?;")
+            local count, err = user_get_key(user_id, "count_cells")
 
-            if not stmt then
-                tx_error = "spawn.check_failed"
+            if not count then
+                tx_error = err or "spawn.check_failed"
                 logs:write("error",
-                    string.format("[services/grid/spawn/spawn.lua] Ошибка подготовки запроса проверки клеток игрока. user_id: %d, ошибка: %s",
+                    string.format("[services/grid/spawn/spawn.lua] Ошибка проверки клеток игрока. user_id: %d, ошибка: %s",
                         user_id, tostring(err)))
-                error(tx_error)
-            end
-
-            stmt:bind_values(user_id)
-
-            local res = stmt:step()
-
-            if res ~= sqlite.ROW then
-                tx_error = "spawn.check_failed"
-                logs:write("error",
-                    string.format("[services/grid/spawn/spawn.lua] Ошибка проверки клеток игрока. user_id: %d, код: %s, ошибка: %s",
-                        user_id, tostring(res), tostring(sqlite:errmsg())))
-                error(tx_error)
-            end
-
-            local count = stmt:get_value(0)
-
-            if type(count) ~= "number" then
-                tx_error = "spawn.check_failed"
-                logs:write("error",
-                    string.format("[services/grid/spawn/spawn.lua] Некорректное количество клеток игрока. user_id: %d, count: %s",
-                        user_id, tostring(count)))
                 error(tx_error)
             end
 
@@ -93,8 +72,7 @@ local spawn = function (user_id, language)
         local y
 
         do
-            -- TODO: нам надо просто проверить есть ли клетки на карте, необязательно считать количество всех
-            local stmt, err = sqlite:prepare("SELECT COUNT(*) FROM cells;")
+            local stmt, err = sqlite:prepare("SELECT 1 FROM cells LIMIT 1;")
 
             if not stmt then
                 tx_error = "spawn.world_check_failed"
@@ -106,7 +84,7 @@ local spawn = function (user_id, language)
 
             local res = stmt:step()
 
-            if res ~= sqlite.ROW then
+            if res ~= sqlite.ROW and res ~= sqlite.DONE then
                 tx_error = "spawn.world_check_failed"
                 logs:write("error",
                     string.format("[services/grid/spawn/spawn.lua] Ошибка проверки клеток мира. код: %s, ошибка: %s",
@@ -114,17 +92,7 @@ local spawn = function (user_id, language)
                 error(tx_error)
             end
 
-            local world_count = stmt:get_value(0)
-
-            if type(world_count) ~= "number" then
-                tx_error = "spawn.world_check_failed"
-                logs:write("error",
-                    string.format("[services/grid/spawn/spawn.lua] Некорректное количество клеток мира. count: %s",
-                        tostring(world_count)))
-                error(tx_error)
-            end
-
-            if world_count == 0 then
+            if res == sqlite.DONE then
                 x = 0
                 y = 0
             else
@@ -256,18 +224,14 @@ local spawn = function (user_id, language)
         end
 
         do
-            local total_cells = 1 + 4
+            local ok, err = user_set_key(user_id, "capital_X = ?, capital_Y = ?, count_cells = 5",
+                { x, y })
 
-            -- TODO: использовать user.set_key, count_cells ставить на 5
-            local ok, err = sqlite:execute(
-                "UPDATE users SET capital_X = ?, capital_Y = ?, count_cells = count_cells + ? WHERE id = ?;",
-                x, y, total_cells, user_id)
-
-            if ok ~= sqlite.DONE or sqlite:changes() == 0 then
-                tx_error = "spawn.user_update_failed"
+            if not ok then
+                tx_error = err or "spawn.user_update_failed"
                 logs:write("error",
-                    string.format("[services/grid/spawn/spawn.lua] Ошибка обновления данных игрока после спавна. user_id: %d, X: %d, Y: %d, код: %s, ошибка: %s",
-                        user_id, x, y, tostring(ok), tostring(err) or tostring(sqlite:errmsg())))
+                    string.format("[services/grid/spawn/spawn.lua] Ошибка обновления данных игрока после спавна. user_id: %d, X: %d, Y: %d, ошибка: %s",
+                        user_id, x, y, tostring(err)))
                 error(tx_error)
             end
         end

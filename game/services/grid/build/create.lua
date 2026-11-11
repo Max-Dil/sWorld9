@@ -1,10 +1,11 @@
 -- game/services/grid/build/create.lua
-local sqlite = require("db.sqlite.sqlite")
 local logs = require("luhtp.logs")
 local cell_check = require("services.grid.cell.check")
 local build_check = require("services.grid.build.check")
 local build_id_type = require("states.build.id_type")
 local transaction = require("services.transaction")
+local grid_get_key = require("services.grid.get_key")
+local grid_set_key = require("services.grid.set_key")
 local get_key = require("services.user.get_key")
 local set_key = require("services.user.set_key")
 local limit_config = require("states.build.limit")
@@ -66,66 +67,44 @@ local create = function (x, y, build_type, build_level)
 
     local tx_error
     local tx_callback = function ()
-        local user_id
+        local user_id, user_err = grid_get_key(x, y, "user_id")
 
-        do
-            -- TODO: использовать grid.get_key
-            local stmt, err = sqlite:prepare("SELECT user_id FROM cells WHERE x = ? AND y = ?;")
-
-            if not stmt then
-                tx_error = "common.prepare_failed"
-                logs:write("error",
-                    string.format("[services/grid/build/create.lua] Ошибка подготовки запроса на получение user_id. X: %d, Y: %d, ошибка: %s",
-                        x, y, tostring(err)))
-                error(tx_error)
-            end
-
-            stmt:bind_values(x, y)
-
-            local res = stmt:step()
-
-            if res == sqlite.ROW then
-                user_id = stmt:get_value(0)
-            end
-        end
-
-        -- TODO: использовать grid.set_key
-        local stmt, err = sqlite:prepare([[
-            UPDATE cells
-            SET build_type = ?, build_level = ?
-            WHERE x = ? AND y = ?;
-        ]])
-
-        if not stmt then
-            tx_error = "common.prepare_failed"
+        if not user_id and user_err then
+            tx_error = user_err
             logs:write("error",
-                string.format("[services/grid/build/create.lua] Ошибка подготовки запроса создания здания. X: %d, Y: %d, ошибка: %s",
-                    x, y, tostring(err)))
+                string.format("[services/grid/build/create.lua] Ошибка получения user_id клетки. X: %d, Y: %d, ошибка: %s",
+                    x, y, tostring(user_err)))
             error(tx_error)
         end
 
-        stmt:bind_values(build_type, build_level, x, y)
+        local ok_set, set_err = grid_set_key(x, y, "build_type = ?, build_level = ?", { build_type, build_level })
 
-        local res = stmt:step()
-
-        if res ~= sqlite.DONE then
-            tx_error = "build.create_failed"
+        if not ok_set then
+            tx_error = set_err or "build.create_failed"
             logs:write("error",
                 string.format("[services/grid/build/create.lua] Ошибка создания здания. X: %d, Y: %d, build_type: %d, build_level: %d, ошибка: %s",
-                    x, y, build_type, build_level, tostring(sqlite:errmsg())))
+                    x, y, build_type, build_level, tostring(set_err)))
             error(tx_error)
         end
 
         if user_id then
-            -- TODO: использовать user.get_key + user.set_key
-            local ok, err = sqlite:execute(
-                string.format("UPDATE users SET %s = %s + 1 WHERE id = ?;", count_col, count_col), user_id)
+            local current, get_err = get_key(user_id, count_col)
 
-            if ok ~= sqlite.DONE then
-                tx_error = "Ошибка обновления счётчика зданий"
+            if not current then
+                tx_error = get_err or "Ошибка получения счётчика зданий"
+                logs:write("error",
+                    string.format("[services/grid/build/create.lua] Ошибка получения счётчика зданий. user_id: %d, колонка: %s, ошибка: %s",
+                        user_id, count_col, tostring(get_err)))
+                error(tx_error)
+            end
+
+            local ok_count, count_err = set_key(user_id, count_col .. " = ?", current + 1)
+
+            if not ok_count then
+                tx_error = count_err or "Ошибка обновления счётчика зданий"
                 logs:write("error",
                     string.format("[services/grid/build/create.lua] Ошибка обновления счётчика зданий. user_id: %d, колонка: %s, ошибка: %s",
-                        user_id, count_col, tostring(err) or tostring(sqlite:errmsg())))
+                        user_id, count_col, tostring(count_err)))
                 error(tx_error)
             end
 
