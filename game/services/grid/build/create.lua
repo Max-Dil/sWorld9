@@ -28,7 +28,7 @@ local create = function (x, y, build_type, build_level)
                 tostring(build_type), type(build_type)))
         return nil, "build.type_invalid"
     end
-    if type(build_level) ~= "number" or build_level % 1 ~= 00 then
+    if type(build_level) ~= "number" or build_level % 1 ~= 0 then
         logs:write("warning",
             string.format("[services/grid/build/create.lua] Уровень здания должен быть целым числом. build_level: %s, Тип: %s",
                 tostring(build_level), type(build_level)))

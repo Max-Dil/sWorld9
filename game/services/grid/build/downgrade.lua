@@ -6,7 +6,6 @@ local build_remove = require("services.grid.build.remove")
 local transaction = require("services.transaction")
 local get_key = require("services.user.get_key")
 local set_key = require("services.user.set_key")
-local grid_get_key = require("services.grid.get_key")
 local grid_set_key = require("services.grid.set_key")
 local limit_config = require("states.build.limit")
 
@@ -57,30 +56,13 @@ local downgrade = function (x, y)
     local tx_callback = function ()
         local limit_info = limit_config[build_type]
 
-        -- TODO: использовать grid.set_key
-        local stmt, err = sqlite:prepare([[
-            UPDATE cells
-            SET build_level = ?
-            WHERE x = ? AND y = ?;
-        ]])
+        local ok, err = grid_set_key(x, y, "SET build_level = ?", new_level)
 
-        if not stmt then
-            tx_error = "common.prepare_failed"
-            logs:write("error",
-                string.format("[services/grid/build/downgrade.lua] Ошибка подготовки запроса ухудшения здания. X: %d, Y: %d, ошибка: %s",
-                    x, y, tostring(err)))
-            error(tx_error)
-        end
-
-        stmt:bind_values(new_level, x, y)
-
-        local res = stmt:step()
-
-        if res ~= sqlite.DONE then
+        if not ok then
             tx_error = "build.downgrade_failed"
             logs:write("error",
                 string.format("[services/grid/build/downgrade.lua] Ошибка ухудшения здания. X: %d, Y: %d, build_type: %d, build_level: %d, ошибка: %s",
-                    x, y, build_type, build_level, tostring(sqlite:errmsg())))
+                    x, y, build_type, build_level, tostring(err)))
             error(tx_error)
         end
 

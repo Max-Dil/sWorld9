@@ -5,6 +5,8 @@ local build_price = require("states.build.price")
 local build_growth = require("states.build.growth")
 local build_id_type = require("states.build.id_type")
 local resource_type_id = require("states.resource.type_id")
+local user_get_key = require("services.user.get_key")
+local user_set_key = require("services.user.set_key")
 
 local buy = function (user_id, build_type, build_level)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 then
@@ -50,28 +52,15 @@ local buy = function (user_id, build_type, build_level)
         return nil, "build.price_level_missing"
     end
 
-    -- TODO: использовать user.get_key
-    local stmt, err = sqlite:prepare(
-        "SELECT count_build_" .. build_name .. ", wood, stone, iron, gold, money FROM users WHERE id = ?;")
+    local row, err = user_get_key(user_id, "count_build_" .. build_name .. ", wood, stone, iron, gold, money", true)
 
-    if not stmt then
-        logs:write("error",
-            string.format("[services/grid/build/buy.lua] Ошибка подготовки запроса к бд. user_id: %d, ошибка: %s",
+    if not row then
+       logs:write("warning",
+            string.format("[services/grid/build/buy.lua] Ошибка получения даннфх игрока. user_id: %d, err: %s",
                 user_id, tostring(err)))
-        return nil, "common.prepare_failed"
-    end
-
-    stmt:bind_values(user_id)
-    local res = stmt:step()
-
-    if res ~= sqlite.ROW then
-        logs:write("warning",
-            string.format("[services/grid/build/buy.lua] Данные игрока не найдены. user_id: %d",
-                user_id))
         return nil, "common.player_not_found"
     end
 
-    local row = stmt:get_values()
     local count = row[1]
     local have_wood = row[2]
     local have_stone = row[3]
@@ -95,32 +84,18 @@ local buy = function (user_id, build_type, build_level)
         return nil, "common.not_enough_resources"
     end
 
-    -- TODO: использовать user.set_key
-    local upd, upd_err = sqlite:prepare([[
-        UPDATE users SET
-            wood  = wood  - ?,
-            stone = stone - ?,
-            iron  = iron  - ?,
-            gold  = gold  - ?,
-            money = money - ?
-        WHERE id = ?;
-    ]])
+    local upd_success, upd_err = user_set_key(user_id, [[
+        wood  = wood  - ?,
+        stone = stone - ?,
+        iron  = iron  - ?,
+        gold  = gold  - ?,
+        money = money - ?
+    ]], {need_wood, need_stone, need_iron, need_gold, need_money})
 
-    if not upd then
-        logs:write("error",
-            string.format("[services/grid/build/buy.lua] Ошибка подготовки запроса на списание. user_id: %d, ошибка: %s",
-                user_id, tostring(upd_err)))
-        return nil, "common.prepare_failed"
-    end
-
-    upd:bind_values(need_wood, need_stone, need_iron, need_gold, need_money, user_id)
-
-    local upd_res = upd:step()
-
-    if upd_res ~= sqlite.DONE then
+    if not upd_success then
         logs:write("error",
             string.format("[services/grid/build/buy.lua] Ошибка списания ресурсов. user_id: %d, ошибка: %s",
-                user_id, tostring(sqlite:errmsg())))
+                user_id, tostring(upd_err)))
         return nil, "common.deduct_failed"
     end
 

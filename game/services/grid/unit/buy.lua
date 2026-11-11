@@ -5,6 +5,7 @@ local unit_price = require("states.unit.price")
 local unit_growth = require("states.unit.growth")
 local unit_id_type = require("states.unit.id_type")
 local resource_type_id = require("states.resource.type_id")
+local user_get_key = require("services.user.get_key")
 
 local buy = function (user_id, army_type, army_count)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 then
@@ -42,28 +43,15 @@ local buy = function (user_id, army_type, army_count)
         return nil, "unit.price_type_missing"
     end
 
-    -- TODO: использовать user.get_key
-    local stmt, err = sqlite:prepare(
-        "SELECT count_" .. unit_name .. ", wood, stone, iron, gold, money FROM users WHERE id = ?;")
+    local row, err = user_get_key(user_id, "count_" .. unit_name .. ", wood, stone, iron, gold, money", true)
 
-    if not stmt then
+    if not row then
         logs:write("error",
-            string.format("[services/grid/unit/buy.lua] Ошибка подготовки запроса к бд. user_id: %d, ошибка: %s",
+            string.format("[services/grid/unit/buy.lua] Данные игрока не найдены. user_id: %d, error: %s",
                 user_id, tostring(err)))
-        return nil, "common.prepare_failed"
-    end
-
-    stmt:bind_values(user_id)
-    local res = stmt:step()
-
-    if res ~= sqlite.ROW then
-        logs:write("warning",
-            string.format("[services/grid/unit/buy.lua] Данные игрока не найдены. user_id: %d",
-                user_id))
         return nil, "common.player_not_found"
     end
 
-    local row = stmt:get_values()
     local current_count = row[1]
     local have_wood = row[2]
     local have_stone = row[3]

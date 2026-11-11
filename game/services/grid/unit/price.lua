@@ -4,6 +4,7 @@ local logs = require("luhtp.logs")
 local unit_price= require("states.unit.price")
 local unit_growth = require("states.unit.growth")
 local unit_id_type = require("states.unit.id_type")
+local user_get_key = require("services.user.get_key")
 
 local get_price = function (user_id, army_type, army_count)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 then
@@ -44,20 +45,13 @@ local get_price = function (user_id, army_type, army_count)
     local growth = unit_growth[army_type] or 0
     local count_col = "count_" .. unit_name
 
-    -- TODO: использовать user.get_key
-    local stmt, err = sqlite:prepare(string.format("SELECT %s FROM users WHERE id = ?;", count_col))
-    if not stmt then
-        logs:write("error",
-            string.format("[services/grid/unit/price.lua] Ошибка подготовки запроса к бд. Ошибка: %s",
-                tostring(err)))
-        return nil, "common.prepare_failed"
-    end
+    local current_count, err = user_get_key(user_id, count_col)
 
-    stmt:bind_values(user_id)
-    local res = stmt:step()
-    local current_count = 0
-    if res == sqlite.ROW then
-        current_count = stmt:get_value(0)
+    if not current_count then
+        logs:write("error",
+            string.format("[services/grid/unit/price.lua] Данные о количестве юнитов не удалось получить. user_id: %d, error: %s",
+                user_id, tostring(err)))
+        return nil, "common.player_not_found"
     end
 
     local multiplier_total = army_count

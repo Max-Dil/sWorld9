@@ -4,6 +4,7 @@ local logs = require("luhtp.logs")
 local build_price = require("states.build.price")
 local build_growth = require("states.build.growth")
 local build_id_type = require("states.build.id_type")
+local user_get_key = require("services.user.get_key")
 
 local get_price = function (user_id, build_type, build_level)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 then
@@ -52,20 +53,13 @@ local get_price = function (user_id, build_type, build_level)
     local growth_percent = build_growth[build_type] or 0
     local count_col = "count_build_" .. build_name
 
-    -- TODO: использовать user.get_key
-    local stmt, err = sqlite:prepare(string.format("SELECT %s FROM users WHERE id = ?;", count_col))
-    if not stmt then
-        logs:write("error",
-            string.format("[services/grid/build/price.lua] Ошибка подготовки запроса к бд. Ошибка: %s",
-                tostring(err)))
-        return nil, "common.prepare_failed"
-    end
+    local count, err = user_get_key(user_id, count_col)
 
-    stmt:bind_values(user_id)
-    local res = stmt:step()
-    local count = 0
-    if res == sqlite.ROW then
-        count = stmt:get_value(0)
+    if not count then
+        logs:write("error", string.format(
+            "[services/grid/build/price.lua] Данные о количестве зданий игрока не найдены. user_id: %d, ошибка: %s",
+                user_id, tostring(err)))
+        return nil, "common.player_not_found"
     end
 
     local multiplier = 1 + (count * growth_percent / 100)

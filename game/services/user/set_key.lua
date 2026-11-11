@@ -18,16 +18,21 @@ local set_key = function (user_id, set_clause, value)
     end
 
     local sql = "UPDATE users SET " .. set_clause .. " WHERE id = ?"
-    local res
+    local res, err
 
     if type(value) == "table" then
         local n = #value
         value[n + 1] = user_id
-        -- TODO: ошибку подготовки запроса не обрабатывают
-        res = sqlite:execute(sql, table.unpack(value, 1, n + 1))
+        res, err = sqlite:execute(sql, table.unpack(value, 1, n + 1))
     else
-        -- TODO: ошибку подготовки запроса не обрабатывают
-        res = sqlite:execute(sql, value, user_id)
+        res, err = sqlite:execute(sql, value, user_id)
+    end
+
+    if not res then
+        logs:write("error", string.format(
+            "[services/user/set_key.lua] Не удалось подготовить запрос. user_id: %d, set_clause: %s, sql: %s, ошибка: %s",
+                user_id, set_clause, sql, tostring(err)))
+        return nil, "common.prepare_failed"
     end
 
     if res ~= sqlite.DONE then

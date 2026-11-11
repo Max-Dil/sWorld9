@@ -19,11 +19,17 @@ local on_create = function (x, y)
         return nil, "common.y_invalid"
     end
 
-    -- TODO: ошибку подготовки запроса не обрабатывают
-    local res = sqlite:execute([[
+    local res, err = sqlite:execute([[
         DELETE FROM spawn_places
         WHERE x >= ? AND x <= ? AND y >= ? AND y <= ?;
     ]], x - distance + 1, x + distance - 1, y - distance + 1, y + distance - 1)
+
+    if not res then
+        logs:write("error",
+            string.format("[services/grid/spawn/on_create.lua] Ошибка подготовки запроса к бд. X: %d, Y: %d, ошибка: %s",
+                x, y, tostring(err)))
+        return nil, "common.prepare_failed"
+    end
 
     if res ~= sqlite.DONE then
         logs:write("error",
@@ -34,8 +40,7 @@ local on_create = function (x, y)
 
     local removed = sqlite:changes()
 
-    -- TODO: ошибку подготовки запроса не обрабатывают
-    res = sqlite:execute([[
+    res, err = sqlite:execute([[
         WITH RECURSIVE
             params(x0, y0, d) AS (
                 VALUES (?, ?, ?)
@@ -67,6 +72,13 @@ local on_create = function (x, y)
                     AND cells.y >= ring.y - ring.d + 1 AND cells.y <= ring.y + ring.d - 1
             );
     ]], x, y, distance)
+
+    if not res then
+        logs:write("error",
+            string.format("[services/grid/spawn/on_create.lua] Ошибка подготовки запроса к бд. X: %d, Y: %d, ошибка: %s",
+                x, y, tostring(err)))
+        return nil, "common.prepare_failed"
+    end
 
     if res ~= sqlite.DONE then
         logs:write("error",

@@ -4,6 +4,7 @@ local logs = require("luhtp.logs")
 local unit_check = require("services.grid.unit.check")
 local transaction = require("services.transaction")
 local unit_id_type = require("states.unit.id_type")
+local user_set_key = require("services.user.set_key")
 
 local remove = function (x, y)
     if type(x) ~= "number" or x % 1 ~= 0 then
@@ -85,19 +86,15 @@ local remove = function (x, y)
         if user_id and unit_name and army_count then
             local count_col = "count_" .. unit_name
 
-            -- TODO: использовать user.set_key
-            local ok, err = sqlite:execute(
-                string.format("UPDATE users SET %s = %s - ? WHERE id = ? AND %s >= ?;",
-                    count_col, count_col, count_col),
-                army_count, user_id, army_count)
+            local ok, err = user_set_key(user_id,
+                string.format("%s = %s - ?", count_col, count_col),
+                    army_count)
 
-            -- TODO: нету обработки ошибки пдоготовки запроса
-
-            if ok ~= sqlite.DONE then
+            if not ok then
                 tx_error = "Ошибка обновления счётчика юнитов"
                 logs:write("error",
                     string.format("[services/grid/unit/remove.lua] Ошибка обновления счётчика юнитов. user_id: %d, колонка: %s, army_count: %f, ошибка: %s",
-                        user_id, count_col, army_count, tostring(sqlite:errmsg())))
+                        user_id, count_col, army_count, tostring(err)))
                 error(tx_error)
             end
         end

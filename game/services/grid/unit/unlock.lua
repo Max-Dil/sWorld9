@@ -1,6 +1,6 @@
 -- game/services/grid/unit/unlock.lua
 local logs = require("luhtp.logs")
-local grid_set_key = require("services.grid.set_key")
+local sqlite = require("db.sqlite.sqlite")
 
 local unlock = function (x, y)
     if type(x) ~= "number" or x % 1 ~= 0 then
@@ -17,12 +17,19 @@ local unlock = function (x, y)
         return nil, "common.y_invalid"
     end
 
-    -- TODO: сделать сброс sql запросом одним execute
-    local ok, err = grid_set_key(x, y, "unit_timer = ?", nil)
-    if not ok then
+    local res, err = sqlite:execute("UPDATE cells SET unit_timer = NULL WHERE x = ? AND y = ?", x, y)
+
+    if not res then
+        logs:write("error", string.format(
+            "[services/grid/unit/unlock.lua] Не удалось подготовить запрос. x: %d, y: %d, ошибка: %s",
+                x, y, tostring(err)))
+        return nil, "common.prepare_failed"
+    end
+
+    if res ~= sqlite.DONE then
         logs:write("error", string.format(
             "[services/grid/unit/unlock.lua] Не удалось снять блокировку. x: %d, y: %d, ошибка: %s",
-                x, y, tostring(err)))
+                x, y, tostring(sqlite:errmsg())))
         return nil, "unit.unlock_failed"
     end
 

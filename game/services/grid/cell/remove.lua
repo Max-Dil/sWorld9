@@ -6,6 +6,8 @@ local transaction = require("services.transaction")
 local build_check = require("services.grid.build.check")
 local build_remove = require("services.grid.build.remove")
 local unit_id_type = require("states.unit.id_type")
+local grid_get_key = require("services.grid.get_key")
+local cell_check = require("services.grid.cell.check")
 
 local remove = function (x, y)
     if type(x) ~= "number" or x % 1 ~= 0 then
@@ -23,23 +25,9 @@ local remove = function (x, y)
 
     local tx_error
     local tx_callback = function ()
-        -- TODO: использовать grid.get_key
-        local sel_stmt, sel_err = sqlite:prepare(
-            "SELECT user_id, army_id, army_type, army_count FROM cells WHERE x = ? AND y = ?;")
+        local cell_exists = cell_check(x, y)
 
-        if not sel_stmt then
-            tx_error = "common.prepare_failed"
-            logs:write("error",
-                string.format("[services/grid/cell/remove.lua] Ошибка подготовки запроса чтения клетки. X: %d, Y: %d, ошибка: %s",
-                    x, y, tostring(sel_err)))
-            error(tx_error)
-        end
-
-        sel_stmt:bind_values(x, y)
-
-        local sel_res = sel_stmt:step()
-
-        if sel_res ~= sqlite.ROW then
+        if not cell_exists then
             tx_error = "grid.cell_not_found"
             logs:write("warning",
                 string.format("[services/grid/cell/remove.lua] Пытались удалить несуществующую клетку. X: %d, Y: %d",
@@ -47,10 +35,20 @@ local remove = function (x, y)
             error(tx_error)
         end
 
-        local user_id = sel_stmt:get_value(0)
-        local army_id = sel_stmt:get_value(1)
-        local army_type = sel_stmt:get_value(2)
-        local army_count = sel_stmt:get_value(3)
+        local row, err = grid_get_key(x, y, "user_id, army_id, army_type, army_count", true)
+
+        if not row then
+            tx_error = "grid.cell_remove_failed"
+            logs:write("error",
+                string.format("[services/grid/cell/remove.lua] Ошибка удаления клетки. X: %d, Y: %d, ошибка: %s",
+                    x, y, tostring(err)))
+            error(tx_error)
+        end
+
+        local user_id = row[1]
+        local army_id = row[2]
+        local army_type = row[3]
+        local army_count = row[4]
 
         local has_build = build_check(x, y)
         if has_build then

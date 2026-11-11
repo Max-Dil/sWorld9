@@ -14,8 +14,7 @@ local create = function (user_id)
 
     local color = hex_color()
 
-    -- TODO: ошибку подготовки запроса не обрабатывают
-    local res = sqlite:execute([[
+    local res, err = sqlite:execute([[
         INSERT OR IGNORE INTO users (
             id,
             creation_cost, color,
@@ -55,6 +54,13 @@ local create = function (user_id)
         defaults.count_build_housing, defaults.count_build_fortress, defaults.count_build_barracks,
         defaults.count_build_tank, defaults.count_build_gunner, defaults.count_build_capital
     )
+
+    if not res then
+        logs:write("error", string.format(
+            "[services/user/create.lua] Не удалось подготовить запрос. user_id: %d, ошибка: %s",
+                user_id, tostring(err)))
+        return nil, "common.prepare_failed"
+    end
 
     if res ~= sqlite.DONE then
         logs:write("error", string.format(

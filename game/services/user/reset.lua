@@ -14,8 +14,7 @@ local reset = function (user_id)
 
     local color = hex_color()
 
-    -- TODO: ошибку подготовки запроса не обрабатывают
-    local res = sqlite:execute([[
+    local res, err = sqlite:execute([[
         UPDATE users SET
             creation_cost             = ?,
             color                     = ?,
@@ -64,6 +63,13 @@ local reset = function (user_id)
         defaults.count_build_tank, defaults.count_build_gunner, defaults.count_build_capital,
         user_id
     )
+
+    if not res then
+        logs:write("error", string.format(
+            "[services/user/reset.lua] Не удалось подготовить запрос. user_id: %d, ошибка: %s",
+                user_id, tostring(err)))
+        return nil, "common.prepare_failed"
+    end
 
     if res ~= sqlite.DONE then
         logs:write("error", string.format(

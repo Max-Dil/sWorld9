@@ -10,12 +10,11 @@ local get_random = function ()
         LIMIT 1;
     ]])
 
-    -- TODO: возращается ошибка спавна а надо ошибку подготовки sql запроса
     if not stmt then
         logs:write("error",
             string.format("[services/grid/spawn/get_random.lua] Ошибка подготовки запроса: %s",
                 tostring(err)))
-        return nil, "grid.spawn_random_failed"
+        return nil, "common.prepare_failed"
     end
 
     local res = stmt:step()

@@ -10,8 +10,15 @@ local check = function (user_id)
         return nil, "user.id_invalid"
     end
 
-    -- TODO: ошибку подготовки запроса не обрабатывают
-    local res = sqlite:execute("SELECT 1 FROM users WHERE id = ? LIMIT 1", user_id)
+    local res, err = sqlite:execute("SELECT 1 FROM users WHERE id = ? LIMIT 1", user_id)
+
+    if not res then
+        logs:write("error", string.format(
+            "[services/user/check.lua] Не удалось подготовить запрос. user_id: %d, ошибка: %s",
+                user_id, tostring(err)))
+        return nil, "common.prepare_failed"
+    end
+
     return res == sqlite.ROW
 end
 

@@ -19,8 +19,7 @@ local on_remove = function (x, y)
         return nil, "common.y_invalid"
     end
 
-    -- TODO: ошибку подготовки запроса не обрабатывают
-    local res = sqlite:execute([[
+    local res, err = sqlite:execute([[
         DELETE FROM spawn_places
         WHERE x >= ? AND x <= ? AND y >= ? AND y <= ?
             AND (
@@ -38,6 +37,13 @@ local on_remove = function (x, y)
             );
     ]], x - distance, x + distance, y - distance, y + distance, distance, distance, distance, distance, distance, distance, distance, distance, distance)
 
+    if not res then
+        logs:write("error",
+            string.format("[services/grid/spawn/on_remove.lua] Ошибка подготовки запроса к бд. X: %d, Y: %d, ошибка: %s",
+                x, y, tostring(err)))
+        return nil, "common.prepare_failed"
+    end
+
     if res ~= sqlite.DONE then
         logs:write("error",
             string.format("[services/grid/spawn/on_remove.lua] Ошибка удаления неактуальных мест спавна. X: %d, Y: %d, код: %s, ошибка: %s",
@@ -47,8 +53,7 @@ local on_remove = function (x, y)
 
     local removed = sqlite:changes()
 
-    -- TODO: ошибку подготовки запроса не обрабатывают
-    res = sqlite:execute([[
+    res, err = sqlite:execute([[
         WITH RECURSIVE
             params(x0, y0, d) AS (
                 VALUES (?, ?, ?)
@@ -80,6 +85,13 @@ local on_remove = function (x, y)
                       AND max(abs(cells.x - square.x), abs(cells.y - square.y)) = square.d
             );
     ]], x, y, distance)
+
+    if not res then
+        logs:write("error",
+            string.format("[services/grid/spawn/on_remove.lua] Ошибка подготовки запроса к бд. X: %d, Y: %d, ошибка: %s",
+                x, y, tostring(err)))
+        return nil, "common.prepare_failed"
+    end
 
     if res ~= sqlite.DONE then
         logs:write("error",

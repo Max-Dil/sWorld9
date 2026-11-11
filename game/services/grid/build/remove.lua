@@ -8,6 +8,7 @@ local transaction = require("services.transaction")
 local get_key = require("services.user.get_key")
 local set_key = require("services.user.set_key")
 local limit_config = require("states.build.limit")
+local user_set_key = require("services.user.set_key")
 
 local remove = function (x, y)
     if type(x) ~= "number" or x % 1 ~= 0 then
@@ -79,17 +80,14 @@ local remove = function (x, y)
             if build_name then
                 local count_col = "count_build_" .. build_name
 
-                -- TODO: использовать user.set_key
-                local ok, err = sqlite:execute(
-                    string.format("UPDATE users SET %s = %s - 1 WHERE id = ?;",
-                        count_col, count_col),
-                    user_id)
+                local ok, err = user_set_key(user_id,
+                    string.format("%s = %s - 1", count_col, count_col))
 
-                if ok ~= sqlite.DONE then
+                if not ok then
                     tx_error = "Ошибка обновления счётчика зданий"
                     logs:write("error",
                         string.format("[services/grid/build/remove.lua] Ошибка обновления счётчика зданий. user_id: %d, колонка: %s, ошибка: %s",
-                            user_id, count_col, tostring(err) or tostring(sqlite:errmsg())))
+                            user_id, count_col, tostring(err)))
                     error(tx_error)
                 end
             end
