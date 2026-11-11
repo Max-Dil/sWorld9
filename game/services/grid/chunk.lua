@@ -3,32 +3,31 @@ local sqlite = require("db.sqlite.sqlite")
 local logs = require("luhtp.logs")
 
 local chunk = function (min_x, max_x, min_y, max_y)
-    -- TODO: на целое проверять
-    if type(min_x) ~= "number" then
+    if type(min_x) ~= "number" or min_x % 1 ~= 0 then
         logs:write("warning",
             string.format(
-                "[services/grid/chunk.lua] min_x должен быть числом. min_x: %s, тип: %s",
+                "[services/grid/chunk.lua] min_x должен быть целым числом. min_x: %s, тип: %s",
                     tostring(min_x), type(min_x)))
         return nil, "grid.min_x_invalid"
     end
-    if type(max_x) ~= "number" then
+    if type(max_x) ~= "number" or max_x % 1 ~= 0 then
         logs:write("warning",
             string.format(
-                "[services/grid/chunk.lua] max_x должен быть числом. max_x: %s, тип: %s",
+                "[services/grid/chunk.lua] max_x должен быть целым числом. max_x: %s, тип: %s",
                     tostring(max_x), type(max_x)))
         return nil, "grid.max_x_invalid"
     end
-    if type(min_y) ~= "number" then
+    if type(min_y) ~= "number" or min_y % 1 ~= 0 then
         logs:write("warning",
             string.format(
-                "[services/grid/chunk.lua] min_y должен быть числом. min_y: %s, тип: %s",
+                "[services/grid/chunk.lua] min_y должен быть целым числом. min_y: %s, тип: %s",
                     tostring(min_y), type(min_y)))
         return nil, "grid.min_y_invalid"
     end
-    if type(max_y) ~= "number" then
+    if type(max_y) ~= "number" or max_y % 1 ~= 0 then
         logs:write("warning",
             string.format(
-                "[services/grid/chunk.lua] max_y должен быть числом. max_y: %s, тип: %s",
+                "[services/grid/chunk.lua] max_y должен быть целым числом. max_y: %s, тип: %s",
                     tostring(max_y), type(max_y)))
         return nil, "grid.max_y_invalid"
     end
