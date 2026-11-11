@@ -29,10 +29,16 @@ local get = function (x, y)
             cells.build_level,
             cells.army_type,
             cells.army_count,
-            cells.defender,
-            cells.is_active,
-            cities.city_name
+            cells.build_timer,
+            cells.unit_timer,
+            cities.city_name,
+            owner.color AS user_color,
+            invader.color AS invader_color,
+            army.color AS army_color
         FROM cells
+        LEFT JOIN users owner ON owner.id = c.user_id
+        LEFT JOIN users invader ON invader.id = c.invader_id
+        LEFT JOIN users army ON army.id = c.army_id
         LEFT JOIN cities ON cities.x = cells.x AND cities.y = cells.y
         WHERE cells.x = ? AND cells.y = ?;
     ]])

@@ -544,7 +544,7 @@ document.addEventListener('DOMContentLoaded', (async function () {
             const statusEl = document.getElementById('loading-status');
             if (statusEl) statusEl.textContent = text;
         };
-        
+
         updateStatus('Загрузка изображений...');
         await loadAllImages();
         emojiSprites = createEmojiSprites(PIXEL_SIZE);
@@ -593,79 +593,573 @@ document.addEventListener('DOMContentLoaded', (async function () {
     };
     await startGame();
 
-    (function () {
-        let then = performance.now();
-        let frameCount = 0;
-        let fpsUpdateTime = then;
-        const fpsCounter = document.getElementById('fps-counter');
-        const fpsInterval = 1000 / 60;
+    const gameSettings = {
+        fps: 60,
+        sound: true,
+        graphics: 'vector',
+    }; // временно тут
 
-        const update = async function (timestamp) {
-            const now = performance.now();
-            const elapsed = now - then;
+    function getImageSource() {
+        return gameSettings.graphics === 'pixel' ? low32images : images;
+    }
 
-            if (now - fpsUpdateTime >= 1000) {
-                const currentFPS = Math.round((frameCount * 1000) / (now - fpsUpdateTime));
-                if (fpsCounter) {
-                    fpsCounter.textContent = currentFPS;
-                    if (currentFPS >= 55) fpsCounter.style.color = '#4CAF50';
-                    else if (currentFPS >= 30) fpsCounter.style.color = '#FFC107';
-                    else fpsCounter.style.color = '#F44336';
-                }
-                fpsUpdateTime = now;
-                frameCount = 0;
-            }
-            frameCount++;
+    function clearImageCaches() {
+        MapRenderer.clearCaches();
+    }
 
-            if (elapsed > fpsInterval) {
-                then = now - (elapsed % fpsInterval);
-                if (keys.ArrowLeft || keys.KeyA) camera.x += CAMERA_SPEED;
-                if (keys.ArrowRight || keys.KeyD) camera.x -= CAMERA_SPEED;
-                if (keys.ArrowUp || keys.KeyW) camera.y += CAMERA_SPEED;
-                if (keys.ArrowDown || keys.KeyS) camera.y -= CAMERA_SPEED;
+    const MapRenderer = (function () {
+        'use strict';
 
-                if (keys.ArrowLeft || keys.KeyA || keys.ArrowRight || keys.KeyD ||
-                    keys.ArrowUp || keys.KeyW || keys.ArrowDown || keys.KeyS) {
-                    sendCameraUpdate();
-                }
-
-                const cameraChanged =
-                    camera.x !== renderCache.cameraX ||
-                    camera.y !== renderCache.cameraY ||
-                    Math.abs(camera.scale - (renderCache.cameraScale || 1)) > 0.10;
-
-                if (cameraChanged || renderCache.needsRedraw) {
-                    renderCache.cameraX = camera.x;
-                    renderCache.cameraY = camera.y;
-                    renderCache.cameraScale = camera.scale;
-                    renderCache.needsRedraw = false;
-
-                    ctx.clearRect(0, 0, canvas.width, canvas.height);
-                    ctx.save();
-                    ctx.translate(camera.x, camera.y);
-                    ctx.scale(camera.scale, camera.scale);
-
-                    const topLeftX = -camera.x / camera.scale;
-                    const topLeftY = -camera.y / camera.scale;
-                    const bottomRightX = (canvas.width - camera.x) / camera.scale;
-                    const bottomRightY = (canvas.height - camera.y) / camera.scale;
-
-                    const minPixelX = Math.floor(topLeftX / PIXEL_SIZE);
-                    const minPixelY = Math.floor(topLeftY / PIXEL_SIZE);
-                    const maxPixelX = Math.ceil(bottomRightX / PIXEL_SIZE);
-                    const maxPixelY = Math.ceil(bottomRightY / PIXEL_SIZE);
-
-                    Particles.updateAndDrawAll(ctx);
-
-                    ctx.restore();
-                }
-                if (Particles.explosions.length > 0) {
-                    renderCache.needsRedraw = true;
-                }
-            }
-
-            requestAnimationFrame(update);
+        const CFG = {
+            NEUTRAL_COLOR: '#555',
+            COARSE_THRESHOLD: 1.15,
+            COARSE_STEP_FACTOR: 0.58,
+            DETAIL_THRESHOLD: 1,
+            OUTLINE_PAD: 24,
+            HIDE_DEFAULT_DEFENSE: false
         };
-        requestAnimationFrame(update);
+
+        const SEL_COLORS = {
+            attack: 'rgba(255, 0, 0, 0.7)',
+            move: 'rgba(0, 0, 255, 0.5)',
+            selected: 'rgba(0, 255, 255, 0.8)',
+            own: 'rgba(255, 255, 0, 0.6)'
+        };
+
+        const unitImages = new Map();
+        const buildImages = new Map();
+        const outlineCache = new WeakMap();
+        const numStrings = [];
+        const timeStrings = new Map();
+        const cityNames = new Map();
+
+        function numStr(n) {
+            return numStrings[n] || (numStrings[n] = String(n));
+        }
+
+        function cityName(raw) {
+            let s = cityNames.get(raw);
+            if (s === undefined) {
+                if (cityNames.size > 500) cityNames.clear();
+                s = sanitizeAndDisplay(String(raw));
+                cityNames.set(raw, s);
+            }
+            return s;
+        }
+
+        function minutesStr(m) {
+            let s = timeStrings.get(m);
+            if (s === undefined) {
+                const h = (m / 60) | 0;
+                s = h > 0 ? `${h}ч ${m % 60}м` : `${m}м`;
+                timeStrings.set(m, s);
+            }
+            return s;
+        }
+
+        function clearCaches() {
+            unitImages.clear();
+            buildImages.clear();
+            timeStrings.clear();
+            cityNames.clear();
+            renderCache.needsRedraw = true;
+        }
+
+        function getStateValue(collection, key) {
+            return collection instanceof Map ? collection.get(key) : collection?.[key];
+        }
+
+        function getUnitImage(type) {
+            if (type == null || !states.unit?.id_type) return null;
+            let img = unitImages.get(type);
+            if (img !== undefined) return img;
+            const name = getStateValue(states.unit.id_type, type);
+            img = name ? getImageSource()[name + '.png'] || null : null;
+            unitImages.set(type, img);
+            return img;
+        }
+
+        function getBuildImage(type, level) {
+            if (type == null || !states.build?.id_type) return null;
+            const lvl = level || 1;
+            const key = type * 100 + lvl;
+            let img = buildImages.get(key);
+            if (img !== undefined) return img;
+            const name = getStateValue(states.build.id_type, type);
+            img = name ? getImageSource()[name + lvl] || null : null;
+            buildImages.set(key, img);
+            return img;
+        }
+
+        function getBuildDefense(type, level) {
+            if (type == null) return 0;
+            const levels = getStateValue(states.build?.defend, type);
+            return getStateValue(levels, (level || 1) - 1) || 0;
+        }
+
+        function getOutlinedUnit(image, color) {
+            let byColor = outlineCache.get(image);
+            if (!byColor) {
+                byColor = new Map();
+                outlineCache.set(image, byColor);
+            }
+            let out = byColor.get(color);
+            if (out) return out;
+
+            const pad = CFG.OUTLINE_PAD;
+            const w = image.naturalWidth || image.width;
+            const h = image.naturalHeight || image.height;
+
+            out = document.createElement('canvas');
+            out.width = w + pad * 2;
+            out.height = h + pad * 2;
+            const c = out.getContext('2d');
+            c.imageSmoothingEnabled = false;
+
+            for (let dy = -pad; dy <= pad; dy++) {
+                for (let dx = -pad; dx <= pad; dx++) {
+                    if (dx || dy) c.drawImage(image, dx + pad, dy + pad);
+                }
+            }
+            c.globalCompositeOperation = 'source-in';
+            c.fillStyle = color;
+            c.fillRect(0, 0, out.width, out.height);
+            c.globalCompositeOperation = 'source-over';
+            c.drawImage(image, pad, pad);
+
+            byColor.set(color, out);
+            return out;
+        }
+
+        function createRectBatch() {
+            return { map: new Map(), active: [] };
+        }
+
+        function pushRect(batch, color, x, y, w, h) {
+            let arr = batch.map.get(color);
+            if (!arr) {
+                arr = [];
+                batch.map.set(color, arr);
+            }
+            if (arr.length === 0) batch.active.push(color);
+            arr.push(x, y, w, h);
+        }
+
+        function flushRects(batch) {
+            const { map, active } = batch;
+            for (let i = 0; i < active.length; i++) {
+                const color = active[i];
+                const arr = map.get(color);
+                ctx.fillStyle = color;
+                for (let j = 0; j < arr.length; j += 4) {
+                    ctx.fillRect(arr[j], arr[j + 1], arr[j + 2], arr[j + 3]);
+                }
+            }
+        }
+
+        function clearRects(batch) {
+            const { map, active } = batch;
+            for (let i = 0; i < active.length; i++) map.get(active[i]).length = 0;
+            active.length = 0;
+        }
+
+        const bgBatch = createRectBatch();
+        const borderBatch = createRectBatch();
+        const selBatch = createRectBatch();
+        const images_ = [];
+        const unitImgs = [];
+        const iconImgs = [];
+        const buildLocks = [];
+        const unitLocks = [];
+        const bars = [];
+
+        const TEXT_NAMES = ['city', 'defense', 'unit', 'warning', 'timerBuild', 'timerUnit'];
+        const texts = { city: [], defense: [], unit: [], warning: [], timerBuild: [], timerUnit: [] };
+
+        function clearBatches() {
+            clearRects(bgBatch);
+            clearRects(borderBatch);
+            clearRects(selBatch);
+            images_.length = 0;
+            unitImgs.length = 0;
+            iconImgs.length = 0;
+            buildLocks.length = 0;
+            unitLocks.length = 0;
+            bars.length = 0;
+            for (let i = 0; i < TEXT_NAMES.length; i++) texts[TEXT_NAMES[i]].length = 0;
+        }
+
+        let textStyles = null;
+        let stylesPixelSize = -1;
+
+        function buildTextStyles(P) {
+            stylesPixelSize = P;
+            textStyles = {
+                city: { font: `${P / 3}px "JetBrains Mono", monospace`, align: 'center', base: 'alphabetic', fill: '#fff' },
+                defense: { font: `${P / 3}px Arial`, align: 'right', base: 'top', fill: '#fff', stroke: 'rgba(0,0,0,.8)', width: 2 },
+                unit: { font: `bold ${P / 3}px Arial`, align: 'center', base: 'middle', fill: '#fff', stroke: '#000', width: 2 },
+                warning: { font: `bold ${P / 2}px Arial`, align: 'center', base: 'middle', fill: '#f44' },
+                timerBuild: { font: `bold ${P / 4.5}px "JetBrains Mono", monospace`, align: 'center', base: 'middle', fill: '#ffffff', stroke: '#000', width: 1.5 },
+                timerUnit: { font: `bold ${P / 4.5}px "JetBrains Mono", monospace`, align: 'center', base: 'middle', fill: '#4fc3f7', stroke: '#000', width: 1.5 }
+            };
+        }
+
+        let P = 0;
+        let frameTime = 0;
+        let borderWidth = 1;
+        let nextTimerUpdate = Infinity;
+        let myId = null;
+        let selection = null;
+        let isPixel = false;
+        const depleteIds = { logger: -1, quarry: -1, metallurgical: -1, gold: -1 };
+
+        function addBorder(batch, color, px, py, w) {
+            pushRect(batch, color, px, py, P, w);
+            pushRect(batch, color, px, py + P - w, P, w);
+            pushRect(batch, color, px, py + w, w, P - w * 2);
+            pushRect(batch, color, px + P - w, py + w, w, P - w * 2);
+        }
+
+        function addImage(arr, img, x, y, w, h) {
+            arr.push(img, x, y, w, h);
+        }
+
+        function drawImages(arr) {
+            for (let i = 0; i < arr.length; i += 5) {
+                ctx.drawImage(arr[i], arr[i + 1], arr[i + 2], arr[i + 3], arr[i + 4]);
+            }
+        }
+
+        function lockLabel(timer) {
+            const remaining = timer * 1000 - frameTime;
+            if (remaining <= 0) return '';
+            const minutes = Math.ceil(remaining / 60000);
+            const next = frameTime + remaining - (minutes - 1) * 60000;
+            if (next < nextTimerUpdate) nextTimerUpdate = next;
+            return minutesStr(minutes);
+        }
+
+        function collectCell(cell, x, y, detailed) {
+            const px = x * P;
+            const py = y * P;
+            const userColor = cell.user_color;
+
+            pushRect(bgBatch, userColor || CFG.NEUTRAL_COLOR, px, py, P, P);
+
+            if (detailed) {
+                const inv = cell.invader_color;
+                if (inv && inv !== userColor) addBorder(borderBatch, inv, px, py, borderWidth);
+            }
+
+            const buildType = cell.build_type;
+            if (buildType != null) {
+                const img = getBuildImage(buildType, cell.build_level);
+                if (img) addImage(images_, img, px, py, P, P);
+                if (cell.city_name) texts.city.push(cityName(cell.city_name), px + P / 2, py - P / 4);
+            }
+
+            const armyType = cell.army_type;
+            const armyCount = cell.army_count;
+            const hasArmy = armyType != null && armyCount > 0;
+            if (hasArmy) {
+                const unitImg = getUnitImage(armyType);
+                if (unitImg) {
+                    const armyColor = cell.army_color;
+                    if (detailed && armyColor) {
+                        const out = getOutlinedUnit(unitImg, armyColor);
+                        const w = unitImg.naturalWidth || unitImg.width;
+                        const h = unitImg.naturalHeight || unitImg.height;
+                        const padX = CFG.OUTLINE_PAD * P / w;
+                        const padY = CFG.OUTLINE_PAD * P / h;
+                        addImage(unitImgs, out, px - padX, py - padY, P + padX * 2, P + padY * 2);
+                    } else {
+                        addImage(unitImgs, unitImg, px, py, P, P);
+                    }
+                }
+                if (detailed) texts.unit.push(numStr(armyCount), px + P / 2, py + P * 0.78);
+            }
+
+            if (!detailed) return;
+
+            if (hasArmy && cell.unit_sleep > 0) {
+                const maxDelay = getStateValue(states.unit?.stat, armyType)?.delay || 1;
+                const barW = P * 0.8;
+                const fillW = barW * (1 - cell.unit_sleep / maxDelay);
+                bars.push(px + (P - barW) / 2, py + P * 0.9, barW, P * 0.1, fillW > 0 ? fillW : 0);
+            }
+
+            if (buildType != null) {
+                let depleted = false;
+                if (buildType === depleteIds.logger) depleted = cell.wood <= 0;
+                else if (buildType === depleteIds.quarry) depleted = cell.stone <= 0;
+                else if (buildType === depleteIds.metallurgical) depleted = cell.iron <= 0;
+                else if (buildType === depleteIds.gold) depleted = cell.gold <= 0;
+
+                if (depleted) {
+                    if (emojiSprites.error) {
+                        const s = P * 0.6;
+                        addImage(iconImgs, emojiSprites.error, px + (P - s) / 2, py + (P - s) / 2, s, s);
+                    } else {
+                        texts.warning.push('❗', px + P / 2, py + P / 2);
+                    }
+                }
+            }
+
+            if (cell.user_id !== myId) {
+                const defense = 1 + getBuildDefense(buildType, cell.build_level);
+                if (defense > 1 || !CFG.HIDE_DEFAULT_DEFENSE) {
+                    if (emojiSprites.shield) {
+                        const s = P * 0.5;
+                        addImage(iconImgs, emojiSprites.shield, px + P - s, py, s, s);
+                        texts.defense.push(numStr(defense), px + P - 2, py + 2);
+                    } else {
+                        texts.defense.push('🛡️' + defense, px + P - 2, py + 2);
+                    }
+                }
+            } else if (selection) {
+                addBorder(selBatch, SEL_COLORS.own, px, py, Math.max(1, 2 / camera.scale));
+            }
+
+            const buildTime = buildType != null && typeof cell.build_timer === 'number' ? lockLabel(cell.build_timer) : '';
+            const unitTime = hasArmy && typeof cell.unit_timer === 'number' ? lockLabel(cell.unit_timer) : '';
+            if (buildTime) {
+                buildLocks.push(px, py);
+                if (!hasArmy) texts.timerBuild.push(buildTime, px + P / 2, py + P / 2);
+            }
+            if (unitTime) {
+                unitLocks.push(px, py);
+                texts.timerUnit.push(unitTime, px + P / 2, py + P / 2);
+            }
+        }
+
+        function collectSelectionSet(set, color, width, minX, minY, maxX, maxY) {
+            if (!set || !set.size) return;
+            for (const key of set) {
+                const i = key.indexOf(',');
+                const x = +key.slice(0, i);
+                const y = +key.slice(i + 1);
+                if (x < minX || x > maxX || y < minY || y > maxY) continue;
+                addBorder(selBatch, color, x * P, y * P, width);
+            }
+        }
+
+        function collectSelection(minX, minY, maxX, maxY) {
+            const s = camera.scale;
+            collectSelectionSet(selection.moves, SEL_COLORS.move, Math.max(1, 2 / s), minX, minY, maxX, maxY);
+            collectSelectionSet(selection.attacks, SEL_COLORS.attack, Math.max(1, 3 / s), minX, minY, maxX, maxY);
+            if (selection.x >= minX && selection.x <= maxX && selection.y >= minY && selection.y <= maxY) {
+                addBorder(selBatch, SEL_COLORS.selected, selection.x * P, selection.y * P, Math.max(2, 4 / s));
+            }
+        }
+
+        function flushTexts() {
+            for (let n = 0; n < TEXT_NAMES.length; n++) {
+                const name = TEXT_NAMES[n];
+                const arr = texts[name];
+                if (arr.length === 0) continue;
+                const st = textStyles[name];
+
+                ctx.font = st.font;
+                ctx.textAlign = st.align;
+                ctx.textBaseline = st.base;
+
+                if (st.stroke) {
+                    ctx.strokeStyle = st.stroke;
+                    ctx.lineWidth = st.width;
+                    ctx.lineJoin = 'round';
+                    for (let i = 0; i < arr.length; i += 3) ctx.strokeText(arr[i], arr[i + 1], arr[i + 2]);
+                }
+                ctx.fillStyle = st.fill;
+                for (let i = 0; i < arr.length; i += 3) ctx.fillText(arr[i], arr[i + 1], arr[i + 2]);
+            }
+        }
+
+        function flushBatches() {
+            flushRects(bgBatch);
+            flushRects(borderBatch);
+
+            drawImages(images_);
+
+            if (buildLocks.length) {
+                ctx.fillStyle = 'rgba(3, 2, 0, 0.6)';
+                for (let i = 0; i < buildLocks.length; i += 2) ctx.fillRect(buildLocks[i], buildLocks[i + 1], P, P);
+            }
+
+            drawImages(unitImgs);
+
+            if (unitLocks.length) {
+                ctx.fillStyle = 'rgba(0,30,110,.5)';
+                for (let i = 0; i < unitLocks.length; i += 2) ctx.fillRect(unitLocks[i], unitLocks[i + 1], P, P);
+            }
+
+            drawImages(iconImgs);
+
+            if (bars.length) {
+                ctx.fillStyle = 'rgba(0,0,0,.7)';
+                for (let i = 0; i < bars.length; i += 5) ctx.fillRect(bars[i], bars[i + 1], bars[i + 2], bars[i + 3]);
+                ctx.fillStyle = '#FFD700';
+                for (let i = 0; i < bars.length; i += 5) {
+                    if (bars[i + 4] > 0) ctx.fillRect(bars[i], bars[i + 1], bars[i + 4], bars[i + 3]);
+                }
+                ctx.strokeStyle = 'rgba(255,255,255,.5)';
+                ctx.lineWidth = 1;
+                for (let i = 0; i < bars.length; i += 5) ctx.strokeRect(bars[i], bars[i + 1], bars[i + 2], bars[i + 3]);
+            }
+
+            flushRects(selBatch);
+            flushTexts();
+        }
+
+        function prepareFrame(wallTime) {
+            P = PIXEL_SIZE;
+            frameTime = wallTime;
+            myId = userData.id;
+            selection = typeof selectUnit !== 'undefined' && selectUnit ? selectUnit : null;
+            borderWidth = Math.max(0.35, 1.5 / camera.scale);
+            if (stylesPixelSize !== P) buildTextStyles(P);
+
+            const typeIds = states.build?.type_id;
+            if (typeIds) {
+                depleteIds.logger = getStateValue(typeIds, 'logger');
+                depleteIds.quarry = getStateValue(typeIds, 'quarry');
+                depleteIds.metallurgical = getStateValue(typeIds, 'metallurgical');
+                depleteIds.gold = getStateValue(typeIds, 'gold');
+            }
+        }
+
+        function buildScene() {
+            const scale = camera.scale;
+            const cellsPerPixel = 1 / scale;
+
+            const minX = Math.floor(-camera.x / scale / P);
+            const minY = Math.floor(-camera.y / scale / P);
+            const maxX = Math.ceil((canvas.width - camera.x) / scale / P);
+            const maxY = Math.ceil((canvas.height - camera.y) / scale / P);
+
+            if (cellsPerPixel > CFG.COARSE_THRESHOLD) {
+                const step = Math.max(1, Math.floor(cellsPerPixel * CFG.COARSE_STEP_FACTOR));
+                const size = P * step;
+                const startX = Math.floor(minX / step) * step;
+                const startY = Math.floor(minY / step) * step;
+                for (let y = startY; y <= maxY; y += step) {
+                    const row = grid[y];
+                    if (!row) continue;
+                    for (let x = startX; x <= maxX; x += step) {
+                        const cell = row[x];
+                        if (cell) pushRect(bgBatch, cell.invader_color || cell.user_color || CFG.NEUTRAL_COLOR, x * P, y * P, size, size);
+                    }
+                }
+                return;
+            }
+
+            const detailed = cellsPerPixel <= CFG.DETAIL_THRESHOLD;
+            for (let y = minY; y <= maxY; y++) {
+                const row = grid[y];
+                if (!row) continue;
+                for (let x = minX; x <= maxX; x++) {
+                    const cell = row[x];
+                    if (cell) collectCell(cell, x, y, detailed);
+                }
+            }
+            if (detailed && selection) collectSelection(minX, minY, maxX, maxY);
+        }
+
+        function render(wallTime) {
+            renderCache.cameraX = camera.x;
+            renderCache.cameraY = camera.y;
+            renderCache.cameraScale = camera.scale;
+            renderCache.needsRedraw = false;
+            nextTimerUpdate = Infinity;
+
+            prepareFrame(wallTime);
+            clearBatches();
+            buildScene();
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.save();
+            ctx.translate(camera.x, camera.y);
+            ctx.scale(camera.scale, camera.scale);
+            ctx.imageSmoothingEnabled = !isPixel;
+            flushBatches();
+            Particles.updateAndDrawAll(ctx);
+            ctx.restore();
+        }
+
+        const fpsCounter = document.getElementById('fps-counter');
+        let then = performance.now();
+        let fpsTime = then;
+        let frames = 0;
+        let lastGraphics = null;
+        let lastPixelSize = -1;
+
+        function updateFps(now) {
+            frames++;
+            if (now - fpsTime < 1000) return;
+            const fps = Math.round(frames * 1000 / (now - fpsTime));
+            if (fpsCounter) {
+                fpsCounter.textContent = fps;
+                fpsCounter.style.color = fps >= 55 ? '#4CAF50' : fps >= 30 ? '#FFC107' : '#F44336';
+            }
+            fpsTime = now;
+            frames = 0;
+        }
+
+        function moveCamera() {
+            const left = keys.ArrowLeft || keys.KeyA;
+            const right = keys.ArrowRight || keys.KeyD;
+            const up = keys.ArrowUp || keys.KeyW;
+            const down = keys.ArrowDown || keys.KeyS;
+            if (!(left || right || up || down)) return;
+
+            if (left) camera.x += CAMERA_SPEED;
+            if (right) camera.x -= CAMERA_SPEED;
+            if (up) camera.y += CAMERA_SPEED;
+            if (down) camera.y -= CAMERA_SPEED;
+            sendCameraUpdate();
+        }
+
+        function frame() {
+            requestAnimationFrame(frame);
+
+            const now = performance.now();
+            updateFps(now);
+
+            const interval = gameSettings.fpsInterval || 1000 / 60;
+            const elapsed = now - then;
+            if (elapsed < interval - 1) return;
+            then = now - (elapsed % interval);
+
+            moveCamera();
+
+            isPixel = gameSettings.graphics === 'pixel';
+            if (lastGraphics !== gameSettings.graphics || lastPixelSize !== PIXEL_SIZE) {
+                if (lastGraphics !== null) {
+                    unitImages.clear();
+                    buildImages.clear();
+                }
+                lastGraphics = gameSettings.graphics;
+                lastPixelSize = PIXEL_SIZE;
+                renderCache.needsRedraw = true;
+            }
+
+            const wallTime = Date.now();
+            const changed =
+                camera.x !== renderCache.cameraX ||
+                camera.y !== renderCache.cameraY ||
+                camera.scale !== renderCache.cameraScale;
+
+            if (changed || renderCache.needsRedraw || wallTime >= nextTimerUpdate) {
+                render(wallTime);
+            }
+
+            if (Particles.explosions.length > 0) renderCache.needsRedraw = true;
+        }
+
+        requestAnimationFrame(frame);
+
+        return {
+            clearCaches,
+            requestRedraw() { renderCache.needsRedraw = true; }
+        };
     })();
 }));
