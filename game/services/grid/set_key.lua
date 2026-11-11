@@ -25,17 +25,22 @@ local set_key = function (x, y, set_clause, value)
     end
 
     local sql = "UPDATE cells SET " .. set_clause .. " WHERE x = ? AND y = ?"
-    local res
+    local res, err
 
     if type(value) == "table" then
         local n = #value
         value[n + 1] = x
         value[n + 2] = y
-        -- TODO: ошибку подготовки запроса не обрабатывают
-        res = sqlite:execute(sql, table.unpack(value, 1, n + 2))
+        res, err = sqlite:execute(sql, table.unpack(value, 1, n + 2))
     else
-        -- TODO: ошибку подготовки запроса не обрабатывают
-        res = sqlite:execute(sql, value, x, y)
+        res, err = sqlite:execute(sql, value, x, y)
+    end
+
+    if not res then
+        logs:write("error",
+            string.format("[services/grid/set_key.lua] Ошибка подготовки запроса к бд. X: %d, Y: %d, ошибка: %s",
+                x, y, tostring(err)))
+        return nil, "common.prepare_failed"
     end
 
     if res ~= sqlite.DONE then
