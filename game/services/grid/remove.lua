@@ -3,6 +3,10 @@ local cell_remove = require("services.grid.cell.remove")
 local cell_check = require("services.grid.cell.check")
 local city_check = require("services.grid.city.check")
 local city_remove = require("services.grid.city.remove")
+local build_check = require("services.grid.build.check")
+local build_remove = require("services.grid.build.remove")
+local unit_check = require("services.grid.unit.check")
+local unit_remove = require("services.grid.build.remove")
 local transaction = require("services.transaction")
 local logs = require("luhtp.logs")
 
@@ -42,7 +46,28 @@ local remove = function (x, y)
             end
         end
 
-        -- TODO: надо удалять все рекурсивно а не одну cell
+        local build_exists = build_check(x, y)
+
+        if build_exists then
+            local ok, err = build_remove(x, y)
+
+            if not ok then
+                tx_error = err
+                error(err)
+            end
+        end
+
+        local unit_exists = unit_check(x, y)
+
+        if unit_exists then
+            local ok, err = unit_remove(x, y)
+
+            if not ok then
+                tx_error = err
+                error(err)
+            end
+        end
+
         local ok, err = cell_remove(x, y)
 
         if not ok then
