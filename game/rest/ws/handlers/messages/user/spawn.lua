@@ -2,7 +2,7 @@
 local logs = require("luhtp.logs")
 local spawn_spawn = require("services.grid.spawn.spawn")
 local user_get_key = require("services.user.get_key")
-local grid_get = require("grid.get")
+local grid_get = require("services.grid.get")
 local messages = require("rest.ws.modules.messages")
 
 local spawn = function (result, data, ws)

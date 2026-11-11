@@ -3,7 +3,7 @@ local logs = require("luhtp.logs")
 local cell_buy = require("services.grid.cell.buy")
 local cell_create = require("services.grid.cell.create")
 local transaction = require("services.transaction")
-local grid_get = require("grid.get")
+local grid_get = require("services.grid.get")
 local messages = require("rest.ws.modules.messages")
 
 local buy = function (result, data, ws)
