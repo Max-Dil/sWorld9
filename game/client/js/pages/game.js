@@ -1143,10 +1143,7 @@ document.addEventListener('DOMContentLoaded', (async function () {
             }
 
             const wallTime = Date.now();
-            const changed =
-                camera.x !== renderCache.cameraX ||
-                camera.y !== renderCache.cameraY ||
-                camera.scale !== renderCache.cameraScale;
+            const changed = camera.x !== renderCache.cameraX || camera.y !== renderCache.cameraY || camera.scale !== renderCache.cameraScale;
 
             if (changed || renderCache.needsRedraw || wallTime >= nextTimerUpdate) {
                 render(wallTime);
@@ -1159,7 +1156,9 @@ document.addEventListener('DOMContentLoaded', (async function () {
 
         return {
             clearCaches,
-            requestRedraw() { renderCache.needsRedraw = true; }
+            requestRedraw() {
+                renderCache.needsRedraw = true;
+            }
         };
     })();
 }));
