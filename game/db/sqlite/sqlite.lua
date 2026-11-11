@@ -210,8 +210,10 @@ local close = function (self)
             stmt:finalize()
         end
     end
+    table.clear(self.prepared)
     if self.db then
         self.db:close()
+        self.db = nil
     end
 end
 
