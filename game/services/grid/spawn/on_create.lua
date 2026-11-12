@@ -4,7 +4,7 @@ local sqlite = require("db.sqlite.sqlite")
 local logs = require("luhtp.logs")
 
 local distance = config.get_number("SPAWN_DISTANCE") or 6
- 
+
 local on_create = function (x, y)
     if type(x) ~= "number" or x % 1 ~= 0 then
         logs:write("warning",
