@@ -26,20 +26,20 @@ const sendAsyncMessage = (type, payload = {}, timeout = 10000) => {
         pendingRequests.set(request_id, { resolve, reject });
         if (!websocket || websocket.readyState !== WebSocket.OPEN) {
             pendingRequests.delete(request_id);
-            reject(new Error("WebSocket is not open"));
+            reject(new Error(window.i18n.t("ws.not_open")));
             return;
         }
         try {
             websocket.send(message);
         } catch (error) {
             pendingRequests.delete(request_id);
-            reject(new Error(`Failed to send message: ${error.message}`));
+            reject(new Error(window.i18n.t("ws.send_failed")));
             return;
         }
         const timeoutId = setTimeout(() => {
             if (pendingRequests.has(request_id)) {
                 pendingRequests.delete(request_id);
-                reject(new Error(`Request ${request_id} timed out`));
+                reject(new Error(window.i18n.t("ws.timeout")));
             }
         }, timeout);
         pendingRequests.get(request_id).timeoutId = timeoutId;
@@ -50,7 +50,7 @@ const sendCallbackMessage = (type, callback, payload = {}, timeout = 10000) => {
     const request_id = crypto.randomUUID();
     const message = LuaSer.encode({ type, request_id, ...payload });
     if (!websocket || websocket.readyState !== WebSocket.OPEN) {
-        callback(new Error("WebSocket is not open"), null);
+        callback(new Error(window.i18n.t("ws.not_open")), null);
         return;
     }
     pendingRequests.set(request_id, {
@@ -58,7 +58,7 @@ const sendCallbackMessage = (type, callback, payload = {}, timeout = 10000) => {
         timeoutId: setTimeout(() => {
             if (pendingRequests.has(request_id)) {
                 pendingRequests.delete(request_id);
-                callback(new Error(`Request ${request_id} timed out`), null);
+                callback(new Error(window.i18n.t("ws.timeout")), null);
             }
         }, timeout)
     });
@@ -66,7 +66,7 @@ const sendCallbackMessage = (type, callback, payload = {}, timeout = 10000) => {
         websocket.send(message);
     } catch (error) {
         pendingRequests.delete(request_id);
-        callback(new Error(`Failed to send message: ${error.message}`), null);
+        callback(new Error(window.i18n.t("ws.send_failed")), null);
     }
 };
 
@@ -137,9 +137,9 @@ const connectWebSocket = (handle_message, currentToken) => {
             for (const [request_id, request] of pendingRequests) {
                 clearTimeout(request.timeoutId);
                 if (request.reject) {
-                    request.reject(new Error(`WebSocket error for request ${request_id}: ${error.message}`));
+                    request.reject(new Error(window.i18n.t("ws.connection_error")));
                 } else if (request.callback) {
-                    request.callback(new Error(`WebSocket error for request ${request_id}: ${error.message}`), null);
+                    request.callback(new Error(window.i18n.t("ws.connection_error")), null);
                 }
             }
             pendingRequests.clear();
@@ -151,9 +151,9 @@ const connectWebSocket = (handle_message, currentToken) => {
             for (const [request_id, request] of pendingRequests) {
                 clearTimeout(request.timeoutId);
                 if (request.reject) {
-                    request.reject(new Error(`WebSocket closed before receiving response for request ${request_id}`));
+                    request.reject(new Error(window.i18n.t("ws.connection_closed")));
                 } else if (request.callback) {
-                    request.callback(new Error(`WebSocket closed before receiving response for request ${request_id}`), null);
+                    request.callback(new Error(window.i18n.t("ws.connection_closed")), null);
                 }
             }
             pendingRequests.clear();

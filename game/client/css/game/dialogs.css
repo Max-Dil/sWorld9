@@ -1,0 +1,271 @@
+/* client/css/game/dialogs.css */
+html.dialog-open {
+    overflow: hidden;
+}
+
+.dialog-overlay {
+    --dialog-color: #7cc4ff;
+    position: fixed;
+    inset: 0;
+    z-index: 3000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    padding: calc(16px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
+    background: rgba(0, 0, 0, 0.62);
+    overscroll-behavior: contain;
+    opacity: 1;
+    transition: opacity 180ms ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.dialog-entering,
+.dialog-leaving {
+    opacity: 0;
+}
+
+.dialog {
+    display: flex;
+    flex-direction: column;
+    width: min(420px, 100%);
+    max-height: 100%;
+    box-sizing: border-box;
+    overflow: hidden;
+    border: 1px solid var(--panel-border, rgba(255, 255, 255, 0.1));
+    border-top: 3px solid var(--dialog-color);
+    border-radius: 14px;
+    background: var(--panel-solid, #181818);
+    color: var(--text, #e8e8e8);
+    transform: translate3d(0, 0, 0) scale(1);
+    transition: transform 180ms ease;
+}
+
+.dialog-entering .dialog {
+    transform: translate3d(0, 10px, 0) scale(0.97);
+}
+
+.dialog-leaving .dialog {
+    transform: translate3d(0, 8px, 0) scale(0.98);
+}
+
+.dialog-success {
+    --dialog-color: #6fd08c;
+}
+
+.dialog-warning {
+    --dialog-color: #f0b35a;
+}
+
+.dialog-danger {
+    --dialog-color: #e06a6a;
+}
+
+.dialog-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 18px 20px 6px;
+}
+
+.dialog-badge {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--dialog-color);
+}
+
+.dialog-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.dialog-body {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 8px 20px 4px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.dialog-message {
+    margin: 0;
+    color: var(--text-muted, #b0b0b0);
+    font-size: 15px;
+    line-height: 1.5;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.dialog-rows {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    overflow: hidden;
+    border: 1px solid var(--panel-border, rgba(255, 255, 255, 0.1));
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.03);
+}
+
+.dialog-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    font-size: 14px;
+}
+
+.dialog-row+.dialog-row {
+    border-top: 1px solid var(--panel-border, rgba(255, 255, 255, 0.1));
+}
+
+.dialog-row-label {
+    margin: 0;
+    color: var(--text-muted, #b0b0b0);
+}
+
+.dialog-row-value {
+    margin: 0;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+.dialog-row-accent {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.dialog-row-accent .dialog-row-value {
+    color: var(--dialog-color);
+    font-size: 16px;
+}
+
+.dialog-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px 14px;
+    border: 1px solid var(--btn-border, rgba(255, 255, 255, 0.1));
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.05);
+    color: inherit;
+    font: inherit;
+    font-size: 16px;
+    outline: none;
+}
+
+.dialog-input:focus {
+    border-color: var(--dialog-color);
+}
+
+.dialog-input[aria-invalid="true"] {
+    border-color: #e06a6a;
+}
+
+.dialog-error {
+    margin: -6px 0 0;
+    color: #e06a6a;
+    font-size: 13px;
+}
+
+.dialog-actions {
+    display: flex;
+    gap: 10px;
+    padding: 16px 20px 20px;
+}
+
+.dialog-button {
+    flex: 1 1 0;
+    min-height: 44px;
+    padding: 10px 16px;
+    border: 1px solid var(--btn-border, rgba(255, 255, 255, 0.1));
+    border-radius: 10px;
+    background: var(--btn-bg, rgba(255, 255, 255, 0.04));
+    color: var(--text, #e8e8e8);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background 150ms ease, transform 100ms ease;
+}
+
+.dialog-button:hover {
+    background: var(--btn-hover, rgba(255, 255, 255, 0.12));
+}
+
+.dialog-button:active {
+    transform: scale(0.97);
+}
+
+.dialog-button:focus-visible {
+    outline: 2px solid var(--dialog-color);
+    outline-offset: 2px;
+}
+
+.dialog-button-primary {
+    border-color: transparent;
+    background: var(--dialog-color);
+    color: #101214;
+}
+
+.dialog-button-primary:hover {
+    background: color-mix(in srgb, var(--dialog-color) 85%, #fff);
+}
+
+@media (max-width: 560px) {
+    .dialog-overlay {
+        align-items: flex-end;
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    .dialog {
+        width: 100%;
+        border-bottom-left-radius: 0;
+        border-bottom-right-radius: 0;
+    }
+
+    .dialog-entering .dialog,
+    .dialog-leaving .dialog {
+        transform: translate3d(0, 40px, 0);
+    }
+
+    .dialog-actions {
+        flex-direction: column-reverse;
+        padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    }
+}
+
+@media (max-height: 420px) and (orientation: landscape) {
+    .dialog-overlay {
+        align-items: center;
+        padding: 8px;
+    }
+
+    .dialog {
+        width: min(480px, 100%);
+        border-radius: 14px;
+    }
+
+    .dialog-actions {
+        flex-direction: row;
+        padding-bottom: 14px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .dialog-overlay,
+    .dialog,
+    .dialog-button {
+        transition: none;
+    }
+}

@@ -2,22 +2,22 @@
 let images_path = {
     version: "1.0",
     buildings: {
-        logger: {path: "logger", name: ".png", count: 4},
-        quarry: {path: "quarry", name: ".png", count: 4},
-        metallurgical: {path: "metallurgical", name: ".png", count: 4},
-        gold: {path: "gold", name: ".png", count: 4},
-        capital: {path: "capital", name: ".png", count: 5},
-        housing: {path: "housing", name: ".png", count: 4},
-        bank: {path: "bank", name: ".png", count: 4},
-        barracks: {path: "barracks", name: ".png", count: 4},
-        fortress: {path: "fortress", name: ".png", count: 4},
-        tank: {path: "tank", name: ".png", count: 4},
-        warehouse: {path: "warehouse", name: ".png", count: 4},
-        gunner: {path: "gunner", name: ".png", count: 4},
+        logger: { path: "logger", name: ".png", count: 4 },
+        quarry: { path: "quarry", name: ".png", count: 4 },
+        metallurgical: { path: "metallurgical", name: ".png", count: 4 },
+        gold: { path: "gold", name: ".png", count: 4 },
+        capital: { path: "capital", name: ".png", count: 5 },
+        housing: { path: "housing", name: ".png", count: 4 },
+        bank: { path: "bank", name: ".png", count: 4 },
+        barracks: { path: "barracks", name: ".png", count: 4 },
+        fortress: { path: "fortress", name: ".png", count: 4 },
+        tank: { path: "tank", name: ".png", count: 4 },
+        warehouse: { path: "warehouse", name: ".png", count: 4 },
+        gunner: { path: "gunner", name: ".png", count: 4 },
     },
-    other: ["artillery.png","recruit.png","icon_gold.png","icon_iron.png","icon_stone.png",
-    "icon_wood.png","nuclear_artillery.png","rocket_launcher.png","sniper.png",
-    "tank.png","tank2.png","unit.png"]
+    other: ["artillery.png", "recruit.png", "icon_gold.png", "icon_iron.png", "icon_stone.png",
+        "icon_wood.png", "nuclear_artillery.png", "rocket_launcher.png", "sniper.png",
+        "tank.png", "tank2.png", "unit.png"]
 };
 
 export const images = {};
@@ -28,17 +28,17 @@ const createLoadingIndicator = () => {
     loadingIndicator.id = 'loadingIndicator';
     loadingIndicator.innerHTML = `
         <div class="loading-container">
-            <div class="loading-title">Загрузка ресурсов...</div>
+            <div class="loading-title">${window.i18n.t('game.resources_loading')}</div>
             <div class="loading-progress-container">
                 <div class="loading-progress-bar">
                     <div class="loading-progress-fill"></div>
                 </div>
                 <div class="loading-progress-text">0%</div>
             </div>
-            <div class="loading-details">Подготовка изображений...</div>
+            <div class="loading-details">${window.i18n.t('game.resources_preparing')}</div>
         </div>
     `;
-    
+
     loadingIndicator.style.cssText = `
         position: fixed;
         top: 0;
@@ -52,7 +52,7 @@ const createLoadingIndicator = () => {
         align-items: center;
         z-index: 10000;
     `;
-    
+
     const style = document.createElement('style');
     style.textContent = `
         .loading-container {
@@ -103,16 +103,16 @@ const createLoadingIndicator = () => {
             min-height: 20px;
         }
     `;
-    
+
     document.head.appendChild(style);
     document.body.appendChild(loadingIndicator);
-    
+
     return {
         updateProgress: (percentage, details = '') => {
             const fill = loadingIndicator.querySelector('.loading-progress-fill');
             const text = loadingIndicator.querySelector('.loading-progress-text');
             const detailsEl = loadingIndicator.querySelector('.loading-details');
-            
+
             if (fill) fill.style.width = percentage + '%';
             if (text) text.textContent = Math.round(percentage) + '%';
             if (detailsEl && details) detailsEl.textContent = details;
@@ -168,17 +168,17 @@ class ImageCache {
 
     async needsRefresh() {
         if (!this.useIndexedDB || !this.db) return true;
-        
+
         return new Promise((resolve) => {
             const transaction = this.db.transaction(['metadata'], 'readonly');
             const store = transaction.objectStore('metadata');
             const request = store.get('version');
-            
+
             request.onsuccess = () => {
                 const storedVersion = request.result;
                 resolve(storedVersion !== images_path.version);
             };
-            
+
             request.onerror = () => resolve(true);
         });
     }
@@ -190,17 +190,17 @@ class ImageCache {
                 const imagesStore = transaction.objectStore('images');
                 const low32Store = transaction.objectStore('low32images');
                 const metadataStore = transaction.objectStore('metadata');
-                
+
                 let completed = 0;
                 const checkCompletion = () => {
                     completed++;
                     if (completed === 3) resolve();
                 };
-                
+
                 imagesStore.clear().onsuccess = checkCompletion;
                 low32Store.clear().onsuccess = checkCompletion;
                 metadataStore.clear().onsuccess = checkCompletion;
-                
+
                 imagesStore.clear().onerror = checkCompletion;
                 low32Store.clear().onerror = checkCompletion;
                 metadataStore.clear().onerror = checkCompletion;
@@ -253,7 +253,7 @@ const createLowQualityImage = (img, maxSize) => {
 
         let width = img.width;
         let height = img.height;
-        
+
         if (width > height) {
             if (width > maxSize) {
                 height = (height * maxSize) / width;
@@ -265,12 +265,12 @@ const createLowQualityImage = (img, maxSize) => {
                 height = maxSize;
             }
         }
-        
+
         canvas.width = Math.round(width);
         canvas.height = Math.round(height);
-        
+
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        
+
         canvas.toBlob((blob) => {
             const lowQualityImg = new Image();
             lowQualityImg.onload = () => resolve(lowQualityImg);
@@ -285,7 +285,7 @@ export const loadAllImages = () => {
         let totalTasks = 0;
         let completedTasks = 0;
         let hasError = false;
-        
+
         const loadingIndicator = createLoadingIndicator();
         const cache = await new ImageCache().init();
 
@@ -310,21 +310,21 @@ export const loadAllImages = () => {
             completedTasks++;
             const percentage = (completedTasks / totalTasks) * 100;
             loadingIndicator.updateProgress(
-                percentage, 
-                `Обработано ${completedTasks} из ${totalTasks}`
+                percentage,
+                window.i18n.t('game.resources_progress', { done: completedTasks, total: totalTasks })
             );
         };
 
         const checkCompletion = () => {
             updateProgress();
-            
+
             if (completedTasks >= totalTasks) {
                 cache.saveVersion();
                 setTimeout(() => {
                     loadingIndicator.remove();
                     images_path = undefined;
                     if (hasError) {
-                        showNotification('Некоторые изображения не загрузились, возможны графические артефакты');
+                        showNotification(window.i18n.t('game.images_failed'), 'warning');
                     }
                     resolve();
                 }, 500);
@@ -342,7 +342,7 @@ export const loadAllImages = () => {
                 canvas128.width = low32.width;
                 canvas128.height = low32.height;
                 ctx128.drawImage(low32, 0, 0);
-                
+
                 canvas128.toBlob(async (blob128) => {
                     if (blob128) await cache.saveImage('low32images', key, blob128);
                 });
@@ -357,13 +357,13 @@ export const loadAllImages = () => {
             try {
                 const cached = await cache.getImage('images', key);
                 const cached128 = await cache.getImage('low32images', key);
-                
+
                 if (cached && cached128) {
                     const img = new Image();
                     img.onload = () => {
                         images[key] = img;
                         checkCompletion();
-                        
+
                         const low32 = new Image();
                         low32.onload = () => {
                             low32images[key] = low32;
@@ -375,9 +375,9 @@ export const loadAllImages = () => {
                 } else {
                     const response = await fetch(src);
                     const blob = await response.blob();
-                    
+
                     await cache.saveImage('images', key, blob);
-                    
+
                     const img = new Image();
                     img.onload = async () => {
                         images[key] = img;

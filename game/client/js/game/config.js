@@ -3,3 +3,4 @@ export const PIXEL_SIZE = 15;
 export const CAMERA_SPEED = 30;
 export const TAP_THRESHOLD = 20;
 export const CHUNK_SIZE = 64;
+export const CELL_ENERGY_COST = 2;

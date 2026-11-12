@@ -10,11 +10,15 @@ import {
     PIXEL_SIZE,
     CAMERA_SPEED,
     TAP_THRESHOLD,
-    CHUNK_SIZE
+    CHUNK_SIZE,
+    CELL_ENERGY_COST
 } from '/js/game/config.js';
 import { images, low32images, loadAllImages } from '/js/game/images.js';
 import { createEmojiSprites } from '/js/game/emojiSprites.js';
 import { showNotification } from '/js/game/notifications.js';
+import { dialogs, replaceNativeDialogs } from '/js/game/dialogs.js';
+
+replaceNativeDialogs();
 
 document.addEventListener('DOMContentLoaded', (async function () {
     function sanitizeAndDisplay(text) {
@@ -44,7 +48,7 @@ document.addEventListener('DOMContentLoaded', (async function () {
         audio.currentTime = 0;
 
         audio.play().catch(error => {
-            console.error('Ошибка воспроизведения:', error);
+            console.error('Playback error:', error);
         });
     }
 
@@ -218,6 +222,39 @@ document.addEventListener('DOMContentLoaded', (async function () {
             };
         }
 
+        const formatCoins = (value) => Number(value).toFixed(2);
+
+        const confirmCellPurchase = async (x, y, price) => {
+            const rows = [
+                { label: i18n.t('grid.buy_price'), value: formatCoins(price.current_price), accent: true },
+                { label: i18n.t('grid.buy_energy'), value: CELL_ENERGY_COST, accent: true },
+                { label: i18n.t('grid.buy_next_price'), value: formatCoins(price.price) },
+            ];
+            if (typeof userData?.money === 'number') {
+                rows.push({ label: i18n.t('grid.buy_balance'), value: formatCoins(userData.money) });
+            }
+            if (typeof userData?.energy === 'number') {
+                rows.push({ label: i18n.t('grid.buy_energy_balance'), value: userData.energy });
+            }
+            const confirmed = await dialogs.confirm({
+                title: i18n.t('grid.buy_title'),
+                message: i18n.t('grid.buy_message', { x, y }),
+                rows,
+                tone: 'info',
+                confirmText: i18n.t('grid.buy_action'),
+            });
+            if (!confirmed) return;
+
+            sendCallbackMessage("grid_cell_buy", function (buyErr) {
+                if (buyErr) {
+                    showNotification(buyErr?.message || i18n.t('grid.buy_error'), "error");
+                    return;
+                }
+                showNotification(i18n.t('grid.buy_success'), 'success');
+                sendMessage("user_get_data");
+            }, { x, y });
+        };
+
         const handleTap = async (clientX, clientY) => {
             const { pixelX, pixelY } = getPixelCoords(clientX, clientY);
 
@@ -246,23 +283,11 @@ document.addEventListener('DOMContentLoaded', (async function () {
             if (isAdjacentToPlayer) {
                 sendCallbackMessage("grid_cell_price", function (costErr, costData) {
                     if (costErr) {
-                        showNotification(String(costErr?.error || costErr || 'Ошибка получения стоимости'), "error");
+                        showNotification(costErr?.message || i18n.t('grid.price_failed'), "error");
                         return;
                     }
 
-                    console.log(costData);
-                    const message = `Стоимость следующей клетки ${Number(costData.data.price).toFixed(2)} монет.\nКупить клетку за ${Number(costData.data.current_price).toFixed(2)} монет?`;
-
-                    if (!confirm(message)) return;
-
-                    sendCallbackMessage("grid_cell_buy", function (buyErr, buyData) {
-                        if (buyErr) {
-                            showNotification(String(buyErr?.error || buyErr || 'Ошибка покупки'), "error");
-                            return;
-                        }
-                        showNotification('Клетка успешно куплена!', 'success');
-                        sendMessage("user_get_data");
-                    }, { x: pixelX, y: pixelY });
+                    confirmCellPurchase(pixelX, pixelY, costData.data);
                 }, { x: pixelX, y: pixelY });
             }
         };
@@ -462,7 +487,7 @@ document.addEventListener('DOMContentLoaded', (async function () {
                                     updateStats(userData, states);
                                 }
                             } else {
-                                showNotification(String(err?.message || err || 'Неизвестная ошибка'), "error");
+                                showNotification(String(err?.message || i18n.t('game.unknown_error')), "error");
                             }
                         });
                     } else {
@@ -589,18 +614,18 @@ document.addEventListener('DOMContentLoaded', (async function () {
             if (statusEl) statusEl.textContent = text;
         };
 
-        updateStatus('Загрузка изображений...');
+        updateStatus(i18n.t('game.loading_images'));
         await loadAllImages();
         emojiSprites = createEmojiSprites(PIXEL_SIZE);
 
-        updateStatus('Инициализация частиц...');
+        updateStatus(i18n.t('game.loading_particles'));
         Particles.init(PIXEL_SIZE);
 
-        updateStatus('Загрузка данных пользователя...');
+        updateStatus(i18n.t('game.loading_user'));
         userData = (await sendAsyncMessage("user_get_data")).data;
         console.log(userData);
 
-        updateStatus('Загрузка данных игры...');
+        updateStatus(i18n.t('game.loading_game'));
         states = (await sendAsyncMessage("default_states")).data;
         console.log("states", states);
 
@@ -608,9 +633,9 @@ document.addEventListener('DOMContentLoaded', (async function () {
         let capitalY = userData ? userData.capital_Y : undefined;
 
         if (typeof capitalX !== 'number' || typeof capitalY !== 'number') {
-            updateStatus('Поиск места для спавна...');
+            updateStatus(i18n.t('game.loading_spawn'));
             const spawnResponse = await sendAsyncMessage("user_spawn", {
-                language: (i18n && i18n.language) || navigator.language,
+                language: i18n.lang,
             });
             if (
                 spawnResponse &&
@@ -625,14 +650,14 @@ document.addEventListener('DOMContentLoaded', (async function () {
                     userData.capitalY = capitalY;
                 }
             } else {
-                console.error("Не удалось выполнить спавн пользователя:", spawnResponse);
+                console.error("Failed to spawn user:", spawnResponse);
             }
         }
-        updateStatus('Перенос к столице...');
+        updateStatus(i18n.t('game.loading_capital'));
 
         overlay.remove();
 
-        showNotification("Привествуем в мире sWorld!");
+        showNotification(i18n.t('game.welcome'));
 
         window.addEventListener('resize', resizeCanvas);
         resizeCanvas();
@@ -643,7 +668,7 @@ document.addEventListener('DOMContentLoaded', (async function () {
         fps: 60,
         sound: true,
         graphics: 'vector',
-    }; // временно тут
+    };
 
     function getImageSource() {
         return gameSettings.graphics === 'pixel' ? low32images : images;
@@ -697,7 +722,7 @@ document.addEventListener('DOMContentLoaded', (async function () {
             let s = timeStrings.get(m);
             if (s === undefined) {
                 const h = (m / 60) | 0;
-                s = h > 0 ? `${h}ч ${m % 60}м` : `${m}м`;
+                s = h > 0 ? i18n.t('game.time_hours_minutes', { h, m: m % 60 }) : i18n.t('game.time_minutes', { m });
                 timeStrings.set(m, s);
             }
             return s;

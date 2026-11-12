@@ -11,13 +11,13 @@ let initialized = false;
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-function text(key, fallback) {
-    return window.i18n?.t(key) || fallback;
+function text(key) {
+    return window.i18n ? window.i18n.t(key) : key;
 }
 
 function getMessage(message) {
     const value = typeof message === 'string' ? message : message?.message || message;
-    return String(value || text('notifications.unknown_error', 'Неизвестная ошибка')).trim().slice(0, 500);
+    return String(value || text('notifications.unknown_error')).trim().slice(0, 500);
 }
 
 function init() {
@@ -30,7 +30,7 @@ function init() {
         document.body.appendChild(container);
     }
     container.setAttribute('role', 'region');
-    container.setAttribute('aria-label', text('notifications.region', 'Уведомления'));
+    container.setAttribute('aria-label', text('notifications.region'));
     document.addEventListener('visibilitychange', handleVisibility);
     window.addEventListener('pagehide', clear);
 }
@@ -45,7 +45,7 @@ function createItem(message, type, options) {
     el.tabIndex = 0;
     el.setAttribute('role', type === 'error' ? 'alert' : 'status');
     el.setAttribute('aria-atomic', 'true');
-    el.title = text('notifications.close', 'Закрыть уведомление');
+    el.title = text('notifications.close');
 
     const description = document.createElement('p');
     description.className = 'notification-message';
