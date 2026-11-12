@@ -83,6 +83,14 @@ I18N_LOCALES.ru = {
     "game.chat_placeholder": "Введите сообщение...",
     "game.loading": "Загрузка...",
 
+    "notifications.region": "Уведомления",
+    "notifications.close": "Закрыть уведомление",
+    "notifications.info": "Информация",
+    "notifications.success": "Готово",
+    "notifications.warning": "Внимание",
+    "notifications.error": "Ошибка",
+    "notifications.unknown_error": "Неизвестная ошибка",
+
     "common.not_authorized": "Не авторизован",
     "common.user_id_invalid": "user_id должен быть целым числом",
     "common.x_invalid": "x должен быть целым числом",

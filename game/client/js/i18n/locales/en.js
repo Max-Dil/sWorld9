@@ -83,6 +83,14 @@ I18N_LOCALES.en = {
     "game.chat_placeholder": "Enter a message...",
     "game.loading": "Loading...",
 
+    "notifications.region": "Notifications",
+    "notifications.close": "Close notification",
+    "notifications.info": "Information",
+    "notifications.success": "Success",
+    "notifications.warning": "Warning",
+    "notifications.error": "Error",
+    "notifications.unknown_error": "Unknown error",
+
     "common.not_authorized": "Unauthorized",
     "common.user_id_invalid": "user_id must be a integer",
     "common.x_invalid": "x must be an integer",

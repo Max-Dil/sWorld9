@@ -14,6 +14,7 @@ import {
 } from '/js/game/config.js';
 import { images, low32images, loadAllImages } from '/js/game/images.js';
 import { createEmojiSprites } from '/js/game/emojiSprites.js';
+import { showNotification } from '/js/game/notifications.js';
 
 document.addEventListener('DOMContentLoaded', (async function () {
     function sanitizeAndDisplay(text) {
@@ -587,6 +588,8 @@ document.addEventListener('DOMContentLoaded', (async function () {
         updateStatus('Перенос к столице...');
 
         overlay.remove();
+
+        showNotification("Привествуем в мире sWorld!");
 
         window.addEventListener('resize', resizeCanvas);
         resizeCanvas();
