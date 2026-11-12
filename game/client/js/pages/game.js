@@ -908,7 +908,7 @@ document.addEventListener('DOMContentLoaded', (async function () {
                 }
             }
 
-            if (cell.user_id !== myId) {
+            if (cell.user_id !== myId && cell.invader_id !== myId) {
                 const defense = 1 + getBuildDefense(buildType, cell.build_level);
                 if (defense > 1 || !CFG.HIDE_DEFAULT_DEFENSE) {
                     if (emojiSprites.shield) {
@@ -1068,6 +1068,7 @@ document.addEventListener('DOMContentLoaded', (async function () {
         }
 
         function render(wallTime) {
+            lastRenderAt = wallTime;
             renderCache.cameraX = camera.x;
             renderCache.cameraY = camera.y;
             renderCache.cameraScale = camera.scale;
@@ -1090,6 +1091,8 @@ document.addEventListener('DOMContentLoaded', (async function () {
 
         const fpsCounter = document.getElementById('fps-counter');
         let then = performance.now();
+        const FORCE_REDRAW_INTERVAL = 10000;
+        let lastRenderAt = 0;
         let fpsTime = then;
         let frames = 0;
         let lastGraphics = null;
@@ -1147,8 +1150,9 @@ document.addEventListener('DOMContentLoaded', (async function () {
 
             const wallTime = Date.now();
             const changed = camera.x !== renderCache.cameraX || camera.y !== renderCache.cameraY || camera.scale !== renderCache.cameraScale;
+            const forceRedraw = wallTime - lastRenderAt >= FORCE_REDRAW_INTERVAL;
 
-            if (changed || renderCache.needsRedraw || wallTime >= nextTimerUpdate) {
+            if (changed || renderCache.needsRedraw || wallTime >= nextTimerUpdate || forceRedraw) {
                 render(wallTime);
             }
 
