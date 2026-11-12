@@ -113,6 +113,7 @@ local connect = function (req, res, client_data)
         local telegram = type(user.telegram) == "string" and user.telegram or nil
         local tg_chat_id = type(user.tg_chat_id) == "number" and user.tg_chat_id or nil
         local is_admin = user.is_admin == true
+        local is_premium = user.is_premium
 
         local user_exists, check_err = user_check(user_id)
         if user_exists == nil then
@@ -135,7 +136,7 @@ local connect = function (req, res, client_data)
                     tostring(user_id), host))
         end
 
-        local ok_update, update_err = user_update_auth(user_id, telegram, tg_chat_id, is_admin)
+        local ok_update, update_err = user_update_auth(user_id, telegram, tg_chat_id, is_admin, is_premium)
         if not ok_update then
             logs:write("error",
                 string.format("[rest/http/routers/game/endpoints/connect.lua] Не удалось обновить данные пользователя. user_id: %s, ошибка: %s, Host: %s",
@@ -149,7 +150,7 @@ local connect = function (req, res, client_data)
         ws.user_id = user_id
         ws.telegram = telegram
         ws.tg_chat_id = tg_chat_id
-        ws.is_premium = user.is_premium
+        ws.is_premium = is_premium
         ws.is_admin = is_admin
         ws.loaded_chunks = {}
 

@@ -255,6 +255,7 @@ I18N_LOCALES.en = {
     "server.domain_taken": "Domain is already taken",
     "server.max_players_invalid": "Invalid max_players",
     "server.is_premium_invalid": "Invalid is_premium",
+    "server.is_admin_invalid": "Invalid is_admin",
     "server.not_found": "Server not found",
     "server.create_failed": "Failed to create the server",
     "server.update_failed": "Failed to update the server",

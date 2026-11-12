@@ -21,6 +21,7 @@ local migration = function (sqlite)
             telegram                  TEXT,
             tg_chat_id                BIGINT,
             is_admin                  INTEGER NOT NULL DEFAULT 0,
+            is_premium                INTEGER NOT NULL DEFAULT 0,
 
             creation_cost             REAL,
             color                     TEXT,

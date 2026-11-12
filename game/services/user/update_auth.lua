@@ -3,7 +3,7 @@ local sqlite = require("db.sqlite.sqlite")
 local logs = require("luhtp.logs")
 local set_key = require("services.user.set_key")
 
-local update_auth = function (user_id, telegram, tg_chat_id, is_admin)
+local update_auth = function (user_id, telegram, tg_chat_id, is_admin, is_premium)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 then
         logs:write("warning", string.format(
             "[services/user/update_auth.lua] user_id не является целым числом. user_id: %s, тип: %s",
@@ -32,10 +32,18 @@ local update_auth = function (user_id, telegram, tg_chat_id, is_admin)
         return nil, "user.is_admin_invalid"
     end
 
-    local ok, err = set_key(user_id, "telegram = ?, tg_chat_id = ?, is_admin = ?", {
+    if type(is_premium) ~= "boolean" then
+        logs:write("warning", string.format(
+            "[services/user/update_auth.lua] is_premuim не является булевым значением. user_id: %d, тип: %s",
+                user_id, type(is_premium)))
+        return nil, "user.is_premium_invalid"
+    end
+
+    local ok, err = set_key(user_id, "telegram = ?, tg_chat_id = ?, is_admin = ?, is_premium = ?", {
         telegram,
         tg_chat_id,
         is_admin and 1 or 0,
+        is_premium and 1 or 0
     })
 
     if not ok then
@@ -52,8 +60,8 @@ local update_auth = function (user_id, telegram, tg_chat_id, is_admin)
     end
 
     logs:write("info", string.format(
-        "[services/user/update_auth.lua] Данные пользователя обновлены. user_id: %d, telegram: %s, tg_chat_id: %s, is_admin: %s",
-            user_id, tostring(telegram), tostring(tg_chat_id), tostring(is_admin)))
+        "[services/user/update_auth.lua] Данные пользователя обновлены. user_id: %d, telegram: %s, tg_chat_id: %s, is_admin: %s, is_premium: %s",
+            user_id, tostring(telegram), tostring(tg_chat_id), tostring(is_admin), tostring(is_premium)))
 
     return true
 end

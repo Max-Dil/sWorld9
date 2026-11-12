@@ -255,6 +255,7 @@ I18N_LOCALES.ru = {
     "server.domain_taken": "Домен уже занят",
     "server.max_players_invalid": "Не валидный max_players",
     "server.is_premium_invalid": "Не валидный is_premium",
+    "server.is_admin_invalid": "Не валидный is_admin",
     "server.not_found": "Сервер не найден",
     "server.create_failed": "Не удалось создать сервер",
     "server.update_failed": "Не удалось обновить сервер",
