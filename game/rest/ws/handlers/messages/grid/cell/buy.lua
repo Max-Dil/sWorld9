@@ -61,7 +61,7 @@ local buy = function (result, data, ws)
         string.format("[rest/ws/handlers/messages/grid/cell/buy.lua] Покупка клетки выполнена. user_id: %d, X: %d, Y: %d",
             user_id, x, y))
 
-    messages.send_visible("update_cell", grid_get(x, y), x, y)
+    messages.send_visible("cell_update", grid_get(x, y), x, y)
 
     result.data = { x = x, y = y }
 end

@@ -2,7 +2,7 @@
 local user_get = require("services.user.get")
 local logs = require("luhtp.logs")
 
-local get_data = function (result, data, ws)
+local get_data = function (result, _, ws)
     local user_id = ws.user_id
 
     local user_data, err = user_get(user_id)

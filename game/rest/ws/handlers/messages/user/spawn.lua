@@ -42,11 +42,11 @@ local spawn = function (result, data, ws)
         string.format("[rest/ws/handlers/user/spawn.lua] Игрок заспавнен. user_id: %d, X: %d, Y: %d",
             user_id, x, y))
 
-    messages.send_visible("update_cell", grid_get(x, y), x, y)
-    messages.send_visible("update_cell", grid_get(x - 1, y), x - 1, y)
-    messages.send_visible("update_cell", grid_get(x, y - 1), x, y - 1)
-    messages.send_visible("update_cell", grid_get(x + 1, y), x + 1, y)
-    messages.send_visible("update_cell", grid_get(x, y + 1), x, y + 1)
+    messages.send_visible("cell_update", grid_get(x, y), x, y)
+    messages.send_visible("cell_update", grid_get(x - 1, y), x - 1, y)
+    messages.send_visible("cell_update", grid_get(x, y - 1), x, y - 1)
+    messages.send_visible("cell_update", grid_get(x + 1, y), x + 1, y)
+    messages.send_visible("cell_update", grid_get(x, y + 1), x, y + 1)
 
     result.data = { x = x, y = y }
 end

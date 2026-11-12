@@ -222,6 +222,49 @@ document.addEventListener('DOMContentLoaded', (async function () {
             const { pixelX, pixelY } = getPixelCoords(clientX, clientY);
 
             const cell = grid[pixelY]?.[pixelX];
+
+            if (cell) {
+                return;
+            }
+
+            const directions = [
+                { dx: 1, dy: 0 },
+                { dx: -1, dy: 0 },
+                { dx: 0, dy: 1 },
+                { dx: 0, dy: -1 },
+            ];
+
+            let isAdjacentToPlayer = false;
+            for (const dir of directions) {
+                const neighbor = grid[pixelY + dir.dy]?.[pixelX + dir.dx];
+                if (neighbor && neighbor.user_id === userData.id) {
+                    isAdjacentToPlayer = true;
+                    break;
+                }
+            }
+
+            if (isAdjacentToPlayer) {
+                sendCallbackMessage("grid_cell_price", function (costErr, costData) {
+                    if (costErr) {
+                        showNotification(String(costErr?.error || costErr || 'Ошибка получения стоимости'), "error");
+                        return;
+                    }
+
+                    console.log(costData);
+                    const message = `Стоимость следующей клетки ${Number(costData.data.price).toFixed(2)} монет.\nКупить клетку за ${Number(costData.data.current_price).toFixed(2)} монет?`;
+
+                    if (!confirm(message)) return;
+
+                    sendCallbackMessage("grid_cell_buy", function (buyErr, buyData) {
+                        if (buyErr) {
+                            showNotification(String(buyErr?.error || buyErr || 'Ошибка покупки'), "error");
+                            return;
+                        }
+                        showNotification('Клетка успешно куплена!', 'success');
+                        sendMessage("user_get_data");
+                    }, { x: pixelX, y: pixelY });
+                }, { x: pixelX, y: pixelY });
+            }
         };
         const handlePress = function (clientX, clientY) {
             const { pixelX, pixelY } = getPixelCoords(clientX, clientY);
@@ -424,7 +467,7 @@ document.addEventListener('DOMContentLoaded', (async function () {
                         });
                     } else {
                         userData = data.data;
-                        updateStats(userData, states);
+                        // updateStats(userData, states);
                     }
                     break;
 

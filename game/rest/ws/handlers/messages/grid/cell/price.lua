@@ -1,6 +1,7 @@
 -- game/rest/ws/handlers/messages/grid/cell/price.lua
 local logs = require("luhtp.logs")
 local cell_price = require("services.grid.cell.price")
+local round = require("libs.round")
 
 local price = function (result, data, ws)
     local user_id = ws.user_id
@@ -31,6 +32,9 @@ local price = function (result, data, ws)
         result.error = err
         return
     end
+
+    current_price = round(current_price, 2)
+    new_price = round(new_price, 2)
 
     logs:write("info",
         string.format("[rest/ws/handlers/messages/grid/cell/price.lua] Цена клетки рассчитана. user_id: %d, X: %d, Y: %d, price: %s, adjacent: %d",

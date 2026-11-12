@@ -94,8 +94,7 @@ const connectWebSocket = (handle_message, currentToken) => {
             if (data.error) {
                 const errorKey = String(data.error);
                 console.error("WebSocket error:", errorKey, "Request ID:", data.request_id || "N/A", data);
-                if (errorKey.startsWith('common.') ||
-                    errorKey.startsWith('auth.') ||
+                if (errorKey.startsWith('auth.') ||
                     errorKey.startsWith('main.')) {
                     websocket.close();
                     window.location.href = 'index.html';

@@ -43,7 +43,7 @@ local send_visible_data = function (chunk_key)
     local response = luaser.encode(CACHE_MESSAGE)
     assert(response, "response not found")
     for ws, _ in pairs(subscribers) do
-        ws:write(luhtp.ws.TEXT, response)
+        ws:write(luhtp.ws.BINARY, response)
     end
 end
 
