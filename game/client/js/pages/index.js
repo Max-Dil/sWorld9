@@ -222,7 +222,6 @@ function showSession(user) {
     document.getElementById('profileUsername').textContent = username;
     document.getElementById('profileMeta').textContent = i18n.t('auth.meta_online');
     document.getElementById('profileAccount').textContent = (user && user.is_premium) ? i18n.t('auth.premium') : i18n.t('auth.basic');
-    document.getElementById('profileTelegram').textContent = (user && user.telegram) ? user.telegram : i18n.t('auth.not_set');
 }
 
 function redirectToGame() {
