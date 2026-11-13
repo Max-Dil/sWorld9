@@ -87,9 +87,11 @@
                 <div class="divider"></div>
 
                 <p class="panel-label" data-i18n="admin.login_as_title">Вход на аккаунт</p>
-                <div class="incognito-note" data-i18n="admin.incognito_note">
-                    Режим инкогнито: сообщения игрока не отмечаются прочитанными.
-                </div>
+                <label class="incognito-toggle">
+                    <span class="toggle-text" data-i18n="admin.incognito_label">Режим инкогнито</span>
+                    <input id="incognitoToggle" type="checkbox" checked>
+                    <span class="toggle-switch" aria-hidden="true"></span>
+                </label>
                 <button id="loginAsBtn" class="btn action-btn accent" type="button" data-i18n="admin.login_as_btn">Войти
                     на аккаунт</button>
                 <button id="kickBtn" class="btn action-btn danger" type="button" data-i18n="admin.kick_btn">Выкинуть в

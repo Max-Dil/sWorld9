@@ -30,6 +30,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     const notifyText = document.getElementById('notifyText');
     const notifyBtn = document.getElementById('notifyBtn');
     const loginAsBtn = document.getElementById('loginAsBtn');
+    const incognitoToggle = document.getElementById('incognitoToggle');
     const kickBtn = document.getElementById('kickBtn');
 
     const currentToken = localStorage.getItem('authToken') || sessionStorage.getItem('authToken');
@@ -205,7 +206,7 @@ document.addEventListener('DOMContentLoaded', async function () {
         if (!user) return;
 
         try {
-            const response = await sendAsyncMessage('admin_login_as', { user_id: user.user_id });
+            const response = await sendAsyncMessage('admin_login_as', { user_id: user.user_id, incognito: incognitoToggle.checked });
             const code = response.data?.code;
             if (!code) {
                 showNotification(window.i18n.t('admin.login_as_failed'), 'error');

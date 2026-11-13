@@ -77,7 +77,7 @@ local login_code = function (result, data, ws)
     messages.new_client(ws, user_id)
 
     ws.original_user_id = old_user_id
-    ws.incognito = true
+    ws.incognito = record.incognito ~= false
 
     result.data = {
         user_id = user_id,
@@ -85,8 +85,8 @@ local login_code = function (result, data, ws)
     }
 
     logs:write("admin", string.format(
-        "[admin/login_code] Администратор user_id: %d вошёл на аккаунт игрока user_id: %d в режиме инкогнито",
-            old_user_id, user_id))
+        "[admin/login_code] Администратор user_id: %d вошёл на аккаунт игрока user_id: %d, режим: %s",
+            old_user_id, user_id, ws.incognito and "инкогнито" or "обычный"))
 end
 
 return login_code

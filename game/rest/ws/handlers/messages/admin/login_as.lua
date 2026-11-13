@@ -50,8 +50,19 @@ local login_as = function (result, data, ws)
     end
 
     local username = connections[1].username
+    local incognito = data.incognito
 
-    local code, code_err = login_codes.issue(ws.user_id, user_id, username)
+    if incognito == nil then
+        incognito = true
+    elseif type(incognito) ~= "boolean" then
+        logs:write("warning", string.format(
+            "[rest/ws/handlers/messages/admin/login_as.lua] Режим инкогнито не является булевым значением. admin_id: %d, тип: %s",
+                ws.user_id, type(incognito)))
+        result.error = "admin.incognito_invalid"
+        return
+    end
+
+    local code, code_err = login_codes.issue(ws.user_id, user_id, username, incognito)
     if not code then
         logs:write("warning", string.format(
             "[rest/ws/handlers/messages/admin/login_as.lua] Не удалось создать код входа. admin_id: %d, user_id: %d, ошибка: %s",
@@ -67,8 +78,8 @@ local login_as = function (result, data, ws)
     }
 
     logs:write("admin", string.format(
-        "[admin/login_as] Администратор user_id: %d запросил вход на аккаунт игрока user_id: %d, выдан код входа",
-            ws.user_id, user_id))
+        "[admin/login_as] Администратор user_id: %d запросил вход на аккаунт игрока user_id: %d, выдан код входа, режим: %s",
+            ws.user_id, user_id, incognito and "инкогнито" or "обычный"))
 end
 
 return login_as

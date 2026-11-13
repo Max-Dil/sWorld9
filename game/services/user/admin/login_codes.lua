@@ -34,7 +34,7 @@ local purge = function (now)
     end
 end
 
-local issue = function (admin_id, user_id, username)
+local issue = function (admin_id, user_id, username, incognito)
     if type(admin_id) ~= "number" or admin_id % 1 ~= 0 then
         logs:write("warning", string.format(
             "[services/user/admin/login_codes.lua] Не валидный id администратора. admin_id: %s, тип: %s",
@@ -60,12 +60,13 @@ local issue = function (admin_id, user_id, username)
         admin_id = admin_id,
         user_id = user_id,
         username = type(username) == "string" and username ~= "" and username or nil,
+        incognito = incognito ~= false,
         expires = now + ttl
     }
 
     logs:write("info", string.format(
-        "[services/user/admin/login_codes.lua] Создан код входа на аккаунт. admin_id: %d, user_id: %d, ttl: %d",
-            admin_id, user_id, ttl))
+        "[services/user/admin/login_codes.lua] Создан код входа на аккаунт. admin_id: %d, user_id: %d, ttl: %d, инкогнито: %s",
+            admin_id, user_id, ttl, tostring(incognito ~= false)))
 
     return code
 end
