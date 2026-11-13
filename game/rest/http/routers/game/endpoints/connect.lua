@@ -9,6 +9,7 @@ local user_update_auth = require("services.user.update_auth")
 local config = require("libs.config")
 local user_check = require("services.user.check")
 local user_create = require("services.user.create")
+local admin_online = require("services.user.admin.online")
 
 local max_connections_per_ip = config.get_number("WS_MAX_CONNECTIONS_PER_IP")
 
@@ -34,6 +35,7 @@ end
 
 local close_handler = function (self, code, reason)
     if self.user_id then
+        admin_online.unregister(self)
         messages.close_client(self, self.user_id)
         if self.token then
             sesssions[self.token] = nil
@@ -155,6 +157,8 @@ local connect = function (req, res, client_data)
         ws.loaded_chunks = {}
 
         messages.new_client(ws, user_id)
+
+        admin_online.register(ws, user.username or "Unknown")
 
         logs:write("info",
             string.format("[rest/http/routers/game/endpoints/connect.lua] WS: New connect user_id=%s host=%s",

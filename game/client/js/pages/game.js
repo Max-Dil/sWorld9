@@ -654,6 +654,10 @@ document.addEventListener('DOMContentLoaded', async function () {
                     break;
                 }
 
+                case "admin_notify":
+                    showNotification(String(data.data?.text || i18n.t('admin.notify_received')), "warning");
+                    break;
+
                 default:
                     console.error("Unhandled message:", data, "Request ID:", data.request_id || "N/A");
                     break;

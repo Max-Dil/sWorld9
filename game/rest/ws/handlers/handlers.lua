@@ -8,6 +8,10 @@ local grid_cell_price = require("rest.ws.handlers.messages.grid.cell.price")
 local grid_unit_move = require("rest.ws.handlers.messages.grid.unit.move")
 local grid_unit_split = require("rest.ws.handlers.messages.grid.unit.split")
 local grid_unit_attack = require("rest.ws.handlers.messages.grid.unit.attack")
+local admin_online = require("rest.ws.handlers.messages.admin.online")
+local admin_kick = require("rest.ws.handlers.messages.admin.kick")
+local admin_notify = require("rest.ws.handlers.messages.admin.notify")
+local admin_login_as = require("rest.ws.handlers.messages.admin.login_as")
 
 local exports = {}
 
@@ -23,5 +27,10 @@ exports.grid_cell_price = grid_cell_price
 exports.grid_unit_move = grid_unit_move
 exports.grid_unit_split = grid_unit_split
 exports.grid_unit_attack = grid_unit_attack
+
+exports.admin_online = admin_online
+exports.admin_kick = admin_kick
+exports.admin_notify = admin_notify
+exports.admin_login_as = admin_login_as
 
 return exports

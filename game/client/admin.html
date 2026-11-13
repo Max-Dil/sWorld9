@@ -1,0 +1,107 @@
+<!-- client/admin.html -->
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-i18n="admin.title">sWorld - админ панель</title>
+    <link rel="icon" type="image/x-icon" href="res/images/favicon.ico">
+    <link rel="stylesheet" href="css/fonts.css">
+    <link rel="stylesheet" href="css/pages/admin.css">
+    <link rel="stylesheet" href="css/game/notifications.css">
+</head>
+
+<body>
+    <aside class="sidebar">
+        <div class="brand">
+            <span class="brand-name">SWORLD</span>
+            <span class="brand-badge" data-i18n="admin.panel">ADMIN</span>
+        </div>
+
+        <nav class="nav">
+            <a class="nav-item active" href="admin.html">
+                <span data-i18n="admin.nav_users">Активные пользователи</span>
+                <span id="navOnlineCount" class="nav-count">0</span>
+            </a>
+            <span class="nav-item disabled">
+                <span data-i18n="admin.nav_lua">Lua-скрипты</span>
+            </span>
+            <span class="nav-item disabled">
+                <span data-i18n="admin.nav_sql">SQL-скрипты</span>
+            </span>
+        </nav>
+
+        <div class="sidebar-footer">
+            <p data-i18n="admin.service">game сервис</p>
+            <p><span data-i18n="admin.logged_as">вы вошли как</span> <span id="adminName">—</span></p>
+            <p data-i18n="admin.log_note">все действия пишутся в admin.log</p>
+        </div>
+    </aside>
+
+    <main class="admin-main">
+        <div class="page-head">
+            <div class="page-head-text">
+                <h1 data-i18n="admin.users_title">Активные пользователи</h1>
+                <p class="page-sub"><span data-i18n="admin.now_online">Сейчас в игре:</span> <span
+                        id="onlineTotal">0</span></p>
+            </div>
+            <div class="head-actions">
+                <input id="searchInput" class="search-input" type="text"
+                    data-i18n-placeholder="admin.search_placeholder" placeholder="никнейм, ip или user_id"
+                    autocomplete="off" spellcheck="false">
+                <button id="refreshBtn" class="btn" type="button" data-i18n="admin.refresh">Обновить</button>
+            </div>
+        </div>
+
+        <div class="content-grid">
+            <section class="table-card">
+                <table>
+                    <thead>
+                        <tr>
+                            <th data-i18n="admin.th_username">Никнейм</th>
+                            <th data-i18n="admin.th_ip">IP</th>
+                            <th data-i18n="admin.th_user_id">USER_ID</th>
+                            <th data-i18n="admin.th_online">В игре</th>
+                        </tr>
+                    </thead>
+                    <tbody id="usersTable"></tbody>
+                </table>
+                <div class="pager">
+                    <button id="prevPageBtn" class="pager-btn" type="button" aria-label="prev">&lsaquo;</button>
+                    <span id="pageInfo" class="pager-info">—</span>
+                    <button id="nextPageBtn" class="pager-btn" type="button" aria-label="next">&rsaquo;</button>
+                </div>
+            </section>
+
+            <aside class="player-card">
+                <p class="panel-label" data-i18n="admin.selected_player">Выбран игрок</p>
+                <h2 id="playerName" class="player-name">—</h2>
+                <p id="playerMeta" class="player-meta">—</p>
+
+                <p class="panel-label" data-i18n="admin.notification">Уведомление</p>
+                <textarea id="notifyText" class="notify-text" data-i18n-placeholder="admin.notify_placeholder"
+                    placeholder="Текст, который увидит игрок" maxlength="350"></textarea>
+                <button id="notifyBtn" class="btn action-btn" type="button" data-i18n="admin.send">Отправить</button>
+
+                <div class="divider"></div>
+
+                <p class="panel-label" data-i18n="admin.login_as_title">Вход на аккаунт</p>
+                <div class="incognito-note" data-i18n="admin.incognito_note">
+                    Режим инкогнито: сообщения игрока не отмечаются прочитанными.
+                </div>
+                <button id="loginAsBtn" class="btn action-btn accent" type="button" data-i18n="admin.login_as_btn">Войти
+                    на аккаунт</button>
+                <button id="kickBtn" class="btn action-btn danger" type="button" data-i18n="admin.kick_btn">Выкинуть в
+                    main сервис</button>
+            </aside>
+        </div>
+    </main>
+
+    <script src="js/i18n/locales/ru.js"></script>
+    <script src="js/i18n/locales/en.js"></script>
+    <script src="js/i18n/i18n.js"></script>
+    <script src="js/pages/admin.js" type="module"></script>
+</body>
+
+</html>
