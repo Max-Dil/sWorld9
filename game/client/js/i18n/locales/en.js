@@ -287,6 +287,8 @@ I18N_LOCALES.en = {
     "admin.incognito_note": "Incognito mode: player messages are not marked as read.",
     "admin.login_as_btn": "Log into account",
     "admin.login_as_done": "You logged into the player account",
+    "admin.login_as_failed": "Failed to log into account",
+    "admin.login_code_invalid": "Login code is invalid or expired",
     "admin.kick_btn": "Kick to main service",
     "admin.kick_confirm": "Kick the player to the main service?",
     "admin.kicked": "Player kicked",

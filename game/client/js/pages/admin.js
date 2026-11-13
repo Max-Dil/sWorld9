@@ -205,11 +205,15 @@ document.addEventListener('DOMContentLoaded', async function () {
         if (!user) return;
 
         try {
-            await sendAsyncMessage('admin_login_as', { user_id: user.user_id });
-            showNotification(window.i18n.t('admin.login_as_done'), 'success');
-            loadUsers();
+            const response = await sendAsyncMessage('admin_login_as', { user_id: user.user_id });
+            const code = response.data?.code;
+            if (!code) {
+                showNotification(window.i18n.t('admin.login_as_failed'), 'error');
+                return;
+            }
+            window.location.href = 'game.html?admin_code=' + encodeURIComponent(code);
         } catch (err) {
-            showNotification(String(err?.message || window.i18n.t('admin.login_as_done')), 'error');
+            showNotification(String(err?.message || window.i18n.t('admin.login_as_failed')), 'error');
         }
     }
 

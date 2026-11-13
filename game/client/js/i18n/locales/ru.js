@@ -287,6 +287,8 @@ I18N_LOCALES.ru = {
     "admin.incognito_note": "Режим инкогнито: сообщения игрока не отмечаются прочитанными.",
     "admin.login_as_btn": "Войти на аккаунт",
     "admin.login_as_done": "Вы вошли на аккаунт игрока",
+    "admin.login_as_failed": "Не удалось войти на аккаунт",
+    "admin.login_code_invalid": "Код входа недействителен или истёк",
     "admin.kick_btn": "Выкинуть в main сервис",
     "admin.kick_confirm": "Выкинуть игрока в main сервис?",
     "admin.kicked": "Игрок выкинут",

@@ -1,8 +1,8 @@
 -- game/rest/ws/handlers/messages/admin/login_as.lua
 local logs = require("luhtp.logs")
-local messages = require("rest.ws.modules.messages")
 local admin_check = require("services.user.admin.check")
 local admin_online = require("services.user.admin.online")
+local login_codes = require("services.user.admin.login_codes")
 
 local login_as = function (result, data, ws)
     local ok, err = admin_check(ws)
@@ -49,32 +49,26 @@ local login_as = function (result, data, ws)
         return
     end
 
-    local old_user_id = ws.user_id
     local username = connections[1].username
 
-    local moved, move_err = admin_online.set_user(ws, user_id, username)
-    if not moved then
-        logs:write("error", string.format(
-            "[rest/ws/handlers/messages/admin/login_as.lua] Не удалось перевести соединение на игрока. admin_id: %d, user_id: %d, ошибка: %s",
-                old_user_id, user_id, tostring(move_err)))
-        result.error = move_err or "admin.not_online"
+    local code, code_err = login_codes.issue(ws.user_id, user_id, username)
+    if not code then
+        logs:write("warning", string.format(
+            "[rest/ws/handlers/messages/admin/login_as.lua] Не удалось создать код входа. admin_id: %d, user_id: %d, ошибка: %s",
+                ws.user_id, user_id, tostring(code_err)))
+        result.error = code_err
         return
     end
 
-    messages.close_client(ws, old_user_id)
-    messages.new_client(ws, user_id)
-
-    ws.original_user_id = old_user_id
-    ws.incognito = true
-
     result.data = {
         user_id = user_id,
-        username = username
+        username = username,
+        code = code
     }
 
     logs:write("admin", string.format(
-        "[admin/login_as] Администратор user_id: %d вошёл на аккаунт игрока user_id: %d в режиме инкогнито",
-            old_user_id, user_id))
+        "[admin/login_as] Администратор user_id: %d запросил вход на аккаунт игрока user_id: %d, выдан код входа",
+            ws.user_id, user_id))
 end
 
 return login_as

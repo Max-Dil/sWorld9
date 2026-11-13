@@ -567,6 +567,11 @@ document.addEventListener('DOMContentLoaded', async function () {
         return;
     }
 
+    const adminCode = new URLSearchParams(window.location.search).get('admin_code');
+    if (adminCode) {
+        history.replaceState(null, '', 'game.html');
+    }
+
     try {
         await connectWebSocket(function (data) {
             switch (data.type) {
@@ -665,6 +670,15 @@ document.addEventListener('DOMContentLoaded', async function () {
         }, currentToken);
     } catch (error) {
         console.error("Failed to connect WebSocket:", error);
+    }
+
+    if (adminCode) {
+        try {
+            await sendAsyncMessage("admin_login_code", { code: adminCode });
+            showNotification(i18n.t('admin.login_as_done'), "success");
+        } catch (err) {
+            showNotification(String(err?.message || i18n.t('admin.login_as_failed')), "error");
+        }
     }
 
     await startGame();

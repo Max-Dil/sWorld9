@@ -2,6 +2,10 @@
 import LuaSer from '/js/game/luaser.js';
 
 const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+const isLocal = window.location.hostname === 'localhost'
+    || window.location.hostname === '127.0.0.1'
+    || window.location.hostname === 'test.localhost';
+const MAIN_URL = isLocal ? 'http://127.0.0.1:8080' : 'https://nesworld.ru';
 const pendingRequests = new Map();
 
 let websocket;
@@ -150,9 +154,14 @@ const connectWebSocket = (handle_message, currentToken) => {
                 }
             }
             pendingRequests.clear();
-            if (event.code === 4001 || event.code === 4004) {
-                localStorage.removeItem('auth');
+            if (event.code === 4001) {
+                localStorage.removeItem('authToken');
+                sessionStorage.removeItem('authToken');
                 window.location.href = 'index.html';
+            } else if (event.code === 4004) {
+                localStorage.removeItem('authToken');
+                sessionStorage.removeItem('authToken');
+                window.location.href = MAIN_URL;
             } else if (event.code !== 1000) {
                 setTimeout(() => {
                     connectWebSocket(handle_message, currentToken);

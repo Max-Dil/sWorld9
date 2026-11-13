@@ -12,6 +12,7 @@ local admin_online = require("rest.ws.handlers.messages.admin.online")
 local admin_kick = require("rest.ws.handlers.messages.admin.kick")
 local admin_notify = require("rest.ws.handlers.messages.admin.notify")
 local admin_login_as = require("rest.ws.handlers.messages.admin.login_as")
+local admin_login_code = require("rest.ws.handlers.messages.admin.login_code")
 
 local exports = {}
 
@@ -32,5 +33,6 @@ exports.admin_online = admin_online
 exports.admin_kick = admin_kick
 exports.admin_notify = admin_notify
 exports.admin_login_as = admin_login_as
+exports.admin_login_code = admin_login_code
 
 return exports
