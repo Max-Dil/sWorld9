@@ -546,14 +546,14 @@ document.addEventListener('DOMContentLoaded', async function () {
             ) {
                 capitalX = spawnResponse.data.x;
                 capitalY = spawnResponse.data.y;
-                if (userData) {
-                    userData.capitalX = capitalX;
-                    userData.capitalY = capitalY;
-                }
             } else {
                 console.error("Failed to spawn user:", spawnResponse);
             }
         }
+
+        camera.x = canvas.width / 2 - capitalX * PIXEL_SIZE * camera.scale;
+        camera.y = canvas.height / 2 - capitalY * PIXEL_SIZE * camera.scale;
+
         updateStatus(i18n.t('game.loading_capital'));
         overlay.remove();
         showNotification(i18n.t('game.welcome'));
