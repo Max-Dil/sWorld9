@@ -52,11 +52,7 @@ local create = function(x, y, user_id, wood, stone, iron, gold)
                 wood,
                 stone,
                 iron,
-                gold,
-
-                defender,
-
-                is_active
+                gold
             )
             VALUES
             (
@@ -66,10 +62,7 @@ local create = function(x, y, user_id, wood, stone, iron, gold)
                 ?,    -- wood
                 ?,    -- stone
                 ?,    -- iron
-                ?,    -- gold
-
-                1,    -- defender
-                0     -- is_active
+                ?     -- gold
             );
         ]])
 

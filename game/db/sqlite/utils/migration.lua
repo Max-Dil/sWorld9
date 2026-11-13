@@ -86,9 +86,6 @@ local migration = function (sqlite)
             army_type   INTEGER, -- тип армии
             army_count  REAL,    -- количество юнитов в армии
 
-            defender    INTEGER, -- защита клетки
-            is_active   INTEGER, -- активна ли клетка
-
             build_timer INTEGER,
             unit_timer  INTEGER,
 

@@ -33,9 +33,15 @@ document.addEventListener('DOMContentLoaded', (async function () {
         };
     }
 
+    const gameSettings = {
+        fps: 60,
+        sound: true,
+        graphics: 'vector',
+    };
+
     const audioCache = new Map();
     const playSound = function (soundFile, volume = 0.6) {
-        if (!gameSettings.soundEnabled) return;
+        if (!gameSettings.sound) return;
         if (!audioCache.has(soundFile)) {
             const audio = new Audio();
             audio.preload = 'auto';
@@ -57,14 +63,51 @@ document.addEventListener('DOMContentLoaded', (async function () {
         const attackWorldY = attackY * PIXEL_SIZE;
         const cameraWorldX = camera.x;
         const cameraWorldY = camera.y;
-        const distance = Math.hypot(
+        const distance = Math.max(1, Math.hypot(
             attackWorldX - cameraWorldX,
             attackWorldY - cameraWorldY
-        );
+        ));
         const maxHearingDistance = 1000;
         const normalizedDistance = Math.min(1, maxHearingDistance / distance);
         const volume = Math.max(0.1, 1 - normalizedDistance * normalizedDistance);
         return volume;
+    }
+
+    const getUnitStat = function (armyType) {
+        const collection = states?.unit?.stat;
+        if (!collection) return null;
+        if (collection instanceof Map) return collection.get(armyType) || null;
+        return collection?.[armyType] || null;
+    }
+
+    const spawnAttackEffect = function (x, y, tx, ty, unitName, volume) {
+        switch (unitName) {
+            case 'unit':
+                Particles.createParticles(x, y, undefined, 'yellow', 1, 'bullet', tx, ty);
+                Particles.createParticles(tx, ty, undefined, 'orange', 8);
+                playSound('sounds/unit.mp3', volume);
+                break;
+            case 'tank':
+                Particles.createParticles(x, y, 10, 'green', 1, 'bullet', tx, ty);
+                Particles.createParticles(tx, ty, undefined, 'orange', 10);
+                playSound('sounds/tank.mp3', volume);
+                break;
+            case 'artillery':
+                Particles.createParticles(x, y, 10, 'green', 1, 'bullet', tx, ty);
+                Particles.createParticles(tx, ty, undefined, 'red', 20);
+                playSound('sounds/artillery.mp3', volume);
+                break;
+            case 'nuclear_artillery':
+                Particles.createParticles(x, y, 15, 'red', 1, 'bullet', tx, ty);
+                Particles.createParticles(tx, ty, undefined, 'red', 30);
+                playSound('sounds/nuclear.mp3', volume);
+                break;
+            default:
+                Particles.createParticles(x, y, undefined, 'yellow', 1, 'bullet', tx, ty);
+                Particles.createParticles(tx, ty, undefined, 'orange', 8);
+                playSound('sounds/unit.mp3', volume);
+                break;
+        }
     }
 
     const canvas = document.getElementById('game');
@@ -222,45 +265,126 @@ document.addEventListener('DOMContentLoaded', (async function () {
             };
         }
 
-        const formatCoins = (value) => Number(value).toFixed(2);
-
-        const confirmCellPurchase = async (x, y, price) => {
-            const rows = [
-                { label: i18n.t('grid.buy_price'), value: formatCoins(price.current_price), accent: true },
-                { label: i18n.t('grid.buy_energy'), value: CELL_ENERGY_COST, accent: true },
-                { label: i18n.t('grid.buy_next_price'), value: formatCoins(price.price) },
-            ];
-            if (typeof userData?.money === 'number') {
-                rows.push({ label: i18n.t('grid.buy_balance'), value: formatCoins(userData.money) });
-            }
-            if (typeof userData?.energy === 'number') {
-                rows.push({ label: i18n.t('grid.buy_energy_balance'), value: userData.energy });
-            }
-            const confirmed = await dialogs.confirm({
-                title: i18n.t('grid.buy_title'),
-                message: i18n.t('grid.buy_message', { x, y }),
-                rows,
-                tone: 'info',
-                confirmText: i18n.t('grid.buy_action'),
-            });
-            if (!confirmed) return;
-
-            sendCallbackMessage("grid_cell_buy", function (buyErr) {
-                if (buyErr) {
-                    showNotification(buyErr?.message || i18n.t('grid.buy_error'), "error");
-                    return;
+        const handleTap = async function (clientX, clientY) {
+            const hasKey = (list, x, y) => {
+                for (let i = 0; i < list.length; i += 2) {
+                    if (list[i] === x && list[i + 1] === y) return true;
                 }
-                showNotification(i18n.t('grid.buy_success'), 'success');
-                sendMessage("user_get_data");
-            }, { x, y });
-        };
+                return false;
+            };
 
-        const handleTap = async (clientX, clientY) => {
             const { pixelX, pixelY } = getPixelCoords(clientX, clientY);
 
             const cell = grid[pixelY]?.[pixelX];
 
             if (cell) {
+                if (selectUnit && hasKey(selectUnit.moves, pixelX, pixelY)) {
+                    const sx = selectUnit.x;
+                    const sy = selectUnit.y;
+                    selectUnit = null;
+                    renderCache.needsRedraw = true;
+                    sendCallbackMessage("grid_unit_move", function (err) {
+                        if (err) {
+                            showNotification(err?.message || i18n.t('unit.move_failed'), "error");
+                            return;
+                        }
+                        showNotification(i18n.t('unit.move_success'), "success");
+                    }, { x: sx, y: sy, tx: pixelX, ty: pixelY });
+                    return;
+                }
+
+                if (selectUnit && selectUnit.x === pixelX && selectUnit.y === pixelY) {
+                    selectUnit = null;
+                    renderCache.needsRedraw = true;
+                    console.log("menu");
+                    return;
+                }
+
+                if (selectUnit && hasKey(selectUnit.attacks, pixelX, pixelY)) {
+                    const sx = selectUnit.x;
+                    const sy = selectUnit.y;
+                    selectUnit = null;
+                    renderCache.needsRedraw = true;
+                    sendCallbackMessage("grid_unit_attack", function (err) {
+                        if (err) {
+                            showNotification(err?.message || i18n.t('unit.attack_failed'), "error");
+                            return;
+                        }
+                        showNotification(i18n.t('unit.attack_success'), "success");
+                    }, { x: sx, y: sy, tx: pixelX, ty: pixelY });
+                    return;
+                }
+
+                if (cell.army_id === userData.id && cell.army_count > 0) {
+                    const nowSec = Date.now() / 1000;
+                    if ((typeof cell.unit_timer === 'number' && cell.unit_timer > nowSec) || cell.unit_sleep > 0) {
+                        selectUnit = null;
+                        renderCache.needsRedraw = true;
+                        console.log("menu");
+                        return;
+                    }
+
+                    const armyType = cell.army_type;
+                    if (typeof armyType !== 'number') {
+                        selectUnit = null;
+                        renderCache.needsRedraw = true;
+                        console.log("menu");
+                        return;
+                    }
+
+                    const unitStat = getUnitStat(armyType);
+                    const moveRange = unitStat && Number(unitStat.move) ? Number(unitStat.move) : 0;
+                    const attackRange = unitStat && Number(unitStat.distance) ? Number(unitStat.distance) : 0;
+                    const moves = [];
+                    const attacks = [];
+                    const myId = userData.id;
+
+                    for (let dy = -moveRange; dy <= moveRange; dy++) {
+                        for (let dx = -moveRange; dx <= moveRange; dx++) {
+                            if (dx === 0 && dy === 0) continue;
+                            const tx = pixelX + dx;
+                            const ty = pixelY + dy;
+                            const target = grid[ty]?.[tx];
+                            if (!target) continue;
+
+                            const hasArmy = typeof target.army_type === 'number' && target.army_type > 0
+                                && typeof target.army_count === 'number' && target.army_count > 0;
+
+                            if (hasArmy) {
+                                if (target.army_id === myId && target.army_type === armyType) {
+                                    moves.push(tx, ty);
+                                }
+                            } else if (target.user_id === myId || target.invader_id === myId) {
+                                moves.push(tx, ty);
+                            }
+                        }
+                    }
+
+                    for (let dy = -attackRange; dy <= attackRange; dy++) {
+                        for (let dx = -attackRange; dx <= attackRange; dx++) {
+                            if (dx === 0 && dy === 0) continue;
+                            const tx = pixelX + dx;
+                            const ty = pixelY + dy;
+                            const target = grid[ty]?.[tx];
+                            if (target && target.user_id != null && target.user_id !== myId) {
+                                attacks.push(tx, ty);
+                            }
+                        }
+                    }
+
+                    selectUnit = {
+                        x: pixelX,
+                        y: pixelY,
+                        moves,
+                        attacks,
+                    };
+                    renderCache.needsRedraw = true;
+                    return;
+                }
+
+                selectUnit = null;
+                renderCache.needsRedraw = true;
+                console.log("menu");
                 return;
             }
 
@@ -280,17 +404,47 @@ document.addEventListener('DOMContentLoaded', (async function () {
                 }
             }
 
-            if (isAdjacentToPlayer) {
-                sendCallbackMessage("grid_cell_price", function (costErr, costData) {
-                    if (costErr) {
-                        showNotification(costErr?.message || i18n.t('grid.price_failed'), "error");
+            if (!isAdjacentToPlayer) return;
+
+            sendCallbackMessage("grid_cell_price", async function (costErr, costData) {
+                if (costErr) {
+                    showNotification(costErr?.message || i18n.t('grid.price_failed'), "error");
+                    return;
+                }
+
+                const price = costData.data;
+                const rows = [
+                    { label: i18n.t('grid.buy_price'), value: Number(price.current_price).toFixed(2), accent: true },
+                    { label: i18n.t('grid.buy_energy'), value: CELL_ENERGY_COST, accent: true },
+                    { label: i18n.t('grid.buy_next_price'), value: Number(price.price).toFixed(2) },
+                ];
+                if (typeof userData?.money === 'number') {
+                    rows.push({ label: i18n.t('grid.buy_balance'), value: Number(userData.money).toFixed(2) });
+                }
+                if (typeof userData?.energy === 'number') {
+                    rows.push({ label: i18n.t('grid.buy_energy_balance'), value: userData.energy });
+                }
+
+                const confirmed = await dialogs.confirm({
+                    title: i18n.t('grid.buy_title'),
+                    message: i18n.t('grid.buy_message', { x: pixelX, y: pixelY }),
+                    rows,
+                    tone: 'info',
+                    confirmText: i18n.t('grid.buy_action'),
+                });
+                if (!confirmed) return;
+
+                sendCallbackMessage("grid_cell_buy", function (buyErr) {
+                    if (buyErr) {
+                        showNotification(buyErr?.message || i18n.t('grid.buy_error'), "error");
                         return;
                     }
-
-                    confirmCellPurchase(pixelX, pixelY, costData.data);
+                    showNotification(i18n.t('grid.buy_success'), 'success');
+                    sendMessage("user_get_data");
                 }, { x: pixelX, y: pixelY });
-            }
+            }, { x: pixelX, y: pixelY });
         };
+
         const handlePress = function (clientX, clientY) {
             const { pixelX, pixelY } = getPixelCoords(clientX, clientY);
 
@@ -558,6 +712,14 @@ document.addEventListener('DOMContentLoaded', (async function () {
                     break;
                 }
 
+                case "cell_attack": {
+                    const attackData = data.data;
+                    const volume = getVolumeByDistance(attackData.tx, attackData.ty, camera);
+                    spawnAttackEffect(attackData.x, attackData.y, attackData.tx, attackData.ty, attackData.unit_name, volume);
+                    renderCache.needsRedraw = true;
+                    break;
+                }
+
                 default:
                     console.log("Unhandled message:", data, "Request ID:", data.request_id || "N/A");
                     break;
@@ -664,12 +826,6 @@ document.addEventListener('DOMContentLoaded', (async function () {
     };
     await startGame();
 
-    const gameSettings = {
-        fps: 60,
-        sound: true,
-        graphics: 'vector',
-    };
-
     function getImageSource() {
         return gameSettings.graphics === 'pixel' ? low32images : images;
     }
@@ -692,7 +848,7 @@ document.addEventListener('DOMContentLoaded', (async function () {
 
         const SEL_COLORS = {
             attack: 'rgba(255, 0, 0, 0.7)',
-            move: 'rgba(0, 0, 255, 0.5)',
+            move: 'rgba(0, 0, 255, 0.7)',
             selected: 'rgba(0, 255, 255, 0.8)',
             own: 'rgba(255, 255, 0, 0.6)'
         };
@@ -844,7 +1000,7 @@ document.addEventListener('DOMContentLoaded', (async function () {
         const unitLocks = [];
         const bars = [];
 
-        const TEXT_NAMES = ['city', 'defense', 'unit', 'warning', 'timerBuild', 'timerUnit'];
+        const TEXT_NAMES = ['defense', 'unit', 'warning', 'timerBuild', 'timerUnit', 'city'];
         const texts = { city: [], defense: [], unit: [], warning: [], timerBuild: [], timerUnit: [] };
 
         function clearBatches() {
@@ -1003,21 +1159,21 @@ document.addEventListener('DOMContentLoaded', (async function () {
             }
         }
 
-        function collectSelectionSet(set, color, width, minX, minY, maxX, maxY) {
-            if (!set || !set.size) return;
-            for (const key of set) {
-                const i = key.indexOf(',');
-                const x = +key.slice(0, i);
-                const y = +key.slice(i + 1);
+        function collectSelectionList(list, color, width, minX, minY, maxX, maxY) {
+            if (!list || list.length === 0) return;
+            for (let i = 0, len = list.length; i < len; i += 2) {
+                const x = list[i];
+                const y = list[i + 1];
                 if (x < minX || x > maxX || y < minY || y > maxY) continue;
                 addBorder(selBatch, color, x * P, y * P, width);
             }
         }
 
         function collectSelection(minX, minY, maxX, maxY) {
+            if (!selection) return;
             const s = camera.scale;
-            collectSelectionSet(selection.moves, SEL_COLORS.move, Math.max(1, 2 / s), minX, minY, maxX, maxY);
-            collectSelectionSet(selection.attacks, SEL_COLORS.attack, Math.max(1, 3 / s), minX, minY, maxX, maxY);
+            collectSelectionList(selection.moves, SEL_COLORS.move, Math.max(1, 2 / s), minX, minY, maxX, maxY);
+            collectSelectionList(selection.attacks, SEL_COLORS.attack, Math.max(1, 3 / s), minX, minY, maxX, maxY);
             if (selection.x >= minX && selection.x <= maxX && selection.y >= minY && selection.y <= maxY) {
                 addBorder(selBatch, SEL_COLORS.selected, selection.x * P, selection.y * P, Math.max(2, 4 / s));
             }

@@ -4,8 +4,10 @@ local luhtp = require("luhtp.init")
 local logs = require("luhtp.logs")
 local unit_locks = require("services.grid.unit.locks")
 local unit_unlock = require("services.grid.unit.unlock")
+local grid_get = require("services.grid.get")
+local messages = require("rest.ws.modules.messages")
 
-local default_interval = 30
+local default_interval = 60
 local default_state_path = "data/unit_unlocks.txt"
 
 local read_state = function (path)
@@ -67,6 +69,12 @@ local process = function ()
                         row.x, row.y, tostring(unlock_err)))
             else
                 unlocked = unlocked + 1
+
+                local cell = grid_get(row.x, row.y)
+                if cell then
+                    messages.send_visible("cell_update", cell, row.x, row.y)
+                end
+
                 logs:write("info", string.format(
                     "[tasks/works/unit_unlocks.lua] Время блокировки юнита истекло, блокировка снята. x: %d, y: %d, unit_timer: %d",
                         row.x, row.y, row.unit_timer))

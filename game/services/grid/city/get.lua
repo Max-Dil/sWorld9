@@ -17,7 +17,7 @@ local get = function (x, y)
     end
 
     local stmt, err = sqlite:prepare([[
-        SELECT cells.user_id, cities.city_name, cells.is_active
+        SELECT cells.user_id, cities.city_name
         FROM cities
         JOIN cells ON cells.x = cities.x AND cells.y = cities.y
         WHERE cities.x = ? AND cities.y = ?;

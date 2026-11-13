@@ -17,7 +17,7 @@ local get = function (x, y)
     end
 
     local stmt, err = sqlite:prepare([[
-        SELECT user_id, build_type, build_level, is_active
+        SELECT user_id, build_type, build_level
         FROM cells
         WHERE x = ? AND y = ?
           AND build_type  IS NOT NULL AND build_type  > 0
