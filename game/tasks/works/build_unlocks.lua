@@ -4,6 +4,8 @@ local luhtp = require("luhtp.init")
 local logs = require("luhtp.logs")
 local build_locks = require("services.grid.build.locks")
 local build_unlock = require("services.grid.build.unlock")
+local grid_get = require("services.grid.get")
+local messages = require("rest.ws.modules.messages")
 
 local default_interval = 60
 local default_state_path = "data/build_unlocks.txt"
@@ -67,6 +69,12 @@ local process = function ()
                         row.x, row.y, tostring(unlock_err)))
             else
                 unlocked = unlocked + 1
+
+                local cell = grid_get(row.x, row.y)
+                if cell then
+                    messages.send_visible("cell_update", cell, row.x, row.y)
+                end
+
                 logs:write("info", string.format(
                     "[tasks/works/build_unlocks.lua] Время блокировки здания истекло, блокировка снята. x: %d, y: %d, build_timer: %d",
                         row.x, row.y, row.build_timer))

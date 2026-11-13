@@ -216,7 +216,6 @@ main {
     font-family: inherit;
     transition: var(--transition);
     outline: none;
-    backdrop-filter: blur(4px);
 }
 
 .form-group input:focus {

@@ -20,9 +20,46 @@ import { dialogs, replaceNativeDialogs } from '/js/game/dialogs.js';
 
 replaceNativeDialogs();
 
-document.addEventListener('DOMContentLoaded', (async function () {
+document.addEventListener('DOMContentLoaded', async function () {
+    const gameSettings = { fps: 60, sound: true, graphics: 'vector' };
+    const audioCache = new Map();
+    const cellImageSource = () => gameSettings.graphics === 'pixel' ? low32images : images;
+
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    ctx.mozImageSmoothingEnabled = false;
+    ctx.webkitImageSmoothingEnabled = false;
+    ctx.msImageSmoothingEnabled = false;
+
+    const grid = { _rowCounts: {} };
+    const renderCache = { cameraX: null, cameraY: null, cameraScale: null, needsRedraw: true };
+    const camera = { x: 0, y: 0, scale: 3 };
+    const keys = { ArrowLeft: false, ArrowRight: false, ArrowUp: false, ArrowDown: false };
+
+    let userData = {};
+    let states = {};
+    let selectUnit = null;
+    let emojiSprites = {};
+    let lastCameraUpdate = 0;
+    let longPressTimeout = null;
+    let isDragging = false;
+    let isPinching = false;
+    let dragStartX = 0;
+    let dragStartY = 0;
+    let dragCameraX = 0;
+    let dragCameraY = 0;
+    let tapStartX = 0;
+    let tapStartY = 0;
+    let initialPinchDistance = 0;
+    let initialScale = 1;
+
     function sanitizeAndDisplay(text) {
         return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function getStateValue(collection, key) {
+        return collection instanceof Map ? collection.get(key) : collection?.[key];
     }
 
     function getChunkBounds(chunkKey) {
@@ -33,54 +70,85 @@ document.addEventListener('DOMContentLoaded', (async function () {
         };
     }
 
-    const gameSettings = {
-        fps: 60,
-        sound: true,
-        graphics: 'vector',
-    };
+    function addCell(x, y, cellData) {
+        if (!grid[y]) {
+            grid[y] = {};
+            grid._rowCounts[y] = 0;
+        }
+        if (!grid[y][x]) grid._rowCounts[y]++;
+        grid[y][x] = cellData;
+    }
 
-    const audioCache = new Map();
-    const playSound = function (soundFile, volume = 0.6) {
+    function deleteCell(x, y) {
+        if (!grid[y] || !grid[y][x]) return;
+        delete grid[y][x];
+        grid._rowCounts[y]--;
+        if (grid._rowCounts[y] === 0) {
+            delete grid[y];
+            delete grid._rowCounts[y];
+        }
+    }
+
+    function updateHudCoords() {
+        const hudCoords = document.getElementById('hud-coords');
+        if (!hudCoords) return;
+        const worldX = Math.floor((canvas.width / 2 - camera.x) / camera.scale / PIXEL_SIZE);
+        const worldY = Math.floor((canvas.height / 2 - camera.y) / camera.scale / PIXEL_SIZE);
+        hudCoords.textContent = `${worldX}, ${worldY}  |  ${Math.round(camera.scale * 100)}%`;
+    }
+
+    function sendCameraUpdate() {
+        const now = Date.now();
+        if (now - lastCameraUpdate < 300) return;
+        updateHudCoords();
+        lastCameraUpdate = now;
+        sendMessage("user_camera", {
+            width: canvas.width,
+            height: canvas.height,
+            scale: camera.scale,
+            x: Math.ceil(camera.x),
+            y: Math.ceil(camera.y)
+        });
+    }
+
+    function resizeCanvas() {
+        const wrapper = canvas.parentElement;
+        const displayWidth = Math.floor(wrapper.clientWidth);
+        const displayHeight = Math.floor(wrapper.clientHeight);
+        if (canvas.width === displayWidth && canvas.height === displayHeight) return;
+        canvas.width = displayWidth;
+        canvas.height = displayHeight;
+        ctx.imageSmoothingEnabled = false;
+        ctx.mozImageSmoothingEnabled = false;
+        ctx.webkitImageSmoothingEnabled = false;
+        sendCameraUpdate();
+        renderCache.needsRedraw = true;
+    }
+
+    function playSound(soundFile, volume = 0.6) {
         if (!gameSettings.sound) return;
-        if (!audioCache.has(soundFile)) {
-            const audio = new Audio();
+        let audio = audioCache.get(soundFile);
+        if (!audio) {
+            audio = new Audio();
             audio.preload = 'auto';
             audio.src = soundFile;
             audioCache.set(soundFile, audio);
         }
-
-        const audio = audioCache.get(soundFile);
         audio.volume = Math.max(0, Math.min(volume, 1));
         audio.currentTime = 0;
-
-        audio.play().catch(error => {
-            console.error('Playback error:', error);
-        });
+        audio.play().catch(error => console.error('Playback error:', error));
     }
 
-    const getVolumeByDistance = function (attackX, attackY, camera) {
-        const attackWorldX = attackX * PIXEL_SIZE;
-        const attackWorldY = attackY * PIXEL_SIZE;
-        const cameraWorldX = camera.x;
-        const cameraWorldY = camera.y;
+    function getVolumeByDistance(attackX, attackY) {
         const distance = Math.max(1, Math.hypot(
-            attackWorldX - cameraWorldX,
-            attackWorldY - cameraWorldY
+            attackX * PIXEL_SIZE - camera.x,
+            attackY * PIXEL_SIZE - camera.y
         ));
-        const maxHearingDistance = 1000;
-        const normalizedDistance = Math.min(1, maxHearingDistance / distance);
-        const volume = Math.max(0.1, 1 - normalizedDistance * normalizedDistance);
-        return volume;
+        const normalizedDistance = Math.min(1, 1000 / distance);
+        return Math.max(0.1, 1 - normalizedDistance * normalizedDistance);
     }
 
-    const getUnitStat = function (armyType) {
-        const collection = states?.unit?.stat;
-        if (!collection) return null;
-        if (collection instanceof Map) return collection.get(armyType) || null;
-        return collection?.[armyType] || null;
-    }
-
-    const spawnAttackEffect = function (x, y, tx, ty, unitName, volume) {
+    function spawnAttackEffect(x, y, tx, ty, unitName, volume) {
         switch (unitName) {
             case 'unit':
                 Particles.createParticles(x, y, undefined, 'yellow', 1, 'bullet', tx, ty);
@@ -110,544 +178,410 @@ document.addEventListener('DOMContentLoaded', (async function () {
         }
     }
 
-    const canvas = document.getElementById('game');
-    const ctx = canvas.getContext('2d');
-
-    ctx.imageSmoothingEnabled = false;
-    ctx.mozImageSmoothingEnabled = false;
-    ctx.webkitImageSmoothingEnabled = false;
-    ctx.msImageSmoothingEnabled = false;
-
-    const resizeCanvas = function () {
-        const wrapper = canvas.parentElement;
-
-        const displayWidth = Math.floor(wrapper.clientWidth);
-        const displayHeight = Math.floor(wrapper.clientHeight);
-
-        if (canvas.width !== displayWidth || canvas.height !== displayHeight) {
-            canvas.width = displayWidth;
-            canvas.height = displayHeight;
-
-            ctx.imageSmoothingEnabled = false;
-            ctx.mozImageSmoothingEnabled = false;
-            ctx.webkitImageSmoothingEnabled = false;
-
-            sendCameraUpdate();
-            renderCache.needsRedraw = true;
-        }
-    }
-
-    let renderCache = {
-        cameraX: null,
-        cameraY: null,
-        cameraScale: null,
-        needsRedraw: true
-    };
-
-    let camera = {
-        x: 0,
-        y: 0,
-        scale: 3,
-    };
-
-    let keys = {
-        ArrowLeft: false, ArrowRight: false, ArrowUp: false, ArrowDown: false,
-        // KeyA: false, KeyD: false, KeyW: false, KeyS: false
-    };
-
-    let emojiSprites = {};
-
-    const grid = { _rowCounts: {} };
-    let userData = {};
-    let selectUnit = null;
-
-    let states = {};
-
-    function addCell(x, y, cellData) {
-        if (!grid[y]) {
-            grid[y] = {};
-            grid._rowCounts[y] = 0;
-        }
-        if (!grid[y][x]) {
-            grid._rowCounts[y]++;
-        }
-        grid[y][x] = cellData;
-    }
-
-    function deleteCell(x, y) {
-        if (grid[y] && grid[y][x]) {
-            delete grid[y][x];
-            grid._rowCounts[y]--;
-            if (grid._rowCounts[y] === 0) {
-                delete grid[y];
-                delete grid._rowCounts[y];
-            }
-        }
-    }
-
-    function updateHudCoords() {
-        const hudCoords = document.getElementById('hud-coords');
-        if (!hudCoords) return;
-        const centerScreenX = canvas.width / 2;
-        const centerScreenY = canvas.height / 2;
-        const worldX = Math.floor((centerScreenX - camera.x) / camera.scale / PIXEL_SIZE);
-        const worldY = Math.floor((centerScreenY - camera.y) / camera.scale / PIXEL_SIZE);
-        const zoomPercent = Math.round(camera.scale * 100);
-        hudCoords.textContent = `${worldX}, ${worldY}  |  ${zoomPercent}%`;
-    }
-
-    let lastCameraUpdate = 0;
-    const sendCameraUpdate = () => {
-        const now = Date.now();
-        if (now - lastCameraUpdate < 300) return;
-        updateHudCoords();
-        lastCameraUpdate = now;
-        sendMessage("user_camera", {
-            width: canvas.width,
-            height: canvas.height,
-            scale: camera.scale,
-            x: Math.ceil(camera.x),
-            y: Math.ceil(camera.y)
-        });
-    };
-
-    (function () {
-        let tapStartX = 0;
-        let tapStartY = 0;
-        let isDragging = false;
-        let startX, startY, startCameraX, startCameraY;
-        let longPressTimeout = null;
-
-        let isPinching = false;
-        let initialPinchDistance = 0;
-        let initialScale = 1;
-
-        const startDrag = (x, y) => {
-            isDragging = true;
-            startX = x;
-            startY = y;
-            startCameraX = camera.x;
-            startCameraY = camera.y;
+    function getPixelCoords(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        if (!rect) return { pixelX: NaN, pixelY: NaN };
+        return {
+            pixelX: Math.floor((clientX - rect.left - camera.x) / camera.scale / PIXEL_SIZE),
+            pixelY: Math.floor((clientY - rect.top - camera.y) / camera.scale / PIXEL_SIZE)
         };
+    }
 
-        const moveDrag = async (x, y) => {
-            if (!isDragging) return;
+    function handleTap(clientX, clientY) {
+        const { pixelX, pixelY } = getPixelCoords(clientX, clientY);
+        const cell = grid[pixelY]?.[pixelX];
 
-            const dx = (x - startX) / 1;
-            const dy = (y - startY) / 1;
-            camera.x = startCameraX + dx;
-            camera.y = startCameraY + dy;
+        if (cell) {
+            if (selectUnit) {
+                const moves = selectUnit.moves;
+                const attacks = selectUnit.attacks;
+                const sx = selectUnit.x;
+                const sy = selectUnit.y;
 
-            clearTimeout(longPressTimeout);
-            longPressTimeout = null;
-            sendCameraUpdate();
-        };
-
-        const endDrag = () => {
-            isDragging = false;
-        };
-
-        const getPixelCoords = function (clientX, clientY) {
-            const rect = canvas.getBoundingClientRect();
-            if (!rect) {
-                return {
-                    pixelX: NaN,
-                    pixelY: NaN
-                };
-            }
-            const canvasX = (clientX - rect.left - camera.x) / camera.scale;
-            const canvasY = (clientY - rect.top - camera.y) / camera.scale;
-            const pixelX = Math.floor(canvasX / PIXEL_SIZE);
-            const pixelY = Math.floor(canvasY / PIXEL_SIZE);
-            return {
-                pixelX,
-                pixelY
-            };
-        }
-
-        const handleTap = async function (clientX, clientY) {
-            const hasKey = (list, x, y) => {
-                for (let i = 0; i < list.length; i += 2) {
-                    if (list[i] === x && list[i + 1] === y) return true;
-                }
-                return false;
-            };
-
-            const { pixelX, pixelY } = getPixelCoords(clientX, clientY);
-
-            const cell = grid[pixelY]?.[pixelX];
-
-            if (cell) {
-                if (selectUnit && hasKey(selectUnit.moves, pixelX, pixelY)) {
-                    const sx = selectUnit.x;
-                    const sy = selectUnit.y;
-                    selectUnit = null;
-                    renderCache.needsRedraw = true;
-                    sendCallbackMessage("grid_unit_move", function (err) {
-                        if (err) {
-                            showNotification(err?.message || i18n.t('unit.move_failed'), "error");
-                            return;
-                        }
-                        showNotification(i18n.t('unit.move_success'), "success");
-                    }, { x: sx, y: sy, tx: pixelX, ty: pixelY });
-                    return;
-                }
-
-                if (selectUnit && selectUnit.x === pixelX && selectUnit.y === pixelY) {
-                    selectUnit = null;
-                    renderCache.needsRedraw = true;
-                    console.log("menu");
-                    return;
-                }
-
-                if (selectUnit && hasKey(selectUnit.attacks, pixelX, pixelY)) {
-                    const sx = selectUnit.x;
-                    const sy = selectUnit.y;
-                    selectUnit = null;
-                    renderCache.needsRedraw = true;
-                    sendCallbackMessage("grid_unit_attack", function (err) {
-                        if (err) {
-                            showNotification(err?.message || i18n.t('unit.attack_failed'), "error");
-                            return;
-                        }
-                        showNotification(i18n.t('unit.attack_success'), "success");
-                    }, { x: sx, y: sy, tx: pixelX, ty: pixelY });
-                    return;
-                }
-
-                if (cell.army_id === userData.id && cell.army_count > 0) {
-                    const nowSec = Date.now() / 1000;
-                    if ((typeof cell.unit_timer === 'number' && cell.unit_timer > nowSec) || cell.unit_sleep > 0) {
+                for (let i = 0; i < moves.length; i += 2) {
+                    if (moves[i] === pixelX && moves[i + 1] === pixelY) {
                         selectUnit = null;
                         renderCache.needsRedraw = true;
-                        console.log("menu");
+                        sendCallbackMessage("grid_unit_move", function (err) {
+                            if (err) {
+                                showNotification(err?.message || i18n.t('unit.move_failed'), "error");
+                                return;
+                            }
+                            showNotification(i18n.t('unit.move_success'), "success");
+                        }, { x: sx, y: sy, tx: pixelX, ty: pixelY });
                         return;
                     }
+                }
 
-                    const armyType = cell.army_type;
-                    if (typeof armyType !== 'number') {
-                        selectUnit = null;
-                        renderCache.needsRedraw = true;
-                        console.log("menu");
-                        return;
-                    }
-
-                    const unitStat = getUnitStat(armyType);
-                    const moveRange = unitStat && Number(unitStat.move) ? Number(unitStat.move) : 0;
-                    const attackRange = unitStat && Number(unitStat.distance) ? Number(unitStat.distance) : 0;
-                    const moves = [];
-                    const attacks = [];
-                    const myId = userData.id;
-
-                    for (let dy = -moveRange; dy <= moveRange; dy++) {
-                        for (let dx = -moveRange; dx <= moveRange; dx++) {
-                            if (dx === 0 && dy === 0) continue;
-                            const tx = pixelX + dx;
-                            const ty = pixelY + dy;
-                            const target = grid[ty]?.[tx];
-                            if (!target) continue;
-
-                            const hasArmy = typeof target.army_type === 'number' && target.army_type > 0
-                                && typeof target.army_count === 'number' && target.army_count > 0;
-
-                            if (hasArmy) {
-                                if (target.army_id === myId && target.army_type === armyType) {
-                                    moves.push(tx, ty);
-                                }
-                            } else if (target.user_id === myId || target.invader_id === myId) {
-                                moves.push(tx, ty);
-                            }
-                        }
-                    }
-
-                    for (let dy = -attackRange; dy <= attackRange; dy++) {
-                        for (let dx = -attackRange; dx <= attackRange; dx++) {
-                            if (dx === 0 && dy === 0) continue;
-                            const tx = pixelX + dx;
-                            const ty = pixelY + dy;
-                            const target = grid[ty]?.[tx];
-                            if (target && target.user_id != null && target.user_id !== myId) {
-                                attacks.push(tx, ty);
-                            }
-                        }
-                    }
-
-                    selectUnit = {
-                        x: pixelX,
-                        y: pixelY,
-                        moves,
-                        attacks,
-                    };
+                if (sx === pixelX && sy === pixelY) {
+                    selectUnit = null;
                     renderCache.needsRedraw = true;
+                    console.log("open menu");
                     return;
                 }
 
-                selectUnit = null;
+                for (let i = 0; i < attacks.length; i += 2) {
+                    if (attacks[i] === pixelX && attacks[i + 1] === pixelY) {
+                        selectUnit = null;
+                        renderCache.needsRedraw = true;
+                        sendCallbackMessage("grid_unit_attack", function (err) {
+                            if (err) {
+                                showNotification(err?.message || i18n.t('unit.attack_failed'), "error");
+                                return;
+                            }
+                            showNotification(i18n.t('unit.attack_success'), "success");
+                        }, { x: sx, y: sy, tx: pixelX, ty: pixelY });
+                        return;
+                    }
+                }
+            }
+
+            if (cell.army_id === userData.id && cell.army_count > 0) {
+                const nowSec = Date.now() / 1000;
+                const armyType = cell.army_type;
+                if (
+                    (typeof cell.unit_timer === 'number' && cell.unit_timer > nowSec) ||
+                    cell.unit_sleep > 0 ||
+                    typeof armyType !== 'number'
+                ) {
+                    selectUnit = null;
+                    renderCache.needsRedraw = true;
+                    console.log("open menu");
+                    return;
+                }
+
+                const collection = states.unit?.stat;
+                const unitStat = collection
+                    ? (collection instanceof Map ? collection.get(armyType) : collection[armyType])
+                    : null;
+                const moveRange = unitStat && Number(unitStat.move) ? Number(unitStat.move) : 0;
+                const attackRange = unitStat && Number(unitStat.distance) ? Number(unitStat.distance) : 0;
+                const moves = [];
+                const attacks = [];
+                const myId = userData.id;
+
+                for (let dy = -moveRange; dy <= moveRange; dy++) {
+                    for (let dx = -moveRange; dx <= moveRange; dx++) {
+                        if (dx === 0 && dy === 0) continue;
+                        const tx = pixelX + dx;
+                        const ty = pixelY + dy;
+                        const target = grid[ty]?.[tx];
+                        if (!target) continue;
+                        const hasArmy = typeof target.army_type === 'number' && target.army_type > 0
+                            && typeof target.army_count === 'number' && target.army_count > 0;
+                        if (hasArmy) {
+                            if (target.army_id === myId && target.army_type === armyType) moves.push(tx, ty);
+                        } else if (target.user_id === myId || target.invader_id === myId) {
+                            moves.push(tx, ty);
+                        }
+                    }
+                }
+
+                for (let dy = -attackRange; dy <= attackRange; dy++) {
+                    for (let dx = -attackRange; dx <= attackRange; dx++) {
+                        if (dx === 0 && dy === 0) continue;
+                        const target = grid[pixelY + dy]?.[pixelX + dx];
+                        if (target && target.user_id != null && target.user_id !== myId) {
+                            attacks.push(pixelX + dx, pixelY + dy);
+                        }
+                    }
+                }
+
+                selectUnit = { x: pixelX, y: pixelY, moves, attacks };
                 renderCache.needsRedraw = true;
-                console.log("menu");
                 return;
             }
 
-            const directions = [
-                { dx: 1, dy: 0 },
-                { dx: -1, dy: 0 },
-                { dx: 0, dy: 1 },
-                { dx: 0, dy: -1 },
-            ];
-
-            let isAdjacentToPlayer = false;
-            for (const dir of directions) {
-                const neighbor = grid[pixelY + dir.dy]?.[pixelX + dir.dx];
-                if (neighbor && neighbor.user_id === userData.id) {
-                    isAdjacentToPlayer = true;
-                    break;
-                }
-            }
-
-            if (!isAdjacentToPlayer) return;
-
-            sendCallbackMessage("grid_cell_price", async function (costErr, costData) {
-                if (costErr) {
-                    showNotification(costErr?.message || i18n.t('grid.price_failed'), "error");
-                    return;
-                }
-
-                const price = costData.data;
-                const rows = [
-                    { label: i18n.t('grid.buy_price'), value: Number(price.current_price).toFixed(2), accent: true },
-                    { label: i18n.t('grid.buy_energy'), value: CELL_ENERGY_COST, accent: true },
-                    { label: i18n.t('grid.buy_next_price'), value: Number(price.price).toFixed(2) },
-                ];
-                if (typeof userData?.money === 'number') {
-                    rows.push({ label: i18n.t('grid.buy_balance'), value: Number(userData.money).toFixed(2) });
-                }
-                if (typeof userData?.energy === 'number') {
-                    rows.push({ label: i18n.t('grid.buy_energy_balance'), value: userData.energy });
-                }
-
-                const confirmed = await dialogs.confirm({
-                    title: i18n.t('grid.buy_title'),
-                    message: i18n.t('grid.buy_message', { x: pixelX, y: pixelY }),
-                    rows,
-                    tone: 'info',
-                    confirmText: i18n.t('grid.buy_action'),
-                });
-                if (!confirmed) return;
-
-                sendCallbackMessage("grid_cell_buy", function (buyErr) {
-                    if (buyErr) {
-                        showNotification(buyErr?.message || i18n.t('grid.buy_error'), "error");
-                        return;
-                    }
-                    showNotification(i18n.t('grid.buy_success'), 'success');
-                    sendMessage("user_get_data");
-                }, { x: pixelX, y: pixelY });
-            }, { x: pixelX, y: pixelY });
-        };
-
-        const handlePress = function (clientX, clientY) {
-            const { pixelX, pixelY } = getPixelCoords(clientX, clientY);
-
-            const cell = grid[pixelY]?.[pixelX];
-
-            if (cell) {
-
-            }
+            selectUnit = null;
+            renderCache.needsRedraw = true;
+            console.log("open menu");
+            return;
         }
 
-        canvas.addEventListener('mousedown', (e) => {
-            tapStartX = e.clientX;
-            tapStartY = e.clientY;
-            startDrag(e.clientX, e.clientY);
-
-            handlePress(e.clientX, e.clientY);
-        });
-        canvas.addEventListener('mousemove', async (e) => {
-            if (isDragging) {
-                await moveDrag(e.clientX, e.clientY);
+        const directions = [{ dx: 1, dy: 0 }, { dx: -1, dy: 0 }, { dx: 0, dy: 1 }, { dx: 0, dy: -1 }];
+        let isAdjacentToPlayer = false;
+        for (const dir of directions) {
+            const neighbor = grid[pixelY + dir.dy]?.[pixelX + dir.dx];
+            if (neighbor && neighbor.user_id === userData.id) {
+                isAdjacentToPlayer = true;
+                break;
             }
-        });
-        canvas.addEventListener('mouseup', (e) => {
-            const dx = Math.abs(e.clientX - tapStartX);
-            const dy = Math.abs(e.clientY - tapStartY);
+        }
+        if (!isAdjacentToPlayer) return;
 
-            if (dx < TAP_THRESHOLD && dy < TAP_THRESHOLD) {
-                handleTap(e.clientX, e.clientY);
+        sendCallbackMessage("grid_cell_price", async function (costErr, costData) {
+            if (costErr) {
+                showNotification(costErr?.message || i18n.t('grid.price_failed'), "error");
+                return;
             }
 
-            clearTimeout(longPressTimeout);
-            longPressTimeout = null;
-            endDrag();
-        });
-        canvas.addEventListener('mouseleave', () => {
-            clearTimeout(longPressTimeout);
-            longPressTimeout = null;
-            endDrag();
-        });
-
-        canvas.addEventListener('touchstart', (e) => {
-            e.preventDefault();
-            if (e.touches.length === 1) {
-                const touch = e.touches[0];
-                tapStartX = touch.clientX;
-                tapStartY = touch.clientY;
-                startDrag(touch.clientX, touch.clientY);
-
-                handlePress(touch.clientX, touch.clientY);
-            } else if (e.touches.length === 2) {
-                isDragging = false;
-                isPinching = true;
-                const touch1 = e.touches[0];
-                const touch2 = e.touches[1];
-
-                initialPinchDistance = Math.hypot(touch1.clientX - touch2.clientX, touch1.clientY - touch2.clientY);
-                initialScale = camera.scale;
-
-                startX = (touch1.clientX + touch2.clientX) / 2;
-                startY = (touch1.clientY + touch2.clientY) / 2;
-                startCameraX = camera.x;
-                startCameraY = camera.y;
+            const price = costData.data;
+            const rows = [
+                { label: i18n.t('grid.buy_price'), value: Number(price.current_price).toFixed(2), accent: true },
+                { label: i18n.t('grid.buy_energy'), value: CELL_ENERGY_COST, accent: true },
+                { label: i18n.t('grid.buy_next_price'), value: Number(price.price).toFixed(2) },
+            ];
+            if (typeof userData?.money === 'number') {
+                rows.push({ label: i18n.t('grid.buy_balance'), value: Number(userData.money).toFixed(2) });
             }
-        });
-        canvas.addEventListener('touchmove', async (e) => {
-            e.preventDefault();
-
-            if (e.touches.length === 1 && isDragging) {
-                const touch = e.touches[0];
-                await moveDrag(touch.clientX, touch.clientY);
-                sendCameraUpdate();
-            } else if (e.touches.length === 2 && isPinching) {
-                clearTimeout(longPressTimeout);
-                longPressTimeout = null;
-                const touch1 = e.touches[0];
-                const touch2 = e.touches[1];
-
-                const currentCenterX = (touch1.clientX + touch2.clientX) / 2;
-                const currentCenterY = (touch1.clientY + touch2.clientY) / 2;
-
-                const centerDx = currentCenterX - startX;
-                const centerDy = currentCenterY - startY;
-
-                camera.x = startCameraX + centerDx;
-                camera.y = startCameraY + centerDy;
-
-                const currentDistance = Math.hypot(touch1.clientX - touch2.clientX, touch1.clientY - touch2.clientY);
-                const scaleFactor = currentDistance / initialPinchDistance;
-                const newScale = Math.max(0.2, Math.min(initialScale * scaleFactor, 10));
-
-                const rect = canvas.getBoundingClientRect();
-                const worldXBefore = (currentCenterX - rect.left - camera.x) / camera.scale;
-                const worldYBefore = (currentCenterY - rect.top - camera.y) / camera.scale;
-
-                const worldXAfter = (currentCenterX - rect.left - camera.x) / newScale;
-                const worldYAfter = (currentCenterY - rect.top - camera.y) / newScale;
-
-                camera.x += (worldXAfter - worldXBefore) * newScale;
-                camera.y += (worldYAfter - worldYBefore) * newScale;
-                camera.scale = newScale;
-
-                startX = currentCenterX;
-                startY = currentCenterY;
-                startCameraX = camera.x;
-                startCameraY = camera.y;
-                initialPinchDistance = currentDistance;
-                initialScale = camera.scale;
-
-                sendCameraUpdate();
+            if (typeof userData?.energy === 'number') {
+                rows.push({ label: i18n.t('grid.buy_energy_balance'), value: userData.energy });
             }
-        });
-        canvas.addEventListener('touchend', (e) => {
-            e.preventDefault();
-            if (e.changedTouches.length === 1 && !isPinching) {
-                const touch = e.changedTouches[0];
-                const dx = Math.abs(touch.clientX - tapStartX);
-                const dy = Math.abs(touch.clientY - tapStartY);
 
-                if (dx < TAP_THRESHOLD && dy < TAP_THRESHOLD) {
-                    handleTap(touch.clientX, touch.clientY);
+            const confirmed = await dialogs.confirm({
+                title: i18n.t('grid.buy_title'),
+                message: i18n.t('grid.buy_message', { x: pixelX, y: pixelY }),
+                rows,
+                tone: 'info',
+                confirmText: i18n.t('grid.buy_action'),
+            });
+            if (!confirmed) return;
+
+            sendCallbackMessage("grid_cell_buy", function (buyErr) {
+                if (buyErr) {
+                    showNotification(buyErr?.message || i18n.t('grid.buy_error'), "error");
+                    return;
                 }
-            }
+                showNotification(i18n.t('grid.buy_success'), 'success');
+                sendMessage("user_get_data");
+            }, { x: pixelX, y: pixelY });
+        }, { x: pixelX, y: pixelY });
+    }
 
+    canvas.addEventListener('mousedown', (e) => {
+        tapStartX = e.clientX;
+        tapStartY = e.clientY;
+        isDragging = true;
+        dragStartX = e.clientX;
+        dragStartY = e.clientY;
+        dragCameraX = camera.x;
+        dragCameraY = camera.y;
+    });
+
+    canvas.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        camera.x = dragCameraX + (e.clientX - dragStartX);
+        camera.y = dragCameraY + (e.clientY - dragStartY);
+        clearTimeout(longPressTimeout);
+        longPressTimeout = null;
+        sendCameraUpdate();
+    });
+
+    canvas.addEventListener('mouseup', (e) => {
+        if (Math.abs(e.clientX - tapStartX) < TAP_THRESHOLD && Math.abs(e.clientY - tapStartY) < TAP_THRESHOLD) {
+            handleTap(e.clientX, e.clientY);
+        }
+        clearTimeout(longPressTimeout);
+        longPressTimeout = null;
+        isDragging = false;
+    });
+
+    canvas.addEventListener('mouseleave', () => {
+        clearTimeout(longPressTimeout);
+        longPressTimeout = null;
+        isDragging = false;
+    });
+
+    canvas.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        if (e.touches.length === 1) {
+            const touch = e.touches[0];
+            tapStartX = touch.clientX;
+            tapStartY = touch.clientY;
+            isDragging = true;
+            dragStartX = touch.clientX;
+            dragStartY = touch.clientY;
+            dragCameraX = camera.x;
+            dragCameraY = camera.y;
+        } else if (e.touches.length === 2) {
+            isDragging = false;
+            isPinching = true;
+            const touch1 = e.touches[0];
+            const touch2 = e.touches[1];
+            initialPinchDistance = Math.hypot(touch1.clientX - touch2.clientX, touch1.clientY - touch2.clientY);
+            initialScale = camera.scale;
+            dragStartX = (touch1.clientX + touch2.clientX) / 2;
+            dragStartY = (touch1.clientY + touch2.clientY) / 2;
+            dragCameraX = camera.x;
+            dragCameraY = camera.y;
+        }
+    });
+
+    canvas.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        if (e.touches.length === 1 && isDragging) {
+            const touch = e.touches[0];
+            camera.x = dragCameraX + (touch.clientX - dragStartX);
+            camera.y = dragCameraY + (touch.clientY - dragStartY);
+            sendCameraUpdate();
+        } else if (e.touches.length === 2 && isPinching) {
             clearTimeout(longPressTimeout);
             longPressTimeout = null;
+            const touch1 = e.touches[0];
+            const touch2 = e.touches[1];
+            const currentCenterX = (touch1.clientX + touch2.clientX) / 2;
+            const currentCenterY = (touch1.clientY + touch2.clientY) / 2;
+            camera.x = dragCameraX + (currentCenterX - dragStartX);
+            camera.y = dragCameraY + (currentCenterY - dragStartY);
 
-            if (e.touches.length < 2) {
-                isPinching = false;
-            }
-            if (e.touches.length === 0) {
-                endDrag();
-            }
-        });
-        canvas.addEventListener('touchcancel', (e) => {
-            clearTimeout(longPressTimeout);
-            longPressTimeout = null;
-            isPinching = false;
-            endDrag();
-        });
-
-        window.addEventListener('keydown', (e) => {
-            if (keys.hasOwnProperty(e.code)) {
-                e.preventDefault();
-                keys[e.code] = true;
-            }
-        });
-        window.addEventListener('keyup', (e) => {
-            if (keys.hasOwnProperty(e.code)) {
-                e.preventDefault();
-                keys[e.code] = false;
-            }
-        });
-
-        canvas.addEventListener('wheel', async (e) => {
-            if (isDragging) return;
-            e.preventDefault();
-
+            const currentDistance = Math.hypot(touch1.clientX - touch2.clientX, touch1.clientY - touch2.clientY);
+            const newScale = Math.max(0.2, Math.min(initialScale * (currentDistance / initialPinchDistance), 10));
             const rect = canvas.getBoundingClientRect();
-            const mouseX = e.clientX - rect.left;
-            const mouseY = e.clientY - rect.top;
-
-            const worldXBefore = (mouseX - camera.x) / camera.scale;
-            const worldYBefore = (mouseY - camera.y) / camera.scale;
-
-            const zoomSpeed = 0.1;
-            const zoomFactor = e.deltaY < 0 ? (1 + zoomSpeed) : (1 - zoomSpeed);
-            const newScale = Math.max(0.2, Math.min(camera.scale * zoomFactor, 10));
-
-            const worldXAfter = (mouseX - camera.x) / newScale;
-            const worldYAfter = (mouseY - camera.y) / newScale;
-
+            const worldXBefore = (currentCenterX - rect.left - camera.x) / camera.scale;
+            const worldYBefore = (currentCenterY - rect.top - camera.y) / camera.scale;
+            const worldXAfter = (currentCenterX - rect.left - camera.x) / newScale;
+            const worldYAfter = (currentCenterY - rect.top - camera.y) / newScale;
             camera.x += (worldXAfter - worldXBefore) * newScale;
             camera.y += (worldYAfter - worldYBefore) * newScale;
             camera.scale = newScale;
 
+            dragStartX = currentCenterX;
+            dragStartY = currentCenterY;
+            dragCameraX = camera.x;
+            dragCameraY = camera.y;
+            initialPinchDistance = currentDistance;
+            initialScale = camera.scale;
             sendCameraUpdate();
-        });
-    })();
+        }
+    });
+
+    canvas.addEventListener('touchend', (e) => {
+        e.preventDefault();
+        if (e.changedTouches.length === 1 && !isPinching) {
+            const touch = e.changedTouches[0];
+            if (Math.abs(touch.clientX - tapStartX) < TAP_THRESHOLD && Math.abs(touch.clientY - tapStartY) < TAP_THRESHOLD) {
+                handleTap(touch.clientX, touch.clientY);
+            }
+        }
+        clearTimeout(longPressTimeout);
+        longPressTimeout = null;
+        if (e.touches.length < 2) isPinching = false;
+        if (e.touches.length === 0) isDragging = false;
+    });
+
+    canvas.addEventListener('touchcancel', () => {
+        clearTimeout(longPressTimeout);
+        longPressTimeout = null;
+        isPinching = false;
+        isDragging = false;
+    });
+
+    window.addEventListener('keydown', (e) => {
+        if (keys.hasOwnProperty(e.code)) {
+            e.preventDefault();
+            keys[e.code] = true;
+        }
+    });
+
+    window.addEventListener('keyup', (e) => {
+        if (keys.hasOwnProperty(e.code)) {
+            e.preventDefault();
+            keys[e.code] = false;
+        }
+    });
+
+    canvas.addEventListener('wheel', (e) => {
+        if (isDragging) return;
+        e.preventDefault();
+        const rect = canvas.getBoundingClientRect();
+        const mouseX = e.clientX - rect.left;
+        const mouseY = e.clientY - rect.top;
+        const worldXBefore = (mouseX - camera.x) / camera.scale;
+        const worldYBefore = (mouseY - camera.y) / camera.scale;
+        const zoomFactor = e.deltaY < 0 ? 1.1 : 0.9;
+        const newScale = Math.max(0.2, Math.min(camera.scale * zoomFactor, 10));
+        const worldXAfter = (mouseX - camera.x) / newScale;
+        const worldYAfter = (mouseY - camera.y) / newScale;
+        camera.x += (worldXAfter - worldXBefore) * newScale;
+        camera.y += (worldYAfter - worldYBefore) * newScale;
+        camera.scale = newScale;
+        sendCameraUpdate();
+    });
+
+    const startGame = async function () {
+        const overlay = document.createElement('div');
+        overlay.id = 'searching-overlay';
+        overlay.innerHTML = `
+        <div style="position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8);z-index:9999;display:flex;justify-content:center;align-items:center;flex-direction:column;color:white;font-family:Arial,sans-serif;">
+            <div id="loading-status" style="font-size:24px;margin-bottom:20px;text-align:center;">${i18n.t('game.loading')}</div>
+            <div style="width:40px;height:40px;border:4px solid #fff;border-top:4px solid transparent;border-radius:50%;animation:spin 1s linear infinite;"></div>
+        </div>
+        <style>
+            @keyframes spin {
+                0% { transform: rotate(0deg); }
+                100% { transform: rotate(360deg); }
+            }
+        </style>
+        `;
+        document.body.appendChild(overlay);
+
+        const statusEl = document.getElementById('loading-status');
+        const updateStatus = (text) => {
+            if (statusEl) statusEl.textContent = text;
+        };
+
+        updateStatus(i18n.t('game.loading_images'));
+        await loadAllImages();
+        emojiSprites = createEmojiSprites(PIXEL_SIZE);
+
+        updateStatus(i18n.t('game.loading_particles'));
+        Particles.init(PIXEL_SIZE);
+
+        updateStatus(i18n.t('game.loading_user'));
+        userData = (await sendAsyncMessage("user_get_data")).data;
+        console.log(userData);
+
+        updateStatus(i18n.t('game.loading_game'));
+        states = (await sendAsyncMessage("default_states")).data;
+        console.log(states);
+
+        let capitalX = userData ? userData.capital_X : undefined;
+        let capitalY = userData ? userData.capital_Y : undefined;
+        if (typeof capitalX !== 'number' || typeof capitalY !== 'number') {
+            updateStatus(i18n.t('game.loading_spawn'));
+            const spawnResponse = await sendAsyncMessage("user_spawn", { language: i18n.lang });
+            if (
+                spawnResponse && spawnResponse.data &&
+                typeof spawnResponse.data.x === 'number' && typeof spawnResponse.data.y === 'number'
+            ) {
+                capitalX = spawnResponse.data.x;
+                capitalY = spawnResponse.data.y;
+                if (userData) {
+                    userData.capitalX = capitalX;
+                    userData.capitalY = capitalY;
+                }
+            } else {
+                console.error("Failed to spawn user:", spawnResponse);
+            }
+        }
+        updateStatus(i18n.t('game.loading_capital'));
+        overlay.remove();
+        showNotification(i18n.t('game.welcome'));
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+    };
+
+    const currentToken = localStorage.getItem('authToken') || sessionStorage.getItem('authToken');
+    if (!currentToken) {
+        window.location.href = 'index.html';
+        return;
+    }
 
     try {
-        const currentToken = localStorage.getItem('authToken') || sessionStorage.getItem('authToken');
-        if (!currentToken) {
-            window.location.href = 'index.html';
-            return;
-        }
         await connectWebSocket(function (data) {
             switch (data.type) {
                 case "user_get_data":
-                    if (!data.data) {
-                        sendCallbackMessage("user_get_data", function (err, data) {
-                            if (!err) {
-                                if (data.data) {
-                                    userData = data.data;
-                                    updateStats(userData, states);
-                                }
-                            } else {
-                                showNotification(String(err?.message || i18n.t('game.unknown_error')), "error");
-                            }
-                        });
-                    } else {
+                    if (data.data) {
                         userData = data.data;
-                        // updateStats(userData, states);
+                        break;
                     }
+                    sendCallbackMessage("user_get_data", function (err, response) {
+                        if (err) {
+                            showNotification(String(err?.message || i18n.t('game.unknown_error')), "error");
+                            return;
+                        }
+                        if (response.data) userData = response.data;
+                    });
                     break;
 
                 case "chunks_update": {
@@ -687,7 +621,7 @@ document.addEventListener('DOMContentLoaded', (async function () {
                         for (let y = bounds.yMin; y <= bounds.yMax; y++) {
                             if (!grid[y]) continue;
                             for (let x = bounds.xMin; x <= bounds.xMax; x++) {
-                                if (grid[y] && grid[y][x]) deleteCell(x, y);
+                                if (grid[y][x]) deleteCell(x, y);
                             }
                         }
                     }
@@ -714,14 +648,14 @@ document.addEventListener('DOMContentLoaded', (async function () {
 
                 case "cell_attack": {
                     const attackData = data.data;
-                    const volume = getVolumeByDistance(attackData.tx, attackData.ty, camera);
+                    const volume = getVolumeByDistance(attackData.tx, attackData.ty);
                     spawnAttackEffect(attackData.x, attackData.y, attackData.tx, attackData.ty, attackData.unit_name, volume);
                     renderCache.needsRedraw = true;
                     break;
                 }
 
                 default:
-                    console.log("Unhandled message:", data, "Request ID:", data.request_id || "N/A");
+                    console.error("Unhandled message:", data, "Request ID:", data.request_id || "N/A");
                     break;
             }
         }, currentToken);
@@ -729,114 +663,9 @@ document.addEventListener('DOMContentLoaded', (async function () {
         console.error("Failed to connect WebSocket:", error);
     }
 
-    const startGame = async function () {
-        const overlay = document.createElement('div');
-        overlay.id = 'searching-overlay';
-        overlay.innerHTML = `
-        <div style="
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0.8);
-            z-index: 9999;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            flex-direction: column;
-            color: white;
-            font-family: Arial, sans-serif;
-        ">
-            <div id="loading-status" style="
-                font-size: 24px;
-                margin-bottom: 20px;
-                text-align: center;
-            ">${i18n.t('game.loading')}</div>
-            <div style="
-                width: 40px;
-                height: 40px;
-                border: 4px solid #fff;
-                border-top: 4px solid transparent;
-                border-radius: 50%;
-                animation: spin 1s linear infinite;
-            "></div>
-        </div>
-        <style>
-            @keyframes spin {
-                0% { transform: rotate(0deg); }
-                100% { transform: rotate(360deg); }
-            }
-        </style>
-        `;
-        document.body.appendChild(overlay);
-
-        const updateStatus = (text) => {
-            const statusEl = document.getElementById('loading-status');
-            if (statusEl) statusEl.textContent = text;
-        };
-
-        updateStatus(i18n.t('game.loading_images'));
-        await loadAllImages();
-        emojiSprites = createEmojiSprites(PIXEL_SIZE);
-
-        updateStatus(i18n.t('game.loading_particles'));
-        Particles.init(PIXEL_SIZE);
-
-        updateStatus(i18n.t('game.loading_user'));
-        userData = (await sendAsyncMessage("user_get_data")).data;
-        console.log(userData);
-
-        updateStatus(i18n.t('game.loading_game'));
-        states = (await sendAsyncMessage("default_states")).data;
-        console.log("states", states);
-
-        let capitalX = userData ? userData.capital_X : undefined;
-        let capitalY = userData ? userData.capital_Y : undefined;
-
-        if (typeof capitalX !== 'number' || typeof capitalY !== 'number') {
-            updateStatus(i18n.t('game.loading_spawn'));
-            const spawnResponse = await sendAsyncMessage("user_spawn", {
-                language: i18n.lang,
-            });
-            if (
-                spawnResponse &&
-                spawnResponse.data &&
-                typeof spawnResponse.data.x === 'number' &&
-                typeof spawnResponse.data.y === 'number'
-            ) {
-                capitalX = spawnResponse.data.x;
-                capitalY = spawnResponse.data.y;
-                if (userData) {
-                    userData.capitalX = capitalX;
-                    userData.capitalY = capitalY;
-                }
-            } else {
-                console.error("Failed to spawn user:", spawnResponse);
-            }
-        }
-        updateStatus(i18n.t('game.loading_capital'));
-
-        overlay.remove();
-
-        showNotification(i18n.t('game.welcome'));
-
-        window.addEventListener('resize', resizeCanvas);
-        resizeCanvas();
-    };
     await startGame();
 
-    function getImageSource() {
-        return gameSettings.graphics === 'pixel' ? low32images : images;
-    }
-
-    function clearImageCaches() {
-        MapRenderer.clearCaches();
-    }
-
     const MapRenderer = (function () {
-        'use strict';
-
         const CFG = {
             NEUTRAL_COLOR: '#555',
             COARSE_THRESHOLD: 1.15,
@@ -860,18 +689,32 @@ document.addEventListener('DOMContentLoaded', (async function () {
         const timeStrings = new Map();
         const cityNames = new Map();
 
+        const bgBatch = { map: new Map(), active: [] };
+        const borderBatch = { map: new Map(), active: [] };
+        const selBatch = { map: new Map(), active: [] };
+        const images_ = [];
+        const unitImgs = [];
+        const iconImgs = [];
+        const buildLocks = [];
+        const unitLocks = [];
+        const bars = [];
+        const texts = { city: [], defense: [], unit: [], warning: [], timerBuild: [], timerUnit: [] };
+        const TEXT_NAMES = ['defense', 'unit', 'warning', 'timerBuild', 'timerUnit', 'city'];
+
+        let textStyles = null;
+        let stylesPixelSize = -1;
+        let P = 0;
+        let frameTime = 0;
+        let borderWidth = 1;
+        let nextTimerUpdate = Infinity;
+        let myId = null;
+        let selection = null;
+        let isPixel = false;
+        let lastRenderAt = 0;
+        const depleteIds = { logger: -1, quarry: -1, metallurgical: -1, gold: -1 };
+
         function numStr(n) {
             return numStrings[n] || (numStrings[n] = String(n));
-        }
-
-        function cityName(raw) {
-            let s = cityNames.get(raw);
-            if (s === undefined) {
-                if (cityNames.size > 500) cityNames.clear();
-                s = sanitizeAndDisplay(String(raw));
-                cityNames.set(raw, s);
-            }
-            return s;
         }
 
         function minutesStr(m) {
@@ -882,84 +725,6 @@ document.addEventListener('DOMContentLoaded', (async function () {
                 timeStrings.set(m, s);
             }
             return s;
-        }
-
-        function clearCaches() {
-            unitImages.clear();
-            buildImages.clear();
-            timeStrings.clear();
-            cityNames.clear();
-            renderCache.needsRedraw = true;
-        }
-
-        function getStateValue(collection, key) {
-            return collection instanceof Map ? collection.get(key) : collection?.[key];
-        }
-
-        function getUnitImage(type) {
-            if (type == null || !states.unit?.id_type) return null;
-            let img = unitImages.get(type);
-            if (img !== undefined) return img;
-            const name = getStateValue(states.unit.id_type, type);
-            img = name ? getImageSource()[name + '.png'] || null : null;
-            unitImages.set(type, img);
-            return img;
-        }
-
-        function getBuildImage(type, level) {
-            if (type == null || !states.build?.id_type) return null;
-            const lvl = level || 1;
-            const key = type * 100 + lvl;
-            let img = buildImages.get(key);
-            if (img !== undefined) return img;
-            const name = getStateValue(states.build.id_type, type);
-            img = name ? getImageSource()[name + lvl] || null : null;
-            buildImages.set(key, img);
-            return img;
-        }
-
-        function getBuildDefense(type, level) {
-            if (type == null) return 0;
-            const levels = getStateValue(states.build?.defend, type);
-            return getStateValue(levels, (level || 1) - 1) || 0;
-        }
-
-        function getOutlinedUnit(image, color) {
-            let byColor = outlineCache.get(image);
-            if (!byColor) {
-                byColor = new Map();
-                outlineCache.set(image, byColor);
-            }
-            let out = byColor.get(color);
-            if (out) return out;
-
-            const pad = CFG.OUTLINE_PAD;
-            const w = image.naturalWidth || image.width;
-            const h = image.naturalHeight || image.height;
-
-            out = document.createElement('canvas');
-            out.width = w + pad * 2;
-            out.height = h + pad * 2;
-            const c = out.getContext('2d');
-            c.imageSmoothingEnabled = false;
-
-            for (let dy = -pad; dy <= pad; dy++) {
-                for (let dx = -pad; dx <= pad; dx++) {
-                    if (dx || dy) c.drawImage(image, dx + pad, dy + pad);
-                }
-            }
-            c.globalCompositeOperation = 'source-in';
-            c.fillStyle = color;
-            c.fillRect(0, 0, out.width, out.height);
-            c.globalCompositeOperation = 'source-over';
-            c.drawImage(image, pad, pad);
-
-            byColor.set(color, out);
-            return out;
-        }
-
-        function createRectBatch() {
-            return { map: new Map(), active: [] };
         }
 
         function pushRect(batch, color, x, y, w, h) {
@@ -973,82 +738,28 @@ document.addEventListener('DOMContentLoaded', (async function () {
         }
 
         function flushRects(batch) {
-            const { map, active } = batch;
+            const map = batch.map;
+            const active = batch.active;
             for (let i = 0; i < active.length; i++) {
                 const color = active[i];
                 const arr = map.get(color);
                 ctx.fillStyle = color;
-                for (let j = 0; j < arr.length; j += 4) {
-                    ctx.fillRect(arr[j], arr[j + 1], arr[j + 2], arr[j + 3]);
-                }
+                for (let j = 0; j < arr.length; j += 4) ctx.fillRect(arr[j], arr[j + 1], arr[j + 2], arr[j + 3]);
             }
         }
 
         function clearRects(batch) {
-            const { map, active } = batch;
+            const map = batch.map;
+            const active = batch.active;
             for (let i = 0; i < active.length; i++) map.get(active[i]).length = 0;
             active.length = 0;
         }
-
-        const bgBatch = createRectBatch();
-        const borderBatch = createRectBatch();
-        const selBatch = createRectBatch();
-        const images_ = [];
-        const unitImgs = [];
-        const iconImgs = [];
-        const buildLocks = [];
-        const unitLocks = [];
-        const bars = [];
-
-        const TEXT_NAMES = ['defense', 'unit', 'warning', 'timerBuild', 'timerUnit', 'city'];
-        const texts = { city: [], defense: [], unit: [], warning: [], timerBuild: [], timerUnit: [] };
-
-        function clearBatches() {
-            clearRects(bgBatch);
-            clearRects(borderBatch);
-            clearRects(selBatch);
-            images_.length = 0;
-            unitImgs.length = 0;
-            iconImgs.length = 0;
-            buildLocks.length = 0;
-            unitLocks.length = 0;
-            bars.length = 0;
-            for (let i = 0; i < TEXT_NAMES.length; i++) texts[TEXT_NAMES[i]].length = 0;
-        }
-
-        let textStyles = null;
-        let stylesPixelSize = -1;
-
-        function buildTextStyles(P) {
-            stylesPixelSize = P;
-            textStyles = {
-                city: { font: `${P / 3}px "JetBrains Mono", monospace`, align: 'center', base: 'alphabetic', fill: '#fff' },
-                defense: { font: `${P / 3}px Arial`, align: 'right', base: 'top', fill: '#fff', stroke: 'rgba(0,0,0,.8)', width: 2 },
-                unit: { font: `bold ${P / 3}px Arial`, align: 'center', base: 'middle', fill: '#fff', stroke: '#000', width: 2 },
-                warning: { font: `bold ${P / 2}px Arial`, align: 'center', base: 'middle', fill: '#f44' },
-                timerBuild: { font: `bold ${P / 4.5}px "JetBrains Mono", monospace`, align: 'center', base: 'middle', fill: '#ffffff', stroke: '#000', width: 1.5 },
-                timerUnit: { font: `bold ${P / 4.5}px "JetBrains Mono", monospace`, align: 'center', base: 'middle', fill: '#4fc3f7', stroke: '#000', width: 1.5 }
-            };
-        }
-
-        let P = 0;
-        let frameTime = 0;
-        let borderWidth = 1;
-        let nextTimerUpdate = Infinity;
-        let myId = null;
-        let selection = null;
-        let isPixel = false;
-        const depleteIds = { logger: -1, quarry: -1, metallurgical: -1, gold: -1 };
 
         function addBorder(batch, color, px, py, w) {
             pushRect(batch, color, px, py, P, w);
             pushRect(batch, color, px, py + P - w, P, w);
             pushRect(batch, color, px, py + w, w, P - w * 2);
             pushRect(batch, color, px + P - w, py + w, w, P - w * 2);
-        }
-
-        function addImage(arr, img, x, y, w, h) {
-            arr.push(img, x, y, w, h);
         }
 
         function drawImages(arr) {
@@ -1066,6 +777,31 @@ document.addEventListener('DOMContentLoaded', (async function () {
             return minutesStr(minutes);
         }
 
+        function buildTextStyles(p) {
+            stylesPixelSize = p;
+            textStyles = {
+                city: { font: `${p / 3}px "JetBrains Mono", monospace`, align: 'center', base: 'alphabetic', fill: '#fff' },
+                defense: { font: `${p / 3}px Arial`, align: 'right', base: 'top', fill: '#fff', stroke: 'rgba(0,0,0,.8)', width: 2 },
+                unit: { font: `bold ${p / 3}px Arial`, align: 'center', base: 'middle', fill: '#fff', stroke: '#000', width: 2 },
+                warning: { font: `bold ${p / 2}px Arial`, align: 'center', base: 'middle', fill: '#f44' },
+                timerBuild: { font: `bold ${p / 4.5}px "JetBrains Mono", monospace`, align: 'center', base: 'middle', fill: '#ffffff', stroke: '#000', width: 1.5 },
+                timerUnit: { font: `bold ${p / 4.5}px "JetBrains Mono", monospace`, align: 'center', base: 'middle', fill: '#4fc3f7', stroke: '#000', width: 1.5 }
+            };
+        }
+
+        function clearBatches() {
+            clearRects(bgBatch);
+            clearRects(borderBatch);
+            clearRects(selBatch);
+            images_.length = 0;
+            unitImgs.length = 0;
+            iconImgs.length = 0;
+            buildLocks.length = 0;
+            unitLocks.length = 0;
+            bars.length = 0;
+            for (let i = 0; i < TEXT_NAMES.length; i++) texts[TEXT_NAMES[i]].length = 0;
+        }
+
         function collectCell(cell, x, y, detailed) {
             const px = x * P;
             const py = y * P;
@@ -1080,30 +816,81 @@ document.addEventListener('DOMContentLoaded', (async function () {
 
             const buildType = cell.build_type;
             if (buildType != null) {
-                const img = getBuildImage(buildType, cell.build_level);
-                if (img) addImage(images_, img, px, py, P, P);
-                if (cell.city_name) texts.city.push(cityName(cell.city_name), px + P / 2, py - P / 4);
+                const level = cell.build_level || 1;
+                let img = null;
+                if (states.build?.id_type) {
+                    const key = buildType * 100 + level;
+                    img = buildImages.get(key);
+                    if (img === undefined) {
+                        const name = getStateValue(states.build.id_type, buildType);
+                        img = name ? cellImageSource()[name + level] || null : null;
+                        buildImages.set(key, img);
+                    }
+                }
+                if (img) images_.push(img, px, py, P, P);
+                if (cell.city_name) {
+                    let name = cityNames.get(cell.city_name);
+                    if (name === undefined) {
+                        if (cityNames.size > 500) cityNames.clear();
+                        name = sanitizeAndDisplay(String(cell.city_name));
+                        cityNames.set(cell.city_name, name);
+                    }
+                    texts.city.push(name, px + P / 2, py - P / 4);
+                }
             }
 
             const armyType = cell.army_type;
-            const armyCount = cell.army_count;
-            const hasArmy = armyType != null && armyCount > 0;
+            const hasArmy = armyType != null && cell.army_count > 0;
             if (hasArmy) {
-                const unitImg = getUnitImage(armyType);
+                let unitImg = null;
+                if (states.unit?.id_type) {
+                    unitImg = unitImages.get(armyType);
+                    if (unitImg === undefined) {
+                        const name = getStateValue(states.unit.id_type, armyType);
+                        unitImg = name ? cellImageSource()[name + '.png'] || null : null;
+                        unitImages.set(armyType, unitImg);
+                    }
+                }
                 if (unitImg) {
                     const armyColor = cell.army_color;
                     if (detailed && armyColor) {
-                        const out = getOutlinedUnit(unitImg, armyColor);
+                        let byColor = outlineCache.get(unitImg);
+                        if (!byColor) {
+                            byColor = new Map();
+                            outlineCache.set(unitImg, byColor);
+                        }
+                        let out = byColor.get(armyColor);
+                        if (!out) {
+                            const pad = CFG.OUTLINE_PAD;
+                            const w = unitImg.naturalWidth || unitImg.width;
+                            const h = unitImg.naturalHeight || unitImg.height;
+                            out = document.createElement('canvas');
+                            out.width = w + pad * 2;
+                            out.height = h + pad * 2;
+                            const c = out.getContext('2d');
+                            c.imageSmoothingEnabled = false;
+                            for (let dy = -pad; dy <= pad; dy++) {
+                                for (let dx = -pad; dx <= pad; dx++) {
+                                    if (dx || dy) c.drawImage(unitImg, dx + pad, dy + pad);
+                                }
+                            }
+                            c.globalCompositeOperation = 'source-in';
+                            c.fillStyle = armyColor;
+                            c.fillRect(0, 0, out.width, out.height);
+                            c.globalCompositeOperation = 'source-over';
+                            c.drawImage(unitImg, pad, pad);
+                            byColor.set(armyColor, out);
+                        }
                         const w = unitImg.naturalWidth || unitImg.width;
                         const h = unitImg.naturalHeight || unitImg.height;
                         const padX = CFG.OUTLINE_PAD * P / w;
                         const padY = CFG.OUTLINE_PAD * P / h;
-                        addImage(unitImgs, out, px - padX, py - padY, P + padX * 2, P + padY * 2);
+                        unitImgs.push(out, px - padX, py - padY, P + padX * 2, P + padY * 2);
                     } else {
-                        addImage(unitImgs, unitImg, px, py, P, P);
+                        unitImgs.push(unitImg, px, py, P, P);
                     }
                 }
-                if (detailed) texts.unit.push(numStr(armyCount), px + P / 2, py + P * 0.78);
+                if (detailed) texts.unit.push(numStr(cell.army_count), px + P / 2, py + P * 0.78);
             }
 
             if (!detailed) return;
@@ -1125,7 +912,7 @@ document.addEventListener('DOMContentLoaded', (async function () {
                 if (depleted) {
                     if (emojiSprites.error) {
                         const s = P * 0.6;
-                        addImage(iconImgs, emojiSprites.error, px + (P - s) / 2, py + (P - s) / 2, s, s);
+                        iconImgs.push(emojiSprites.error, px + (P - s) / 2, py + (P - s) / 2, s, s);
                     } else {
                         texts.warning.push('❗', px + P / 2, py + P / 2);
                     }
@@ -1133,11 +920,15 @@ document.addEventListener('DOMContentLoaded', (async function () {
             }
 
             if (cell.user_id !== myId && cell.invader_id !== myId) {
-                const defense = 1 + getBuildDefense(buildType, cell.build_level);
+                let defense = 1;
+                if (buildType != null) {
+                    const levels = getStateValue(states.build?.defend, buildType);
+                    defense = 1 + (getStateValue(levels, (cell.build_level || 1) - 1) || 0);
+                }
                 if (defense > 1 || !CFG.HIDE_DEFAULT_DEFENSE) {
                     if (emojiSprites.shield) {
                         const s = P * 0.5;
-                        addImage(iconImgs, emojiSprites.shield, px + P - s, py, s, s);
+                        iconImgs.push(emojiSprites.shield, px + P - s, py, s, s);
                         texts.defense.push(numStr(defense), px + P - 2, py + 2);
                     } else {
                         texts.defense.push('🛡️' + defense, px + P - 2, py + 2);
@@ -1159,52 +950,40 @@ document.addEventListener('DOMContentLoaded', (async function () {
             }
         }
 
-        function collectSelectionList(list, color, width, minX, minY, maxX, maxY) {
-            if (!list || list.length === 0) return;
-            for (let i = 0, len = list.length; i < len; i += 2) {
-                const x = list[i];
-                const y = list[i + 1];
-                if (x < minX || x > maxX || y < minY || y > maxY) continue;
-                addBorder(selBatch, color, x * P, y * P, width);
-            }
-        }
-
         function collectSelection(minX, minY, maxX, maxY) {
             if (!selection) return;
             const s = camera.scale;
-            collectSelectionList(selection.moves, SEL_COLORS.move, Math.max(1, 2 / s), minX, minY, maxX, maxY);
-            collectSelectionList(selection.attacks, SEL_COLORS.attack, Math.max(1, 3 / s), minX, minY, maxX, maxY);
+
+            const moves = selection.moves;
+            if (moves && moves.length) {
+                const width = Math.max(1, 2 / s);
+                for (let i = 0, len = moves.length; i < len; i += 2) {
+                    const x = moves[i];
+                    const y = moves[i + 1];
+                    if (x < minX || x > maxX || y < minY || y > maxY) continue;
+                    addBorder(selBatch, SEL_COLORS.move, x * P, y * P, width);
+                }
+            }
+
+            const attacks = selection.attacks;
+            if (attacks && attacks.length) {
+                const width = Math.max(1, 3 / s);
+                for (let i = 0, len = attacks.length; i < len; i += 2) {
+                    const x = attacks[i];
+                    const y = attacks[i + 1];
+                    if (x < minX || x > maxX || y < minY || y > maxY) continue;
+                    addBorder(selBatch, SEL_COLORS.attack, x * P, y * P, width);
+                }
+            }
+
             if (selection.x >= minX && selection.x <= maxX && selection.y >= minY && selection.y <= maxY) {
                 addBorder(selBatch, SEL_COLORS.selected, selection.x * P, selection.y * P, Math.max(2, 4 / s));
-            }
-        }
-
-        function flushTexts() {
-            for (let n = 0; n < TEXT_NAMES.length; n++) {
-                const name = TEXT_NAMES[n];
-                const arr = texts[name];
-                if (arr.length === 0) continue;
-                const st = textStyles[name];
-
-                ctx.font = st.font;
-                ctx.textAlign = st.align;
-                ctx.textBaseline = st.base;
-
-                if (st.stroke) {
-                    ctx.strokeStyle = st.stroke;
-                    ctx.lineWidth = st.width;
-                    ctx.lineJoin = 'round';
-                    for (let i = 0; i < arr.length; i += 3) ctx.strokeText(arr[i], arr[i + 1], arr[i + 2]);
-                }
-                ctx.fillStyle = st.fill;
-                for (let i = 0; i < arr.length; i += 3) ctx.fillText(arr[i], arr[i + 1], arr[i + 2]);
             }
         }
 
         function flushBatches() {
             flushRects(bgBatch);
             flushRects(borderBatch);
-
             drawImages(images_);
 
             if (buildLocks.length) {
@@ -1234,30 +1013,29 @@ document.addEventListener('DOMContentLoaded', (async function () {
             }
 
             flushRects(selBatch);
-            flushTexts();
-        }
 
-        function prepareFrame(wallTime) {
-            P = PIXEL_SIZE;
-            frameTime = wallTime;
-            myId = userData.id;
-            selection = typeof selectUnit !== 'undefined' && selectUnit ? selectUnit : null;
-            borderWidth = Math.max(0.35, 1.5 / camera.scale);
-            if (stylesPixelSize !== P) buildTextStyles(P);
-
-            const typeIds = states.build?.type_id;
-            if (typeIds) {
-                depleteIds.logger = getStateValue(typeIds, 'logger');
-                depleteIds.quarry = getStateValue(typeIds, 'quarry');
-                depleteIds.metallurgical = getStateValue(typeIds, 'metallurgical');
-                depleteIds.gold = getStateValue(typeIds, 'gold');
+            for (let n = 0; n < TEXT_NAMES.length; n++) {
+                const name = TEXT_NAMES[n];
+                const arr = texts[name];
+                if (arr.length === 0) continue;
+                const st = textStyles[name];
+                ctx.font = st.font;
+                ctx.textAlign = st.align;
+                ctx.textBaseline = st.base;
+                if (st.stroke) {
+                    ctx.strokeStyle = st.stroke;
+                    ctx.lineWidth = st.width;
+                    ctx.lineJoin = 'round';
+                    for (let i = 0; i < arr.length; i += 3) ctx.strokeText(arr[i], arr[i + 1], arr[i + 2]);
+                }
+                ctx.fillStyle = st.fill;
+                for (let i = 0; i < arr.length; i += 3) ctx.fillText(arr[i], arr[i + 1], arr[i + 2]);
             }
         }
 
         function buildScene() {
             const scale = camera.scale;
             const cellsPerPixel = 1 / scale;
-
             const minX = Math.floor(-camera.x / scale / P);
             const minY = Math.floor(-camera.y / scale / P);
             const maxX = Math.ceil((canvas.width - camera.x) / scale / P);
@@ -1299,7 +1077,21 @@ document.addEventListener('DOMContentLoaded', (async function () {
             renderCache.needsRedraw = false;
             nextTimerUpdate = Infinity;
 
-            prepareFrame(wallTime);
+            P = PIXEL_SIZE;
+            frameTime = wallTime;
+            myId = userData.id;
+            selection = selectUnit;
+            borderWidth = Math.max(0.35, 1.5 / camera.scale);
+            if (stylesPixelSize !== P) buildTextStyles(P);
+
+            const typeIds = states.build?.type_id;
+            if (typeIds) {
+                depleteIds.logger = getStateValue(typeIds, 'logger');
+                depleteIds.quarry = getStateValue(typeIds, 'quarry');
+                depleteIds.metallurgical = getStateValue(typeIds, 'metallurgical');
+                depleteIds.gold = getStateValue(typeIds, 'gold');
+            }
+
             clearBatches();
             buildScene();
 
@@ -1314,52 +1106,38 @@ document.addEventListener('DOMContentLoaded', (async function () {
         }
 
         const fpsCounter = document.getElementById('fps-counter');
-        let then = performance.now();
         const FORCE_REDRAW_INTERVAL = 10000;
-        let lastRenderAt = 0;
+        let then = performance.now();
         let fpsTime = then;
         let frames = 0;
         let lastGraphics = null;
         let lastPixelSize = -1;
 
-        function updateFps(now) {
-            frames++;
-            if (now - fpsTime < 1000) return;
-            const fps = Math.round(frames * 1000 / (now - fpsTime));
-            if (fpsCounter) {
-                fpsCounter.textContent = fps;
-                fpsCounter.style.color = fps >= 55 ? '#4CAF50' : fps >= 30 ? '#FFC107' : '#F44336';
-            }
-            fpsTime = now;
-            frames = 0;
-        }
-
-        function moveCamera() {
-            const left = keys.ArrowLeft || keys.KeyA;
-            const right = keys.ArrowRight || keys.KeyD;
-            const up = keys.ArrowUp || keys.KeyW;
-            const down = keys.ArrowDown || keys.KeyS;
-            if (!(left || right || up || down)) return;
-
-            if (left) camera.x += CAMERA_SPEED;
-            if (right) camera.x -= CAMERA_SPEED;
-            if (up) camera.y += CAMERA_SPEED;
-            if (down) camera.y -= CAMERA_SPEED;
-            sendCameraUpdate();
-        }
-
         function frame() {
             requestAnimationFrame(frame);
 
             const now = performance.now();
-            updateFps(now);
+            frames++;
+            if (now - fpsTime >= 1000) {
+                const fps = Math.round(frames * 1000 / (now - fpsTime));
+                if (fpsCounter) {
+                    fpsCounter.textContent = fps;
+                    fpsCounter.style.color = fps >= 55 ? '#4CAF50' : fps >= 30 ? '#FFC107' : '#F44336';
+                }
+                fpsTime = now;
+                frames = 0;
+            }
 
             const interval = gameSettings.fpsInterval || 1000 / 60;
             const elapsed = now - then;
             if (elapsed < interval - 1) return;
             then = now - (elapsed % interval);
 
-            moveCamera();
+            if (keys.ArrowLeft) camera.x += CAMERA_SPEED;
+            if (keys.ArrowRight) camera.x -= CAMERA_SPEED;
+            if (keys.ArrowUp) camera.y += CAMERA_SPEED;
+            if (keys.ArrowDown) camera.y -= CAMERA_SPEED;
+            if (keys.ArrowLeft || keys.ArrowRight || keys.ArrowUp || keys.ArrowDown) sendCameraUpdate();
 
             isPixel = gameSettings.graphics === 'pixel';
             if (lastGraphics !== gameSettings.graphics || lastPixelSize !== PIXEL_SIZE) {
@@ -1375,21 +1153,12 @@ document.addEventListener('DOMContentLoaded', (async function () {
             const wallTime = Date.now();
             const changed = camera.x !== renderCache.cameraX || camera.y !== renderCache.cameraY || camera.scale !== renderCache.cameraScale;
             const forceRedraw = wallTime - lastRenderAt >= FORCE_REDRAW_INTERVAL;
-
             if (changed || renderCache.needsRedraw || wallTime >= nextTimerUpdate || forceRedraw) {
                 render(wallTime);
             }
-
             if (Particles.explosions.length > 0) renderCache.needsRedraw = true;
         }
 
         requestAnimationFrame(frame);
-
-        return {
-            clearCaches,
-            requestRedraw() {
-                renderCache.needsRedraw = true;
-            }
-        };
     })();
-}));
+});

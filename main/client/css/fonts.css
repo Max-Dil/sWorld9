@@ -1,5 +1,4 @@
 /* client/css/fonts.css */
-/* Regular */
 @font-face {
     font-family: 'JetBrains Mono';
     src: url('/res/fonts/JetBrainsMono-Regular.woff2') format('woff2');
@@ -8,7 +7,6 @@
     font-display: swap;
 }
 
-/* Italic */
 @font-face {
     font-family: 'JetBrains Mono';
     src: url('/res/fonts/JetBrainsMono-Italic.woff2') format('woff2');
@@ -17,7 +15,6 @@
     font-display: swap;
 }
 
-/* Bold */
 @font-face {
     font-family: 'JetBrains Mono';
     src: url('/res/fonts/JetBrainsMono-Bold.woff2') format('woff2');
@@ -26,7 +23,6 @@
     font-display: swap;
 }
 
-/* Light */
 @font-face {
     font-family: 'JetBrains Mono';
     src: url('/res/fonts/JetBrainsMono-Light.woff2') format('woff2');
@@ -35,7 +31,6 @@
     font-display: swap;
 }
 
-/* Medium */
 @font-face {
     font-family: 'JetBrains Mono';
     src: url('/res/fonts/JetBrainsMono-Medium.woff2') format('woff2');
@@ -44,7 +39,6 @@
     font-display: swap;
 }
 
-/* SemiBold */
 @font-face {
     font-family: 'JetBrains Mono';
     src: url('/res/fonts/JetBrainsMono-SemiBold.woff2') format('woff2');
@@ -53,7 +47,6 @@
     font-display: swap;
 }
 
-/* ExtraBold */
 @font-face {
     font-family: 'JetBrains Mono';
     src: url('/res/fonts/JetBrainsMono-ExtraBold.woff2') format('woff2');

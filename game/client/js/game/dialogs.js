@@ -1,22 +1,17 @@
 // client/js/game/dialogs.js
 const EXIT_DURATION = 180;
+const MAX_TEXT = 1000;
 const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
 const TONES = new Set(['info', 'success', 'warning', 'danger']);
-const MAX_TEXT = 1000;
 
 const queue = [];
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
 let current = null;
 let idCounter = 1;
 
-const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-
-function t(key, params) {
+function text(key, params) {
     return window.i18n ? window.i18n.t(key, params) : key;
-}
-
-function clean(value, limit = MAX_TEXT) {
-    if (value === undefined || value === null) return '';
-    return String(value).trim().slice(0, limit);
 }
 
 function element(tag, className, content) {
@@ -26,38 +21,37 @@ function element(tag, className, content) {
     return el;
 }
 
-function normalize(kind, options) {
-    const source = typeof options === 'string' ? { message: options } : options || {};
-    const tone = TONES.has(source.tone) ? source.tone : 'info';
-    return {
-        kind,
-        tone,
-        title: clean(source.title, 120),
-        message: clean(source.message),
-        rows: Array.isArray(source.rows) ? source.rows.slice(0, 8) : [],
-        confirmText: clean(source.confirmText, 40) || t(kind === 'confirm' ? 'dialog.confirm' : 'dialog.ok'),
-        cancelText: clean(source.cancelText, 40) || t('dialog.cancel'),
-        placeholder: clean(source.placeholder, 120),
-        value: clean(source.value, 200),
-        maxLength: Math.min(Math.max(Number(source.maxLength) || 100, 1), 500),
-        validate: typeof source.validate === 'function' ? source.validate : null,
-        dismissible: source.dismissible !== false
+function clean(value, limit = MAX_TEXT) {
+    if (value === undefined || value === null) return '';
+    return String(value).trim().slice(0, limit);
+}
+
+function close(entry, result) {
+    if (!entry || entry.closed) return;
+    entry.closed = true;
+    const overlay = entry.overlay;
+    overlay.classList.add('dialog-leaving');
+    const finish = () => {
+        overlay.remove();
+        if (!document.querySelector('.dialog-overlay')) document.documentElement.classList.remove('dialog-open');
+        if (entry.previousFocus && document.contains(entry.previousFocus)) {
+            entry.previousFocus.focus({ preventScroll: true });
+        }
+        current = null;
+        entry.resolve(result);
+        next();
     };
+    if (reducedMotion.matches) finish();
+    else setTimeout(finish, EXIT_DURATION);
 }
 
-function buildRows(rows) {
-    const list = element('dl', 'dialog-rows');
-    rows.forEach(row => {
-        if (!row || row.value === undefined || row.value === null) return;
-        const item = element('div', `dialog-row${row.accent ? ' dialog-row-accent' : ''}`);
-        item.append(element('dt', 'dialog-row-label', clean(row.label, 80)), element('dd', 'dialog-row-value', clean(row.value, 80)));
-        list.appendChild(item);
-    });
-    return list.childElementCount ? list : null;
-}
-
-function createDialog(config, finish) {
+function next() {
+    if (current || !queue.length) return;
+    const { config, resolve } = queue.shift();
     const id = idCounter++;
+    const entry = { closed: false, resolve, previousFocus: document.activeElement, overlay: null };
+    const finish = result => close(entry, result);
+
     const overlay = element('div', 'dialog-overlay dialog-entering');
     const panel = element('section', `dialog dialog-${config.tone}`);
     panel.setAttribute('role', config.kind === 'alert' ? 'alertdialog' : 'dialog');
@@ -66,7 +60,7 @@ function createDialog(config, finish) {
 
     const header = element('header', 'dialog-header');
     header.append(element('span', 'dialog-badge'));
-    const title = element('h2', 'dialog-title', config.title || t(`dialog.title_${config.tone}`));
+    const title = element('h2', 'dialog-title', config.title || text(`dialog.title_${config.tone}`));
     title.id = `dialog-title-${id}`;
     header.appendChild(title);
     panel.appendChild(header);
@@ -78,8 +72,19 @@ function createDialog(config, finish) {
         panel.setAttribute('aria-describedby', message.id);
         body.appendChild(message);
     }
-    const rows = buildRows(config.rows);
-    if (rows) body.appendChild(rows);
+    if (config.rows.length) {
+        const list = element('dl', 'dialog-rows');
+        for (const row of config.rows) {
+            if (!row || row.value === undefined || row.value === null) continue;
+            const item = element('div', `dialog-row${row.accent ? ' dialog-row-accent' : ''}`);
+            item.append(
+                element('dt', 'dialog-row-label', clean(row.label, 80)),
+                element('dd', 'dialog-row-value', clean(row.value, 80))
+            );
+            list.appendChild(item);
+        }
+        if (list.childElementCount) body.appendChild(list);
+    }
 
     let input = null;
     let error = null;
@@ -170,47 +175,35 @@ function createDialog(config, finish) {
         }
     });
 
-    return { overlay, focusTarget: input || confirmButton, dismiss };
-}
-
-function close(entry, result) {
-    if (!entry || entry.closed) return;
-    entry.closed = true;
-    const { overlay, previousFocus, resolve } = entry;
-    overlay.classList.add('dialog-leaving');
-    const remove = () => {
-        overlay.remove();
-        if (!document.querySelector('.dialog-overlay')) document.documentElement.classList.remove('dialog-open');
-        if (previousFocus && document.contains(previousFocus)) previousFocus.focus({ preventScroll: true });
-        current = null;
-        resolve(result);
-        next();
-    };
-    if (reducedMotion.matches) {
-        remove();
-    } else {
-        setTimeout(remove, EXIT_DURATION);
-    }
-}
-
-function next() {
-    if (current || !queue.length) return;
-    const { config, resolve } = queue.shift();
-    const entry = { closed: false, resolve, previousFocus: document.activeElement, overlay: null };
-    const { overlay, focusTarget } = createDialog(config, result => close(entry, result));
     entry.overlay = overlay;
     current = entry;
     document.body.appendChild(overlay);
     document.documentElement.classList.add('dialog-open');
     requestAnimationFrame(() => {
         overlay.classList.remove('dialog-entering');
-        focusTarget.focus({ preventScroll: true });
+        (input || confirmButton).focus({ preventScroll: true });
     });
 }
 
 function open(kind, options) {
+    const source = typeof options === 'string' ? { message: options } : options || {};
+    const tone = TONES.has(source.tone) ? source.tone : 'info';
+    const config = {
+        kind,
+        tone,
+        title: clean(source.title, 120),
+        message: clean(source.message),
+        rows: Array.isArray(source.rows) ? source.rows.slice(0, 8) : [],
+        confirmText: clean(source.confirmText, 40) || text(kind === 'confirm' ? 'dialog.confirm' : 'dialog.ok'),
+        cancelText: clean(source.cancelText, 40) || text('dialog.cancel'),
+        placeholder: clean(source.placeholder, 120),
+        value: clean(source.value, 200),
+        maxLength: Math.min(Math.max(Number(source.maxLength) || 100, 1), 500),
+        validate: typeof source.validate === 'function' ? source.validate : null,
+        dismissible: source.dismissible !== false
+    };
     return new Promise(resolve => {
-        queue.push({ config: normalize(kind, options), resolve });
+        queue.push({ config, resolve });
         next();
     });
 }

@@ -160,8 +160,6 @@ main {
 
 .register-card {
     background: var(--panel-bg);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
     border-radius: 48px;
     padding: 50px 60px;
     max-width: 520px;

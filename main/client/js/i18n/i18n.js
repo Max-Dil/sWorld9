@@ -4,22 +4,19 @@
     const defaultLang = 'ru';
     const locales = window.I18N_LOCALES || {};
 
-    function detectLang() {
+    let lang = (function () {
         try {
             const saved = localStorage.getItem(KEY_LANG);
             if (saved && locales[saved]) return saved;
-        } catch (err) {}
-
+        } catch (err) { }
         const candidates = navigator.languages || [navigator.language || defaultLang];
         for (const tag of candidates) {
             if (!tag) continue;
-            const lang = String(tag).toLowerCase().split('-')[0];
-            if (locales[lang]) return lang;
+            const short = String(tag).toLowerCase().split('-')[0];
+            if (locales[short]) return short;
         }
         return defaultLang;
-    }
-
-    let lang = detectLang();
+    })();
 
     function t(key, params) {
         const dict = locales[lang] || locales[defaultLang] || {};
@@ -30,7 +27,7 @@
             return key;
         }
         if (params) {
-            text = text.replace(/\{(\w+)\}/g, function (match, name) {
+            text = text.replace(/\{(\w+)\}/g, (match, name) => {
                 const value = params[name];
                 return value === undefined || value === null ? '' : String(value);
             });
@@ -41,20 +38,19 @@
     function apply(root) {
         const scope = root || document;
         document.documentElement.lang = lang;
-
-        scope.querySelectorAll('[data-i18n]').forEach(function (el) {
+        scope.querySelectorAll('[data-i18n]').forEach(el => {
             el.textContent = t(el.getAttribute('data-i18n'));
         });
-        scope.querySelectorAll('[data-i18n-html]').forEach(function (el) {
+        scope.querySelectorAll('[data-i18n-html]').forEach(el => {
             el.innerHTML = t(el.getAttribute('data-i18n-html'));
         });
-        scope.querySelectorAll('[data-i18n-placeholder]').forEach(function (el) {
+        scope.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
             el.setAttribute('placeholder', t(el.getAttribute('data-i18n-placeholder')));
         });
-        scope.querySelectorAll('[data-i18n-title]').forEach(function (el) {
+        scope.querySelectorAll('[data-i18n-title]').forEach(el => {
             el.setAttribute('title', t(el.getAttribute('data-i18n-title')));
         });
-        scope.querySelectorAll('[data-i18n-content]').forEach(function (el) {
+        scope.querySelectorAll('[data-i18n-content]').forEach(el => {
             el.setAttribute('content', t(el.getAttribute('data-i18n-content')));
         });
     }
@@ -64,17 +60,24 @@
         lang = newLang;
         try {
             localStorage.setItem(KEY_LANG, newLang);
-        } catch (err) {}
+        } catch (err) { }
         document.documentElement.lang = lang;
     }
 
-    function injectStyle() {
-        const style = document.createElement('style');
-        style.textContent = '.lang-switch{background:transparent;color:inherit;border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:6px 10px;font:inherit;cursor:pointer;outline:none}.lang-switch option{color:#111}';
-        document.head.appendChild(style);
-    }
+    window.i18n = {
+        get lang() {
+            return lang;
+        },
+        t,
+        apply,
+        setLang
+    };
 
-    function injectSwitcher() {
+    document.head.appendChild(Object.assign(document.createElement('style'), {
+        textContent: '.lang-switch{background:transparent;color:inherit;border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:6px 10px;font:inherit;cursor:pointer;outline:none}.lang-switch option{color:#111}'
+    }));
+
+    function setupSwitcher() {
         const switcher = document.getElementById('lang-switch');
         if (!switcher) return;
         switcher.value = lang;
@@ -84,22 +87,13 @@
         });
     }
 
-    window.i18n = {
-        get lang() { return lang; },
-        t: t,
-        apply: apply,
-        setLang: setLang
-    };
-
-    injectStyle();
-
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', function () {
             apply();
-            injectSwitcher();
+            setupSwitcher();
         });
     } else {
         apply();
-        injectSwitcher();
+        setupSwitcher();
     }
 })();

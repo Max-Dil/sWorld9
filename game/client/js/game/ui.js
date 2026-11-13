@@ -2,28 +2,6 @@
 (function () {
     let activeDropdown = null;
 
-    function positionDropdown(menu, toggle) {
-        const rect = toggle.getBoundingClientRect();
-        const menuWidth = menu.offsetWidth;
-        if (rect.left + menuWidth > window.innerWidth - 10) {
-            menu.classList.add('right-align');
-        } else {
-            menu.classList.remove('right-align');
-        }
-    }
-
-    function toggleMenu(menu, toggle) {
-        if (activeDropdown && activeDropdown !== menu) {
-            activeDropdown.classList.remove('active');
-        }
-        const willBeActive = !menu.classList.contains('active');
-        if (willBeActive) {
-            positionDropdown(menu, toggle);
-        }
-        menu.classList.toggle('active');
-        activeDropdown = willBeActive ? menu : null;
-    }
-
     document.querySelectorAll('.dropdown-toggle').forEach(toggle => {
         const menu = document.getElementById('dropdown-' + toggle.dataset.dropdown);
         if (!menu) return;
@@ -31,25 +9,30 @@
         const handler = function (e) {
             e.preventDefault();
             e.stopPropagation();
-            toggleMenu(menu, toggle);
+            if (activeDropdown && activeDropdown !== menu) activeDropdown.classList.remove('active');
+            const willBeActive = !menu.classList.contains('active');
+            if (willBeActive && toggle.getBoundingClientRect().left + menu.offsetWidth > window.innerWidth - 10) {
+                menu.classList.add('right-align');
+            } else {
+                menu.classList.remove('right-align');
+            }
+            menu.classList.toggle('active');
+            activeDropdown = willBeActive ? menu : null;
         };
 
         toggle.addEventListener('click', handler);
         toggle.addEventListener('touchend', handler);
     });
 
-    document.addEventListener('click', function (e) {
+    const closeDropdown = function (e) {
         if (activeDropdown && !e.target.closest('.dropdown')) {
             activeDropdown.classList.remove('active');
             activeDropdown = null;
         }
-    });
-    document.addEventListener('touchend', function (e) {
-        if (activeDropdown && !e.target.closest('.dropdown')) {
-            activeDropdown.classList.remove('active');
-            activeDropdown = null;
-        }
-    });
+    };
+
+    document.addEventListener('click', closeDropdown);
+    document.addEventListener('touchend', closeDropdown);
 
     document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape' && activeDropdown) {

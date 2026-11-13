@@ -564,16 +564,6 @@ body {
     100% { background-position: 0% 50%; }
 }
 
-@keyframes rainbow-glow {
-    0% { box-shadow: 0 0 15px rgba(255, 0, 0, 0.6), 0 0 30px rgba(255, 0, 0, 0.3); }
-    17% { box-shadow: 0 0 15px rgba(255, 165, 0, 0.6), 0 0 30px rgba(255, 165, 0, 0.3); }
-    33% { box-shadow: 0 0 15px rgba(255, 255, 0, 0.6), 0 0 30px rgba(255, 255, 0, 0.3); }
-    50% { box-shadow: 0 0 15px rgba(0, 255, 0, 0.6), 0 0 30px rgba(0, 255, 0, 0.3); }
-    67% { box-shadow: 0 0 15px rgba(0, 0, 255, 0.6), 0 0 30px rgba(0, 0, 255, 0.3); }
-    83% { box-shadow: 0 0 15px rgba(75, 0, 130, 0.6), 0 0 30px rgba(75, 0, 130, 0.3); }
-    100% { box-shadow: 0 0 15px rgba(238, 130, 238, 0.6), 0 0 30px rgba(238, 130, 238, 0.3); }
-}
-
 .btn-spawn-rainbow {
     position: relative;
     background: linear-gradient(45deg, 
@@ -590,29 +580,9 @@ body {
     transition: all 0.3s ease;
 }
 
-.btn-spawn-rainbow::before {
-    content: '';
-    position: absolute;
-    top: -2px;
-    left: -2px;
-    right: -2px;
-    bottom: -2px;
-    background: inherit;
-    border-radius: inherit;
-    z-index: -1;
-    animation: rainbow-glow 3s ease infinite;
-    filter: blur(8px);
-    opacity: 0.7;
-}
-
 .btn-spawn-rainbow:hover {
     transform: scale(1.05);
     animation: rainbow-shift 1.5s ease infinite;
-}
-
-.btn-spawn-rainbow:hover::before {
-    filter: blur(12px);
-    opacity: 1;
 }
 
 .btn-spawn-rainbow:active {
@@ -716,10 +686,6 @@ body {
     animation: notif-pop 0.25s ease;
 }
 
-.notif-badge.pulse {
-    animation: notif-pulse 1.2s ease infinite;
-}
-
 .notif-badge[hidden] {
     display: none;
 }
@@ -727,12 +693,6 @@ body {
 @keyframes notif-pop {
     from { transform: scale(0.4); opacity: 0; }
     to   { transform: scale(1);   opacity: 1; }
-}
-
-@keyframes notif-pulse {
-    0%   { box-shadow: 0 0 0 2px var(--panel), 0 0 0 0 rgba(238, 51, 51, 0.7); }
-    70%  { box-shadow: 0 0 0 2px var(--panel), 0 0 0 8px rgba(238, 51, 51, 0); }
-    100% { box-shadow: 0 0 0 2px var(--panel), 0 0 0 0 rgba(238, 51, 51, 0); }
 }
 
 @media (max-width: 768px) {

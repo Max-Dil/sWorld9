@@ -1,142 +1,91 @@
 // client/js/game/particles.js
 let PIXEL_SIZE = 0;
+
 const Particles = {
     explosions: [],
 
-    init(_PIXEL_SIZE_) {
-        PIXEL_SIZE = _PIXEL_SIZE_;
+    init(pixelSize) {
+        PIXEL_SIZE = pixelSize;
     },
 
-    updateExplosion(particles) {
-        if (!Array.isArray(particles)) {
-            console.error('particles is not an array:', particles);
-            return;
-        }
-
-        for (let i = 0; i < particles.length; i++) {
-            const particle = particles[i];
-
-            if (typeof particle === 'object' && particle !== null) {
-                switch (particle.type) {
-                    case 'explosion':
-                        particle.x += particle.xVelocity;
-                        particle.y += particle.yVelocity;
-                        particle.alpha -= particle.decayRate;
-                        particle.size -= 0.05;
-
-                        if (particle.alpha <= 0 || particle.size <= 0) {
-                            particles.splice(i, 1);
-                            i--;
-                        }
-                        break;
-
-                    case 'bullet':
-                        const dx = particle.targetX - particle.x;
-                        const dy = particle.targetY - particle.y;
-                        const distance = Math.sqrt(dx * dx + dy * dy);
-
-                        if (distance < particle.speed) {
-                            particles.splice(i, 1);
-                            i--;
-                        } else {
-                            particle.x += (dx / distance) * particle.speed;
-                            particle.y += (dy / distance) * particle.speed;
-                        }
-                        break;
-
-                    default:
-                        console.warn('Unknown particle type:', particle.type);
-                        particles.splice(i, 1);
-                        i--;
-                }
-            } else {
-                console.warn('Invalid particle:', particle);
-                particles.splice(i, 1);
-                i--;
-            }
-        }
-    },
-
-    createParticles(x, y, _size = false, color, numParticles = 20, particleType = "explosion", x2, y2) {
-        const particles = [];
+    createParticles(x, y, size = false, color, numParticles = 20, particleType = "explosion", x2, y2) {
         x = Number(x);
         y = Number(y);
-
-        if (particleType === "explosion") {
-            for (let i = 0; i < numParticles; i++) {
-                const angle = Math.random() * Math.PI * 2;
-                const speed = Math.random() * 5 + 2;
-                const xVelocity = Math.cos(angle) * speed;
-                const yVelocity = Math.sin(angle) * speed;
-                const size = _size || (Math.random() * 3 + 1);
-
-                const newParticle = {
-                    type: 'explosion',
-                    x: x * PIXEL_SIZE + PIXEL_SIZE / 2,
-                    y: y * PIXEL_SIZE + PIXEL_SIZE / 2,
-                    size: size,
-                    color: color,
-                    xVelocity: xVelocity,
-                    yVelocity: yVelocity,
-                    alpha: 1,
-                    decayRate: Math.random() * 0.02 + 0.01
-                };
-                particles.push(newParticle);
-            }
-        }
-        else if (particleType === "bullet") {
+        if (particleType === "bullet") {
             x2 = Number(x2);
             y2 = Number(y2);
             for (let i = 0; i < numParticles; i++) {
-                const speed = Math.random() * 5 + 2;
-                const size = Math.random() * 3 + 1;
-                const newParticle = {
+                this.explosions.push({
                     type: 'bullet',
                     x: x * PIXEL_SIZE + PIXEL_SIZE / 2,
                     y: y * PIXEL_SIZE + PIXEL_SIZE / 2,
                     targetX: x2 * PIXEL_SIZE + PIXEL_SIZE / 2,
                     targetY: y2 * PIXEL_SIZE + PIXEL_SIZE / 2,
-                    size: size,
+                    size: Math.random() * 3 + 1,
                     color: color,
-                    speed: speed
-                };
-                particles.push(newParticle);
+                    speed: Math.random() * 5 + 2
+                });
             }
+            return;
         }
-
-        this.explosions.push(particles);
-        return particles;
-    },
-
-    drawExplosion(particles, ctx) {
-        for (let i = 0; i < particles.length; i++) {
-            const particle = particles[i];
-            ctx.beginPath();
-
-            if (particle.type === 'explosion') {
-                ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
-            } else if (particle.type === 'bullet') {
-                ctx.rect(particle.x - particle.size / 2, particle.y - particle.size / 2, particle.size, particle.size);
-            }
-
-            ctx.fillStyle = particle.color;
-            ctx.globalAlpha = particle.alpha || 1;
-            ctx.fill();
-            ctx.closePath();
-            ctx.globalAlpha = 1;
+        for (let i = 0; i < numParticles; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = Math.random() * 5 + 2;
+            this.explosions.push({
+                type: 'explosion',
+                x: x * PIXEL_SIZE + PIXEL_SIZE / 2,
+                y: y * PIXEL_SIZE + PIXEL_SIZE / 2,
+                size: size || (Math.random() * 3 + 1),
+                color: color,
+                xVelocity: Math.cos(angle) * speed,
+                yVelocity: Math.sin(angle) * speed,
+                alpha: 1,
+                decayRate: Math.random() * 0.02 + 0.01
+            });
         }
     },
 
     updateAndDrawAll(ctx) {
-        for (const explosion of this.explosions) {
-            this.drawExplosion(explosion, ctx);
-            this.updateExplosion(explosion);
+        const list = this.explosions;
+        for (let i = 0; i < list.length; i++) {
+            const p = list[i];
+            if (p.type === 'bullet') {
+                ctx.fillStyle = p.color;
+                ctx.globalAlpha = 1;
+                ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+                const dx = p.targetX - p.x;
+                const dy = p.targetY - p.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                if (distance < p.speed) {
+                    list[i] = list[list.length - 1];
+                    list.pop();
+                    i--;
+                } else {
+                    p.x += (dx / distance) * p.speed;
+                    p.y += (dy / distance) * p.speed;
+                }
+                continue;
+            }
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+            ctx.fillStyle = p.color;
+            ctx.globalAlpha = p.alpha;
+            ctx.fill();
+            p.x += p.xVelocity;
+            p.y += p.yVelocity;
+            p.alpha -= p.decayRate;
+            p.size -= 0.05;
+            if (p.alpha <= 0 || p.size <= 0) {
+                list[i] = list[list.length - 1];
+                list.pop();
+                i--;
+            }
         }
-        this.explosions = this.explosions.filter(explosion => explosion.length > 0);
+        ctx.globalAlpha = 1;
     },
 
     clear() {
-        this.explosions = [];
+        this.explosions.length = 0;
     }
 };
 

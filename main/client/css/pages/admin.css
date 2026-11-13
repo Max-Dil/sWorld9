@@ -165,7 +165,6 @@ main {
     padding: 50px 60px;
     max-width: 1000px;
     width: 100%;
-    box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.8);
     border: 1px solid var(--border-subtle);
     opacity: 0;
     animation: fadeSlideUp 1s ease-out forwards;
