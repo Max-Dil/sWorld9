@@ -188,6 +188,24 @@ async function checkServerHealth(server) {
     }
 }
 
+async function loadServerOnline(server, players) {
+    const url = (server.mode === 'public' && server.domain)
+        ? 'https://' + server.domain + '/game/online'
+        : 'http://' + server.host + ':' + server.port + '/game/online';
+    try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 3000);
+        const res = await fetch(url, { signal: controller.signal });
+        clearTimeout(timer);
+        if (!res.ok) return;
+        const data = await res.json().catch(() => null);
+        const online = (data && typeof data.online === 'number' && data.online >= 0) ? Math.floor(data.online) : 0;
+        players.textContent = i18n.t('menu.online', { online: online, max: server.max_players || 0 });
+    } catch (err) {
+        players.textContent = i18n.t('menu.online', { online: 0, max: server.max_players || 0 });
+    }
+}
+
 async function connectToServer(server, playBtn) {
     const token = getToken();
 
@@ -276,7 +294,7 @@ function createServerCard(server) {
     meta.appendChild(address);
 
     const players = document.createElement('span');
-    players.textContent = i18n.t('menu.online', { max: server.max_players || 0 });
+    players.textContent = i18n.t('menu.online', { online: 0, max: server.max_players || 0 });
     meta.appendChild(players);
 
     info.appendChild(name);
@@ -312,6 +330,8 @@ function createServerCard(server) {
             statusBadge.textContent = i18n.t('menu.status_offline');
             playBtn.classList.add('offline');
         }
+
+        if (alive) loadServerOnline(server, players);
 
         if (isPremiumServer && !isPremiumUser) {
             statusBadge.className = 'badge premium';

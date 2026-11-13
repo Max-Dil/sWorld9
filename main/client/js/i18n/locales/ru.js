@@ -90,7 +90,7 @@ I18N_LOCALES.ru = {
     "menu.unnamed": "Безымянный",
     "menu.mode_local": "Локальный",
     "menu.mode_public": "Публичный",
-    "menu.online": "Онлайн: 0/{max}",
+    "menu.online": "Онлайн: {online}/{max}",
     "menu.status_online": "Онлайн",
     "menu.status_offline": "Оффлайн",
     "menu.premium": "Премиум",

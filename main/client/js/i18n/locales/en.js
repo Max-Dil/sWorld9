@@ -90,7 +90,7 @@ I18N_LOCALES.en = {
     "menu.unnamed": "Unnamed",
     "menu.mode_local": "Local",
     "menu.mode_public": "Public",
-    "menu.online": "Online: 0/{max}",
+    "menu.online": "Online: {online}/{max}",
     "menu.status_online": "Online",
     "menu.status_offline": "Offline",
     "menu.premium": "Premium",

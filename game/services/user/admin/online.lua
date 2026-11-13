@@ -4,6 +4,7 @@ local logs = require("luhtp.logs")
 local sessions = {}
 local by_user = {}
 local online_count = 0
+local users_count = 0
 
 local is_valid_id = function (user_id)
     return type(user_id) == "number" and user_id % 1 == 0
@@ -33,6 +34,7 @@ local register = function (ws, username)
     if not connections then
         connections = {}
         by_user[user_id] = connections
+        users_count = users_count + 1
     end
     connections[#connections + 1] = ws
 
@@ -61,6 +63,7 @@ local unregister = function (ws)
 
         if #connections == 0 then
             by_user[ws.user_id] = nil
+            users_count = users_count - 1
         end
     end
 
@@ -98,6 +101,7 @@ local set_user = function (ws, user_id, username)
 
         if #old_connections == 0 then
             by_user[old_user_id] = nil
+            users_count = users_count - 1
         end
     end
 
@@ -105,6 +109,7 @@ local set_user = function (ws, user_id, username)
     if not connections then
         connections = {}
         by_user[user_id] = connections
+        users_count = users_count + 1
     end
     connections[#connections + 1] = ws
 
@@ -143,6 +148,10 @@ local count = function ()
     return online_count
 end
 
+local count_users = function ()
+    return users_count
+end
+
 local exports = {}
 
 exports.register = register
@@ -151,5 +160,6 @@ exports.set_user = set_user
 exports.get_connections = get_connections
 exports.get_sessions = get_sessions
 exports.count = count
+exports.count_users = count_users
 
 return exports
