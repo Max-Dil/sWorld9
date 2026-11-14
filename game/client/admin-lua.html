@@ -1,0 +1,116 @@
+<!-- client/admin-lua.html -->
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-i18n="admin.title">sWorld - админ панель</title>
+    <link rel="icon" type="image/x-icon" href="res/images/favicon.ico">
+    <link rel="stylesheet" href="css/fonts.css">
+    <link rel="stylesheet" href="css/pages/admin.css">
+    <link rel="stylesheet" href="css/game/notifications.css">
+</head>
+
+<body>
+    <aside class="sidebar">
+        <div class="brand">
+            <span class="brand-name">SWORLD</span>
+            <span class="brand-badge" data-i18n="admin.panel">ADMIN</span>
+        </div>
+
+        <nav class="nav">
+            <a class="nav-item" href="admin.html">
+                <span data-i18n="admin.nav_users">Активные пользователи</span>
+                <span id="navOnlineCount" class="nav-count">0</span>
+            </a>
+            <a class="nav-item active" href="admin-lua.html">
+                <span data-i18n="admin.nav_lua">Lua-скрипты</span>
+            </a>
+            <a class="nav-item" href="admin-sql.html">
+                <span data-i18n="admin.nav_sql">SQL-скрипты</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <p data-i18n="admin.service">game сервис</p>
+            <p><span data-i18n="admin.logged_as">вы вошли как</span> <span id="adminName">—</span></p>
+            <p data-i18n="admin.log_note">все действия пишутся в admin.log</p>
+        </div>
+    </aside>
+
+    <main class="admin-main">
+        <div class="page-head">
+            <div class="page-head-text">
+                <h1 data-i18n="admin.lua_title">Lua-скрипты</h1>
+                <p class="page-sub" data-i18n="admin.lua_sub">LuaJIT · без доступа к файлам и опасным функциям</p>
+            </div>
+            <div class="head-actions">
+                <button id="saveBtn" class="btn" type="button" data-i18n="admin.save">Сохранить</button>
+                <button id="runBtn" class="btn accent" type="button" data-i18n="admin.run">Выполнить</button>
+            </div>
+        </div>
+
+        <div class="scripts-grid">
+            <section class="panel saved-panel">
+                <p class="panel-label" data-i18n="admin.saved_label">Сохранённые</p>
+                <div id="scriptsList" class="scripts-list"></div>
+                <button id="newScriptBtn" class="btn new-script-btn" type="button"
+                    data-i18n="admin.new_script">Новый скрипт</button>
+            </section>
+
+            <section class="editor-col">
+                <div class="panel">
+                    <div class="editor-top">
+                        <div class="field">
+                            <p class="panel-label" data-i18n="admin.name_label">Название</p>
+                            <input id="scriptName" class="field-input" type="text" autocomplete="off"
+                                spellcheck="false" data-i18n-placeholder="admin.name_placeholder"
+                                placeholder="Название скрипта" maxlength="100">
+                        </div>
+                        <div class="field type-field">
+                            <p class="panel-label" data-i18n="admin.type_label">Тип</p>
+                            <div class="type-toggle">
+                                <button id="typeBlockBtn" class="type-btn" type="button"
+                                    data-i18n="admin.type_block">Блок</button>
+                                <button id="typeScriptBtn" class="type-btn active" type="button"
+                                    data-i18n="admin.type_script">Скрипт</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <p class="panel-label" data-i18n="admin.desc_label">Описание</p>
+                        <input id="scriptDesc" class="field-input" type="text" autocomplete="off" spellcheck="false"
+                            data-i18n-placeholder="admin.desc_placeholder" placeholder="Короткое описание"
+                            maxlength="200">
+                    </div>
+
+                    <div id="paramsBox" class="field hidden">
+                        <p class="panel-label" data-i18n="admin.params_label">Параметры</p>
+                        <div id="paramsGrid" class="params-grid"></div>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <p class="panel-label" data-i18n="admin.code_label">Код (в режиме «скрипт» редактируется
+                        напрямую)</p>
+                    <textarea id="codeInput" class="code-input" spellcheck="false"></textarea>
+                </div>
+
+                <div class="panel">
+                    <p class="panel-label"><span data-i18n="admin.result_label">Результат</span> · <span
+                            data-i18n="admin.result_log">запись в admin.log</span></p>
+                    <div id="resultBox" class="result-box"></div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script src="js/i18n/locales/ru.js"></script>
+    <script src="js/i18n/locales/en.js"></script>
+    <script src="js/i18n/i18n.js"></script>
+    <script src="js/pages/admin-lua.js" type="module"></script>
+</body>
+
+</html>

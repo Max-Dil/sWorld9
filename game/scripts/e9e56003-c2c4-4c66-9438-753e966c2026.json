@@ -1,0 +1,1 @@
+{"type":"block","id":"e9e56003-c2c4-4c66-9438-753e966c2026","updated":1794616781,"name":"Тест","code":"local user_id = params.user_id\nprint(user_id)","params":["user_id"],"description":"Первый скрипт","kind":"lua","created":1794616781}

@@ -1,0 +1,99 @@
+<!-- client/admin-sql.html -->
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-i18n="admin.title">sWorld - админ панель</title>
+    <link rel="icon" type="image/x-icon" href="res/images/favicon.ico">
+    <link rel="stylesheet" href="css/fonts.css">
+    <link rel="stylesheet" href="css/pages/admin.css">
+    <link rel="stylesheet" href="css/game/notifications.css">
+</head>
+
+<body>
+    <aside class="sidebar">
+        <div class="brand">
+            <span class="brand-name">SWORLD</span>
+            <span class="brand-badge" data-i18n="admin.panel">ADMIN</span>
+        </div>
+
+        <nav class="nav">
+            <a class="nav-item" href="admin.html">
+                <span data-i18n="admin.nav_users">Активные пользователи</span>
+                <span id="navOnlineCount" class="nav-count">0</span>
+            </a>
+            <a class="nav-item" href="admin-lua.html">
+                <span data-i18n="admin.nav_lua">Lua-скрипты</span>
+            </a>
+            <a class="nav-item active" href="admin-sql.html">
+                <span data-i18n="admin.nav_sql">SQL-скрипты</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <p data-i18n="admin.service">game сервис</p>
+            <p><span data-i18n="admin.logged_as">вы вошли как</span> <span id="adminName">—</span></p>
+            <p data-i18n="admin.log_note">все действия пишутся в admin.log</p>
+        </div>
+    </aside>
+
+    <main class="admin-main">
+        <div class="page-head">
+            <div class="page-head-text">
+                <h1 data-i18n="admin.sql_title">SQL-скрипты</h1>
+                <p class="page-sub" data-i18n="admin.sql_sub">SQLite · все запросы пишутся в admin.log</p>
+            </div>
+            <div class="head-actions">
+                <button id="saveBtn" class="btn" type="button" data-i18n="admin.save">Сохранить</button>
+                <button id="runBtn" class="btn accent" type="button" data-i18n="admin.run">Выполнить</button>
+            </div>
+        </div>
+
+        <div class="scripts-grid">
+            <section class="panel saved-panel">
+                <p class="panel-label" data-i18n="admin.saved_label">Сохранённые</p>
+                <div id="scriptsList" class="scripts-list"></div>
+                <button id="newScriptBtn" class="btn new-script-btn" type="button"
+                    data-i18n="admin.new_query">Новый запрос</button>
+            </section>
+
+            <section class="editor-col">
+                <div class="panel">
+                    <div class="editor-top">
+                        <div class="field">
+                            <p class="panel-label" data-i18n="admin.name_label">Название</p>
+                            <input id="scriptName" class="field-input" type="text" autocomplete="off"
+                                spellcheck="false" data-i18n-placeholder="admin.name_placeholder"
+                                placeholder="Название запроса" maxlength="100">
+                        </div>
+                        <div class="field">
+                            <p class="panel-label" data-i18n="admin.desc_label">Описание</p>
+                            <input id="scriptDesc" class="field-input" type="text" autocomplete="off"
+                                spellcheck="false" data-i18n-placeholder="admin.desc_placeholder"
+                                placeholder="Короткое описание" maxlength="200">
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <p class="panel-label" data-i18n="admin.sql_code_label">Код</p>
+                        <textarea id="codeInput" class="code-input sql" spellcheck="false"></textarea>
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <p class="panel-label" id="resultLabel" data-i18n="admin.result_label">Результат</p>
+                    <div id="resultBox" class="result-box"></div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script src="js/i18n/locales/ru.js"></script>
+    <script src="js/i18n/locales/en.js"></script>
+    <script src="js/i18n/i18n.js"></script>
+    <script src="js/pages/admin-sql.js" type="module"></script>
+</body>
+
+</html>

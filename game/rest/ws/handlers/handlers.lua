@@ -13,6 +13,12 @@ local admin_kick = require("rest.ws.handlers.messages.admin.kick")
 local admin_notify = require("rest.ws.handlers.messages.admin.notify")
 local admin_login_as = require("rest.ws.handlers.messages.admin.login_as")
 local admin_login_code = require("rest.ws.handlers.messages.admin.login_code")
+local admin_lua_run = require("rest.ws.handlers.messages.admin.lua_run")
+local admin_sql_run = require("rest.ws.handlers.messages.admin.sql_run")
+local admin_scripts_list = require("rest.ws.handlers.messages.admin.scripts_list")
+local admin_scripts_get = require("rest.ws.handlers.messages.admin.scripts_get")
+local admin_scripts_save = require("rest.ws.handlers.messages.admin.scripts_save")
+local admin_scripts_delete = require("rest.ws.handlers.messages.admin.scripts_delete")
 
 local exports = {}
 
@@ -34,5 +40,11 @@ exports.admin_kick = admin_kick
 exports.admin_notify = admin_notify
 exports.admin_login_as = admin_login_as
 exports.admin_login_code = admin_login_code
+exports.admin_lua_run = admin_lua_run
+exports.admin_sql_run = admin_sql_run
+exports.admin_scripts_list = admin_scripts_list
+exports.admin_scripts_get = admin_scripts_get
+exports.admin_scripts_save = admin_scripts_save
+exports.admin_scripts_delete = admin_scripts_delete
 
 return exports

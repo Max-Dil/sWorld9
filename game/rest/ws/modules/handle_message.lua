@@ -6,6 +6,9 @@ local cjson = require("cjson")
 
 local encoded_errors = {}
 
+local MAX_MESSAGE_SIZE = 500
+local ADMIN_MESSAGE_SIZE = 131072
+
 local encode_error = function (key)
     local encoded = encoded_errors[key]
     if not encoded then
@@ -57,10 +60,12 @@ end
 
 local handle_message = function (ws, message, host)
     local len = #message
-    if len > 500 then
+    local limit = ws.is_admin and ADMIN_MESSAGE_SIZE or MAX_MESSAGE_SIZE
+
+    if len > limit then
         logs:write("warning",
-            string.format("[rest/ws/modules/handle_message.lua] Размер сообщения превышает 500 байт, размер: %d, ip: %s",
-                len, host))
+            string.format("[rest/ws/modules/handle_message.lua] Размер сообщения превышает %d байт, размер: %d, ip: %s",
+                limit, len, host))
         return encode_error("ws.message_too_large")
     end
 
