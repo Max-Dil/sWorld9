@@ -264,6 +264,7 @@ I18N_LOCALES.ru = {
     "admin.nav_users": "Активные пользователи",
     "admin.nav_lua": "Lua-скрипты",
     "admin.nav_sql": "SQL-скрипты",
+    "admin.nav_game": "Перейти к игре",
     "admin.service": "game сервис",
     "admin.logged_as": "вы вошли как",
     "admin.log_note": "все действия пишутся в admin.log",

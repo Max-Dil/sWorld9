@@ -1,0 +1,1 @@
+{"updated":1794649406,"created":1794649406,"code":"SELECT id, money, count_cells\nFROM users\nORDER BY money DESC\nLIMIT 10;","description":"десять богатейших игроков","id":"1da9d1da-3c6b-4659-86df-9bf143f043b7","kind":"sql","name":"Топ-10 по деньгам","type":"script"}

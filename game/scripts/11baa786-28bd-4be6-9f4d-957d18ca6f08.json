@@ -1,0 +1,1 @@
+{"kind":"sql","id":"11baa786-28bd-4be6-9f4d-957d18ca6f08","created":1794650885,"updated":1794650885,"code":"SELECT *\nFROM users\nWHERE id = 1;","name":"Полная карточка игрока","type":"script","description":"то же, что Lua-скрипт «Карточка игрока»"}

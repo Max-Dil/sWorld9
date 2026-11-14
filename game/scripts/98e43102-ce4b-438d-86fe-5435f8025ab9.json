@@ -1,0 +1,1 @@
+{"updated":1794649495,"created":1794649438,"code":"SELECT build_type, COUNT(*) AS count\nFROM cells\nWHERE build_type IS NOT NULL\nGROUP BY build_type\nORDER BY count DESC;","description":"сколько на карте зданий каждого типа","id":"98e43102-ce4b-438d-86fe-5435f8025ab9","kind":"sql","name":"Распределение зданий","type":"script"}

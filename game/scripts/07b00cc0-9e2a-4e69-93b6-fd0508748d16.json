@@ -1,0 +1,1 @@
+{"updated":1794649518,"created":1794649518,"code":"SELECT id, count_cells, money\nFROM users\nORDER BY count_cells DESC\nLIMIT 10;","description":"десять крупнейших игроков по заявленному числу клеток","id":"07b00cc0-9e2a-4e69-93b6-fd0508748d16","kind":"sql","name":"Топ-10 по территории","type":"script"}

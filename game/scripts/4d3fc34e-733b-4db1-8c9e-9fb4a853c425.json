@@ -1,0 +1,1 @@
+{"kind":"sql","id":"4d3fc34e-733b-4db1-8c9e-9fb4a853c425","created":1794650830,"updated":1794650830,"code":"UPDATE cells\nSET build_timer = NULL\nWHERE x = 0 AND y = 0;","name":"Снять таймер строительства","type":"script","description":"сбрасывает таймер стройки на одной клетке"}

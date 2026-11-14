@@ -52,7 +52,9 @@ local list = function (page, limit, query)
     for ws in pairs(sessions) do
         local take
 
-        if not filter_query then
+        if ws.is_admin == true and ws.original_user_id == nil then
+            take = false
+        elseif not filter_query then
             take = true
         else
             take = tostring(ws.user_id):find(filter_query, 1, true) ~= nil

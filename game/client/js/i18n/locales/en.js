@@ -264,6 +264,7 @@ I18N_LOCALES.en = {
     "admin.nav_users": "Active users",
     "admin.nav_lua": "Lua scripts",
     "admin.nav_sql": "SQL scripts",
+    "admin.nav_game": "Go to game",
     "admin.service": "game service",
     "admin.logged_as": "logged in as",
     "admin.log_note": "all actions are written to admin.log",

@@ -1,0 +1,1 @@
+{"updated":1794649596,"created":1794649596,"code":"SELECT invader_id, COUNT(*) AS captured\nFROM cells\nWHERE invader_id IS NOT NULL\nGROUP BY invader_id\nORDER BY captured DESC;","description":"сколько клеток захватил каждый игрок","id":"88ee836f-a9e6-46c0-871b-d38f54f8fab4","kind":"sql","name":"Захваты по игрокам","type":"script"}

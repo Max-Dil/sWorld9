@@ -1,0 +1,1 @@
+{"kind":"sql","id":"b863b750-fcfe-4564-8f9b-6df06a5006ee","created":1794650784,"updated":1794650784,"code":"UPDATE cells\nSET invader_id = NULL\nWHERE invader_id = -1;","name":"Снять захваты конкретного игрока","type":"script","description":"убирает все захваченные клетки указанного игрока. Перед запуском подставь нужный `invader_id` вместо -1"}
