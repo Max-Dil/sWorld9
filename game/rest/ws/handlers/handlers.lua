@@ -5,6 +5,7 @@ local user_camera = require("rest.ws.handlers.messages.user.camera")
 local user_get_data = require("rest.ws.handlers.messages.user.get_data")
 local grid_cell_buy = require("rest.ws.handlers.messages.grid.cell.buy")
 local grid_cell_price = require("rest.ws.handlers.messages.grid.cell.price")
+local grid_destroy = require("rest.ws.handlers.messages.grid.destroy")
 local grid_unit_move = require("rest.ws.handlers.messages.grid.unit.move")
 local grid_unit_split = require("rest.ws.handlers.messages.grid.unit.split")
 local grid_unit_attack = require("rest.ws.handlers.messages.grid.unit.attack")
@@ -30,6 +31,7 @@ exports.user_get_data = user_get_data
 
 exports.grid_cell_buy = grid_cell_buy
 exports.grid_cell_price = grid_cell_price
+exports.grid_destroy = grid_destroy
 
 exports.grid_unit_move = grid_unit_move
 exports.grid_unit_split = grid_unit_split

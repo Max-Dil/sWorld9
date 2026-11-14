@@ -195,6 +195,7 @@ html.ci-open {
 }
 
 .ci-tile {
+    position: relative;
     width: 72px;
     height: 72px;
     display: grid;
@@ -207,6 +208,15 @@ html.ci-open {
 .ci-tile img {
     width: 52px;
     height: 52px;
+    image-rendering: pixelated;
+}
+
+.ci-tile .ci-tile-unit {
+    position: absolute;
+    right: 3px;
+    bottom: 3px;
+    width: 55%;
+    height: 55%;
     image-rendering: pixelated;
 }
 

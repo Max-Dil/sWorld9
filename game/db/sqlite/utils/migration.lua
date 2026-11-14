@@ -62,7 +62,9 @@ local migration = function (sqlite)
             count_build_fortress      INTEGER,
             count_build_barracks      INTEGER,
             count_build_tank          INTEGER,
-            count_build_gunner        INTEGER
+            count_build_gunner        INTEGER,
+
+            cell_remove_at            INTEGER
         );
     ]])
 

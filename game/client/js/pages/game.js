@@ -11,7 +11,8 @@ import {
     CAMERA_SPEED,
     TAP_THRESHOLD,
     CHUNK_SIZE,
-    CELL_ENERGY_COST
+    CELL_ENERGY_COST,
+    CELL_REMOVE_COOLDOWN
 } from '/js/game/config.js';
 import { images, low32images, loadAllImages, buildingMaxLevels } from '/js/game/images.js';
 import { createEmojiSprites } from '/js/game/emojiSprites.js';
@@ -189,10 +190,26 @@ document.addEventListener('DOMContentLoaded', async function () {
         };
     }
 
+    function getCellRemoveRemaining() {
+        const last = userData?.cell_remove_at;
+        if (typeof last !== 'number' || last <= 0) return 0;
+        const remaining = CELL_REMOVE_COOLDOWN - Math.floor(Date.now() / 1000 - last);
+        return remaining > 0 ? remaining : 0;
+    }
+
     function getCellMenuData(cell) {
-        const data = { color: cell?.user_color, can_build: !cell || cell.build_type == null };
+        const data = {
+            color: cell?.user_color,
+            own: !!cell && cell.user_id === userData.id,
+            can_build: !cell || cell.build_type == null,
+            destroy_timer: getCellRemoveRemaining()
+        };
         if (!cell) return data;
         data.can_split = cell.army_type != null && cell.army_count > 0;
+        if (data.can_split && states.unit?.id_type) {
+            const unitName = getStateValue(states.unit.id_type, cell.army_type);
+            data.unit_image = unitName ? cellImageSource()[unitName + '.png'] || null : null;
+        }
         if (cell.build_type == null) return data;
         const level = cell.build_level || 1;
         const name = states.build?.id_type ? getStateValue(states.build.id_type, cell.build_type) : null;
@@ -640,6 +657,13 @@ document.addEventListener('DOMContentLoaded', async function () {
                 case "cell_update": {
                     const cell = data.data;
                     addCell(cell.x, cell.y, cell);
+                    renderCache.needsRedraw = true;
+                    break;
+                }
+
+                case "cell_remove": {
+                    const removed = data.data;
+                    deleteCell(removed.x, removed.y);
                     renderCache.needsRedraw = true;
                     break;
                 }

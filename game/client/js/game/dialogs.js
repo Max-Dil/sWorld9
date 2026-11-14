@@ -122,6 +122,11 @@ function next() {
         panel.setAttribute('aria-describedby', message.id);
         body.appendChild(message);
     }
+    if (config.icon) {
+        const iconWrap = element('div', 'dialog-icon');
+        iconWrap.appendChild(config.icon);
+        body.appendChild(iconWrap);
+    }
     if (config.rows.length) {
         const list = element('dl', 'dialog-rows');
         for (const row of config.rows) {
@@ -244,6 +249,7 @@ function open(kind, options) {
         title: clean(source.title, 120),
         message: clean(source.message),
         rows: Array.isArray(source.rows) ? source.rows.slice(0, 8) : [],
+        icon: source.icon instanceof Node ? source.icon : null,
         confirmText: clean(source.confirmText, 40) || text(kind === 'confirm' ? 'dialog.confirm' : 'dialog.ok'),
         cancelText: clean(source.cancelText, 40) || text('dialog.cancel'),
         placeholder: clean(source.placeholder, 120),
