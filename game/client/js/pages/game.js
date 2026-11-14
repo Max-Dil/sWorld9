@@ -17,6 +17,7 @@ import { images, low32images, loadAllImages } from '/js/game/images.js';
 import { createEmojiSprites } from '/js/game/emojiSprites.js';
 import { showNotification } from '/js/game/notifications.js';
 import { dialogs, replaceNativeDialogs } from '/js/game/dialogs.js';
+import { updateStats } from '/js/game/update_stats.js';
 
 replaceNativeDialogs();
 
@@ -534,6 +535,7 @@ document.addEventListener('DOMContentLoaded', async function () {
         updateStatus(i18n.t('game.loading_game'));
         states = (await sendAsyncMessage("default_states")).data;
         console.log(states);
+        updateStats(userData, states);
 
         let capitalX = userData ? userData.capital_X : undefined;
         let capitalY = userData ? userData.capital_Y : undefined;
@@ -578,6 +580,7 @@ document.addEventListener('DOMContentLoaded', async function () {
                 case "user_get_data":
                     if (data.data) {
                         userData = data.data;
+                        updateStats(userData, states);
                         break;
                     }
                     sendCallbackMessage("user_get_data", function (err, response) {
@@ -585,7 +588,10 @@ document.addEventListener('DOMContentLoaded', async function () {
                             showNotification(String(err?.message || i18n.t('game.unknown_error')), "error");
                             return;
                         }
-                        if (response.data) userData = response.data;
+                        if (response.data) {
+                            userData = response.data;
+                            updateStats(userData, states);
+                        }
                     });
                     break;
 
