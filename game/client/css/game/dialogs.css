@@ -49,6 +49,90 @@ html.dialog-open {
     transform: translate3d(0, 8px, 0) scale(0.98);
 }
 
+.dialog-grab {
+    flex: none;
+    width: 56px;
+    height: 20px;
+    margin: 6px auto 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.dialog-grab::before {
+    content: "";
+    display: block;
+    width: 36px;
+    height: 4px;
+    margin: 8px auto 0;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.18);
+    transition: background 150ms ease;
+}
+
+.dialog-grab:hover::before {
+    background: rgba(255, 255, 255, 0.4);
+}
+
+.dialog-grab:focus-visible {
+    outline: 2px solid var(--dialog-color);
+    outline-offset: -1px;
+    border-radius: 6px;
+}
+
+.dialog-overlay.dialog-hidden {
+    display: none;
+}
+
+.dialog-restore {
+    position: fixed;
+    right: calc(10px + env(safe-area-inset-right, 0px));
+    bottom: calc(58px + env(safe-area-inset-bottom, 0px));
+    z-index: 3000;
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    background: var(--panel-solid, #181818);
+    border: 1px solid var(--panel-border, rgba(255, 255, 255, 0.1));
+    border-radius: 10px;
+    color: var(--text, #e8e8e8);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background 150ms ease;
+}
+
+.dialog-restore:hover {
+    background: var(--btn-hover, rgba(255, 255, 255, 0.12));
+}
+
+.dialog-restore::before {
+    content: "";
+    width: 18px;
+    height: 14px;
+    border: 1px solid var(--text-muted, #b0b0b0);
+    border-radius: 3px;
+}
+
+.dialog-restore::after {
+    content: "";
+    position: absolute;
+    top: calc(50% - 4px);
+    left: calc(50% - 5px);
+    width: 10px;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--text-muted, #b0b0b0);
+}
+
+.dialog-restore:focus-visible {
+    outline: 2px solid var(--dialog-color);
+    outline-offset: 2px;
+}
+
 .dialog-success {
     --dialog-color: #6fd08c;
 }
@@ -66,14 +150,6 @@ html.dialog-open {
     align-items: center;
     gap: 10px;
     padding: 18px 20px 6px;
-}
-
-.dialog-badge {
-    flex: none;
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: var(--dialog-color);
 }
 
 .dialog-title {
@@ -220,44 +296,8 @@ html.dialog-open {
 }
 
 @media (max-width: 560px) {
-    .dialog-overlay {
-        align-items: flex-end;
-        padding-bottom: env(safe-area-inset-bottom, 0px);
-        padding-left: 0;
-        padding-right: 0;
-    }
-
-    .dialog {
-        width: 100%;
-        border-bottom-left-radius: 0;
-        border-bottom-right-radius: 0;
-    }
-
-    .dialog-entering .dialog,
-    .dialog-leaving .dialog {
-        transform: translate3d(0, 40px, 0);
-    }
-
     .dialog-actions {
         flex-direction: column-reverse;
-        padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
-    }
-}
-
-@media (max-height: 420px) and (orientation: landscape) {
-    .dialog-overlay {
-        align-items: center;
-        padding: 8px;
-    }
-
-    .dialog {
-        width: min(480px, 100%);
-        border-radius: 14px;
-    }
-
-    .dialog-actions {
-        flex-direction: row;
-        padding-bottom: 14px;
     }
 }
 
@@ -265,7 +305,9 @@ html.dialog-open {
 
     .dialog-overlay,
     .dialog,
-    .dialog-button {
+    .dialog-button,
+    .dialog-grab::before,
+    .dialog-restore {
         transition: none;
     }
 }

@@ -13,10 +13,11 @@ import {
     CHUNK_SIZE,
     CELL_ENERGY_COST
 } from '/js/game/config.js';
-import { images, low32images, loadAllImages } from '/js/game/images.js';
+import { images, low32images, loadAllImages, buildingMaxLevels } from '/js/game/images.js';
 import { createEmojiSprites } from '/js/game/emojiSprites.js';
 import { showNotification } from '/js/game/notifications.js';
 import { dialogs, replaceNativeDialogs } from '/js/game/dialogs.js';
+import { cellInfo } from '/js/game/cell_info.js';
 import { updateStats } from '/js/game/update_stats.js';
 
 replaceNativeDialogs();
@@ -188,6 +189,24 @@ document.addEventListener('DOMContentLoaded', async function () {
         };
     }
 
+    function getCellMenuData(cell) {
+        const data = { color: cell?.user_color, can_build: !cell || cell.build_type == null };
+        if (!cell) return data;
+        data.can_split = cell.army_type != null && cell.army_count > 0;
+        if (cell.build_type == null) return data;
+        const level = cell.build_level || 1;
+        const name = states.build?.id_type ? getStateValue(states.build.id_type, cell.build_type) : null;
+        data.build_name = name || null;
+        data.build_level = level;
+        data.build_level_max = name ? buildingMaxLevels[name] || null : null;
+        data.build_image = name ? cellImageSource()[name + level] || null : null;
+        const housingType = states.build?.type_id?.housing;
+        data.can_train = housingType != null && cell.build_type === housingType;
+        const unitTypes = states.build?.unit ? getStateValue(states.build.unit, cell.build_type) : null;
+        data.can_recruit = !!unitTypes && (unitTypes instanceof Map ? unitTypes.size > 0 : Object.keys(unitTypes).length > 0);
+        return data;
+    }
+
     function handleTap(clientX, clientY) {
         const { pixelX, pixelY } = getPixelCoords(clientX, clientY);
         const cell = grid[pixelY]?.[pixelX];
@@ -217,7 +236,7 @@ document.addEventListener('DOMContentLoaded', async function () {
                 if (sx === pixelX && sy === pixelY) {
                     selectUnit = null;
                     renderCache.needsRedraw = true;
-                    console.log("open menu");
+                    cellInfo.open(sx, sy, getCellMenuData(grid[sy]?.[sx]));
                     return;
                 }
 
@@ -247,7 +266,7 @@ document.addEventListener('DOMContentLoaded', async function () {
                 ) {
                     selectUnit = null;
                     renderCache.needsRedraw = true;
-                    console.log("open menu");
+                    cellInfo.open(pixelX, pixelY, getCellMenuData(cell));
                     return;
                 }
 
@@ -295,7 +314,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 
             selectUnit = null;
             renderCache.needsRedraw = true;
-            console.log("open menu");
+            cellInfo.open(pixelX, pixelY, getCellMenuData(cell));
             return;
         }
 
@@ -318,16 +337,16 @@ document.addEventListener('DOMContentLoaded', async function () {
 
             const price = costData.data;
             const rows = [
-                { label: i18n.t('grid.buy_price'), value: Number(price.current_price).toFixed(2), accent: true },
-                { label: i18n.t('grid.buy_energy'), value: CELL_ENERGY_COST, accent: true },
+                {
+                    label: i18n.t('grid.buy_price'),
+                    value: i18n.t('grid.buy_price_value', {
+                        coins: Number(price.current_price).toFixed(2),
+                        energy: CELL_ENERGY_COST
+                    }),
+                    accent: true
+                },
                 { label: i18n.t('grid.buy_next_price'), value: Number(price.price).toFixed(2) },
             ];
-            if (typeof userData?.money === 'number') {
-                rows.push({ label: i18n.t('grid.buy_balance'), value: Number(userData.money).toFixed(2) });
-            }
-            if (typeof userData?.energy === 'number') {
-                rows.push({ label: i18n.t('grid.buy_energy_balance'), value: userData.energy });
-            }
 
             const confirmed = await dialogs.confirm({
                 title: i18n.t('grid.buy_title'),

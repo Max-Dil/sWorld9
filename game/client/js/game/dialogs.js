@@ -9,6 +9,7 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 let current = null;
 let idCounter = 1;
+let restoreBtn = null;
 
 function text(key, params) {
     return window.i18n ? window.i18n.t(key, params) : key;
@@ -26,6 +27,25 @@ function clean(value, limit = MAX_TEXT) {
     return String(value).trim().slice(0, limit);
 }
 
+function collapseDialog(entry) {
+    if (!entry || entry.closed || !entry.overlay || restoreBtn) return;
+    entry.overlay.classList.add('dialog-hidden');
+    restoreBtn = element('button', 'dialog-restore');
+    restoreBtn.type = 'button';
+    restoreBtn.setAttribute('aria-label', text('dialog.restore'));
+    restoreBtn.addEventListener('click', () => restoreDialog(entry));
+    document.body.appendChild(restoreBtn);
+}
+
+function restoreDialog(entry) {
+    if (!entry || entry.closed || !restoreBtn) return;
+    entry.overlay.classList.remove('dialog-hidden');
+    restoreBtn.remove();
+    restoreBtn = null;
+    const focusable = entry.overlay.querySelector(FOCUSABLE);
+    if (focusable) focusable.focus({ preventScroll: true });
+}
+
 function close(entry, result) {
     if (!entry || entry.closed) return;
     entry.closed = true;
@@ -34,6 +54,10 @@ function close(entry, result) {
     const finish = () => {
         overlay.remove();
         if (!document.querySelector('.dialog-overlay')) document.documentElement.classList.remove('dialog-open');
+        if (restoreBtn) {
+            restoreBtn.remove();
+            restoreBtn = null;
+        }
         if (entry.previousFocus && document.contains(entry.previousFocus)) {
             entry.previousFocus.focus({ preventScroll: true });
         }
@@ -58,8 +82,13 @@ function next() {
     panel.setAttribute('aria-modal', 'true');
     panel.setAttribute('aria-labelledby', `dialog-title-${id}`);
 
+    const grab = element('button', 'dialog-grab');
+    grab.type = 'button';
+    grab.setAttribute('aria-label', text('dialog.collapse'));
+    grab.addEventListener('click', () => collapseDialog(entry));
+    panel.appendChild(grab);
+
     const header = element('header', 'dialog-header');
-    header.append(element('span', 'dialog-badge'));
     const title = element('h2', 'dialog-title', config.title || text(`dialog.title_${config.tone}`));
     title.id = `dialog-title-${id}`;
     header.appendChild(title);

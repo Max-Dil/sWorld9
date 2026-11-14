@@ -22,6 +22,7 @@ const images_path = {
 
 export const images = {};
 export const low32images = {};
+export const buildingMaxLevels = {};
 
 class ImageCache {
     constructor() {
@@ -280,6 +281,7 @@ export const loadAllImages = async () => {
 
     for (const type in images_path.buildings) {
         const { path, name, count } = images_path.buildings[type];
+        buildingMaxLevels[type] = count;
         for (let i = 1; i <= count; i++) {
             loadImage(`res/images/cell/${path}${i}${name}`, `${type}${i}`);
         }

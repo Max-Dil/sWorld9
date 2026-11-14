@@ -1,0 +1,414 @@
+/* client/css/game/cell_info.css */
+html.ci-open {
+    overflow: hidden;
+}
+
+.ci-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 3000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    padding: calc(16px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
+    background: rgba(0, 0, 0, 0.6);
+    color: #e8e8e8;
+    font-family: 'JetBrains Mono', monospace;
+    overscroll-behavior: contain;
+    opacity: 1;
+    transition: opacity 180ms ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.ci-overlay.ci-entering,
+.ci-overlay.ci-leaving {
+    opacity: 0;
+}
+
+.ci-panel {
+    display: flex;
+    flex-direction: column;
+    width: 380px;
+    max-height: 100%;
+    box-sizing: border-box;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    background: #181818;
+    transform: translate3d(0, 0, 0) scale(1);
+    transition: transform 180ms ease;
+}
+
+.ci-entering .ci-panel {
+    transform: translate3d(0, 10px, 0) scale(0.97);
+}
+
+.ci-leaving .ci-panel {
+    transform: translate3d(0, 8px, 0) scale(0.98);
+}
+
+.ci-grab {
+    flex: none;
+    width: 56px;
+    height: 20px;
+    margin: 6px auto 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.ci-grab::before {
+    content: "";
+    display: block;
+    width: 36px;
+    height: 4px;
+    margin: 8px auto 0;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.18);
+    transition: background 150ms ease;
+}
+
+.ci-grab:hover::before {
+    background: rgba(255, 255, 255, 0.4);
+}
+
+.ci-grab:focus-visible {
+    outline: 2px solid #7cc4ff;
+    outline-offset: -1px;
+    border-radius: 6px;
+}
+
+.ci-overlay.ci-hidden {
+    display: none;
+}
+
+.ci-restore {
+    position: fixed;
+    right: calc(10px + env(safe-area-inset-right, 0px));
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    z-index: 3000;
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    background: #181818;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background 150ms ease;
+}
+
+.ci-restore:hover {
+    background: #202020;
+}
+
+.ci-restore::before {
+    content: "";
+    width: 18px;
+    height: 14px;
+    border: 1px solid #b0b0b0;
+    border-radius: 3px;
+}
+
+.ci-restore::after {
+    content: "";
+    position: absolute;
+    top: calc(50% - 4px);
+    left: calc(50% - 5px);
+    width: 10px;
+    height: 2px;
+    border-radius: 1px;
+    background: #b0b0b0;
+}
+
+.ci-restore:focus-visible {
+    outline: 2px solid #7cc4ff;
+    outline-offset: 2px;
+}
+
+.ci-screen {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.ci-screen[hidden] {
+    display: none;
+}
+
+.ci-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 16px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.ci-header-title {
+    flex: 1;
+    min-width: 0;
+}
+
+.ci-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+}
+
+.ci-subtitle {
+    margin-top: 3px;
+    font-size: 11px;
+    color: #707070;
+    overflow-wrap: anywhere;
+}
+
+.ci-icon-btn {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 6px;
+    color: #b0b0b0;
+    font-family: inherit;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background 150ms ease;
+}
+
+.ci-icon-btn:hover {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.ci-icon-btn:focus-visible {
+    outline: 2px solid #7cc4ff;
+    outline-offset: 2px;
+}
+
+.ci-body {
+    display: grid;
+    grid-template-columns: 72px 1fr;
+    column-gap: 14px;
+    row-gap: 16px;
+    padding: 16px;
+}
+
+.ci-tile {
+    width: 72px;
+    height: 72px;
+    display: grid;
+    place-items: center;
+    background: #0a0a0a;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+}
+
+.ci-tile img {
+    width: 52px;
+    height: 52px;
+    image-rendering: pixelated;
+}
+
+.ci-cell-fill {
+    width: 100%;
+    height: 100%;
+    border-radius: 6px;
+}
+
+.ci-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #b0b0b0;
+    padding-bottom: 5px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.ci-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 12px;
+    padding: 4px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.ci-row:last-child {
+    border-bottom: 0;
+}
+
+.ci-row-label {
+    color: #b0b0b0;
+}
+
+.ci-row-value {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+.ci-acts {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+}
+
+.ci-acts .ci-label {
+    grid-column: 1 / -1;
+    margin-bottom: 2px;
+}
+
+.ci-btn {
+    min-height: 36px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 8px 10px;
+    font-family: inherit;
+    font-size: 12px;
+    text-align: center;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 6px;
+    color: #ccc;
+    cursor: pointer;
+    touch-action: manipulation;
+    overflow-wrap: anywhere;
+    transition: background 150ms ease, transform 100ms ease;
+}
+
+.ci-btn:hover {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.ci-btn:active {
+    transform: scale(0.97);
+}
+
+.ci-btn:focus-visible {
+    outline: 2px solid #7cc4ff;
+    outline-offset: 2px;
+}
+
+.ci-btn small {
+    font-size: 11px;
+    color: #707070;
+}
+
+.ci-btn-main {
+    grid-column: 1 / -1;
+    background: rgba(255, 255, 255, 0.09);
+    border-color: rgba(255, 255, 255, 0.2);
+    color: #e8e8e8;
+}
+
+.ci-btn-wide {
+    grid-column: 1 / -1;
+}
+
+.ci-btn-accent {
+    border-color: rgba(255, 255, 255, 0.28);
+    color: #e8e8e8;
+}
+
+.ci-btn-off {
+    opacity: 0.35;
+}
+
+.ci-btn-red {
+    margin-top: 8px;
+    color: #c98a8a;
+    border-color: rgba(204, 68, 68, 0.28);
+    background: rgba(204, 68, 68, 0.05);
+}
+
+.ci-btn-red:hover {
+    background: rgba(204, 68, 68, 0.12);
+}
+
+.ci-info-empty {
+    min-height: 120px;
+}
+
+@media (max-width: 560px) {
+    .ci-header {
+        padding: 10px 14px 12px;
+    }
+
+    .ci-icon-btn {
+        width: 36px;
+        height: 36px;
+        font-size: 20px;
+    }
+
+    .ci-body {
+        grid-template-columns: 64px 1fr;
+        column-gap: 12px;
+        row-gap: 14px;
+        padding: 14px;
+    }
+
+    .ci-body .ci-tile {
+        width: 64px;
+        height: 64px;
+    }
+
+    .ci-body .ci-tile img {
+        width: 46px;
+        height: 46px;
+    }
+
+    .ci-btn {
+        min-height: 44px;
+        font-size: 13px;
+    }
+
+    .ci-btn-red {
+        grid-column: 1 / -1;
+        margin-top: 6px;
+    }
+
+    .ci-info-empty {
+        min-height: 90px;
+    }
+}
+
+@media (max-height: 420px) and (orientation: landscape) {
+    .ci-overlay {
+        padding: 8px;
+    }
+
+    .ci-panel {
+        width: min(480px, 100%);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .ci-overlay,
+    .ci-panel,
+    .ci-btn,
+    .ci-icon-btn,
+    .ci-grab::before,
+    .ci-restore {
+        transition: none;
+    }
+}
