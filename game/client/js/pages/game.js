@@ -693,13 +693,6 @@ document.addEventListener('DOMContentLoaded', async function () {
                     break;
                 }
 
-                case "cell_remove": {
-                    const position = data.data;
-                    deleteCell(position[0], position[1]);
-                    renderCache.needsRedraw = true;
-                    break;
-                }
-
                 case "cell_attack": {
                     const attackData = data.data;
                     const volume = getVolumeByDistance(attackData.tx, attackData.ty);

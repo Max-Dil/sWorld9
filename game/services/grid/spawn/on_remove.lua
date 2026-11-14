@@ -77,7 +77,7 @@ local on_remove = function (x, y)
                     SELECT 1 FROM cells
                     WHERE cells.x >= square.x - square.d + 1 AND cells.x <= square.x + square.d - 1
                         AND cells.y >= square.y - square.d + 1 AND cells.y <= square.y + square.d - 1
-
+            )
             AND EXISTS (
                   SELECT 1 FROM cells
                   WHERE cells.x >= square.x - square.d AND cells.x <= square.x + square.d
