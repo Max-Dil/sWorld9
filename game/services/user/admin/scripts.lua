@@ -204,40 +204,35 @@ local list = function (kind)
         return {}, nil
     end
 
-    local names = {}
-    local n_names = 0
-
-    for i = 1, #entries do
-        n_names = n_names + 1
-        names[n_names] = entries[i]
-    end
-
-    if n_names == 0 and next(entries) ~= nil then
-        for key in pairs(entries) do
-            n_names = n_names + 1
-            names[n_names] = key
-        end
-    end
-
     local items = {}
     local count = 0
 
-    for i = 1, n_names do
-        local name = entry_name(names[i])
+    local add_item = function (name)
+        if type(name) ~= "string" or #name <= 5 or name:sub(-5) ~= ".json" then
+            return
+        end
 
-        if name and #name > 5 and name:sub(-5) == ".json" then
-            local record = read_json(SCRIPTS_DIR .. "/" .. name)
-            if record and record.kind == kind and type(record.id) == "string" then
-                count = count + 1
-                items[count] = {
-                    id = record.id,
-                    name = type(record.name) == "string" and record.name or "",
-                    description = type(record.description) == "string" and record.description or "",
-                    type = record.type,
-                    params = record.params,
-                    updated = record.updated
-                }
-            end
+        local record = read_json(SCRIPTS_DIR .. "/" .. name)
+        if record and record.kind == kind and type(record.id) == "string" then
+            count = count + 1
+            items[count] = {
+                id = record.id,
+                name = type(record.name) == "string" and record.name or "",
+                description = type(record.description) == "string" and record.description or "",
+                type = record.type,
+                params = record.params,
+                updated = record.updated
+            }
+        end
+    end
+
+    for i = 1, #entries do
+        add_item(entry_name(entries[i]))
+    end
+
+    if #entries == 0 and next(entries) ~= nil then
+        for key, entry in pairs(entries) do
+            add_item(entry_name(entry) or key)
         end
     end
 

@@ -197,7 +197,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             renderPlayerPanel();
             loadUsers();
         } catch (err) {
-            showNotification(String(err?.message || window.i18n.t('admin.kicked')), 'error');
+            showNotification(String(err?.message || window.i18n.t('admin.kick_failed')), 'error');
         }
     }
 

@@ -293,6 +293,7 @@ I18N_LOCALES.ru = {
     "admin.kick_btn": "Выкинуть в main сервис",
     "admin.kick_confirm": "Выкинуть игрока в main сервис?",
     "admin.kicked": "Игрок выкинут",
+    "admin.kick_failed": "Не удалось выкинуть игрока",
     "admin.dur_min": "{m} мин",
     "admin.dur_hour": "{h} ч {mm} мин",
     "admin.page_info": "Стр. {page} из {pages}",

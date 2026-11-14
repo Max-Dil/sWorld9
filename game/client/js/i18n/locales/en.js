@@ -293,6 +293,7 @@ I18N_LOCALES.en = {
     "admin.kick_btn": "Kick to main service",
     "admin.kick_confirm": "Kick the player to the main service?",
     "admin.kicked": "Player kicked",
+    "admin.kick_failed": "Failed to kick the player",
     "admin.dur_min": "{m} min",
     "admin.dur_hour": "{h} h {mm} min",
     "admin.page_info": "Page {page} of {pages}",
