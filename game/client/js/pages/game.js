@@ -205,6 +205,10 @@ document.addEventListener('DOMContentLoaded', async function () {
             destroy_timer: getCellRemoveRemaining()
         };
         if (!cell) return data;
+        data.wood = cell.wood ?? 0;
+        data.stone = cell.stone ?? 0;
+        data.iron = cell.iron ?? 0;
+        data.gold = cell.gold ?? 0;
         data.can_split = cell.army_type != null && cell.army_count > 0;
         if (data.can_split && states.unit?.id_type) {
             const unitName = getStateValue(states.unit.id_type, cell.army_type);
