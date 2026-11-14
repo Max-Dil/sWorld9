@@ -3,6 +3,8 @@ const EXIT_DURATION = 180;
 const MAX_TEXT = 1000;
 const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
 const TONES = new Set(['info', 'success', 'warning', 'danger']);
+const TONE_COLORS = { info: '#7cc4ff', success: '#6fd08c', warning: '#f0b35a', danger: '#e06a6a' };
+const SVG_NS = 'http://www.w3.org/2000/svg';
 
 const queue = [];
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -22,6 +24,24 @@ function element(tag, className, content) {
     return el;
 }
 
+function svgElement(tag, attrs) {
+    const el = document.createElementNS(SVG_NS, tag);
+    for (const key in attrs) el.setAttribute(key, attrs[key]);
+    return el;
+}
+
+function buildMiniIcon(tone) {
+    const color = TONE_COLORS[tone] || TONE_COLORS.info;
+    const svg = svgElement('svg', { viewBox: '0 0 26 20', 'aria-hidden': 'true' });
+    svg.appendChild(svgElement('rect', { x: 0.5, y: 0.5, width: 25, height: 19, rx: 3, fill: 'none', stroke: '#9a9a9a' }));
+    svg.appendChild(svgElement('line', { x1: 9, y1: 3.5, x2: 17, y2: 3.5, stroke: '#9a9a9a', 'stroke-width': 1.5, 'stroke-linecap': 'round' }));
+    svg.appendChild(svgElement('rect', { x: 3.5, y: 6.5, width: 19, height: 2.2, rx: 1, fill: '#e8e8e8' }));
+    svg.appendChild(svgElement('rect', { x: 3.5, y: 10.5, width: 14, height: 1.6, rx: 0.8, fill: '#6f6f6f' }));
+    svg.appendChild(svgElement('rect', { x: 3.5, y: 15, width: 8.5, height: 3, rx: 1, fill: '#565656' }));
+    svg.appendChild(svgElement('rect', { x: 14, y: 15, width: 8.5, height: 3, rx: 1, fill: color }));
+    return svg;
+}
+
 function clean(value, limit = MAX_TEXT) {
     if (value === undefined || value === null) return '';
     return String(value).trim().slice(0, limit);
@@ -33,6 +53,7 @@ function collapseDialog(entry) {
     restoreBtn = element('button', 'dialog-restore');
     restoreBtn.type = 'button';
     restoreBtn.setAttribute('aria-label', text('dialog.restore'));
+    restoreBtn.appendChild(buildMiniIcon(entry.config.tone));
     restoreBtn.addEventListener('click', () => restoreDialog(entry));
     document.body.appendChild(restoreBtn);
 }
@@ -73,7 +94,7 @@ function next() {
     if (current || !queue.length) return;
     const { config, resolve } = queue.shift();
     const id = idCounter++;
-    const entry = { closed: false, resolve, previousFocus: document.activeElement, overlay: null };
+    const entry = { closed: false, resolve, previousFocus: document.activeElement, overlay: null, config };
     const finish = result => close(entry, result);
 
     const overlay = element('div', 'dialog-overlay dialog-entering');

@@ -109,23 +109,10 @@ html.dialog-open {
     background: var(--btn-hover, rgba(255, 255, 255, 0.12));
 }
 
-.dialog-restore::before {
-    content: "";
-    width: 18px;
-    height: 14px;
-    border: 1px solid var(--text-muted, #b0b0b0);
-    border-radius: 3px;
-}
-
-.dialog-restore::after {
-    content: "";
-    position: absolute;
-    top: calc(50% - 4px);
-    left: calc(50% - 5px);
-    width: 10px;
-    height: 2px;
-    border-radius: 1px;
-    background: var(--text-muted, #b0b0b0);
+.dialog-restore svg {
+    display: block;
+    width: 26px;
+    height: 20px;
 }
 
 .dialog-restore:focus-visible {

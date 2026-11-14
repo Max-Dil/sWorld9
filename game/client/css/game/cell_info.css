@@ -108,23 +108,10 @@ html.ci-open {
     background: #202020;
 }
 
-.ci-restore::before {
-    content: "";
-    width: 18px;
-    height: 14px;
-    border: 1px solid #b0b0b0;
-    border-radius: 3px;
-}
-
-.ci-restore::after {
-    content: "";
-    position: absolute;
-    top: calc(50% - 4px);
-    left: calc(50% - 5px);
-    width: 10px;
-    height: 2px;
-    border-radius: 1px;
-    background: #b0b0b0;
+.ci-restore svg {
+    display: block;
+    width: 26px;
+    height: 20px;
 }
 
 .ci-restore:focus-visible {

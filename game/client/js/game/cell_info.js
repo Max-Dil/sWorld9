@@ -3,6 +3,7 @@ const EXIT_DURATION = 180;
 const DESTROY_TIMER = '2:41';
 const NEUTRAL_COLOR = '#555';
 const FOCUSABLE = 'button:not([disabled])';
+const SVG_NS = 'http://www.w3.org/2000/svg';
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -15,6 +16,7 @@ let previousFocus = null;
 let restoreBtn = null;
 let closing = false;
 let collapsed = false;
+let cellData = null;
 let cellX = 0;
 let cellY = 0;
 
@@ -27,6 +29,28 @@ function element(tag, className, content) {
     if (className) el.className = className;
     if (content !== undefined) el.textContent = content;
     return el;
+}
+
+function svgElement(tag, attrs) {
+    const el = document.createElementNS(SVG_NS, tag);
+    for (const key in attrs) el.setAttribute(key, attrs[key]);
+    return el;
+}
+
+function buildMiniIcon(cell) {
+    const svg = svgElement('svg', { viewBox: '0 0 26 20', 'aria-hidden': 'true' });
+    svg.appendChild(svgElement('rect', { x: 0.5, y: 0.5, width: 25, height: 19, rx: 3, fill: 'none', stroke: '#9a9a9a' }));
+    svg.appendChild(svgElement('line', { x1: 9, y1: 3.5, x2: 17, y2: 3.5, stroke: '#9a9a9a', 'stroke-width': 1.5, 'stroke-linecap': 'round' }));
+    if (cell.build_image) {
+        svg.appendChild(svgElement('image', { href: cell.build_image.src, x: 3, y: 6.5, width: 7, height: 7 }));
+    } else {
+        svg.appendChild(svgElement('rect', { x: 3, y: 6.5, width: 7, height: 7, rx: 1.5, fill: cell.color || NEUTRAL_COLOR }));
+    }
+    svg.appendChild(svgElement('rect', { x: 12.5, y: 7.5, width: 10, height: 1.6, rx: 0.8, fill: '#6f6f6f' }));
+    svg.appendChild(svgElement('rect', { x: 12.5, y: 10.5, width: 10, height: 1.6, rx: 0.8, fill: '#474747' }));
+    svg.appendChild(svgElement('rect', { x: 3, y: 16, width: 9.5, height: 2.6, rx: 1, fill: '#565656' }));
+    svg.appendChild(svgElement('rect', { x: 13.5, y: 16, width: 9.5, height: 2.6, rx: 1, fill: '#3d3d3d' }));
+    return svg;
 }
 
 function buildTile(cell) {
@@ -69,6 +93,7 @@ function collapse() {
     restoreBtn = element('button', 'ci-restore');
     restoreBtn.type = 'button';
     restoreBtn.setAttribute('aria-label', text('cell.restore'));
+    restoreBtn.appendChild(buildMiniIcon(cellData || {}));
     restoreBtn.addEventListener('click', restore);
     document.body.appendChild(restoreBtn);
 }
@@ -87,6 +112,7 @@ function close() {
         mainScreen = null;
         infoScreen = null;
         focusTarget = null;
+        cellData = null;
         if (restoreBtn) {
             restoreBtn.remove();
             restoreBtn = null;
@@ -225,6 +251,7 @@ function open(x, y, cell) {
     const data = cell && typeof cell === 'object' ? cell : {};
     previousFocus = document.activeElement;
     closing = false;
+    cellData = data;
     cellX = Number.isFinite(x) ? Math.trunc(x) : 0;
     cellY = Number.isFinite(y) ? Math.trunc(y) : 0;
 
