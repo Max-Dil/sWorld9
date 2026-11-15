@@ -4,7 +4,7 @@ local logs = require("luhtp.logs")
 local spawn_on_remove = require("services.grid.spawn.on_remove")
 local transaction = require("services.transaction")
 local build_check = require("services.grid.build.check")
-local build_remove = require("services.grid.build.remove")
+local build_demolish = require("services.grid.build.demolish")
 local unit_id_type = require("states.unit.id_type")
 local grid_get_key = require("services.grid.get_key")
 local cell_check = require("services.grid.cell.check")
@@ -52,11 +52,11 @@ local remove = function (x, y)
 
         local has_build = build_check(x, y)
         if has_build then
-            local ok_build, build_err = build_remove(x, y)
+            local ok_build, build_err = build_demolish(x, y)
             if not ok_build then
-                tx_error = "build.remove_failed"
+                tx_error = "build.demolish_failed"
                 logs:write("error",
-                    string.format("[services/grid/cell/remove.lua] Ошибка удаления здания с клетки. X: %d, Y: %d, ошибка: %s",
+                    string.format("[services/grid/cell/remove.lua] Ошибка сноса здания с клетки. X: %d, Y: %d, ошибка: %s",
                         x, y, tostring(build_err)))
                 error(tx_error)
             end

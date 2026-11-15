@@ -7,6 +7,7 @@ const EXIT_DURATION = 180;
 const NEUTRAL_COLOR = '#555';
 const FOCUSABLE = 'button:not([disabled])';
 const SVG_NS = 'http://www.w3.org/2000/svg';
+const RESOURCE_ORDER = ['money', 'wood', 'stone', 'iron', 'gold'];
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -14,6 +15,16 @@ let overlay = null;
 let panel = null;
 let mainScreen = null;
 let infoScreen = null;
+let upgradeScreen = null;
+let demolishScreen = null;
+let upgradePriceBox = null;
+let upgradeNote = null;
+let upgradeConfirm = null;
+let demolishRefundBox = null;
+let demolishNote = null;
+let demolishConfirm = null;
+let priceData = null;
+let pricePending = false;
 let focusTarget = null;
 let previousFocus = null;
 let restoreBtn = null;
@@ -88,9 +99,24 @@ function buildTile(cell) {
 }
 
 function showScreen(screen) {
-    if (!mainScreen || !infoScreen) return;
-    mainScreen.hidden = screen !== mainScreen;
-    infoScreen.hidden = screen !== infoScreen;
+    const screens = [mainScreen, infoScreen, upgradeScreen, demolishScreen];
+    for (let i = 0; i < screens.length; i++) {
+        const item = screens[i];
+        if (item) item.hidden = item !== screen;
+    }
+}
+
+function resetBuildMenus() {
+    upgradeScreen = null;
+    demolishScreen = null;
+    upgradePriceBox = null;
+    upgradeNote = null;
+    upgradeConfirm = null;
+    demolishRefundBox = null;
+    demolishNote = null;
+    demolishConfirm = null;
+    priceData = null;
+    pricePending = false;
 }
 
 function restore() {
@@ -135,6 +161,7 @@ function close() {
         destroyBtn = null;
         timerLabel = null;
         timerSeconds = 0;
+        resetBuildMenus();
         if (restoreBtn) {
             restoreBtn.remove();
             restoreBtn = null;
@@ -245,16 +272,32 @@ function addAction(acts, key, cls, sub) {
     acts.appendChild(btn);
 }
 
+function addUpgradeButton(acts) {
+    const btn = element('button', 'ci-btn', text('cell.upgrade'));
+    btn.type = 'button';
+    btn.addEventListener('click', openUpgradeScreen);
+    acts.appendChild(btn);
+}
+
+function addDemolishButton(acts) {
+    const btn = element('button', 'ci-btn ci-btn-red', text('cell.destroy_building'));
+    btn.type = 'button';
+    btn.addEventListener('click', openDemolishScreen);
+    acts.appendChild(btn);
+}
+
 function buildActions(cell) {
     const acts = element('div', 'ci-acts');
     acts.appendChild(element('div', 'ci-label', text('cell.actions')));
     if (cell.can_train) addAction(acts, 'cell.train_troops', 'ci-btn-main');
     if (cell.can_build) addAction(acts, 'cell.build', '');
     if (cell.can_recruit) addAction(acts, 'cell.recruit', '');
-    if (cell.build_name && cell.build_level_max && cell.build_level < cell.build_level_max) addAction(acts, 'cell.upgrade', '');
+    if (cell.own && cell.build_name && cell.build_level_max && cell.build_level < cell.build_level_max) {
+        addUpgradeButton(acts);
+    }
     addAction(acts, 'cell.info', 'ci-btn-accent');
     if (cell.can_split) addAction(acts, 'cell.split', 'ci-btn-wide');
-    if (cell.build_name) addAction(acts, 'cell.destroy_building', 'ci-btn-red');
+    if (cell.own && cell.build_name && cell.build_name !== 'capital') addDemolishButton(acts);
     if (cell.own) addDestroyButton(acts, cell);
     return acts;
 }
@@ -301,6 +344,247 @@ function buildInfoScreen(cell) {
     return screen;
 }
 
+function resourceLabel(name) {
+    return text('cell.' + name);
+}
+
+function buildName(cell) {
+    return text('cell.build_' + cell.build_name);
+}
+
+function buildNextTile(cell) {
+    const tile = element('div', 'ci-tile');
+    if (cell.build_next_image) {
+        const img = document.createElement('img');
+        img.src = cell.build_next_image.src;
+        img.alt = '';
+        img.draggable = false;
+        tile.appendChild(img);
+    } else {
+        const fill = element('div', 'ci-cell-fill');
+        fill.style.background = cell.color || NEUTRAL_COLOR;
+        tile.appendChild(fill);
+    }
+    return tile;
+}
+
+function buildPriceRows(box, price, have) {
+    box.textContent = '';
+    let lack = false;
+    for (let i = 0; i < RESOURCE_ORDER.length; i++) {
+        const name = RESOURCE_ORDER[i];
+        const need = price[name];
+        if (!need || need <= 0) continue;
+        const owned = Math.floor(have[name] ?? 0);
+        const row = element('div', 'ci-row');
+        row.appendChild(element('span', 'ci-row-label', resourceLabel(name)));
+        const value = element('span', 'ci-row-value', owned + '/' + need);
+        if (owned < need) {
+            value.classList.add('ci-lack');
+            lack = true;
+        }
+        row.appendChild(value);
+        box.appendChild(row);
+    }
+    return lack;
+}
+
+function buildRefundRows(box, refund) {
+    box.textContent = '';
+    let any = false;
+    for (let i = 0; i < RESOURCE_ORDER.length; i++) {
+        const name = RESOURCE_ORDER[i];
+        const amount = refund[name];
+        if (!amount || amount <= 0) continue;
+        const row = element('div', 'ci-row');
+        row.appendChild(element('span', 'ci-row-label', resourceLabel(name)));
+        row.appendChild(element('span', 'ci-row-value ci-refund', '+' + amount));
+        box.appendChild(row);
+        any = true;
+    }
+    if (!any) box.appendChild(element('div', 'ci-note', text('cell.demolish_refund_empty')));
+}
+
+function applyPrice(data) {
+    if (upgradePriceBox) {
+        const lack = buildPriceRows(upgradePriceBox, data.price, data.have);
+        if (lack) {
+            upgradeNote.textContent = text('common.not_enough_resources');
+            upgradeNote.hidden = false;
+            upgradeNote.classList.add('ci-note-err');
+        } else {
+            upgradeNote.hidden = true;
+        }
+        upgradeConfirm.disabled = lack;
+    }
+    if (demolishRefundBox) {
+        buildRefundRows(demolishRefundBox, data.refund);
+        demolishNote.hidden = true;
+        demolishConfirm.disabled = false;
+    }
+}
+
+function showPriceError() {
+    if (upgradeNote) {
+        upgradeNote.textContent = text('cell.price_error');
+        upgradeNote.hidden = false;
+        upgradeNote.classList.add('ci-note-err');
+    }
+    if (upgradeConfirm) upgradeConfirm.disabled = true;
+    if (demolishNote) {
+        demolishNote.textContent = text('cell.price_error');
+        demolishNote.hidden = false;
+        demolishNote.classList.add('ci-note-err');
+    }
+    if (demolishConfirm) demolishConfirm.disabled = true;
+}
+
+function fetchPrice() {
+    if (priceData) {
+        applyPrice(priceData);
+        return;
+    }
+    if (pricePending) return;
+    pricePending = true;
+    sendCallbackMessage("grid_build_price", function (err, response) {
+        pricePending = false;
+        if (!overlay) return;
+        if (err || !response || !response.data) {
+            showPriceError();
+            return;
+        }
+        priceData = response.data;
+        applyPrice(priceData);
+    }, { x: cellX, y: cellY });
+}
+
+function requestUpgrade() {
+    if (!upgradeConfirm || upgradeConfirm.disabled) return;
+    upgradeConfirm.disabled = true;
+    sendCallbackMessage("grid_build_upgrade", function (err) {
+        if (!overlay) return;
+        if (err) {
+            showNotification(err.message || text('cell.upgrade_failed'), "error");
+            upgradeConfirm.disabled = false;
+            return;
+        }
+        showNotification(text('cell.upgrade_success'), 'success');
+        close();
+        sendMessage("user_get_data");
+    }, { x: cellX, y: cellY });
+}
+
+async function requestDemolish() {
+    if (!demolishConfirm || demolishConfirm.disabled) return;
+    const confirmed = await dialogs.confirm({
+        title: text('cell.demolish_confirm_title'),
+        message: text('cell.demolish_confirm_message', { x: cellX, y: cellY }),
+        icon: buildTile(cellData),
+        tone: 'danger',
+        confirmText: text('cell.demolish_confirm_action')
+    });
+    if (!confirmed || !overlay) return;
+    demolishConfirm.disabled = true;
+    sendCallbackMessage("grid_build_destroy", function (err) {
+        if (!overlay) return;
+        if (err) {
+            showNotification(err.message || text('cell.demolish_failed'), "error");
+            demolishConfirm.disabled = false;
+            return;
+        }
+        showNotification(text('cell.demolish_success'), 'success');
+        close();
+        sendMessage("user_get_data");
+    }, { x: cellX, y: cellY });
+}
+
+function buildUpgradeScreen() {
+    const cell = cellData;
+    const level = cell.build_level || 1;
+    const screen = element('div', 'ci-screen');
+    screen.hidden = true;
+    screen.appendChild(buildHeader(text('cell.upgrade_title'), buildName(cell) + ' · ' + text('cell.level_to', { from: level, to: level + 1 }), true));
+    const body = element('div', 'ci-body');
+    body.appendChild(buildNextTile(cell));
+    const info = element('div', 'ci-build-info');
+    info.appendChild(element('div', 'ci-build-name', buildName(cell)));
+    const levelLine = element('div', 'ci-level-line');
+    levelLine.appendChild(element('span', 'ci-level-from', String(level)));
+    levelLine.appendChild(element('span', 'ci-level-arrow', '→'));
+    levelLine.appendChild(element('span', 'ci-level-to', String(level + 1)));
+    info.appendChild(levelLine);
+    body.appendChild(info);
+    const cost = element('div', 'ci-cost');
+    cost.appendChild(element('div', 'ci-label', text('cell.upgrade_cost')));
+    upgradeNote = element('div', 'ci-note', text('cell.price_loading'));
+    cost.appendChild(upgradeNote);
+    upgradePriceBox = element('div', 'ci-price');
+    cost.appendChild(upgradePriceBox);
+    body.appendChild(cost);
+    const acts = element('div', 'ci-acts');
+    upgradeConfirm = element('button', 'ci-btn ci-btn-wide ci-btn-main', text('cell.upgrade_action'));
+    upgradeConfirm.type = 'button';
+    upgradeConfirm.disabled = true;
+    upgradeConfirm.addEventListener('click', requestUpgrade);
+    acts.appendChild(upgradeConfirm);
+    body.appendChild(acts);
+    screen.appendChild(body);
+    return screen;
+}
+
+function buildDemolishScreen() {
+    const cell = cellData;
+    const level = cell.build_level || 1;
+    const screen = element('div', 'ci-screen');
+    screen.hidden = true;
+    const subtitle = cell.build_level_max
+        ? buildName(cell) + ' · ' + text('cell.building_level', { level: level, max: cell.build_level_max })
+        : buildName(cell);
+    screen.appendChild(buildHeader(text('cell.demolish_title'), subtitle, true));
+    const body = element('div', 'ci-body');
+    body.appendChild(buildTile(cell));
+    const info = element('div', 'ci-build-info');
+    info.appendChild(element('div', 'ci-build-name', buildName(cell)));
+    info.appendChild(element('div', 'ci-note ci-note-err', text('cell.demolish_warning')));
+    body.appendChild(info);
+    const refund = element('div', 'ci-cost');
+    refund.appendChild(element('div', 'ci-label', text('cell.demolish_refund')));
+    demolishNote = element('div', 'ci-note', text('cell.price_loading'));
+    refund.appendChild(demolishNote);
+    demolishRefundBox = element('div', 'ci-price');
+    refund.appendChild(demolishRefundBox);
+    body.appendChild(refund);
+    const acts = element('div', 'ci-acts');
+    demolishConfirm = element('button', 'ci-btn ci-btn-wide ci-btn-red', text('cell.demolish_action'));
+    demolishConfirm.type = 'button';
+    demolishConfirm.disabled = true;
+    demolishConfirm.addEventListener('click', requestDemolish);
+    acts.appendChild(demolishConfirm);
+    body.appendChild(acts);
+    screen.appendChild(body);
+    return screen;
+}
+
+function openUpgradeScreen() {
+    if (!overlay || !cellData || !cellData.build_name) return;
+    if (!upgradeScreen) {
+        upgradeScreen = buildUpgradeScreen();
+        panel.appendChild(upgradeScreen);
+        fetchPrice();
+    }
+    showScreen(upgradeScreen);
+}
+
+function openDemolishScreen() {
+    if (!overlay || !cellData || !cellData.build_name) return;
+    if (!demolishScreen) {
+        demolishScreen = buildDemolishScreen();
+        panel.appendChild(demolishScreen);
+        fetchPrice();
+    }
+    showScreen(demolishScreen);
+}
+
 function buildGrab() {
     const grab = element('button', 'ci-grab');
     grab.type = 'button';
@@ -344,6 +628,7 @@ function open(x, y, cell) {
     cellX = Number.isFinite(x) ? Math.trunc(x) : 0;
     cellY = Number.isFinite(y) ? Math.trunc(y) : 0;
     stopTimer();
+    resetBuildMenus();
     destroyBtn = null;
     timerLabel = null;
     timerSeconds = 0;

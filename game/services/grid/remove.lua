@@ -4,7 +4,7 @@ local cell_check = require("services.grid.cell.check")
 local city_check = require("services.grid.city.check")
 local city_remove = require("services.grid.city.remove")
 local build_check = require("services.grid.build.check")
-local build_remove = require("services.grid.build.remove")
+local build_demolish = require("services.grid.build.demolish")
 local unit_check = require("services.grid.unit.check")
 local unit_remove = require("services.grid.unit.remove")
 local transaction = require("services.transaction")
@@ -49,7 +49,7 @@ local remove = function (x, y)
         local build_exists = build_check(x, y)
 
         if build_exists then
-            local ok, err = build_remove(x, y)
+            local ok, err = build_demolish(x, y)
 
             if not ok then
                 tx_error = err

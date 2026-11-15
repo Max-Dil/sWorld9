@@ -1,5 +1,4 @@
 -- game/services/grid/build/upgrade.lua
-local sqlite = require("db.sqlite.sqlite")
 local logs = require("luhtp.logs")
 local build_check = require("services.grid.build.check")
 local build_get = require("services.grid.build.get")
@@ -8,7 +7,7 @@ local get_key = require("services.user.get_key")
 local set_key = require("services.user.set_key")
 local grid_set_key = require("services.grid.set_key")
 local limit_config  = require("states.build.limit")
-local price_config  require("states.build.price")
+local price_config = require("states.build.price")
 
 local upgrade = function (x, y)
     if type(x) ~= "number" or x % 1 ~= 0 then
@@ -31,6 +30,25 @@ local upgrade = function (x, y)
             string.format("[services/grid/build/upgrade.lua] Пытались улучшить несуществующее здание. X: %d, Y: %d",
                 x, y))
         return nil, "build.not_found"
+    end
+
+    local current_data, current_err = build_get(x, y)
+
+    if not current_data then
+        logs:write("warning",
+            string.format("[services/grid/build/upgrade.lua] Ошибка получения данных здания. X: %d, Y: %d, ошибка: %s",
+                x, y, tostring(current_err)))
+        return nil, "build.not_found"
+    end
+
+    local next_level = current_data.build_level + 1
+    local next_price = price_config[current_data.build_type]
+
+    if not next_price or not next_price[next_level] then
+        logs:write("warning",
+            string.format("[services/grid/build/upgrade.lua] Достигнут максимальный уровень здания. X: %d, Y: %d, build_type: %d, build_level: %d",
+                x, y, current_data.build_type, current_data.build_level))
+        return nil, "build.max_level"
     end
 
     local tx_error

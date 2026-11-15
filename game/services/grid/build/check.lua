@@ -19,7 +19,7 @@ local check = function (x, y)
     local stmt, err = sqlite:prepare([[
         SELECT 1 FROM cells
         WHERE x = ? AND y = ?
-          AND build_type  IS NOT NULL AND build_type  > 0
+          AND build_type  IS NOT NULL
           AND build_level IS NOT NULL AND build_level > 0;
     ]])
 

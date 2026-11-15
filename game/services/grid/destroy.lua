@@ -6,12 +6,9 @@ local grid_get_key = require("services.grid.get_key")
 local grid_remove = require("services.grid.remove")
 local user_get_key = require("services.user.get_key")
 local user_set_key = require("services.user.set_key")
-local build_price = require("states.build.price")
 local transaction = require("services.transaction")
-local resource_id_type = require("states.resource.id_type")
 
 local delay_hours = config.get_number("MOVE_DELAY_HOURS") or 2
-local REFUND_PERCENT = 0.1
 
 local destroy = function (user_id, x, y)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 then
@@ -83,38 +80,6 @@ local destroy = function (user_id, x, y)
             error(tx_error)
         end
 
-        local build_row, build_err = grid_get_key(x, y, "build_type, build_level", true)
-
-        if not build_row then
-            tx_error = build_err or "common.execute_failed"
-            logs:write("error",
-                string.format("[services/grid/destroy.lua] Ошибка получения данных здания. user_id: %d, X: %d, Y: %d, ошибка: %s",
-                    user_id, x, y, tostring(build_err)))
-            error(tx_error)
-        end
-
-        local build_type = build_row[1]
-        local build_level = build_row[2]
-        local refund_clause = {}
-        local refund_values = {}
-
-        if type(build_type) == "number" and type(build_level) == "number" then
-            local type_price = build_price[build_type]
-            local level_price = type_price and type_price[build_level]
-
-            if type(level_price) == "table" then
-                for resource_id, price in pairs(level_price) do
-                    local column = resource_id_type[resource_id]
-                    local amount = math.floor((tonumber(price) or 0) * REFUND_PERCENT)
-
-                    if column and amount > 0 then
-                        refund_clause[#refund_clause + 1] = column .. " = " .. column .. " + ?"
-                        refund_values[#refund_values + 1] = amount
-                    end
-                end
-            end
-        end
-
         local ok_remove, remove_err = grid_remove(x, y)
 
         if not ok_remove then
@@ -123,18 +88,6 @@ local destroy = function (user_id, x, y)
                 string.format("[services/grid/destroy.lua] Ошибка удаления клетки. user_id: %d, X: %d, Y: %d, ошибка: %s",
                     user_id, x, y, tostring(remove_err)))
             error(tx_error)
-        end
-
-        if #refund_values > 0 then
-            local updated_refund, refund_err = user_set_key(user_id, table.concat(refund_clause, ", "), refund_values)
-
-            if not updated_refund then
-                tx_error = refund_err or "grid.cell_remove_failed"
-                logs:write("error",
-                    string.format("[services/grid/destroy.lua] Ошибка начисления возврата за здание. user_id: %d, ошибка: %s",
-                        user_id, tostring(refund_err)))
-                error(tx_error)
-            end
         end
 
         local updated_at, at_err = user_set_key(user_id, "cell_remove_at = ?", os.time())
