@@ -178,7 +178,6 @@ I18N_LOCALES.en = {
     "admin.err_tg_empty": "Empty. Enter at least something",
     "admin.session_active": "Session is active",
     "admin.session_inactive": "Session is not active",
-    "admin.session_token": "Token: {token}",
     "admin.confirm_kick": "Kick them?",
     "admin.err_session": "Could not fetch the session",
     "admin.err_session_end": "The session was not closed",

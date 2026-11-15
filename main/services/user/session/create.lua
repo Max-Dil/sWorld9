@@ -5,6 +5,7 @@ local logs = require("luhtp.logs")
 local config = require("libs.config")
 local base64 = require("libs.base64")
 local scram_pbkdf2 = require("libs.scram_pbkdf2")
+local mask = require("libs.mask")
 
 local conf_ttl = config.get_number("SESSION_TTL")
 local conf_key_prefix_user = config.get("SESSION_KEY_PREFIX_USER")
@@ -74,13 +75,13 @@ local create = function (user_id)
     if result == token then
         logs:write("info", string.format(
             "[services/user/session/create.lua] Сессия успешно создана. user_id: %d, token: %s",
-                user_id, token))
+                user_id, mask(token)))
         return token, nil
     end
 
     logs:write("error", string.format(
         "[services/user/session/create.lua] Ошибка создания сессии - результат не совпадает с токеном. user_id: %d, token: %s, result: %s",
-            user_id, token, tostring(result)))
+            user_id, mask(token), tostring(result)))
 
     return nil, "session.create_failed"
 end

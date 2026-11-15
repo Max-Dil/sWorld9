@@ -2,6 +2,7 @@
 local redis = require("db.redis.redis")
 local session_get_id = require("services.user.session.get_id")
 local logs = require("luhtp.logs")
+local mask = require("libs.mask")
 
 local CODE_PREFIX = "server:auth:code:"
 
@@ -37,7 +38,7 @@ local temp_auth = function (code)
     if not code:match("^[%w%-_]+$") then
         logs:write("warning", string.format(
             "[services/server/temp_auth.lua] Код содержит недопустимые символы. код: %s",
-                code))
+                mask(code)))
         return nil, "server.code_invalid"
     end
 
@@ -60,7 +61,7 @@ local temp_auth = function (code)
     if not token then
         logs:write("warning", string.format(
             "[services/server/temp_auth.lua] Код не найден или истёк. код: %s",
-                code))
+                mask(code)))
         return nil, "server.code_not_found"
     end
 

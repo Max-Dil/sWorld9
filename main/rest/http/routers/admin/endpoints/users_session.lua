@@ -23,8 +23,7 @@ local users_session = function (req, res)
 
     return res:status(200):json({
         user_id = user_id,
-        active = token ~= nil,
-        token = token
+        active = token ~= nil
     })
 end
 

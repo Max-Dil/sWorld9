@@ -178,7 +178,6 @@ I18N_LOCALES.ru = {
     "admin.err_tg_empty": "Пусто. Введи хоть что-нибудь",
     "admin.session_active": "Сессия активна",
     "admin.session_inactive": "Сессия не активна",
-    "admin.session_token": "Токен: {token}",
     "admin.confirm_kick": "Выкинуть его?",
     "admin.err_session": "Сессию не достали",
     "admin.err_session_end": "Сессия не закрылась",

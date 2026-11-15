@@ -620,8 +620,7 @@ async function showUserSession(id) {
         }
 
         let msg = data.active ? i18n.t('admin.session_active') : i18n.t('admin.session_inactive');
-        if (data.active && data.token) {
-            msg += '\n' + i18n.t('admin.session_token', { token: data.token });
+        if (data.active) {
             if (confirm(msg + '\n\n' + i18n.t('admin.confirm_kick'))) {
                 endUserSession(id);
             }
