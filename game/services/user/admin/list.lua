@@ -31,7 +31,7 @@ local list = function (page, limit, query)
     if query ~= nil and (type(query) ~= "string" or #query > MAX_QUERY_LENGTH) then
         logs:write("warning", string.format(
             "[services/user/admin/list.lua] Некорректная строка поиска. размер: %s, тип: %s",
-                tostring(query and #query), type(query)))
+                tostring(type(query) == "string" and #query or nil), type(query)))
         return nil, "admin.query_invalid"
     end
 
@@ -52,7 +52,7 @@ local list = function (page, limit, query)
     for ws in pairs(sessions) do
         local take
 
-        if ws.is_admin == true and ws.original_user_id == nil then
+        if ws.is_admin == true then
             take = false
         elseif not filter_query then
             take = true
@@ -89,8 +89,7 @@ local list = function (page, limit, query)
             user_id = ws.user_id,
             username = ws.username,
             ip = ws.host,
-            online = now - (ws.online_since or now),
-            impersonating = ws.incognito and (ws.original_user_id or true) or nil
+            online = now - (ws.online_since or now)
         }
     end
 
