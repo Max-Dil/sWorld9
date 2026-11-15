@@ -336,6 +336,7 @@ I18N_LOCALES.en = {
     "unit.attack_success": "Attack performed",
     "unit.attack_range": "Target is out of attack range",
     "unit.attack_own": "Cannot attack your own cell",
+    "unit.attack_neutral": "Cannot attack a neutral cell",
     "unit.split_failed": "Failed to split the unit",
     "unit.split_success": "Unit split",
     "unit.split_too_many": "Cannot split as many or more units than the army has",

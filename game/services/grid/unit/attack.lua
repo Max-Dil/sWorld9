@@ -107,7 +107,14 @@ local attack = function (x, y, tx, ty, user_id)
 
     local target_user_id = target[1]
 
-    if target_user_id ~= nil and target_user_id == user_id then
+    if target_user_id == nil then
+        logs:write("warning", string.format(
+            "[services/grid/unit/attack.lua] Целевая клетка не имеет владельца. user_id: %d, tx: %d, ty: %d",
+                user_id, tx, ty))
+        return nil, "unit.attack_neutral"
+    end
+
+    if target_user_id == user_id then
         logs:write("warning", string.format(
             "[services/grid/unit/attack.lua] Нельзя атаковать собственную клетку. user_id: %d, tx: %d, ty: %d",
                 user_id, tx, ty))

@@ -336,6 +336,7 @@ I18N_LOCALES.ru = {
     "unit.attack_success": "Атака выполнена",
     "unit.attack_range": "Цель вне зоны атаки",
     "unit.attack_own": "Нельзя атаковать собственную клетку",
+    "unit.attack_neutral": "Нельзя атаковать нейтральную клетку",
     "unit.split_failed": "Не удалось разделить отряд",
     "unit.split_success": "Отряд разделён",
     "unit.split_too_many": "Нельзя отделить столько же или больше юнитов, чем есть в отряде",
