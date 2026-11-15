@@ -179,9 +179,12 @@ local connect = function (req, res, client_data)
                         logs:write("error",
                             string.format("[rest/http/routers/game/endpoints/connect.lua] Ошибка при обработке сообщения. Сообщение: %s, IP: %s, Ошибка: %s",
                                 data:sub(1, 10), host, tostring(result)))
-                    elseif not result then
-                    else
+                    elseif result then
                         ws:send(websocket.BINARY, result)
+                    else
+                        logs:write("info",
+                            string.format("[rest/http/routers/game/endpoints/connect.lua] Сообщение без ответа. Сообщение: %s, IP: %s",
+                                data:sub(1, 10), host))
                     end
                 elseif opcode == websocket.PING then
                     logs:write("info",
