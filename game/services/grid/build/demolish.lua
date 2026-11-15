@@ -5,7 +5,7 @@ local build_get = require("services.grid.build.get")
 local build_remove = require("services.grid.build.remove")
 local build_unlock = require("services.grid.build.unlock")
 local build_price = require("services.grid.build.price")
-local resource_id_type = require("states.resource.id_type")
+local user_fields = require("services.user.fields")
 local user_set_key = require("services.user.set_key")
 local transaction = require("services.transaction")
 
@@ -57,11 +57,11 @@ local demolish = function (x, y)
 
             if price then
                 for resource_id, resource_price in pairs(price) do
-                    local column = resource_id_type[resource_id]
+                    local clause = user_fields.add[resource_id]
                     local amount = math.floor((tonumber(resource_price) or 0) * REFUND_PERCENT)
 
-                    if column and amount > 0 then
-                        refund_clause[#refund_clause + 1] = column .. " = " .. column .. " + ?"
+                    if clause and amount > 0 then
+                        refund_clause[#refund_clause + 1] = clause
                         refund_values[#refund_values + 1] = amount
                     end
                 end

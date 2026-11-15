@@ -5,7 +5,7 @@ local spawn_on_remove = require("services.grid.spawn.on_remove")
 local transaction = require("services.transaction")
 local build_check = require("services.grid.build.check")
 local build_demolish = require("services.grid.build.demolish")
-local unit_id_type = require("states.unit.id_type")
+local unit_fields = require("services.grid.unit.fields")
 local unit_limit = require("states.unit.limit")
 local grid_get_key = require("services.grid.get_key")
 local cell_check = require("services.grid.cell.check")
@@ -64,11 +64,9 @@ local remove = function (x, y)
         end
 
         if army_id and army_type and army_count and army_count > 0 then
-            local unit_name = unit_id_type[army_type]
-            if unit_name then
-                local count_col = "count_" .. unit_name
-
-                local ok_unit, unit_err = sqlite:execute(string.format("UPDATE users SET %s = MAX(%s - ?, 0) WHERE id = ?;", count_col, count_col), army_count, army_id)
+            local count_col = unit_fields.columns[army_type]
+            if count_col then
+                local ok_unit, unit_err = sqlite:execute("UPDATE users SET " .. unit_fields.sub_max[army_type] .. " WHERE id = ?;", army_count, army_id)
 
                 if ok_unit ~= sqlite.DONE then
                     tx_error = "unit.remove_failed"

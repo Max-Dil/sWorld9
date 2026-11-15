@@ -72,6 +72,29 @@ function setText(el, text) {
     if (el) el.textContent = text;
 }
 
+let moveDeadline = 0;
+let moveDuration = 0;
+let moveTimerId = null;
+let moveTimerEl = null;
+
+function padTwo(value) {
+    return value < 10 ? '0' + value : String(value);
+}
+
+function updateMoveTimer() {
+    if (!moveTimerEl) moveTimerEl = document.getElementById('stat-move');
+    if (!moveTimerEl || moveDuration <= 0) return;
+    let remain = Math.ceil((moveDeadline - Date.now()) / 1000);
+    while (remain <= 0) {
+        moveDeadline += moveDuration;
+        remain = Math.ceil((moveDeadline - Date.now()) / 1000);
+    }
+    const h = Math.floor(remain / 3600);
+    const m = Math.floor((remain % 3600) / 60);
+    const s = remain % 60;
+    moveTimerEl.textContent = padTwo(h) + ':' + padTwo(m) + ':' + padTwo(s);
+}
+
 function updateBar(name, data) {
     const bar = getBar(name);
     if (!bar.val && !bar.fill && !bar.earn) return;
@@ -129,6 +152,7 @@ export function updateStats(data, states) {
     }
 
     updateCounts(data);
+    updateMoveTimer();
 }
 
 export function resetStats(states) {
@@ -153,5 +177,15 @@ export function resetStats(states) {
             bar.earn.style.display = 'none';
             bar.earn.style.width = '0%';
         }
+    }
+}
+
+export function setMoveTimer(lastMove, duration) {
+    if (typeof lastMove !== 'number' || typeof duration !== 'number' || duration <= 0) return;
+    moveDuration = duration * 1000;
+    moveDeadline = (lastMove + duration) * 1000;
+    updateMoveTimer();
+    if (moveTimerId === null) {
+        moveTimerId = setInterval(updateMoveTimer, 5000);
     }
 }

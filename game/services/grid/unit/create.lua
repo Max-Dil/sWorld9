@@ -2,7 +2,7 @@
 local logs = require("luhtp.logs")
 local cell_check = require("services.grid.cell.check")
 local unit_get = require("services.grid.unit.get")
-local unit_id_type = require("states.unit.id_type")
+local unit_fields = require("services.grid.unit.fields")
 local unit_limit = require("states.unit.limit")
 local transaction = require("services.transaction")
 local grid_set_key = require("services.grid.set_key")
@@ -50,9 +50,9 @@ local create = function (x, y, army_type, army_count, user_id)
         return nil, "grid.cell_not_found"
     end
 
-    local unit_name = unit_id_type[army_type]
+    local count_col = unit_fields.columns[army_type]
 
-    if not unit_name then
+    if not count_col then
         logs:write("warning",
             string.format("[services/grid/unit/create.lua] Неизвестный тип армии. army_type: %d",
                 army_type))
@@ -75,7 +75,6 @@ local create = function (x, y, army_type, army_count, user_id)
         final_count = existing.army_count + army_count
     end
 
-    local count_col = "count_" .. unit_name
     local unit_space = unit_limit[army_type]
 
     if type(unit_space) ~= "number" or unit_space <= 0 then
@@ -110,7 +109,7 @@ local create = function (x, y, army_type, army_count, user_id)
             error(tx_error)
         end
 
-        local ok_count, count_err = user_set_key(user_id, count_col .. " = ?", current + army_count)
+        local ok_count, count_err = user_set_key(user_id, unit_fields.set[army_type], current + army_count)
 
         if not ok_count then
             tx_error = count_err or "Ошибка обновления счётчика юнитов"

@@ -4,7 +4,7 @@ local logs = require("luhtp.logs")
 local unit_price = require("states.unit.price")
 local unit_growth = require("states.unit.growth")
 local unit_limit = require("states.unit.limit")
-local unit_id_type = require("states.unit.id_type")
+local unit_fields = require("services.grid.unit.fields")
 local resource_type_id = require("states.resource.type_id")
 local user_get_key = require("services.user.get_key")
 
@@ -28,8 +28,8 @@ local buy = function (user_id, army_type, army_count)
         return nil, "unit.count_invalid"
     end
 
-    local unit_name = unit_id_type[army_type]
-    if not unit_name then
+    local count_col = unit_fields.columns[army_type]
+    if not count_col then
         logs:write("warning",
             string.format("[services/grid/unit/buy.lua] Неизвестный тип юнита. army_type: %d",
                 army_type))
@@ -44,7 +44,7 @@ local buy = function (user_id, army_type, army_count)
         return nil, "unit.price_type_missing"
     end
 
-    local row, err = user_get_key(user_id, "count_" .. unit_name .. ", wood, stone, iron, gold, money, military, limit_military, energy", true)
+    local row, err = user_get_key(user_id, count_col .. ", wood, stone, iron, gold, money, military, limit_military, energy", true)
 
     if not row then
         logs:write("error",

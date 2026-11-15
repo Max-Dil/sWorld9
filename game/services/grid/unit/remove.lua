@@ -2,8 +2,8 @@
 local sqlite = require("db.sqlite.sqlite")
 local logs = require("luhtp.logs")
 local unit_check = require("services.grid.unit.check")
+local unit_fields = require("services.grid.unit.fields")
 local transaction = require("services.transaction")
-local unit_id_type = require("states.unit.id_type")
 local unit_limit = require("states.unit.limit")
 local user_set_key = require("services.user.set_key")
 
@@ -82,14 +82,11 @@ local remove = function (x, y)
             error(tx_error)
         end
 
-        local unit_name = army_type and unit_id_type[army_type]
+        local count_col = army_type and unit_fields.columns[army_type]
 
-        if user_id and unit_name and army_count then
-            local count_col = "count_" .. unit_name
-
+        if user_id and count_col and army_count then
             local ok, err = user_set_key(user_id,
-                string.format("%s = %s - ?", count_col, count_col),
-                    army_count)
+                unit_fields.sub[army_type], army_count)
 
             if not ok then
                 tx_error = "Ошибка обновления счётчика юнитов"

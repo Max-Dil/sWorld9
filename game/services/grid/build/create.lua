@@ -2,7 +2,7 @@
 local logs = require("luhtp.logs")
 local cell_check = require("services.grid.cell.check")
 local build_check = require("services.grid.build.check")
-local build_id_type = require("states.build.id_type")
+local build_fields = require("services.grid.build.fields")
 local transaction = require("services.transaction")
 local grid_get_key = require("services.grid.get_key")
 local grid_set_key = require("services.grid.set_key")
@@ -54,16 +54,14 @@ local create = function (x, y, build_type, build_level)
         return nil, "build.cell_occupied"
     end
 
-    local build_name = build_id_type[build_type]
+    local count_col = build_fields.columns[build_type]
 
-    if not build_name then
+    if not count_col then
         logs:write("warning",
             string.format("[services/grid/build/create.lua] Неизвестный тип здания. build_type: %d",
                 build_type))
         return nil, "build.type_unknown"
     end
-
-    local count_col = "count_build_" .. build_name
 
     local tx_error
     local tx_callback = function ()
@@ -98,7 +96,7 @@ local create = function (x, y, build_type, build_level)
                 error(tx_error)
             end
 
-            local ok_count, count_err = set_key(user_id, count_col .. " = ?", current + 1)
+            local ok_count, count_err = set_key(user_id, build_fields.set[build_type], current + 1)
 
             if not ok_count then
                 tx_error = count_err or "Ошибка обновления счётчика зданий"

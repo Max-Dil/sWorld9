@@ -4,14 +4,18 @@ local websocket = require("luhtp.ws")
 local messages = require("rest.ws.modules.messages")
 local handle_message = require("rest.ws.modules.handle_message")
 local cjson = require("cjson")
+local luaser = require("libs.luaser")
 local main_request = require("services.main.request")
 local user_update_auth = require("services.user.update_auth")
 local config = require("libs.config")
 local user_check = require("services.user.check")
 local user_create = require("services.user.create")
 local admin_online = require("services.user.admin.online")
+local tick = require("tasks.works.tick")
 
 local max_connections_per_ip = config.get_number("WS_MAX_CONNECTIONS_PER_IP")
+local default_move_hours = 2
+local seconds_per_hour = 3600
 
 local sesssions = {}
 local ip_connections = {}
@@ -160,6 +164,32 @@ local connect = function (req, res, client_data)
         messages.new_client(ws, user_id)
 
         admin_online.register(ws, user.username or "Unknown")
+
+        local move_hours = config.get_number("MOVE_DELAY_HOURS")
+
+        if not move_hours or move_hours <= 0 or move_hours % 1 ~= 0 then
+            move_hours = default_move_hours
+        end
+
+        local move_duration = move_hours * seconds_per_hour
+        local last_move = tick.get_last_move()
+
+        local ok_encode, encoded = pcall(luaser.encode, {
+            type = "tick_info",
+            last_move = last_move,
+            move_duration = move_duration
+        })
+
+        if ok_encode and encoded then
+            ws:send(websocket.BINARY, encoded)
+            logs:write("info",
+                string.format("[rest/http/routers/game/endpoints/connect.lua] WS: Отправлено tick_info user_id=%s last_move=%s move_duration=%d",
+                    user_id, tostring(last_move), move_duration))
+        else
+            logs:write("error",
+                string.format("[rest/http/routers/game/endpoints/connect.lua] Не удалось закодировать tick_info. user_id: %s, ошибка: %s",
+                    user_id, tostring(encoded)))
+        end
 
         logs:write("info",
             string.format("[rest/http/routers/game/endpoints/connect.lua] WS: New connect user_id=%s host=%s",

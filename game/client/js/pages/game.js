@@ -19,7 +19,7 @@ import { createEmojiSprites } from '/js/game/emojiSprites.js';
 import { showNotification } from '/js/game/notifications.js';
 import { dialogs, replaceNativeDialogs } from '/js/game/dialogs.js';
 import { cellInfo } from '/js/game/cell_info.js';
-import { updateStats } from '/js/game/update_stats.js';
+import { updateStats, setMoveTimer } from '/js/game/update_stats.js';
 import { getPrice } from '/js/game/prices.js';
 
 replaceNativeDialogs();
@@ -91,6 +91,19 @@ document.addEventListener('DOMContentLoaded', async function () {
             delete grid[y];
             delete grid._rowCounts[y];
         }
+    }
+
+    function requestUserData() {
+        sendCallbackMessage("user_get_data", function (err, response) {
+            if (err) {
+                showNotification(String(err?.message || i18n.t('game.unknown_error')), "error");
+                return;
+            }
+            if (response.data) {
+                userData = response.data;
+                updateStats(userData, states);
+            }
+        });
     }
 
     function updateHudCoords() {
@@ -684,16 +697,7 @@ document.addEventListener('DOMContentLoaded', async function () {
                         updateStats(userData, states);
                         break;
                     }
-                    sendCallbackMessage("user_get_data", function (err, response) {
-                        if (err) {
-                            showNotification(String(err?.message || i18n.t('game.unknown_error')), "error");
-                            return;
-                        }
-                        if (response.data) {
-                            userData = response.data;
-                            updateStats(userData, states);
-                        }
-                    });
+                    requestUserData();
                     break;
 
                 case "chunks_update": {
@@ -765,6 +769,10 @@ document.addEventListener('DOMContentLoaded', async function () {
                     renderCache.needsRedraw = true;
                     break;
                 }
+
+                case "tick_info":
+                    setMoveTimer(data.last_move, data.move_duration);
+                    break;
 
                 case "admin_notify":
                     showNotification(String(data.data?.text || i18n.t('admin.notify_received')), "warning");

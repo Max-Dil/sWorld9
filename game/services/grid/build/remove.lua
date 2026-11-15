@@ -3,7 +3,7 @@ local sqlite = require("db.sqlite.sqlite")
 local logs = require("luhtp.logs")
 local build_check = require("services.grid.build.check")
 local build_get = require("services.grid.build.get")
-local build_id_type = require("states.build.id_type")
+local build_fields = require("services.grid.build.fields")
 local transaction = require("services.transaction")
 local get_key = require("services.user.get_key")
 local user_set_key = require("services.user.set_key")
@@ -74,13 +74,10 @@ local remove = function (x, y)
         end
 
         if user_id and build_type then
-            local build_name = build_id_type[build_type]
+            local count_col = build_fields.columns[build_type]
 
-            if build_name then
-                local count_col = "count_build_" .. build_name
-
-                local ok, err = user_set_key(user_id,
-                    string.format("%s = %s - 1", count_col, count_col))
+            if count_col then
+                local ok, err = user_set_key(user_id, build_fields.sub[build_type])
 
                 if not ok then
                     tx_error = "Ошибка обновления счётчика зданий"

@@ -2,7 +2,7 @@
 local logs = require("luhtp.logs")
 local build_price = require("states.build.price")
 local build_growth = require("states.build.growth")
-local build_id_type = require("states.build.id_type")
+local build_fields = require("services.grid.build.fields")
 local user_get_key = require("services.user.get_key")
 
 local get_price = function (user_id, build_type, build_level)
@@ -25,8 +25,8 @@ local get_price = function (user_id, build_type, build_level)
         return nil, "build.level_invalid"
     end
 
-    local build_name = build_id_type[build_type]
-    if not build_name then
+    local count_col = build_fields.columns[build_type]
+    if not count_col then
         logs:write("warning",
             string.format("[services/grid/build/price.lua] Неизвестный тип здания. build_type: %d",
                 build_type))
@@ -50,7 +50,6 @@ local get_price = function (user_id, build_type, build_level)
     end
 
     local growth_percent = build_growth[build_type] or 0
-    local count_col = "count_build_" .. build_name
 
     local count, err = user_get_key(user_id, count_col)
 

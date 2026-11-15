@@ -76,8 +76,7 @@ I18N_LOCALES.ru = {
     "game.nuclear_artillery": "Ядерной артиллерии",
     "game.info": "Информация",
     "game.cells": "Клеток",
-    "game.current_move": "Текущий ход",
-    "game.move_minutes": "110 минут",
+    "game.current_move": "Ход через",
 
     "game.chat": "ЧАТ",
     "game.chat_placeholder": "Введите сообщение...",

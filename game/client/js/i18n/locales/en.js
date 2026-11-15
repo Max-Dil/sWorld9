@@ -76,8 +76,7 @@ I18N_LOCALES.en = {
     "game.nuclear_artillery": "Nuclear artillery",
     "game.info": "Information",
     "game.cells": "Cells",
-    "game.current_move": "Current move",
-    "game.move_minutes": "110 minutes",
+    "game.current_move": "Next move",
 
     "game.chat": "CHAT",
     "game.chat_placeholder": "Enter a message...",
