@@ -398,6 +398,116 @@ html.ci-open {
     align-items: stretch;
 }
 
+.ci-split-wrap {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.ci-split-grid {
+    display: grid;
+    grid-template-areas:
+        ". up ."
+        "left center right"
+        ". down .";
+    grid-template-columns: repeat(3, 56px);
+    grid-template-rows: repeat(3, 56px);
+    gap: 6px;
+    justify-content: center;
+}
+
+.ci-split-cell {
+    position: relative;
+    display: grid;
+    place-items: center;
+    background: #0a0a0a;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.ci-split-cell[data-slot="up"] {
+    grid-area: up;
+}
+
+.ci-split-cell[data-slot="down"] {
+    grid-area: down;
+}
+
+.ci-split-cell[data-slot="left"] {
+    grid-area: left;
+}
+
+.ci-split-cell[data-slot="right"] {
+    grid-area: right;
+}
+
+.ci-split-cell[data-slot="center"] {
+    grid-area: center;
+}
+
+.ci-split-cell img {
+    position: relative;
+    width: 38px;
+    height: 38px;
+    image-rendering: pixelated;
+}
+
+.ci-split-fill {
+    position: absolute;
+    inset: 0;
+    opacity: 0.55;
+}
+
+.ci-split-none {
+    border-style: dashed;
+    opacity: 0.4;
+}
+
+.ci-split-free {
+    border-color: rgba(111, 208, 140, 0.5);
+}
+
+.ci-split-busy {
+    opacity: 0.45;
+}
+
+.ci-split-foreign {
+    opacity: 0.25;
+}
+
+.ci-split-target {
+    border-color: #6fd08c;
+}
+
+.ci-split-target .ci-split-fill {
+    opacity: 0.3;
+}
+
+.ci-split-arrow {
+    position: relative;
+    width: 30px;
+    height: 30px;
+}
+
+.ci-split-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.ci-split-input {
+    width: 96px;
+}
+
+.ci-split-dist {
+    font-size: 12px;
+    color: #b0b0b0;
+    font-variant-numeric: tabular-nums;
+}
+
 .ci-count {
     width: 100%;
     min-height: 30px;

@@ -47,8 +47,17 @@ local split = function (result, data, ws)
         string.format("[rest/ws/handlers/messages/grid/unit/split.lua] Разделение выполнено. user_id: %d, X: %d, Y: %d, TX: %d, TY: %d, amount: %d",
             user_id, x, y, tx, ty, amount))
 
-    messages.send_visible("cell_update", grid_get(x, y), x, y)
-    messages.send_visible("cell_update", grid_get(tx, ty), tx, ty)
+    local source_cell = grid_get(x, y)
+
+    if source_cell then
+        messages.send_visible("cell_update", source_cell, x, y)
+    end
+
+    local target_cell = grid_get(tx, ty)
+
+    if target_cell then
+        messages.send_visible("cell_update", target_cell, tx, ty)
+    end
 
     result.data = { x = tx, y = ty }
 end

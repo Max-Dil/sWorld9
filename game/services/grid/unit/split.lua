@@ -1,5 +1,6 @@
 -- game/services/grid/unit/split.lua
 local logs = require("luhtp.logs")
+local config = require("libs.config")
 local transaction = require("services.transaction")
 local grid_get_key = require("services.grid.get_key")
 local grid_set_key = require("services.grid.set_key")
@@ -102,7 +103,6 @@ local split = function (x, y, amount, user_id)
             local cell_army_count = cell[5]
 
             local has_army = type(cell_army_type) == "number"
-                and cell_army_type > 0
                 and type(cell_army_count) == "number"
                 and cell_army_count > 0
 
@@ -121,10 +121,13 @@ local split = function (x, y, amount, user_id)
         return nil, "unit.split_no_free_cells"
     end
 
+    local delay_hours = config.get_number("MOVE_DELAY_HOURS") or 2
+    local unlock_time = os.time() + math.floor(delay_hours * 3600)
+
     local tx_error
 
     local tx_callback = function ()
-        local ok = grid_set_key(x, y, "army_count = army_count - ?", amount)
+        local ok = grid_set_key(x, y, "army_count = army_count - ?, unit_timer = ?", { amount, unlock_time })
 
         if not ok then
             tx_error = "unit.split_failed"
@@ -134,8 +137,8 @@ local split = function (x, y, amount, user_id)
             error(tx_error)
         end
 
-        ok = grid_set_key(target_x, target_y, "army_id = ?, army_type = ?, army_count = ?",
-            { user_id, army_type, amount })
+        ok = grid_set_key(target_x, target_y, "army_id = ?, army_type = ?, army_count = ?, unit_timer = ?",
+            { user_id, army_type, amount, unlock_time })
 
         if not ok then
             tx_error = "unit.split_failed"

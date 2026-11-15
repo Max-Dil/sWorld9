@@ -9,6 +9,7 @@ const NEUTRAL_COLOR = '#555';
 const FOCUSABLE = 'button:not([disabled])';
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const RESOURCE_ORDER = ['money', 'wood', 'stone', 'iron', 'gold'];
+const SPLIT_SLOT_DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -20,6 +21,11 @@ let buildScreen = null;
 let buildList = null;
 let recruitScreen = null;
 let recruitList = null;
+let splitScreen = null;
+let splitAmountInput = null;
+let splitDistLine = null;
+let splitNote = null;
+let splitConfirm = null;
 let upgradeScreen = null;
 let demolishScreen = null;
 let upgradePriceBox = null;
@@ -42,7 +48,9 @@ let timerSeconds = 0;
 let timerInterval = null;
 let recruitBtn = null;
 let recruitTimerLabel = null;
-let recruitTimerSeconds = 0;
+let splitBtn = null;
+let splitTimerLabel = null;
+let busyTimerSeconds = 0;
 
 function text(key, params) {
     return window.i18n ? window.i18n.t(key, params) : key;
@@ -105,7 +113,7 @@ function buildTile(cell) {
 }
 
 function showScreen(screen) {
-    const screens = [mainScreen, infoScreen, buildScreen, recruitScreen, upgradeScreen, demolishScreen];
+    const screens = [mainScreen, infoScreen, buildScreen, recruitScreen, splitScreen, upgradeScreen, demolishScreen];
     for (let i = 0; i < screens.length; i++) {
         const item = screens[i];
         if (item) item.hidden = item !== screen;
@@ -117,6 +125,11 @@ function resetBuildMenus() {
     buildList = null;
     recruitScreen = null;
     recruitList = null;
+    splitScreen = null;
+    splitAmountInput = null;
+    splitDistLine = null;
+    splitNote = null;
+    splitConfirm = null;
     upgradeScreen = null;
     demolishScreen = null;
     upgradePriceBox = null;
@@ -171,7 +184,9 @@ function close() {
         timerSeconds = 0;
         recruitBtn = null;
         recruitTimerLabel = null;
-        recruitTimerSeconds = 0;
+        splitBtn = null;
+        splitTimerLabel = null;
+        busyTimerSeconds = 0;
         resetBuildMenus();
         if (restoreBtn) {
             restoreBtn.remove();
@@ -234,19 +249,25 @@ function tickTimer() {
             }
         }
     }
-    if (recruitTimerSeconds > 0) {
-        recruitTimerSeconds -= 1;
-        if (recruitTimerSeconds > 0) {
-            if (recruitTimerLabel) recruitTimerLabel.textContent = formatTimer(recruitTimerSeconds);
+    if (busyTimerSeconds > 0) {
+        busyTimerSeconds -= 1;
+        if (busyTimerSeconds > 0) {
+            if (recruitTimerLabel) recruitTimerLabel.textContent = formatTimer(busyTimerSeconds);
+            if (splitTimerLabel) splitTimerLabel.textContent = formatTimer(busyTimerSeconds);
         } else {
-            recruitBtn.classList.remove('ci-btn-off');
+            if (recruitBtn) recruitBtn.classList.remove('ci-btn-off');
             if (recruitTimerLabel) {
                 recruitTimerLabel.remove();
                 recruitTimerLabel = null;
             }
+            if (splitBtn) splitBtn.classList.remove('ci-btn-off');
+            if (splitTimerLabel) {
+                splitTimerLabel.remove();
+                splitTimerLabel = null;
+            }
         }
     }
-    if (timerSeconds <= 0 && recruitTimerSeconds <= 0) stopTimer();
+    if (timerSeconds <= 0 && busyTimerSeconds <= 0) stopTimer();
 }
 
 async function requestDestroy() {
@@ -302,15 +323,27 @@ function addBuildButton(acts) {
 }
 
 function addRecruitButton(acts, cell) {
-    recruitTimerSeconds = Number(cell.recruit_timer) || 0;
-    recruitBtn = element('button', 'ci-btn' + (recruitTimerSeconds > 0 ? ' ci-btn-off' : ''), text('cell.recruit'));
+    busyTimerSeconds = Number(cell.unit_timer) || 0;
+    recruitBtn = element('button', 'ci-btn' + (busyTimerSeconds > 0 ? ' ci-btn-off' : ''), text('cell.recruit'));
     recruitBtn.type = 'button';
-    if (recruitTimerSeconds > 0) {
-        recruitTimerLabel = element('small', undefined, formatTimer(recruitTimerSeconds));
+    if (busyTimerSeconds > 0) {
+        recruitTimerLabel = element('small', undefined, formatTimer(busyTimerSeconds));
         recruitBtn.appendChild(recruitTimerLabel);
     }
     recruitBtn.addEventListener('click', openRecruitScreen);
     acts.appendChild(recruitBtn);
+}
+
+function addSplitButton(acts, cell) {
+    busyTimerSeconds = Number(cell.unit_timer) || 0;
+    splitBtn = element('button', 'ci-btn ci-btn-wide' + (busyTimerSeconds > 0 ? ' ci-btn-off' : ''), text('cell.split'));
+    splitBtn.type = 'button';
+    if (busyTimerSeconds > 0) {
+        splitTimerLabel = element('small', undefined, formatTimer(busyTimerSeconds));
+        splitBtn.appendChild(splitTimerLabel);
+    }
+    splitBtn.addEventListener('click', openSplitScreen);
+    acts.appendChild(splitBtn);
 }
 
 function addUpgradeButton(acts) {
@@ -336,7 +369,7 @@ function buildActions(cell) {
         addUpgradeButton(acts);
     }
     addAction(acts, 'cell.info', 'ci-btn-accent');
-    if (cell.can_split) addAction(acts, 'cell.split', 'ci-btn-wide');
+    if (cell.can_split) addSplitButton(acts, cell);
     if (cell.own && cell.build_name && cell.build_name !== 'capital') addDemolishButton(acts);
     if (cell.own) addDestroyButton(acts, cell);
     return acts;
@@ -958,12 +991,178 @@ function buildRecruitScreen() {
 }
 
 function openRecruitScreen() {
-    if (!overlay || !cellData || !cellData.states || !cellData.build_name || recruitTimerSeconds > 0) return;
+    if (!overlay || !cellData || !cellData.states || !cellData.build_name || busyTimerSeconds > 0) return;
     if (!recruitScreen) {
         recruitScreen = buildRecruitScreen();
         panel.appendChild(recruitScreen);
     }
     showScreen(recruitScreen);
+}
+
+function splitMaxAmount() {
+    return Math.ceil(Number(cellData?.army_count) || 0) - 1;
+}
+
+function buildSplitMiniCell(slot, info, isTarget) {
+    const el = element('div', 'ci-split-cell');
+    el.dataset.slot = slot;
+    if (info) {
+        el.classList.add('ci-split-' + info.status);
+        if (info.color) {
+            const fill = element('div', 'ci-split-fill');
+            fill.style.background = info.color;
+            el.appendChild(fill);
+        }
+    } else {
+        el.classList.add('ci-split-none');
+    }
+    if (isTarget) el.classList.add('ci-split-target');
+    return el;
+}
+
+function buildSplitArrow(target) {
+    const angle = Math.atan2(target.dy, target.dx) * 180 / Math.PI;
+    const arrow = svgElement('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' });
+    arrow.classList.add('ci-split-arrow');
+    arrow.style.transform = 'rotate(' + angle + 'deg)';
+    arrow.appendChild(svgElement('path', {
+        d: 'M4 12h13M12 6l7 6-7 6',
+        stroke: '#6fd08c',
+        'stroke-width': '2.4',
+        fill: 'none',
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round'
+    }));
+    return arrow;
+}
+
+function buildSplitGrid() {
+    const cell = cellData;
+    const target = cell.split_target;
+    const neighbors = cell.split_neighbors || {};
+    const wrap = element('div', 'ci-split-grid');
+    for (const slot in SPLIT_SLOT_DIRS) {
+        const dir = SPLIT_SLOT_DIRS[slot];
+        const isTarget = !!target && target.dx === dir[0] && target.dy === dir[1];
+        wrap.appendChild(buildSplitMiniCell(slot, neighbors[slot], isTarget));
+    }
+    const center = element('div', 'ci-split-cell');
+    center.dataset.slot = 'center';
+    if (cell.unit_image) {
+        const img = document.createElement('img');
+        img.src = cell.unit_image.src;
+        img.alt = '';
+        img.draggable = false;
+        center.appendChild(img);
+    } else {
+        const fill = element('div', 'ci-split-fill');
+        fill.style.background = cell.color || NEUTRAL_COLOR;
+        center.appendChild(fill);
+    }
+    if (target) center.appendChild(buildSplitArrow(target));
+    wrap.appendChild(center);
+    return wrap;
+}
+
+function updateSplitScreen() {
+    const cell = cellData;
+    const maxAmount = splitMaxAmount();
+    const raw = Number(splitAmountInput.value);
+    const valid = Number.isFinite(raw) && Number.isInteger(raw) && raw >= 1 && raw <= maxAmount;
+    if (valid && String(raw) !== splitAmountInput.value) splitAmountInput.value = String(raw);
+    const target = cell.split_target;
+    splitDistLine.hidden = !valid;
+    splitNote.classList.remove('ci-note-err');
+    if (!target) {
+        splitNote.textContent = text('unit.split_no_free_cells');
+        splitNote.classList.add('ci-note-err');
+        splitNote.hidden = false;
+        splitConfirm.disabled = true;
+        return;
+    }
+    if (maxAmount < 1) {
+        splitNote.textContent = text('cell.split_min');
+        splitNote.classList.add('ci-note-err');
+        splitNote.hidden = false;
+        splitConfirm.disabled = true;
+        return;
+    }
+    if (valid) {
+        const remain = Math.round((Number(cell.army_count) - raw) * 100) / 100;
+        splitDistLine.textContent = text('cell.split_stay') + ' ' + remain + ' · ' + text('cell.split_move') + ' ' + raw;
+        splitNote.textContent = text('cell.split_dest', { x: cellX + target.dx, y: cellY + target.dy });
+        splitNote.hidden = false;
+        splitConfirm.disabled = false;
+        return;
+    }
+    splitNote.textContent = text('unit.split_invalid', { max: maxAmount });
+    splitNote.classList.add('ci-note-err');
+    splitNote.hidden = false;
+    splitConfirm.disabled = true;
+}
+
+function requestSplit() {
+    if (!splitConfirm || splitConfirm.disabled) return;
+    const amount = Number(splitAmountInput.value);
+    splitConfirm.disabled = true;
+    sendCallbackMessage("grid_unit_split", function (err) {
+        if (!overlay) return;
+        if (err) {
+            showNotification(err.message || text('unit.split_failed'), "error");
+            splitConfirm.disabled = false;
+            return;
+        }
+        showNotification(text('unit.split_success'), 'success');
+        close();
+    }, { x: cellX, y: cellY, amount: amount });
+}
+
+function buildSplitScreen() {
+    const cell = cellData;
+    const screen = element('div', 'ci-screen');
+    screen.hidden = true;
+    const subtitle = cell.unit_name ? text('cell.unit_' + cell.unit_name) : undefined;
+    screen.appendChild(buildHeader(text('unit.split_title'), subtitle, true));
+    const body = element('div', 'ci-body');
+    const section = element('div', 'ci-split-wrap');
+    section.appendChild(buildSplitGrid());
+    const row = element('div', 'ci-split-row');
+    row.appendChild(element('span', 'ci-row-label', text('cell.split_amount')));
+    splitAmountInput = element('input', 'ci-count ci-split-input');
+    splitAmountInput.type = 'number';
+    splitAmountInput.inputMode = 'numeric';
+    splitAmountInput.min = '1';
+    splitAmountInput.max = String(Math.max(splitMaxAmount(), 1));
+    splitAmountInput.value = '1';
+    splitAmountInput.setAttribute('aria-label', text('cell.split_amount'));
+    row.appendChild(splitAmountInput);
+    section.appendChild(row);
+    splitDistLine = element('div', 'ci-split-dist');
+    section.appendChild(splitDistLine);
+    splitNote = element('div', 'ci-note');
+    section.appendChild(splitNote);
+    body.appendChild(section);
+    const acts = element('div', 'ci-acts');
+    splitConfirm = element('button', 'ci-btn ci-btn-wide ci-btn-main', text('unit.split_confirm'));
+    splitConfirm.type = 'button';
+    splitConfirm.disabled = true;
+    splitConfirm.addEventListener('click', requestSplit);
+    acts.appendChild(splitConfirm);
+    body.appendChild(acts);
+    screen.appendChild(body);
+    splitAmountInput.addEventListener('input', updateSplitScreen);
+    splitAmountInput.addEventListener('change', updateSplitScreen);
+    updateSplitScreen();
+    return screen;
+}
+
+function openSplitScreen() {
+    if (!overlay || !cellData || !cellData.states || !cellData.can_split || busyTimerSeconds > 0) return;
+    if (!splitScreen) {
+        splitScreen = buildSplitScreen();
+        panel.appendChild(splitScreen);
+    }
+    showScreen(splitScreen);
 }
 
 function buildGrab() {
@@ -1015,7 +1214,9 @@ function open(x, y, cell) {
     timerSeconds = 0;
     recruitBtn = null;
     recruitTimerLabel = null;
-    recruitTimerSeconds = 0;
+    splitBtn = null;
+    splitTimerLabel = null;
+    busyTimerSeconds = 0;
 
     overlay = element('div', 'ci-overlay ci-entering');
     panel = element('div', 'ci-panel');
@@ -1026,7 +1227,7 @@ function open(x, y, cell) {
     panel.appendChild(infoScreen);
     overlay.appendChild(panel);
 
-    if (timerSeconds > 0 || recruitTimerSeconds > 0) timerInterval = setInterval(tickTimer, 1000);
+    if (timerSeconds > 0 || busyTimerSeconds > 0) timerInterval = setInterval(tickTimer, 1000);
 
     overlay.addEventListener('pointerdown', handlePointerDown);
     overlay.addEventListener('keydown', handleKeydown);

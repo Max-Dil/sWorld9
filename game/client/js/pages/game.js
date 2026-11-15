@@ -198,10 +198,42 @@ document.addEventListener('DOMContentLoaded', async function () {
         return remaining > 0 ? remaining : 0;
     }
 
-    function getCellRecruitRemaining(cell) {
+    function getCellUnitTimerRemaining(cell) {
         if (typeof cell?.unit_timer !== 'number' || cell.unit_timer <= 0) return 0;
         const remaining = cell.unit_timer - Math.floor(Date.now() / 1000);
         return remaining > 0 ? remaining : 0;
+    }
+
+    function getSplitNeighborState(n, ownerId) {
+        if (!n) return { status: 'none', color: null };
+        const hasArmy = typeof n.army_type === 'number' && typeof n.army_count === 'number' && n.army_count > 0;
+        const mine = n.user_id === ownerId || n.invader_id === ownerId;
+        const color = n.user_color || n.invader_color || null;
+        if (mine && !hasArmy) return { status: 'free', color: color };
+        if (mine) return { status: 'busy', color: color };
+        return { status: 'foreign', color: color };
+    }
+
+    function getSplitTarget(cell) {
+        const ownerId = userData.id;
+        const directions = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]];
+        for (let i = 0; i < directions.length; i++) {
+            const dx = directions[i][0];
+            const dy = directions[i][1];
+            const state = getSplitNeighborState(grid[cell.y + dy]?.[cell.x + dx], ownerId);
+            if (state.status === 'free') return { dx: dx, dy: dy };
+        }
+        return null;
+    }
+
+    function getSplitNeighbors(cell) {
+        const ownerId = userData.id;
+        return {
+            right: getSplitNeighborState(grid[cell.y]?.[cell.x + 1], ownerId),
+            left: getSplitNeighborState(grid[cell.y]?.[cell.x - 1], ownerId),
+            down: getSplitNeighborState(grid[cell.y + 1]?.[cell.x], ownerId),
+            up: getSplitNeighborState(grid[cell.y - 1]?.[cell.x], ownerId)
+        };
     }
 
     function getCellMenuData(cell) {
@@ -214,7 +246,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             user: userData,
             images: cellImageSource(),
             destroy_timer: getCellRemoveRemaining(),
-            recruit_timer: getCellRecruitRemaining(cell)
+            unit_timer: getCellUnitTimerRemaining(cell)
         };
         if (!cell) return data;
         data.wood = cell.wood ?? 0;
@@ -222,9 +254,13 @@ document.addEventListener('DOMContentLoaded', async function () {
         data.iron = cell.iron ?? 0;
         data.gold = cell.gold ?? 0;
         data.can_split = cell.army_type != null && cell.army_count > 0;
-        if (data.can_split && states.unit?.id_type) {
-            const unitName = getStateValue(states.unit.id_type, cell.army_type);
+        if (data.can_split) {
+            const unitName = states.unit?.id_type ? getStateValue(states.unit.id_type, cell.army_type) : null;
+            data.unit_name = unitName || null;
             data.unit_image = unitName ? cellImageSource()[unitName + '.png'] || null : null;
+            data.army_count = cell.army_count;
+            data.split_target = getSplitTarget(cell);
+            data.split_neighbors = getSplitNeighbors(cell);
         }
         if (cell.build_type == null) return data;
         const level = cell.build_level || 1;

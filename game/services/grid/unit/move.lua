@@ -111,7 +111,6 @@ local move = function (x, y, tx, ty, user_id)
     local target_army_count = target[5]
 
     local target_has_army = type(target_army_type) == "number"
-        and target_army_type > 0
         and type(target_army_count) == "number"
         and target_army_count > 0
 
