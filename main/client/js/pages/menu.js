@@ -1,5 +1,5 @@
 // client/js/pages/menu.js
-const API_BASE = "http://127.0.0.1:8080";
+const API_BASE = "";
 
 const KEY_TOKEN = 'authToken';
 const KEY_USERNAME = 'username';

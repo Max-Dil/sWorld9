@@ -1,5 +1,5 @@
 // client/js/pages/register.js
-const API = "http://127.0.0.1:8080/auth/register";
+const API = "/auth/register";
 
 (function () {
     const canvas = document.getElementById('background');
