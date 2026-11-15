@@ -2,7 +2,7 @@
 import { dialogs } from '/js/game/dialogs.js';
 import { showNotification } from '/js/game/notifications.js';
 import { sendCallbackMessage, sendMessage } from '/js/game/websockets.js';
-import { getPrice } from '/js/game/prices.js';
+import { getPrice, getStateValue } from '/js/game/prices.js';
 
 const EXIT_DURATION = 180;
 const NEUTRAL_COLOR = '#555';
@@ -16,6 +16,8 @@ let overlay = null;
 let panel = null;
 let mainScreen = null;
 let infoScreen = null;
+let buildScreen = null;
+let buildList = null;
 let upgradeScreen = null;
 let demolishScreen = null;
 let upgradePriceBox = null;
@@ -98,7 +100,7 @@ function buildTile(cell) {
 }
 
 function showScreen(screen) {
-    const screens = [mainScreen, infoScreen, upgradeScreen, demolishScreen];
+    const screens = [mainScreen, infoScreen, buildScreen, upgradeScreen, demolishScreen];
     for (let i = 0; i < screens.length; i++) {
         const item = screens[i];
         if (item) item.hidden = item !== screen;
@@ -106,6 +108,8 @@ function showScreen(screen) {
 }
 
 function resetBuildMenus() {
+    buildScreen = null;
+    buildList = null;
     upgradeScreen = null;
     demolishScreen = null;
     upgradePriceBox = null;
@@ -269,6 +273,13 @@ function addAction(acts, key, cls, sub) {
     acts.appendChild(btn);
 }
 
+function addBuildButton(acts) {
+    const btn = element('button', 'ci-btn', text('cell.build'));
+    btn.type = 'button';
+    btn.addEventListener('click', openBuildScreen);
+    acts.appendChild(btn);
+}
+
 function addUpgradeButton(acts) {
     const btn = element('button', 'ci-btn', text('cell.upgrade'));
     btn.type = 'button';
@@ -287,7 +298,7 @@ function buildActions(cell) {
     const acts = element('div', 'ci-acts');
     acts.appendChild(element('div', 'ci-label', text('cell.actions')));
     if (cell.can_train) addAction(acts, 'cell.train_troops', 'ci-btn-main');
-    if (cell.can_build) addAction(acts, 'cell.build', '');
+    if (cell.can_build) addBuildButton(acts);
     if (cell.can_recruit) addAction(acts, 'cell.recruit', '');
     if (cell.own && cell.build_name && cell.build_level_max && cell.build_level < cell.build_level_max) {
         addUpgradeButton(acts);
@@ -590,6 +601,135 @@ function openDemolishScreen() {
         loadPrice();
     }
     showScreen(demolishScreen);
+}
+
+function requestBuild(buildType, btn) {
+    if (!overlay || btn.disabled) return;
+    btn.disabled = true;
+    sendCallbackMessage("grid_build_buy", function (err) {
+        if (!overlay) return;
+        if (err) {
+            showNotification(err.message || text('cell.build_failed'), "error");
+            btn.disabled = false;
+            return;
+        }
+        showNotification(text('cell.build_success'), 'success');
+        close();
+        sendMessage("user_get_data");
+    }, { x: cellX, y: cellY, build_type: buildType });
+}
+
+function buildTypeIdList(idTypes) {
+    const ids = idTypes instanceof Map ? Array.from(idTypes.keys()) : Object.keys(idTypes);
+    const list = [];
+    for (let i = 0; i < ids.length; i++) {
+        const id = Number(ids[i]);
+        if (Number.isInteger(id) && id > 0) list.push(id);
+    }
+    list.sort((a, b) => a - b);
+    return list;
+}
+
+function buildPriceLine(price, have) {
+    const line = element('div', 'ci-build-price');
+    for (let i = 0; i < RESOURCE_ORDER.length; i++) {
+        const res = RESOURCE_ORDER[i];
+        const need = price[res];
+        if (!need || need <= 0) continue;
+        const span = element('span', undefined, resourceLabel(res) + ' ' + Math.floor(have[res] ?? 0) + '/' + need);
+        if ((have[res] ?? 0) < need) span.classList.add('ci-lack');
+        line.appendChild(span);
+    }
+    return line;
+}
+
+function renderBuildList() {
+    const cell = cellData;
+    buildList.textContent = '';
+    const states = cell.states;
+    const user = cell.user || {};
+    const images = cell.images || {};
+    const idTypes = states?.build?.id_type;
+    if (!idTypes) {
+        buildList.appendChild(element('div', 'ci-note ci-note-err', text('cell.price_error')));
+        return;
+    }
+    const have = {
+        money: user.money ?? 0,
+        wood: user.wood ?? 0,
+        stone: user.stone ?? 0,
+        iron: user.iron ?? 0,
+        gold: user.gold ?? 0
+    };
+    const ids = buildTypeIdList(idTypes);
+    for (let i = 0; i < ids.length; i++) {
+        const buildType = ids[i];
+        const name = getStateValue(idTypes, buildType);
+        if (!name) continue;
+        const price = getPrice(states, user, null, { kind: 'build', build_type: buildType, level: 1 });
+        const item = element('div', 'ci-build-item');
+        const tile = element('div', 'ci-build-icon');
+        const img = images[name + '1'];
+        if (img) {
+            const el = document.createElement('img');
+            el.src = img.src;
+            el.alt = '';
+            el.draggable = false;
+            tile.appendChild(el);
+        } else {
+            tile.appendChild(element('div', 'ci-build-noimg', '?'));
+        }
+        item.appendChild(tile);
+        const info = element('div', 'ci-build-info');
+        info.appendChild(element('div', 'ci-build-name', text('cell.build_' + name)));
+        if (price) {
+            info.appendChild(buildPriceLine(price, have));
+        } else {
+            info.appendChild(element('div', 'ci-note ci-note-err', text('cell.price_error')));
+        }
+        item.appendChild(info);
+        const btn = element('button', 'ci-btn ci-build-btn', text('cell.build_action'));
+        btn.type = 'button';
+        if (!price) {
+            btn.disabled = true;
+        } else {
+            let lack = false;
+            for (let j = 0; j < RESOURCE_ORDER.length; j++) {
+                const need = price[RESOURCE_ORDER[j]];
+                if (need && (have[RESOURCE_ORDER[j]] ?? 0) < need) {
+                    lack = true;
+                    break;
+                }
+            }
+            if (lack) {
+                btn.disabled = true;
+                btn.appendChild(element('small', undefined, text('cell.build_lack')));
+            } else {
+                btn.addEventListener('click', () => requestBuild(buildType, btn));
+            }
+        }
+        item.appendChild(btn);
+        buildList.appendChild(item);
+    }
+}
+
+function buildBuildScreen() {
+    const screen = element('div', 'ci-screen');
+    screen.hidden = true;
+    screen.appendChild(buildHeader(text('cell.build'), text('cell.title', { x: cellX, y: cellY }), true));
+    buildList = element('div', 'ci-build-list');
+    screen.appendChild(buildList);
+    renderBuildList();
+    return screen;
+}
+
+function openBuildScreen() {
+    if (!overlay || !cellData || !cellData.states) return;
+    if (!buildScreen) {
+        buildScreen = buildBuildScreen();
+        panel.appendChild(buildScreen);
+    }
+    showScreen(buildScreen);
 }
 
 function buildGrab() {

@@ -1,7 +1,7 @@
 // client/js/game/prices.js
 const REFUND_PERCENT = 0.1;
 
-function getStateValue(collection, key) {
+export function getStateValue(collection, key) {
     if (collection instanceof Map) return collection.get(key);
     if (Array.isArray(collection)) {
         const index = Number(key);

@@ -5,6 +5,7 @@ local user_camera = require("rest.ws.handlers.messages.user.camera")
 local user_get_data = require("rest.ws.handlers.messages.user.get_data")
 local grid_cell_buy = require("rest.ws.handlers.messages.grid.cell.buy")
 local grid_destroy = require("rest.ws.handlers.messages.grid.destroy")
+local grid_build_buy = require("rest.ws.handlers.messages.grid.build.buy")
 local grid_build_upgrade = require("rest.ws.handlers.messages.grid.build.upgrade")
 local grid_build_destroy = require("rest.ws.handlers.messages.grid.build.destroy")
 local grid_unit_move = require("rest.ws.handlers.messages.grid.unit.move")
@@ -33,6 +34,7 @@ exports.user_get_data = user_get_data
 exports.grid_cell_buy = grid_cell_buy
 exports.grid_destroy = grid_destroy
 
+exports.grid_build_buy = grid_build_buy
 exports.grid_build_upgrade = grid_build_upgrade
 exports.grid_build_destroy = grid_build_destroy
 

@@ -199,10 +199,14 @@ document.addEventListener('DOMContentLoaded', async function () {
     }
 
     function getCellMenuData(cell) {
+        const own = !!cell && cell.user_id === userData.id;
         const data = {
             color: cell?.user_color,
-            own: !!cell && cell.user_id === userData.id,
-            can_build: !cell || cell.build_type == null,
+            own: own,
+            can_build: own && cell.build_type == null,
+            states: states,
+            user: userData,
+            images: cellImageSource(),
             destroy_timer: getCellRemoveRemaining()
         };
         if (!cell) return data;
@@ -224,8 +228,6 @@ document.addEventListener('DOMContentLoaded', async function () {
         data.build_level_max = name ? buildingMaxLevels[name] || null : null;
         data.build_image = name ? cellImageSource()[name + level] || null : null;
         data.build_next_image = name ? cellImageSource()[name + (level + 1)] || null : null;
-        data.states = states;
-        data.user = userData;
         const housingType = states.build?.type_id?.housing;
         data.can_train = housingType != null && cell.build_type === housingType;
         const unitTypes = states.build?.unit ? getStateValue(states.build.unit, cell.build_type) : null;
