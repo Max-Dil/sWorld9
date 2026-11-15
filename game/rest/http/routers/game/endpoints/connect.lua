@@ -116,7 +116,7 @@ local connect = function (req, res, client_data)
         local telegram = type(user.telegram) == "string" and user.telegram or nil
         local tg_chat_id = type(user.tg_chat_id) == "number" and user.tg_chat_id or nil
         local is_admin = user.is_admin == true
-        local is_premium = user.is_premium
+        local is_premium = user.is_premium == true or user.is_premium == 1
 
         local user_exists, check_err = user_check(user_id)
         if user_exists == nil then
