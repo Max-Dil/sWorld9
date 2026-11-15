@@ -21,7 +21,7 @@ local set_flags = function (user_id, is_admin, is_premium)
         logs:write("warning",
             string.format("[services/user/set_flags.lua] Не валидный is_premium. user_id: %d, тип: %s",
                 user_id, type(is_premium)))
-        return nil, "server.is_premium_invalid"
+        return nil, "user.flags_invalid_premium"
     end
 
     if is_admin == nil and is_premium == nil then
