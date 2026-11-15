@@ -4,6 +4,7 @@ local config = require("libs.config")
 local router_auth = require("rest.http.routers.auth.auth")
 local router_game = require("rest.http.routers.game.game")
 local middleware_log = require("rest.middleware.log")
+local middleware_admin_static = require("rest.middleware.admin_static")
 local middleware_static = require("rest.middleware.static")
 
 local init = function (self)
@@ -23,6 +24,7 @@ local init = function (self)
         }))
     end
 
+    app:use(middleware_admin_static)
     app:use(middleware_static)
 
     app:get("/health", function (_, res, _)

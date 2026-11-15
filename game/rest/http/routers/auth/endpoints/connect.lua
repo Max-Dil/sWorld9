@@ -2,6 +2,9 @@
 local session = require("services.main.session")
 local logs = require("luhtp.logs")
 
+local COOKIE_NAME = "auth_token"
+local COOKIE_MAX_AGE = 86400
+
 local connect = function (req, res)
     local host = req.headers["x-real-ip"] or "unknown"
     local code = req.params.code
@@ -25,6 +28,10 @@ local connect = function (req, res)
     logs:write("info", string.format(
         "[game.rest.http.routers.auth.endpoints.connect] Сессия получена. user_id: %d, Host: %s",
             user.id, host))
+
+    res:set_header("Set-Cookie", string.format(
+        "%s=%s; Path=/; HttpOnly; SameSite=Strict; Max-Age=%d",
+            COOKIE_NAME, token, COOKIE_MAX_AGE))
 
     return res:status(200):json({
         token = token,

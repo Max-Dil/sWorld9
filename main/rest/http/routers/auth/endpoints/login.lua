@@ -6,6 +6,9 @@ local user_get_id = require("services.user.get_id")
 local user_verify = require("services.user.verify")
 local session_create = require("services.user.session.create")
 
+local COOKIE_NAME = "auth_token"
+local COOKIE_MAX_AGE = 86400
+
 local login = function (req, res)
     local host = req.headers["x-real-ip"] or "unknown"
     local body = req:json()
@@ -13,6 +16,13 @@ local login = function (req, res)
     if not body.identifier or not body.password then
         logs:write("warning", string.format(
             "[main.rest.http.routers.auth.endpoints.login] Логин и пароль обязательны Host: %s",
+                host))
+        return res:status(400):json({code = "auth.login_password_required"})
+    end
+
+    if type(body.identifier) ~= "string" or type(body.password) ~= "string" then
+        logs:write("warning", string.format(
+            "[main.rest.http.routers.auth.endpoints.login] Логин и пароль должны быть строками Host: %s",
                 host))
         return res:status(400):json({code = "auth.login_password_required"})
     end
@@ -50,6 +60,10 @@ local login = function (req, res)
                 tostring(session_err), host))
         return res:status(500):json({code = session_err})
     end
+
+    res:set_header("Set-Cookie", string.format(
+        "%s=%s; Path=/; HttpOnly; SameSite=Strict; Max-Age=%d",
+            COOKIE_NAME, token, COOKIE_MAX_AGE))
 
     return res:status(200):json({
         token = token,
