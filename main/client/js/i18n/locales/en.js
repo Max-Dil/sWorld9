@@ -193,6 +193,7 @@ I18N_LOCALES.en = {
     "db.postgres_not_connected": "postgres: not connected",
     "db.redis_not_connected": "redis: not connected",
     "auth.login_password_required": "Login and password are required",
+    "auth.invalid_login": "Wrong login or password",
     "auth.user_not_found": "Could not find the user",
     "auth.welcome": "Welcome {name}.",
     "auth.invalid_code": "Invalid authorization code",

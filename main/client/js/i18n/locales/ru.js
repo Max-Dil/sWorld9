@@ -193,6 +193,7 @@ I18N_LOCALES.ru = {
     "db.postgres_not_connected": "postgres: нет соединения",
     "db.redis_not_connected": "redis: нет соединения",
     "auth.login_password_required": "Логин и пароль обязательны",
+    "auth.invalid_login": "Неверный логин или пароль",
     "auth.user_not_found": "Не удалось найти пользователя",
     "auth.welcome": "Добро пожаловать {name}.",
     "auth.invalid_code": "Не валидный код авторизации",
