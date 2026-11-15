@@ -91,15 +91,14 @@ local function close_client(ws, user_id)
         return nil
     end
 
-    local l = #client
-    for i = l, 1, -1 do
+    for i = #client, 1, -1 do
         if ws == client[i] then
             table.remove(client, i)
             break
         end
     end
 
-    if l == 0 then
+    if #client == 0 then
         clients[user_id] = nil
     end
 end
