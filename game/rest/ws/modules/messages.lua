@@ -55,14 +55,14 @@ local function send_all(data)
     return pcall(send_all_data, data)
 end
 
-local function send_visible(type, data, x, y)
-    if _G.type(data) == "table" then
+local function send_visible(msg_type, data, x, y)
+    if type(data) == "table" then
         x, y = data.x or x, data.y or y
     end
     if not x or not y then
         return
     end
-    CACHE_MESSAGE.type = type
+    CACHE_MESSAGE.type = msg_type
     CACHE_MESSAGE.data = data
 
     local chunk_x = math.floor(x / CHUNK_SIZE)
