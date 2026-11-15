@@ -35,11 +35,7 @@ local create = function (user_id)
 
         local old = redis.call('GET', user_key)
         if old then
-            redis.call('DEL', token_prefix .. old)
-            local keys = redis.call('KEYS', token_prefix .. old .. '*')
-            if #keys > 0 then
-                redis.call('DEL', unpack(keys))
-            end
+            redis.call('DEL', token_prefix .. old .. ':user_id')
         end
 
         redis.call('SETEX', token_prefix .. new_token .. ':user_id', ttl, user_id)
