@@ -2,6 +2,7 @@
 import { dialogs } from '/js/game/dialogs.js';
 import { showNotification } from '/js/game/notifications.js';
 import { sendCallbackMessage, sendMessage } from '/js/game/websockets.js';
+import { getPrice } from '/js/game/prices.js';
 
 const EXIT_DURATION = 180;
 const NEUTRAL_COLOR = '#555';
@@ -23,8 +24,6 @@ let upgradeConfirm = null;
 let demolishRefundBox = null;
 let demolishNote = null;
 let demolishConfirm = null;
-let priceData = null;
-let pricePending = false;
 let focusTarget = null;
 let previousFocus = null;
 let restoreBtn = null;
@@ -115,8 +114,6 @@ function resetBuildMenus() {
     demolishRefundBox = null;
     demolishNote = null;
     demolishConfirm = null;
-    priceData = null;
-    pricePending = false;
 }
 
 function restore() {
@@ -405,32 +402,16 @@ function buildRefundRows(box, refund) {
     if (!any) box.appendChild(element('div', 'ci-note', text('cell.demolish_refund_empty')));
 }
 
-function applyPrice(data) {
-    if (upgradePriceBox) {
-        const lack = buildPriceRows(upgradePriceBox, data.price, data.have);
-        if (lack) {
-            upgradeNote.textContent = text('common.not_enough_resources');
-            upgradeNote.hidden = false;
-            upgradeNote.classList.add('ci-note-err');
-        } else {
-            upgradeNote.hidden = true;
-        }
-        upgradeConfirm.disabled = lack;
-    }
-    if (demolishRefundBox) {
-        buildRefundRows(demolishRefundBox, data.refund);
-        demolishNote.hidden = true;
-        demolishConfirm.disabled = false;
-    }
-}
-
-function showPriceError() {
+function showUpgradePriceError() {
     if (upgradeNote) {
         upgradeNote.textContent = text('cell.price_error');
         upgradeNote.hidden = false;
         upgradeNote.classList.add('ci-note-err');
     }
     if (upgradeConfirm) upgradeConfirm.disabled = true;
+}
+
+function showDemolishPriceError() {
     if (demolishNote) {
         demolishNote.textContent = text('cell.price_error');
         demolishNote.hidden = false;
@@ -439,23 +420,49 @@ function showPriceError() {
     if (demolishConfirm) demolishConfirm.disabled = true;
 }
 
-function fetchPrice() {
-    if (priceData) {
-        applyPrice(priceData);
+function loadPrice() {
+    const cell = cellData;
+    const buildType = typeof cell?.build_type === 'number' ? cell.build_type : null;
+    if (buildType === null || !cell.states) {
+        showUpgradePriceError();
+        showDemolishPriceError();
         return;
     }
-    if (pricePending) return;
-    pricePending = true;
-    sendCallbackMessage("grid_build_price", function (err, response) {
-        pricePending = false;
-        if (!overlay) return;
-        if (err || !response || !response.data) {
-            showPriceError();
-            return;
+    const level = cell.build_level || 1;
+    const user = cell.user || {};
+    const have = {
+        money: user.money ?? 0,
+        wood: user.wood ?? 0,
+        stone: user.stone ?? 0,
+        iron: user.iron ?? 0,
+        gold: user.gold ?? 0
+    };
+    if (upgradePriceBox) {
+        const price = getPrice(cell.states, user, null, { kind: 'build', build_type: buildType, level: level + 1 });
+        if (!price) {
+            showUpgradePriceError();
+        } else {
+            const lack = buildPriceRows(upgradePriceBox, price, have);
+            if (lack) {
+                upgradeNote.textContent = text('common.not_enough_resources');
+                upgradeNote.hidden = false;
+                upgradeNote.classList.add('ci-note-err');
+            } else {
+                upgradeNote.hidden = true;
+            }
+            upgradeConfirm.disabled = lack;
         }
-        priceData = response.data;
-        applyPrice(priceData);
-    }, { x: cellX, y: cellY });
+    }
+    if (demolishRefundBox) {
+        const refund = getPrice(cell.states, user, null, { kind: 'refund', build_type: buildType, level: level });
+        if (!refund) {
+            showDemolishPriceError();
+        } else {
+            buildRefundRows(demolishRefundBox, refund);
+            demolishNote.hidden = true;
+            demolishConfirm.disabled = false;
+        }
+    }
 }
 
 function requestUpgrade() {
@@ -570,7 +577,7 @@ function openUpgradeScreen() {
     if (!upgradeScreen) {
         upgradeScreen = buildUpgradeScreen();
         panel.appendChild(upgradeScreen);
-        fetchPrice();
+        loadPrice();
     }
     showScreen(upgradeScreen);
 }
@@ -580,7 +587,7 @@ function openDemolishScreen() {
     if (!demolishScreen) {
         demolishScreen = buildDemolishScreen();
         panel.appendChild(demolishScreen);
-        fetchPrice();
+        loadPrice();
     }
     showScreen(demolishScreen);
 }

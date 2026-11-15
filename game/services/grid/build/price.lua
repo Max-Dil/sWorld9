@@ -1,5 +1,4 @@
 -- game/services/grid/build/price.lua
-local sqlite = require("db.sqlite.sqlite")
 local logs = require("luhtp.logs")
 local build_price = require("states.build.price")
 local build_growth = require("states.build.growth")

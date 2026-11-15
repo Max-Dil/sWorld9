@@ -20,6 +20,7 @@ import { showNotification } from '/js/game/notifications.js';
 import { dialogs, replaceNativeDialogs } from '/js/game/dialogs.js';
 import { cellInfo } from '/js/game/cell_info.js';
 import { updateStats } from '/js/game/update_stats.js';
+import { getPrice } from '/js/game/prices.js';
 
 replaceNativeDialogs();
 
@@ -218,15 +219,50 @@ document.addEventListener('DOMContentLoaded', async function () {
         const level = cell.build_level || 1;
         const name = states.build?.id_type ? getStateValue(states.build.id_type, cell.build_type) : null;
         data.build_name = name || null;
+        data.build_type = cell.build_type;
         data.build_level = level;
         data.build_level_max = name ? buildingMaxLevels[name] || null : null;
         data.build_image = name ? cellImageSource()[name + level] || null : null;
         data.build_next_image = name ? cellImageSource()[name + (level + 1)] || null : null;
+        data.states = states;
+        data.user = userData;
         const housingType = states.build?.type_id?.housing;
         data.can_train = housingType != null && cell.build_type === housingType;
         const unitTypes = states.build?.unit ? getStateValue(states.build.unit, cell.build_type) : null;
         data.can_recruit = !!unitTypes && (unitTypes instanceof Map ? unitTypes.size > 0 : Object.keys(unitTypes).length > 0);
         return data;
+    }
+
+    async function confirmCellBuy(x, y, cellPrice) {
+        const rows = [
+            {
+                label: i18n.t('grid.buy_price'),
+                value: i18n.t('grid.buy_price_value', {
+                    coins: cellPrice.current.toFixed(2),
+                    energy: CELL_ENERGY_COST
+                }),
+                accent: true
+            },
+            { label: i18n.t('grid.buy_next_price'), value: cellPrice.next.toFixed(2) },
+        ];
+
+        const confirmed = await dialogs.confirm({
+            title: i18n.t('grid.buy_title'),
+            message: i18n.t('grid.buy_message', { x: x, y: y }),
+            rows,
+            tone: 'info',
+            confirmText: i18n.t('grid.buy_action'),
+        });
+        if (!confirmed) return;
+
+        sendCallbackMessage("grid_cell_buy", function (buyErr) {
+            if (buyErr) {
+                showNotification(buyErr?.message || i18n.t('grid.buy_error'), "error");
+                return;
+            }
+            showNotification(i18n.t('grid.buy_success'), 'success');
+            sendMessage("user_get_data");
+        }, { x: x, y: y });
     }
 
     function handleTap(clientX, clientY) {
@@ -351,43 +387,14 @@ document.addEventListener('DOMContentLoaded', async function () {
         }
         if (!isAdjacentToPlayer) return;
 
-        sendCallbackMessage("grid_cell_price", async function (costErr, costData) {
-            if (costErr) {
-                showNotification(costErr?.message || i18n.t('grid.price_failed'), "error");
-                return;
-            }
+        const cellPrice = getPrice(states, userData, grid, { kind: 'cell', x: pixelX, y: pixelY });
 
-            const price = costData.data;
-            const rows = [
-                {
-                    label: i18n.t('grid.buy_price'),
-                    value: i18n.t('grid.buy_price_value', {
-                        coins: Number(price.current_price).toFixed(2),
-                        energy: CELL_ENERGY_COST
-                    }),
-                    accent: true
-                },
-                { label: i18n.t('grid.buy_next_price'), value: Number(price.price).toFixed(2) },
-            ];
+        if (!cellPrice) {
+            showNotification(i18n.t('grid.price_failed'), "error");
+            return;
+        }
 
-            const confirmed = await dialogs.confirm({
-                title: i18n.t('grid.buy_title'),
-                message: i18n.t('grid.buy_message', { x: pixelX, y: pixelY }),
-                rows,
-                tone: 'info',
-                confirmText: i18n.t('grid.buy_action'),
-            });
-            if (!confirmed) return;
-
-            sendCallbackMessage("grid_cell_buy", function (buyErr) {
-                if (buyErr) {
-                    showNotification(buyErr?.message || i18n.t('grid.buy_error'), "error");
-                    return;
-                }
-                showNotification(i18n.t('grid.buy_success'), 'success');
-                sendMessage("user_get_data");
-            }, { x: pixelX, y: pixelY });
-        }, { x: pixelX, y: pixelY });
+        confirmCellBuy(pixelX, pixelY, cellPrice);
     }
 
     canvas.addEventListener('mousedown', (e) => {
