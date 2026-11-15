@@ -60,6 +60,12 @@ local function b64_decode(s)
     local n = #s
     if n == 0 then return "" end
 
+    local out_len = math_floor((n + 3) / 4) * 3
+    if out_len > BUF_SIZE then
+        BUF_SIZE = out_len
+        raw_buf = ffi.new("uint8_t[?]", out_len)
+    end
+
     local src = ffi.cast("const uint8_t*", s)
     local dst = raw_buf
     local i, j = 0, 0
