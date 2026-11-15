@@ -156,16 +156,16 @@ local spawn = function (user_id, language)
         end
 
         do
-            local infantry_type = unit_type_id.tank
+            local tank_type = unit_type_id.tank
 
-            if type(infantry_type) ~= "number" then
+            if type(tank_type) ~= "number" then
                 tx_error = "spawn.army_failed"
                 logs:write("error",
                     "[services/grid/spawn/spawn.lua] Не удалось получить тип юнита tank")
                 error(tx_error)
             end
 
-            local ok, err = unit_create(x, y, infantry_type, 1, user_id)
+            local ok, err = unit_create(x, y, tank_type, 1, user_id)
 
             if not ok then
                 tx_error = err or "unit.create_failed"
