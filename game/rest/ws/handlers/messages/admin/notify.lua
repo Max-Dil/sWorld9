@@ -30,7 +30,7 @@ local notify = function (result, data, ws)
     if type(text) ~= "string" or text == "" or #text > 4000 then
         logs:write("warning", string.format(
             "[rest/ws/handlers/messages/admin/notify.lua] Некорректный текст уведомления. admin_id: %d, user_id: %d, размер: %s, тип: %s",
-                admin_id, user_id, tostring(type(text) == "string" and #text), type(text)))
+                admin_id, user_id, tostring(type(text) == "string" and #text or nil), type(text)))
         result.error = "admin.notify_text_invalid"
         return
     end
