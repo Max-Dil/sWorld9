@@ -37,6 +37,17 @@ local users_update = function (req, res)
         return res:status(400):json({code = "user.flags_invalid_premium"})
     end
 
+    if body.tg_chat_id ~= nil then
+        local tg_chat_id = tonumber(body.tg_chat_id)
+        if not tg_chat_id then
+            logs:write("warning", string.format(
+                "[main.rest.http.routers.admin.endpoints.users_update] Не валидный tg_chat_id. user_id: %d, Host: %s",
+                    user_id, host))
+            return res:status(400):json({code = "user.tg_chat_id_number"})
+        end
+        body.tg_chat_id = tg_chat_id
+    end
+
     if body.is_admin ~= nil or body.is_premium ~= nil then
         local user, err = user_set_flags(user_id, body.is_admin, body.is_premium)
         if not user then
@@ -45,22 +56,13 @@ local users_update = function (req, res)
                     user_id, tostring(err), host))
             return res:status(400):json({code = err or "user.update_failed"})
         end
-        return res:status(200):json({user = user})
+        if body.telegram == nil and body.tg_chat_id == nil then
+            return res:status(200):json({user = user})
+        end
     end
 
     if body.telegram ~= nil or body.tg_chat_id ~= nil then
-        local tg_chat_id = body.tg_chat_id
-        if tg_chat_id ~= nil then
-            tg_chat_id = tonumber(tg_chat_id)
-            if not tg_chat_id then
-                logs:write("warning", string.format(
-                    "[main.rest.http.routers.admin.endpoints.users_update] Не валидный tg_chat_id. user_id: %d, Host: %s",
-                        user_id, host))
-                return res:status(400):json({code = "user.tg_chat_id_number"})
-            end
-        end
-
-        local user, err = user_telegram_update(user_id, body.telegram, tg_chat_id)
+        local user, err = user_telegram_update(user_id, body.telegram, body.tg_chat_id)
         if not user then
             logs:write("error", string.format(
                 "[main.rest.http.routers.admin.endpoints.users_update] Не удалось обновить telegram. user_id: %d, error: %s, Host: %s",
