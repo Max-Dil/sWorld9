@@ -200,8 +200,8 @@ local connect = function (req, res, client_data)
         end
     else
         logs:write("warning",
-            string.format("[rest/http/routers/game/endpoints/connect.lua] Auth token validate error. Host: %s, Token: %s, Size: %d, Opcode: %d",
-                host, token, #token, opcode))
+            string.format("[rest/http/routers/game/endpoints/connect.lua] Auth token validate error. Host: %s, Token: %s, Size: %d, Opcode: %s",
+                host, tostring(token), #tostring(token), tostring(opcode)))
         return ws:__close_handler(4001, "auth_failed")
     end
 end
