@@ -63,6 +63,7 @@ I18N_LOCALES.ru = {
     "register.err_mismatch": "Пароли не совпали. Ещё раз?",
     "register.err_terms": "Без галочки про условия и политику никак",
     "register.err_failed": "Аккаунт не создался",
+    "register.err_server": "Сервер ответил ошибкой ({status})",
     "register.done": "Готово. Аккаунт есть",
     "register.err_no_connection": "Сервер не отвечает",
 

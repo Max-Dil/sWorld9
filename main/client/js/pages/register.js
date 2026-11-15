@@ -218,10 +218,11 @@ form.addEventListener('submit', async function (e) {
             body: JSON.stringify({ username: nickname, password })
         });
 
-        const data = await response.json();
+        const data = await response.json().catch(() => null);
 
         if (!response.ok) {
-            showMessage((data && data.code) ? i18n.t(data.code) : i18n.t('register.err_failed'), 'error');
+            const msg = (data && data.code) ? i18n.t(data.code) : i18n.t('register.err_server', { status: response.status });
+            showMessage(msg, 'error');
             setLoading(false);
             return;
         }

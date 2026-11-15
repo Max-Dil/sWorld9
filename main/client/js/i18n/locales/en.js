@@ -63,6 +63,7 @@ I18N_LOCALES.en = {
     "register.err_mismatch": "Passwords did not match. Once more?",
     "register.err_terms": "You must accept the terms and the policy",
     "register.err_failed": "The account was not created",
+    "register.err_server": "The server responded with an error ({status})",
     "register.done": "Done. The account is ready",
     "register.err_no_connection": "The server is not responding",
 
