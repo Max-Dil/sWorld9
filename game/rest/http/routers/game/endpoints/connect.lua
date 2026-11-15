@@ -49,7 +49,8 @@ local close_handler = function (self, code, reason)
 
     self:close(code, reason)
     logs:write("info",
-        string.format("[rest/http/routers/game/endpoints/connect.lua] WS disconnected: %s", self.HOST))
+        string.format("[rest/http/routers/game/endpoints/connect.lua] WS disconnected: %s",
+            tostring(self.host)))
 end
 
 local connect = function (req, res, client_data)
