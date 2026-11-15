@@ -52,7 +52,7 @@ local buy = function (user_id, build_type, build_level)
         return nil, "build.price_level_missing"
     end
 
-    local row, err = user_get_key(user_id, "count_build_" .. build_name .. ", wood, stone, iron, gold, money", true)
+    local row, err = user_get_key(user_id, "count_build_" .. build_name .. ", wood, stone, iron, gold, money, energy", true)
 
     if not row then
        logs:write("warning",
@@ -67,6 +67,7 @@ local buy = function (user_id, build_type, build_level)
     local have_iron = row[4]
     local have_gold = row[5]
     local have_money = row[6]
+    local have_energy = row[7]
 
     local growth = build_growth[build_type] or 0
     local multiplier = 1 + count * growth / 100
@@ -84,13 +85,28 @@ local buy = function (user_id, build_type, build_level)
         return nil, "common.not_enough_resources"
     end
 
+    if type(have_energy) ~= "number" then
+        logs:write("error",
+            string.format("[services/grid/build/buy.lua] Некорректное значение энергии. user_id: %d, energy: %s",
+                user_id, tostring(have_energy)))
+        return nil, "common.execute_failed"
+    end
+
+    if have_energy < 1 then
+        logs:write("warning",
+            string.format("[services/grid/build/buy.lua] Недостаточно энергии. user_id: %d, build_type: %d, build_level: %d, energy: %d/1",
+                user_id, build_type, build_level, have_energy))
+        return nil, "common.not_enough_energy"
+    end
+
     local upd_success, upd_err = user_set_key(user_id, [[
         wood  = wood  - ?,
         stone = stone - ?,
         iron  = iron  - ?,
         gold  = gold  - ?,
-        money = money - ?
-    ]], {need_wood, need_stone, need_iron, need_gold, need_money})
+        money = money - ?,
+        energy = energy - ?
+    ]], {need_wood, need_stone, need_iron, need_gold, need_money, 1})
 
     if not upd_success then
         logs:write("error",
@@ -100,7 +116,7 @@ local buy = function (user_id, build_type, build_level)
     end
 
     logs:write("info",
-        string.format("[services/grid/build/buy.lua] Ресурсы списаны. user_id: %d, build_type: %d, build_level: %d",
+        string.format("[services/grid/build/buy.lua] Ресурсы и энергия списаны. user_id: %d, build_type: %d, build_level: %d",
             user_id, build_type, build_level))
 
     return true

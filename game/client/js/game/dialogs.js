@@ -30,6 +30,17 @@ function svgElement(tag, attrs) {
     return el;
 }
 
+function appendEnergyCost(button, amount) {
+    const badge = element('span', 'dialog-cost');
+    badge.appendChild(document.createTextNode(String(amount)));
+    const icon = document.createElement('img');
+    icon.src = 'res/images/other/lightning.png';
+    icon.alt = '';
+    icon.draggable = false;
+    badge.appendChild(icon);
+    button.appendChild(badge);
+}
+
 function buildMiniIcon(tone) {
     const color = TONE_COLORS[tone] || TONE_COLORS.info;
     const svg = svgElement('svg', { viewBox: '0 0 26 20', 'aria-hidden': 'true' });
@@ -167,6 +178,7 @@ function next() {
     }
     const confirmButton = element('button', `dialog-button dialog-button-primary dialog-button-${config.tone}`, config.confirmText);
     confirmButton.type = 'button';
+    if (config.cost) appendEnergyCost(confirmButton, config.cost);
     actions.appendChild(confirmButton);
     panel.appendChild(actions);
     overlay.appendChild(panel);
@@ -250,6 +262,7 @@ function open(kind, options) {
         message: clean(source.message),
         rows: Array.isArray(source.rows) ? source.rows.slice(0, 8) : [],
         icon: source.icon instanceof Node ? source.icon : null,
+        cost: Number(source.cost) > 0 ? Number(source.cost) : null,
         confirmText: clean(source.confirmText, 40) || text(kind === 'confirm' ? 'dialog.confirm' : 'dialog.ok'),
         cancelText: clean(source.cancelText, 40) || text('dialog.cancel'),
         placeholder: clean(source.placeholder, 120),

@@ -295,6 +295,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             rows,
             tone: 'info',
             confirmText: i18n.t('grid.buy_action'),
+            cost: CELL_ENERGY_COST,
         });
         if (!confirmed) return;
 
@@ -329,6 +330,7 @@ document.addEventListener('DOMContentLoaded', async function () {
                                 return;
                             }
                             showNotification(i18n.t('unit.move_success'), "success");
+                            sendMessage("user_get_data");
                         }, { x: sx, y: sy, tx: pixelX, ty: pixelY });
                         return;
                     }
@@ -351,6 +353,7 @@ document.addEventListener('DOMContentLoaded', async function () {
                                 return;
                             }
                             showNotification(i18n.t('unit.attack_success'), "success");
+                            sendMessage("user_get_data");
                         }, { x: sx, y: sy, tx: pixelX, ty: pixelY });
                         return;
                     }

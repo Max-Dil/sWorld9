@@ -6,6 +6,7 @@ local grid_get_key = require("services.grid.get_key")
 local grid_remove = require("services.grid.remove")
 local user_get_key = require("services.user.get_key")
 local user_set_key = require("services.user.set_key")
+local user_pay_energy = require("services.user.energy")
 local transaction = require("services.transaction")
 
 local delay_hours = config.get_number("MOVE_DELAY_HOURS") or 2
@@ -77,6 +78,16 @@ local destroy = function (user_id, x, y)
             logs:write("warning",
                 string.format("[services/grid/destroy.lua] Кулдаун удаления клетки ещё не прошёл. user_id: %d, последнее удаление: %d, X: %d, Y: %d",
                     user_id, last_remove, x, y))
+            error(tx_error)
+        end
+
+        local ok_energy, energy_err = user_pay_energy(user_id, 1)
+
+        if not ok_energy then
+            tx_error = energy_err or "common.not_enough_energy"
+            logs:write("warning",
+                string.format("[services/grid/destroy.lua] Оплата энергией не выполнена. user_id: %d, X: %d, Y: %d, ошибка: %s",
+                    user_id, x, y, tostring(energy_err)))
             error(tx_error)
         end
 

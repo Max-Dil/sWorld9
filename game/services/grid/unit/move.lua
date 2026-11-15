@@ -5,6 +5,7 @@ local transaction = require("services.transaction")
 local unit_stat = require("states.unit.stat")
 local grid_get_key = require("services.grid.get_key")
 local grid_set_key = require("services.grid.set_key")
+local user_pay_energy = require("services.user.energy")
 
 local move = function (x, y, tx, ty, user_id)
     if type(x) ~= "number" or x % 1 ~= 0 then
@@ -149,6 +150,16 @@ local move = function (x, y, tx, ty, user_id)
     local tx_error
 
     local tx_callback = function ()
+        local ok_energy, energy_err = user_pay_energy(user_id, 1)
+
+        if not ok_energy then
+            tx_error = energy_err or "common.not_enough_energy"
+            logs:write("warning", string.format(
+                "[services/grid/unit/move.lua] Оплата энергией не выполнена. user_id: %d, x: %d, y: %d, tx: %d, ty: %d, ошибка: %s",
+                    user_id, x, y, tx, ty, tostring(energy_err)))
+            error(tx_error)
+        end
+
         local ok
 
         if is_merge then

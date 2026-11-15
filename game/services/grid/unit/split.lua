@@ -4,6 +4,7 @@ local config = require("libs.config")
 local transaction = require("services.transaction")
 local grid_get_key = require("services.grid.get_key")
 local grid_set_key = require("services.grid.set_key")
+local user_pay_energy = require("services.user.energy")
 
 local split = function (x, y, amount, user_id)
     if type(x) ~= "number" or x % 1 ~= 0 then
@@ -127,6 +128,16 @@ local split = function (x, y, amount, user_id)
     local tx_error
 
     local tx_callback = function ()
+        local ok_energy, energy_err = user_pay_energy(user_id, 1)
+
+        if not ok_energy then
+            tx_error = energy_err or "common.not_enough_energy"
+            logs:write("warning", string.format(
+                "[services/grid/unit/split.lua] Оплата энергией не выполнена. user_id: %d, x: %d, y: %d, amount: %d, ошибка: %s",
+                    user_id, x, y, amount, tostring(energy_err)))
+            error(tx_error)
+        end
+
         local ok = grid_set_key(x, y, "army_count = army_count - ?, unit_timer = ?", { amount, unlock_time })
 
         if not ok then

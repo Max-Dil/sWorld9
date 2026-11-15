@@ -5,6 +5,7 @@ local grid_get_key = require("services.grid.get_key")
 local build_get = require("services.grid.build.get")
 local build_demolish = require("services.grid.build.demolish")
 local build_type_id = require("states.build.type_id")
+local user_pay_energy = require("services.user.energy")
 local transaction = require("services.transaction")
 local messages = require("rest.ws.modules.messages")
 
@@ -62,6 +63,16 @@ local destroy = function (result, data, ws)
             logs:write("warning",
                 string.format("[rest/ws/handlers/messages/grid/build/destroy.lua] Мэрию нельзя снести. user_id: %d, X: %d, Y: %d",
                     user_id, x, y))
+            error(tx_error)
+        end
+
+        local ok_energy, energy_err = user_pay_energy(user_id, 1)
+
+        if not ok_energy then
+            tx_error = energy_err or "common.not_enough_energy"
+            logs:write("warning",
+                string.format("[rest/ws/handlers/messages/grid/build/destroy.lua] Оплата энергией не выполнена. user_id: %d, X: %d, Y: %d, ошибка: %s",
+                    user_id, x, y, tostring(energy_err)))
             error(tx_error)
         end
 

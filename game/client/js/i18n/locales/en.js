@@ -100,6 +100,8 @@ I18N_LOCALES.en = {
     "common.player_not_found": "Player data not found",
     "common.not_enough_resources": "Not enough resources",
     "common.deduct_failed": "Resource deduction error",
+    "common.not_enough_energy": "Not enough energy",
+    "common.amount_invalid": "Invalid energy amount",
     "auth.invalid_code": "Invalid authorization code",
     "auth.session_failed": "Failed to get the session",
     "auth.code_not_found": "Authorization code not found or expired",

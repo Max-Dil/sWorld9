@@ -44,7 +44,7 @@ local buy = function (user_id, army_type, army_count)
         return nil, "unit.price_type_missing"
     end
 
-    local row, err = user_get_key(user_id, "count_" .. unit_name .. ", wood, stone, iron, gold, money, military, limit_military", true)
+    local row, err = user_get_key(user_id, "count_" .. unit_name .. ", wood, stone, iron, gold, money, military, limit_military, energy", true)
 
     if not row then
         logs:write("error",
@@ -61,6 +61,21 @@ local buy = function (user_id, army_type, army_count)
     local have_money = row[6]
     local military = row[7]
     local limit_military = row[8]
+    local have_energy = row[9]
+
+    if type(have_energy) ~= "number" then
+        logs:write("error",
+            string.format("[services/grid/unit/buy.lua] Некорректное значение энергии. user_id: %d, energy: %s",
+                user_id, tostring(have_energy)))
+        return nil, "common.execute_failed"
+    end
+
+    if have_energy < 1 then
+        logs:write("warning",
+            string.format("[services/grid/unit/buy.lua] Недостаточно энергии. user_id: %d, army_type: %d, army_count: %d, energy: %d/1",
+                user_id, army_type, army_count, have_energy))
+        return nil, "common.not_enough_energy"
+    end
 
     if type(military) ~= "number" or type(limit_military) ~= "number" then
         logs:write("error",
@@ -112,7 +127,8 @@ local buy = function (user_id, army_type, army_count)
             stone = stone - ?,
             iron  = iron  - ?,
             gold  = gold  - ?,
-            money = money - ?
+            money = money - ?,
+            energy = energy - ?
         WHERE id = ?;
     ]])
 
@@ -123,7 +139,7 @@ local buy = function (user_id, army_type, army_count)
         return nil, "common.prepare_failed"
     end
 
-    upd:bind_values(need_wood, need_stone, need_iron, need_gold, need_money, user_id)
+    upd:bind_values(need_wood, need_stone, need_iron, need_gold, need_money, 1, user_id)
 
     local upd_res = upd:step()
 
@@ -135,7 +151,7 @@ local buy = function (user_id, army_type, army_count)
     end
 
     logs:write("info",
-        string.format("[services/grid/unit/buy.lua] Ресурсы списаны. user_id: %d, army_type: %d, army_count: %d",
+        string.format("[services/grid/unit/buy.lua] Ресурсы и энергия списаны. user_id: %d, army_type: %d, army_count: %d",
             user_id, army_type, army_count))
 
     return true

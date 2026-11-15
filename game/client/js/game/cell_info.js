@@ -69,6 +69,18 @@ function svgElement(tag, attrs) {
     return el;
 }
 
+function addEnergyCost(btn, amount) {
+    const badge = element('span', 'ci-energy');
+    badge.appendChild(document.createTextNode(String(amount)));
+    const icon = document.createElement('img');
+    icon.src = 'res/images/other/lightning.png';
+    icon.alt = '';
+    icon.draggable = false;
+    badge.appendChild(icon);
+    btn.appendChild(badge);
+    return badge;
+}
+
 function buildMiniIcon(cell) {
     const svg = svgElement('svg', { viewBox: '0 0 26 20', 'aria-hidden': 'true' });
     svg.appendChild(svgElement('rect', { x: 0.5, y: 0.5, width: 25, height: 19, rx: 3, fill: 'none', stroke: '#9a9a9a' }));
@@ -279,7 +291,8 @@ async function requestDestroy() {
         message,
         icon: buildTile(cellData),
         tone: 'danger',
-        confirmText: text('cell.destroy_confirm_action')
+        confirmText: text('cell.destroy_confirm_action'),
+        cost: 1
     });
     if (!confirmed) return;
     sendCallbackMessage("grid_destroy", function (err) {
@@ -607,6 +620,7 @@ function buildUpgradeScreen() {
     const acts = element('div', 'ci-acts');
     upgradeConfirm = element('button', 'ci-btn ci-btn-wide ci-btn-main', text('cell.upgrade_action'));
     upgradeConfirm.type = 'button';
+    addEnergyCost(upgradeConfirm, 1);
     upgradeConfirm.disabled = true;
     upgradeConfirm.addEventListener('click', requestUpgrade);
     acts.appendChild(upgradeConfirm);
@@ -640,6 +654,7 @@ function buildDemolishScreen() {
     const acts = element('div', 'ci-acts');
     demolishConfirm = element('button', 'ci-btn ci-btn-wide ci-btn-red', text('cell.demolish_action'));
     demolishConfirm.type = 'button';
+    addEnergyCost(demolishConfirm, 1);
     demolishConfirm.disabled = true;
     demolishConfirm.addEventListener('click', requestDemolish);
     acts.appendChild(demolishConfirm);
@@ -755,6 +770,7 @@ function renderBuildList() {
         item.appendChild(info);
         const btn = element('button', 'ci-btn ci-build-btn', text('cell.build_action'));
         btn.type = 'button';
+        addEnergyCost(btn, 1);
         if (!price) {
             btn.disabled = true;
         } else {
@@ -852,6 +868,7 @@ function updateRecruitItem(item) {
     if (noSpace) spaceSpan.classList.add('ci-lack');
     item.spaceLine.appendChild(spaceSpan);
     item.btn.textContent = text('cell.recruit_action');
+    addEnergyCost(item.btn, 1);
     if (!valid) {
         item.btn.disabled = true;
         return;
@@ -1114,6 +1131,7 @@ function requestSplit() {
         }
         showNotification(text('unit.split_success'), 'success');
         close();
+        sendMessage("user_get_data");
     }, { x: cellX, y: cellY, amount: amount });
 }
 
@@ -1145,6 +1163,7 @@ function buildSplitScreen() {
     const acts = element('div', 'ci-acts');
     splitConfirm = element('button', 'ci-btn ci-btn-wide ci-btn-main', text('unit.split_confirm'));
     splitConfirm.type = 'button';
+    addEnergyCost(splitConfirm, 1);
     splitConfirm.disabled = true;
     splitConfirm.addEventListener('click', requestSplit);
     acts.appendChild(splitConfirm);

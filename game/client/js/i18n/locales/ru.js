@@ -100,6 +100,8 @@ I18N_LOCALES.ru = {
     "common.player_not_found": "Данные игрока не найдены",
     "common.not_enough_resources": "Недостаточно ресурсов",
     "common.deduct_failed": "Ошибка списания ресурсов",
+    "common.not_enough_energy": "Недостаточно энергии",
+    "common.amount_invalid": "Некорректное количество энергии",
     "auth.invalid_code": "Не валидный код авторизации",
     "auth.session_failed": "Не удалось получить сессию",
     "auth.code_not_found": "Код авторизации не найден или истёк",

@@ -589,6 +589,19 @@ html.ci-open {
     color: #707070;
 }
 
+.ci-energy {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 11px;
+    line-height: 1;
+}
+
+.ci-energy img {
+    width: 12px;
+    height: 12px;
+}
+
 .ci-btn-main {
     grid-column: 1 / -1;
     background: rgba(255, 255, 255, 0.09);
