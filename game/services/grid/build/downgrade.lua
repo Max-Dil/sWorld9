@@ -55,7 +55,7 @@ local downgrade = function (x, y)
     local tx_callback = function ()
         local limit_info = limit_config[build_type]
 
-        local ok, err = grid_set_key(x, y, "SET build_level = ?", new_level)
+        local ok, err = grid_set_key(x, y, "build_level = ?", new_level)
 
         if not ok then
             tx_error = "build.downgrade_failed"
