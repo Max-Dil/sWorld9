@@ -40,13 +40,6 @@ exports[type_id.capital] = {
         [resource_type_id.iron] = 1700,
         [resource_type_id.gold] = 1600,
     },
-    [6] = {
-        [resource_type_id.money] = 3250,
-        [resource_type_id.wood] = 2850,
-        [resource_type_id.stone] = 2500,
-        [resource_type_id.iron] = 2850,
-        [resource_type_id.gold] = 3600,
-    },
 }
 
 exports[type_id.logger] = {
