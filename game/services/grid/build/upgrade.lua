@@ -6,8 +6,8 @@ local transaction = require("services.transaction")
 local get_key = require("services.user.get_key")
 local set_key = require("services.user.set_key")
 local grid_set_key = require("services.grid.set_key")
-local limit_config  = require("states.build.limit")
-local price_config = require("states.build.price")
+local limit_config = require("states.build.limit")
+local build_price = require("services.grid.build.price")
 
 local upgrade = function (x, y)
     if type(x) ~= "number" or x % 1 ~= 0 then
@@ -42,13 +42,19 @@ local upgrade = function (x, y)
     end
 
     local next_level = current_data.build_level + 1
-    local next_price = price_config[current_data.build_type]
+    local price, price_err = build_price(current_data.user_id, current_data.build_type, next_level)
 
-    if not next_price or not next_price[next_level] then
+    if not price then
+        if price_err == "build.price_type_missing" or price_err == "build.price_level_missing" then
+            logs:write("warning",
+                string.format("[services/grid/build/upgrade.lua] Достигнут максимальный уровень здания. X: %d, Y: %d, build_type: %d, build_level: %d",
+                    x, y, current_data.build_type, current_data.build_level))
+            return nil, "build.max_level"
+        end
         logs:write("warning",
-            string.format("[services/grid/build/upgrade.lua] Достигнут максимальный уровень здания. X: %d, Y: %d, build_type: %d, build_level: %d",
-                x, y, current_data.build_type, current_data.build_level))
-        return nil, "build.max_level"
+            string.format("[services/grid/build/upgrade.lua] Не удалось получить цену улучшения. X: %d, Y: %d, build_type: %d, build_level: %d, ошибка: %s",
+                x, y, current_data.build_type, current_data.build_level, tostring(price_err)))
+        return nil, price_err
     end
 
     local tx_error
@@ -67,12 +73,13 @@ local upgrade = function (x, y)
         local build_level = build_data.build_level
         local new_level = build_level + 1
 
-        local price_table = price_config[build_type]
-        if not price_table or not price_table[new_level] then
+        local price, price_err = build_price(user_id, build_type, new_level)
+
+        if not price then
             tx_error = "Достигнут максимальный уровень здания"
             logs:write("warning",
-                string.format("[services/grid/build/upgrade.lua] Достигнут максимальный уровень. X: %d, Y: %d, build_type: %d, build_level: %d",
-                    x, y, build_type, build_level))
+                string.format("[services/grid/build/upgrade.lua] Не удалось получить цену улучшения. X: %d, Y: %d, build_type: %d, build_level: %d, ошибка: %s",
+                    x, y, build_type, build_level, tostring(price_err)))
             error(tx_error)
         end
 

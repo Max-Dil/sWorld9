@@ -4,7 +4,7 @@ local build_check = require("services.grid.build.check")
 local build_get = require("services.grid.build.get")
 local build_remove = require("services.grid.build.remove")
 local build_unlock = require("services.grid.build.unlock")
-local build_price = require("states.build.price")
+local build_price = require("services.grid.build.price")
 local resource_id_type = require("states.resource.id_type")
 local user_set_key = require("services.user.set_key")
 local transaction = require("services.transaction")
@@ -52,20 +52,23 @@ local demolish = function (x, y)
         local refund_clause = {}
         local refund_values = {}
 
-        if user_id and type(build_type) == "number" and type(build_level) == "number" then
-            local type_price = build_price[build_type]
-            local level_price = type_price and type_price[build_level]
+        if type(user_id) == "number" and type(build_type) == "number" and type(build_level) == "number" then
+            local price, price_err = build_price(user_id, build_type, build_level)
 
-            if type(level_price) == "table" then
-                for resource_id, price in pairs(level_price) do
+            if price then
+                for resource_id, resource_price in pairs(price) do
                     local column = resource_id_type[resource_id]
-                    local amount = math.floor((tonumber(price) or 0) * REFUND_PERCENT)
+                    local amount = math.floor((tonumber(resource_price) or 0) * REFUND_PERCENT)
 
                     if column and amount > 0 then
                         refund_clause[#refund_clause + 1] = column .. " = " .. column .. " + ?"
                         refund_values[#refund_values + 1] = amount
                     end
                 end
+            else
+                logs:write("warning",
+                    string.format("[services/grid/build/demolish.lua] Возврат ресурсов не начислен. user_id: %d, build_type: %d, build_level: %d, X: %d, Y: %d, ошибка: %s",
+                        user_id, build_type, build_level, x, y, tostring(price_err)))
             end
         end
 
