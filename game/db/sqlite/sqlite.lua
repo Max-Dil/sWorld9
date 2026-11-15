@@ -193,7 +193,7 @@ local init = function (self)
 
     exec(self, "BEGIN;")
 
-    local save_time_ms = config.get_number("SQLITE_SAVE_TIME") * 1000
+    local save_time_ms = (config.get_number("SQLITE_SAVE_TIME") or 3) * 1000
     luhtp.spawn(function ()
         while self.db do
             luhtp.sleep(save_time_ms)
