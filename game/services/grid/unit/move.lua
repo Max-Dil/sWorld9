@@ -185,7 +185,7 @@ local move = function (x, y, tx, ty, user_id)
             end
         end
 
-        ok = grid_set_key(x, y, "army_id = NULL, army_type = NULL, army_count = NULL, unit_timer = NULL", {})
+        ok = grid_set_key(x, y, "army_id = NULL, army_type = NULL, army_count = NULL, unit_timer = NULL")
 
         if not ok then
             tx_error = "unit.move_failed"
