@@ -6,9 +6,8 @@ local build_get = require("services.grid.build.get")
 local build_id_type = require("states.build.id_type")
 local transaction = require("services.transaction")
 local get_key = require("services.user.get_key")
-local set_key = require("services.user.set_key")
-local limit_config = require("states.build.limit")
 local user_set_key = require("services.user.set_key")
+local limit_config = require("states.build.limit")
 
 local remove = function (x, y)
     if type(x) ~= "number" or x % 1 ~= 0 then
@@ -110,7 +109,7 @@ local remove = function (x, y)
                             local new_value = current - delta
                             if new_value < 0 then new_value = 0 end
 
-                            local ok_set, set_err = set_key(user_id, limit_key .. " = ?", new_value)
+                            local ok_set, set_err = user_set_key(user_id, limit_key .. " = ?", new_value)
                             if not ok_set then
                                 tx_error = "Ошибка установки лимита " .. limit_key
                                 logs:write("error",
