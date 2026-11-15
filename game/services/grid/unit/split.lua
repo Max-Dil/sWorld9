@@ -6,6 +6,17 @@ local grid_get_key = require("services.grid.get_key")
 local grid_set_key = require("services.grid.set_key")
 local user_pay_energy = require("services.user.energy")
 
+local directions = {
+    { 1, 0 },
+    { -1, 0 },
+    { 0, 1 },
+    { 0, -1 },
+    { 1, 1 },
+    { -1, -1 },
+    { 1, -1 },
+    { -1, 1 },
+}
+
 local split = function (x, y, amount, user_id)
     if type(x) ~= "number" or x % 1 ~= 0 then
         logs:write("warning", string.format(
@@ -76,17 +87,6 @@ local split = function (x, y, amount, user_id)
                 user_id, x, y, amount, tostring(army_count)))
         return nil, "unit.split_too_many"
     end
-
-    local directions = {
-        { 1, 0 },
-        { -1, 0 },
-        { 0, 1 },
-        { 0, -1 },
-        { 1, 1 },
-        { -1, -1 },
-        { 1, -1 },
-        { -1, 1 },
-    }
 
     local target_x
     local target_y

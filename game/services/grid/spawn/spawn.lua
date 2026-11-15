@@ -14,6 +14,17 @@ local unit_type_id = require("states.unit.type_id")
 local user_get_key = require("services.user.get_key")
 local user_set_key = require("services.user.set_key")
 
+local directions = {
+    { 1, 0 },
+    { -1, 0 },
+    { 0, 1 },
+    { 0, -1 },
+    { 1, 1 },
+    { -1, -1 },
+    { 1, -1 },
+    { -1, 1 },
+}
+
 local spawn = function (user_id, language)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 then
         logs:write("warning",
@@ -166,17 +177,6 @@ local spawn = function (user_id, language)
         end
 
         do
-            local directions = {
-                { 1, 0 },
-                { -1, 0 },
-                { 0, 1 },
-                { 0, -1 },
-                { 1, 1 },
-                { -1, -1 },
-                { 1, -1 },
-                { -1, 1 },
-            }
-
             local created = 0
 
             for i = 1, #directions do
