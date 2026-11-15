@@ -481,8 +481,23 @@ async function saveTelegramData() {
     }
 }
 
-document.getElementById('logoutBtn').addEventListener('click', function (e) {
+document.getElementById('logoutBtn').addEventListener('click', async function (e) {
     e.preventDefault();
+    const token = getToken();
+    if (token) {
+        try {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 3000);
+            await fetch(API_BASE + '/user/logout', {
+                method: 'POST',
+                headers: { 'Authorization': 'Bearer ' + token },
+                signal: controller.signal
+            });
+            clearTimeout(timer);
+        } catch (err) {
+            console.error('[menu] logout error:', err);
+        }
+    }
     localStorage.removeItem(KEY_TOKEN);
     localStorage.removeItem(KEY_USERNAME);
     sessionStorage.removeItem(KEY_TOKEN);
