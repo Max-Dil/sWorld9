@@ -24,6 +24,8 @@ local set_key = function (user_id, set_clause, value)
         local n = #value
         value[n + 1] = user_id
         res, err = sqlite:execute(sql, table.unpack(value, 1, n + 1))
+    elseif value == nil then
+        res, err = sqlite:execute(sql, user_id)
     else
         res, err = sqlite:execute(sql, value, user_id)
     end

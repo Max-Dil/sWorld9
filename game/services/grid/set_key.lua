@@ -32,6 +32,8 @@ local set_key = function (x, y, set_clause, value)
         value[n + 1] = x
         value[n + 2] = y
         res, err = sqlite:execute(sql, table.unpack(value, 1, n + 2))
+    elseif value == nil then
+        res, err = sqlite:execute(sql, x, y)
     else
         res, err = sqlite:execute(sql, value, x, y)
     end

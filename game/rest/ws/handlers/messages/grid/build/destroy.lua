@@ -30,7 +30,7 @@ local destroy = function (result, data, ws)
 
     local tx_error
     local tx_callback = function ()
-        local row, row_err = grid_get_key(x, y, "user_id", true)
+        local row, row_err = grid_get_key(x, y, "user_id, build_timer", true)
 
         if not row then
             tx_error = row_err or "grid.cell_not_found"
@@ -45,6 +45,16 @@ local destroy = function (result, data, ws)
             logs:write("warning",
                 string.format("[rest/ws/handlers/messages/grid/build/destroy.lua] Клетка не принадлежит игроку. user_id: %d, владелец: %s, X: %d, Y: %d",
                     user_id, tostring(row[1]), x, y))
+            error(tx_error)
+        end
+
+        local build_timer = row[2]
+
+        if type(build_timer) == "number" and build_timer > os.time() then
+            tx_error = "build.cell_locked"
+            logs:write("warning",
+                string.format("[rest/ws/handlers/messages/grid/build/destroy.lua] Здание заблокировано, снос запрещён. user_id: %d, X: %d, Y: %d, build_timer: %d",
+                    user_id, x, y, build_timer))
             error(tx_error)
         end
 

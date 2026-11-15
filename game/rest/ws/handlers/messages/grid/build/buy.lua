@@ -4,6 +4,7 @@ local grid_get = require("services.grid.get")
 local grid_get_key = require("services.grid.get_key")
 local build_buy = require("services.grid.build.buy")
 local build_create = require("services.grid.build.create")
+local build_lock = require("services.grid.build.lock")
 local build_type_id = require("states.build.type_id")
 local transaction = require("services.transaction")
 local messages = require("rest.ws.modules.messages")
@@ -80,6 +81,16 @@ local buy = function (result, data, ws)
             logs:write("error",
                 string.format("[rest/ws/handlers/messages/grid/build/buy.lua] Ошибка создания здания. user_id: %d, X: %d, Y: %d, build_type: %d, ошибка: %s",
                     user_id, x, y, build_type, tostring(create_err)))
+            error(tx_error)
+        end
+
+        local ok_lock, lock_err = build_lock(x, y)
+
+        if not ok_lock then
+            tx_error = lock_err or "build.lock_failed"
+            logs:write("error",
+                string.format("[rest/ws/handlers/messages/grid/build/buy.lua] Ошибка блокировки здания. user_id: %d, X: %d, Y: %d, build_type: %d, ошибка: %s",
+                    user_id, x, y, build_type, tostring(lock_err)))
             error(tx_error)
         end
     end

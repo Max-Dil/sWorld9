@@ -325,7 +325,7 @@ I18N_LOCALES.ru = {
     "unit.limit_reached": "Недостаточно военного места. Постройте или улучшите Дома",
     "unit.produce_forbidden": "Это здание не производит таких юнитов",
     "unit.batch_exceeded": "Превышен лимит найма за приказ",
-    "build.cell_locked": "Здание ещё не достроено",
+    "build.cell_locked": "Здание временно заблокировано",
     "unit.info_failed": "Не удалось получить данные юнита",
     "unit.move_failed": "Не удалось переместить юнит",
     "unit.move_success": "Юнит перемещён",

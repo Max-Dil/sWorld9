@@ -325,7 +325,7 @@ I18N_LOCALES.en = {
     "unit.limit_reached": "Not enough military space. Build or upgrade Houses",
     "unit.produce_forbidden": "This building cannot produce these units",
     "unit.batch_exceeded": "Recruit limit per order exceeded",
-    "build.cell_locked": "The building is not finished yet",
+    "build.cell_locked": "The building is temporarily locked",
     "unit.info_failed": "Failed to get unit data",
     "unit.move_failed": "Failed to move the unit",
     "unit.move_success": "Unit moved",

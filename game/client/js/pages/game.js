@@ -204,6 +204,12 @@ document.addEventListener('DOMContentLoaded', async function () {
         return remaining > 0 ? remaining : 0;
     }
 
+    function getCellBuildTimerRemaining(cell) {
+        if (typeof cell?.build_timer !== 'number' || cell.build_timer <= 0) return 0;
+        const remaining = cell.build_timer - Math.floor(Date.now() / 1000);
+        return remaining > 0 ? remaining : 0;
+    }
+
     function getSplitNeighborState(n, ownerId) {
         if (!n) return { status: 'none', color: null };
         const hasArmy = typeof n.army_type === 'number' && typeof n.army_count === 'number' && n.army_count > 0;
@@ -246,7 +252,8 @@ document.addEventListener('DOMContentLoaded', async function () {
             user: userData,
             images: cellImageSource(),
             destroy_timer: getCellRemoveRemaining(),
-            unit_timer: getCellUnitTimerRemaining(cell)
+            unit_timer: getCellUnitTimerRemaining(cell),
+            build_timer: getCellBuildTimerRemaining(cell)
         };
         if (!cell) return data;
         data.wood = cell.wood ?? 0;

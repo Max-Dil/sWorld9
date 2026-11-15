@@ -51,6 +51,11 @@ let recruitTimerLabel = null;
 let splitBtn = null;
 let splitTimerLabel = null;
 let busyTimerSeconds = 0;
+let upgradeBtn = null;
+let upgradeTimerLabel = null;
+let demolishBtn = null;
+let demolishTimerLabel = null;
+let buildTimerSeconds = 0;
 
 function text(key, params) {
     return window.i18n ? window.i18n.t(key, params) : key;
@@ -199,6 +204,11 @@ function close() {
         splitBtn = null;
         splitTimerLabel = null;
         busyTimerSeconds = 0;
+        upgradeBtn = null;
+        upgradeTimerLabel = null;
+        demolishBtn = null;
+        demolishTimerLabel = null;
+        buildTimerSeconds = 0;
         resetBuildMenus();
         if (restoreBtn) {
             restoreBtn.remove();
@@ -248,6 +258,26 @@ function stopTimer() {
     }
 }
 
+function updateRecruitLock() {
+    if (!recruitBtn) return;
+    const remain = busyTimerSeconds > buildTimerSeconds ? busyTimerSeconds : buildTimerSeconds;
+    if (remain > 0) {
+        recruitBtn.classList.add('ci-btn-off');
+        if (recruitTimerLabel) {
+            recruitTimerLabel.textContent = formatTimer(remain);
+        } else {
+            recruitTimerLabel = element('small', undefined, formatTimer(remain));
+            recruitBtn.appendChild(recruitTimerLabel);
+        }
+        return;
+    }
+    recruitBtn.classList.remove('ci-btn-off');
+    if (recruitTimerLabel) {
+        recruitTimerLabel.remove();
+        recruitTimerLabel = null;
+    }
+}
+
 function tickTimer() {
     if (timerSeconds > 0) {
         timerSeconds -= 1;
@@ -264,14 +294,8 @@ function tickTimer() {
     if (busyTimerSeconds > 0) {
         busyTimerSeconds -= 1;
         if (busyTimerSeconds > 0) {
-            if (recruitTimerLabel) recruitTimerLabel.textContent = formatTimer(busyTimerSeconds);
             if (splitTimerLabel) splitTimerLabel.textContent = formatTimer(busyTimerSeconds);
         } else {
-            if (recruitBtn) recruitBtn.classList.remove('ci-btn-off');
-            if (recruitTimerLabel) {
-                recruitTimerLabel.remove();
-                recruitTimerLabel = null;
-            }
             if (splitBtn) splitBtn.classList.remove('ci-btn-off');
             if (splitTimerLabel) {
                 splitTimerLabel.remove();
@@ -279,7 +303,26 @@ function tickTimer() {
             }
         }
     }
-    if (timerSeconds <= 0 && busyTimerSeconds <= 0) stopTimer();
+    if (buildTimerSeconds > 0) {
+        buildTimerSeconds -= 1;
+        if (buildTimerSeconds > 0) {
+            if (upgradeTimerLabel) upgradeTimerLabel.textContent = formatTimer(buildTimerSeconds);
+            if (demolishTimerLabel) demolishTimerLabel.textContent = formatTimer(buildTimerSeconds);
+        } else {
+            if (upgradeBtn) upgradeBtn.classList.remove('ci-btn-off');
+            if (upgradeTimerLabel) {
+                upgradeTimerLabel.remove();
+                upgradeTimerLabel = null;
+            }
+            if (demolishBtn) demolishBtn.classList.remove('ci-btn-off');
+            if (demolishTimerLabel) {
+                demolishTimerLabel.remove();
+                demolishTimerLabel = null;
+            }
+        }
+    }
+    updateRecruitLock();
+    if (timerSeconds <= 0 && busyTimerSeconds <= 0 && buildTimerSeconds <= 0) stopTimer();
 }
 
 async function requestDestroy() {
@@ -337,10 +380,11 @@ function addBuildButton(acts) {
 
 function addRecruitButton(acts, cell) {
     busyTimerSeconds = Number(cell.unit_timer) || 0;
-    recruitBtn = element('button', 'ci-btn' + (busyTimerSeconds > 0 ? ' ci-btn-off' : ''), text('cell.recruit'));
+    const remain = busyTimerSeconds > buildTimerSeconds ? busyTimerSeconds : buildTimerSeconds;
+    recruitBtn = element('button', 'ci-btn' + (remain > 0 ? ' ci-btn-off' : ''), text('cell.recruit'));
     recruitBtn.type = 'button';
-    if (busyTimerSeconds > 0) {
-        recruitTimerLabel = element('small', undefined, formatTimer(busyTimerSeconds));
+    if (remain > 0) {
+        recruitTimerLabel = element('small', undefined, formatTimer(remain));
         recruitBtn.appendChild(recruitTimerLabel);
     }
     recruitBtn.addEventListener('click', openRecruitScreen);
@@ -360,22 +404,33 @@ function addSplitButton(acts, cell) {
 }
 
 function addUpgradeButton(acts) {
-    const btn = element('button', 'ci-btn', text('cell.upgrade'));
+    const btn = element('button', 'ci-btn' + (buildTimerSeconds > 0 ? ' ci-btn-off' : ''), text('cell.upgrade'));
     btn.type = 'button';
+    if (buildTimerSeconds > 0) {
+        upgradeTimerLabel = element('small', undefined, formatTimer(buildTimerSeconds));
+        btn.appendChild(upgradeTimerLabel);
+    }
     btn.addEventListener('click', openUpgradeScreen);
+    upgradeBtn = btn;
     acts.appendChild(btn);
 }
 
 function addDemolishButton(acts) {
-    const btn = element('button', 'ci-btn ci-btn-red', text('cell.destroy_building'));
+    const btn = element('button', 'ci-btn ci-btn-red' + (buildTimerSeconds > 0 ? ' ci-btn-off' : ''), text('cell.destroy_building'));
     btn.type = 'button';
+    if (buildTimerSeconds > 0) {
+        demolishTimerLabel = element('small', undefined, formatTimer(buildTimerSeconds));
+        btn.appendChild(demolishTimerLabel);
+    }
     btn.addEventListener('click', openDemolishScreen);
+    demolishBtn = btn;
     acts.appendChild(btn);
 }
 
 function buildActions(cell) {
     const acts = element('div', 'ci-acts');
     acts.appendChild(element('div', 'ci-label', text('cell.actions')));
+    buildTimerSeconds = Number(cell.build_timer) || 0;
     if (cell.can_build) addBuildButton(acts);
     if (cell.can_recruit) addRecruitButton(acts, cell);
     if (cell.own && cell.build_name && cell.build_level_max && cell.build_level < cell.build_level_max) {
@@ -664,7 +719,7 @@ function buildDemolishScreen() {
 }
 
 function openUpgradeScreen() {
-    if (!overlay || !cellData || !cellData.build_name) return;
+    if (!overlay || !cellData || !cellData.build_name || buildTimerSeconds > 0) return;
     if (!upgradeScreen) {
         upgradeScreen = buildUpgradeScreen();
         panel.appendChild(upgradeScreen);
@@ -674,7 +729,7 @@ function openUpgradeScreen() {
 }
 
 function openDemolishScreen() {
-    if (!overlay || !cellData || !cellData.build_name) return;
+    if (!overlay || !cellData || !cellData.build_name || buildTimerSeconds > 0) return;
     if (!demolishScreen) {
         demolishScreen = buildDemolishScreen();
         panel.appendChild(demolishScreen);
@@ -1008,7 +1063,7 @@ function buildRecruitScreen() {
 }
 
 function openRecruitScreen() {
-    if (!overlay || !cellData || !cellData.states || !cellData.build_name || busyTimerSeconds > 0) return;
+    if (!overlay || !cellData || !cellData.states || !cellData.build_name || busyTimerSeconds > 0 || buildTimerSeconds > 0) return;
     if (!recruitScreen) {
         recruitScreen = buildRecruitScreen();
         panel.appendChild(recruitScreen);
@@ -1236,6 +1291,11 @@ function open(x, y, cell) {
     splitBtn = null;
     splitTimerLabel = null;
     busyTimerSeconds = 0;
+    upgradeBtn = null;
+    upgradeTimerLabel = null;
+    demolishBtn = null;
+    demolishTimerLabel = null;
+    buildTimerSeconds = 0;
 
     overlay = element('div', 'ci-overlay ci-entering');
     panel = element('div', 'ci-panel');
