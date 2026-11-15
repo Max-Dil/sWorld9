@@ -3,6 +3,7 @@ local sqlite = require("db.sqlite.sqlite")
 local logs = require("luhtp.logs")
 local unit_price = require("states.unit.price")
 local unit_growth = require("states.unit.growth")
+local unit_limit = require("states.unit.limit")
 local unit_id_type = require("states.unit.id_type")
 local resource_type_id = require("states.resource.type_id")
 local user_get_key = require("services.user.get_key")
@@ -43,7 +44,7 @@ local buy = function (user_id, army_type, army_count)
         return nil, "unit.price_type_missing"
     end
 
-    local row, err = user_get_key(user_id, "count_" .. unit_name .. ", wood, stone, iron, gold, money", true)
+    local row, err = user_get_key(user_id, "count_" .. unit_name .. ", wood, stone, iron, gold, money, military, limit_military", true)
 
     if not row then
         logs:write("error",
@@ -58,6 +59,32 @@ local buy = function (user_id, army_type, army_count)
     local have_iron = row[4]
     local have_gold = row[5]
     local have_money = row[6]
+    local military = row[7]
+    local limit_military = row[8]
+
+    if type(military) ~= "number" or type(limit_military) ~= "number" then
+        logs:write("error",
+            string.format("[services/grid/unit/buy.lua] Некорректные данные военного лимита. user_id: %d, military: %s, limit_military: %s",
+                user_id, tostring(military), tostring(limit_military)))
+        return nil, "common.player_not_found"
+    end
+
+    local unit_space = unit_limit[army_type]
+    if type(unit_space) ~= "number" or unit_space <= 0 then
+        logs:write("warning",
+            string.format("[services/grid/unit/buy.lua] Не задано военное место для типа юнита. user_id: %d, army_type: %d",
+                user_id, army_type))
+        return nil, "unit.type_unknown"
+    end
+
+    local need_space = army_count * unit_space
+
+    if military + need_space > limit_military then
+        logs:write("warning",
+            string.format("[services/grid/unit/buy.lua] Недостаточно военного места. user_id: %d, army_type: %d, army_count: %d, military: %d, limit_military: %d, need_space: %d",
+                user_id, army_type, army_count, military, limit_military, need_space))
+        return nil, "unit.limit_reached"
+    end
 
     local growth = unit_growth[army_type] or 0
     local multiplier_total = army_count

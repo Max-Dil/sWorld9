@@ -198,6 +198,12 @@ document.addEventListener('DOMContentLoaded', async function () {
         return remaining > 0 ? remaining : 0;
     }
 
+    function getCellRecruitRemaining(cell) {
+        if (typeof cell?.unit_timer !== 'number' || cell.unit_timer <= 0) return 0;
+        const remaining = cell.unit_timer - Math.floor(Date.now() / 1000);
+        return remaining > 0 ? remaining : 0;
+    }
+
     function getCellMenuData(cell) {
         const own = !!cell && cell.user_id === userData.id;
         const data = {
@@ -207,7 +213,8 @@ document.addEventListener('DOMContentLoaded', async function () {
             states: states,
             user: userData,
             images: cellImageSource(),
-            destroy_timer: getCellRemoveRemaining()
+            destroy_timer: getCellRemoveRemaining(),
+            recruit_timer: getCellRecruitRemaining(cell)
         };
         if (!cell) return data;
         data.wood = cell.wood ?? 0;

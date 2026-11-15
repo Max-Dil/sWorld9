@@ -6,6 +6,7 @@ local transaction = require("services.transaction")
 local build_check = require("services.grid.build.check")
 local build_demolish = require("services.grid.build.demolish")
 local unit_id_type = require("states.unit.id_type")
+local unit_limit = require("states.unit.limit")
 local grid_get_key = require("services.grid.get_key")
 local cell_check = require("services.grid.cell.check")
 
@@ -75,6 +76,22 @@ local remove = function (x, y)
                         string.format("[services/grid/cell/remove.lua] Ошибка обновления счётчика юнитов. army_id: %d, колонка: %s, army_count: %f, ошибка: %s",
                             army_id, count_col, army_count, tostring(unit_err) or tostring(sqlite:errmsg())))
                     error(tx_error)
+                end
+
+                local unit_space = unit_limit[army_type]
+
+                if type(unit_space) == "number" and unit_space > 0 then
+                    local freed_space = math.floor(army_count * unit_space)
+
+                    local ok_military, mil_err = sqlite:execute("UPDATE users SET military = MAX(military - ?, 0) WHERE id = ?;", freed_space, army_id)
+
+                    if ok_military ~= sqlite.DONE then
+                        tx_error = "unit.remove_failed"
+                        logs:write("error",
+                            string.format("[services/grid/cell/remove.lua] Ошибка обновления занятого военного места. army_id: %d, freed_space: %d, ошибка: %s",
+                                army_id, freed_space, tostring(mil_err) or tostring(sqlite:errmsg())))
+                        error(tx_error)
+                    end
                 end
             end
         end

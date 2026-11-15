@@ -391,6 +391,43 @@ html.ci-open {
     font-size: 10px;
 }
 
+.ci-recruit-side {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    align-items: stretch;
+}
+
+.ci-count {
+    width: 100%;
+    min-height: 30px;
+    padding: 4px 8px;
+    font-family: inherit;
+    font-size: 12px;
+    color: #eeeeee;
+    background: #0a0a0a;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 6px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.ci-count:focus {
+    outline: none;
+    border-color: rgba(255, 255, 255, 0.3);
+}
+
+.ci-count::-webkit-outer-spin-button,
+.ci-count::-webkit-inner-spin-button {
+    appearance: none;
+    margin: 0;
+}
+
+.ci-count {
+    appearance: textfield;
+    -moz-appearance: textfield;
+}
+
 .ci-acts {
     grid-column: 1 / -1;
     display: grid;

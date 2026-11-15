@@ -18,6 +18,8 @@ let mainScreen = null;
 let infoScreen = null;
 let buildScreen = null;
 let buildList = null;
+let recruitScreen = null;
+let recruitList = null;
 let upgradeScreen = null;
 let demolishScreen = null;
 let upgradePriceBox = null;
@@ -38,6 +40,9 @@ let destroyBtn = null;
 let timerLabel = null;
 let timerSeconds = 0;
 let timerInterval = null;
+let recruitBtn = null;
+let recruitTimerLabel = null;
+let recruitTimerSeconds = 0;
 
 function text(key, params) {
     return window.i18n ? window.i18n.t(key, params) : key;
@@ -100,7 +105,7 @@ function buildTile(cell) {
 }
 
 function showScreen(screen) {
-    const screens = [mainScreen, infoScreen, buildScreen, upgradeScreen, demolishScreen];
+    const screens = [mainScreen, infoScreen, buildScreen, recruitScreen, upgradeScreen, demolishScreen];
     for (let i = 0; i < screens.length; i++) {
         const item = screens[i];
         if (item) item.hidden = item !== screen;
@@ -110,6 +115,8 @@ function showScreen(screen) {
 function resetBuildMenus() {
     buildScreen = null;
     buildList = null;
+    recruitScreen = null;
+    recruitList = null;
     upgradeScreen = null;
     demolishScreen = null;
     upgradePriceBox = null;
@@ -162,6 +169,9 @@ function close() {
         destroyBtn = null;
         timerLabel = null;
         timerSeconds = 0;
+        recruitBtn = null;
+        recruitTimerLabel = null;
+        recruitTimerSeconds = 0;
         resetBuildMenus();
         if (restoreBtn) {
             restoreBtn.remove();
@@ -212,19 +222,31 @@ function stopTimer() {
 }
 
 function tickTimer() {
-    if (!destroyBtn) return;
-    timerSeconds -= 1;
     if (timerSeconds > 0) {
-        if (timerLabel) timerLabel.textContent = formatTimer(timerSeconds);
-        return;
+        timerSeconds -= 1;
+        if (timerSeconds > 0) {
+            if (timerLabel) timerLabel.textContent = formatTimer(timerSeconds);
+        } else {
+            destroyBtn.classList.remove('ci-btn-off');
+            if (timerLabel) {
+                timerLabel.remove();
+                timerLabel = null;
+            }
+        }
     }
-    timerSeconds = 0;
-    destroyBtn.classList.remove('ci-btn-off');
-    if (timerLabel) {
-        timerLabel.remove();
-        timerLabel = null;
+    if (recruitTimerSeconds > 0) {
+        recruitTimerSeconds -= 1;
+        if (recruitTimerSeconds > 0) {
+            if (recruitTimerLabel) recruitTimerLabel.textContent = formatTimer(recruitTimerSeconds);
+        } else {
+            recruitBtn.classList.remove('ci-btn-off');
+            if (recruitTimerLabel) {
+                recruitTimerLabel.remove();
+                recruitTimerLabel = null;
+            }
+        }
     }
-    stopTimer();
+    if (timerSeconds <= 0 && recruitTimerSeconds <= 0) stopTimer();
 }
 
 async function requestDestroy() {
@@ -267,7 +289,6 @@ function addAction(acts, key, cls, sub) {
     btn.type = 'button';
     if (sub) btn.appendChild(element('small', undefined, sub));
     btn.addEventListener('click', () => {
-        console.log(text(key));
         if (key === 'cell.info') showScreen(infoScreen);
     });
     acts.appendChild(btn);
@@ -278,6 +299,18 @@ function addBuildButton(acts) {
     btn.type = 'button';
     btn.addEventListener('click', openBuildScreen);
     acts.appendChild(btn);
+}
+
+function addRecruitButton(acts, cell) {
+    recruitTimerSeconds = Number(cell.recruit_timer) || 0;
+    recruitBtn = element('button', 'ci-btn' + (recruitTimerSeconds > 0 ? ' ci-btn-off' : ''), text('cell.recruit'));
+    recruitBtn.type = 'button';
+    if (recruitTimerSeconds > 0) {
+        recruitTimerLabel = element('small', undefined, formatTimer(recruitTimerSeconds));
+        recruitBtn.appendChild(recruitTimerLabel);
+    }
+    recruitBtn.addEventListener('click', openRecruitScreen);
+    acts.appendChild(recruitBtn);
 }
 
 function addUpgradeButton(acts) {
@@ -298,7 +331,7 @@ function buildActions(cell) {
     const acts = element('div', 'ci-acts');
     acts.appendChild(element('div', 'ci-label', text('cell.actions')));
     if (cell.can_build) addBuildButton(acts);
-    if (cell.can_recruit) addAction(acts, 'cell.recruit', '');
+    if (cell.can_recruit) addRecruitButton(acts, cell);
     if (cell.own && cell.build_name && cell.build_level_max && cell.build_level < cell.build_level_max) {
         addUpgradeButton(acts);
     }
@@ -731,6 +764,208 @@ function openBuildScreen() {
     showScreen(buildScreen);
 }
 
+function unitTypeIdList(unitTypes) {
+    const ids = unitTypes instanceof Map ? Array.from(unitTypes.keys()) : Object.keys(unitTypes);
+    const list = [];
+    for (let i = 0; i < ids.length; i++) {
+        const id = Number(ids[i]);
+        if (Number.isInteger(id) && id >= 0) list.push(id);
+    }
+    list.sort((a, b) => a - b);
+    return list;
+}
+
+function haveResources(user) {
+    return {
+        money: user.money ?? 0,
+        wood: user.wood ?? 0,
+        stone: user.stone ?? 0,
+        iron: user.iron ?? 0,
+        gold: user.gold ?? 0
+    };
+}
+
+function updateRecruitItem(item) {
+    const cell = cellData;
+    const user = cell.user || {};
+    const raw = Number(item.input.value);
+    const valid = Number.isFinite(raw) && raw >= 1;
+    const count = valid ? Math.min(Math.trunc(raw), item.maxBatch) : 1;
+    if (valid && String(count) !== item.input.value) item.input.value = String(count);
+    const price = getPrice(cell.states, user, null, { kind: 'unit', unit_type: item.unitType, count });
+    item.priceLine.textContent = '';
+    let lack = false;
+    if (price) {
+        const have = haveResources(user);
+        for (let i = 0; i < RESOURCE_ORDER.length; i++) {
+            const res = RESOURCE_ORDER[i];
+            const need = price[res];
+            if (!need || need <= 0) continue;
+            const span = element('span', undefined, resourceLabel(res) + ' ' + Math.floor(have[res] ?? 0) + '/' + need);
+            if ((have[res] ?? 0) < need) {
+                span.classList.add('ci-lack');
+                lack = true;
+            }
+            item.priceLine.appendChild(span);
+        }
+    }
+    const limit = getStateValue(cell.states?.unit?.limit, item.unitType) ?? 0;
+    const needSpace = count * limit;
+    const occupied = user.military ?? 0;
+    const capacity = user.limit_military ?? 0;
+    const noSpace = occupied + needSpace > capacity;
+    item.spaceLine.textContent = '';
+    const spaceSpan = element('span', undefined, text('cell.military_space') + ' ' + occupied + '/' + capacity + ' +' + needSpace);
+    if (noSpace) spaceSpan.classList.add('ci-lack');
+    item.spaceLine.appendChild(spaceSpan);
+    item.btn.textContent = text('cell.recruit_action');
+    if (!valid) {
+        item.btn.disabled = true;
+        return;
+    }
+    if (noSpace) {
+        item.btn.disabled = true;
+        item.btn.appendChild(element('small', undefined, text('cell.recruit_no_space')));
+        return;
+    }
+    if (!price || lack) {
+        item.btn.disabled = true;
+        item.btn.appendChild(element('small', undefined, text('cell.build_lack')));
+        return;
+    }
+    item.btn.disabled = false;
+}
+
+function requestRecruit(unitType, count, btn) {
+    if (!overlay || btn.disabled) return;
+    btn.disabled = true;
+    sendCallbackMessage("grid_unit_buy", function (err) {
+        if (!overlay) return;
+        if (err) {
+            showNotification(err.message || text('cell.recruit_failed'), "error");
+            btn.disabled = false;
+            return;
+        }
+        showNotification(text('cell.recruit_success'), 'success');
+        close();
+        sendMessage("user_get_data");
+    }, { x: cellX, y: cellY, army_type: unitType, army_count: count });
+}
+
+function buildRecruitItem(production, unitType, level) {
+    const cell = cellData;
+    const images = cell.images || {};
+    const unitName = getStateValue(cell.states?.unit?.id_type, unitType);
+    if (!unitName) return null;
+    const levels = getStateValue(production, unitType);
+    const maxBatch = getStateValue(levels, level);
+    if (!maxBatch || maxBatch <= 0) return null;
+    const item = element('div', 'ci-build-item');
+    const tile = element('div', 'ci-build-icon');
+    const img = images[unitName + '.png'];
+    if (img) {
+        const el = document.createElement('img');
+        el.src = img.src;
+        el.alt = '';
+        el.draggable = false;
+        tile.appendChild(el);
+    } else {
+        tile.appendChild(element('div', 'ci-build-noimg', '?'));
+    }
+    item.appendChild(tile);
+    const info = element('div', 'ci-build-info');
+    info.appendChild(element('div', 'ci-build-name', text('cell.unit_' + unitName)));
+    info.appendChild(element('div', 'ci-note', text('cell.recruit_max', { max: maxBatch })));
+    const priceLine = element('div', 'ci-build-price');
+    info.appendChild(priceLine);
+    const spaceLine = element('div', 'ci-build-price');
+    info.appendChild(spaceLine);
+    item.appendChild(info);
+    const side = element('div', 'ci-recruit-side');
+    const input = element('input', 'ci-count');
+    input.type = 'number';
+    input.inputMode = 'numeric';
+    input.min = '1';
+    input.max = String(maxBatch);
+    input.value = '1';
+    input.setAttribute('aria-label', text('cell.recruit_count'));
+    const btn = element('button', 'ci-btn ci-build-btn', text('cell.recruit_action'));
+    btn.type = 'button';
+    const refs = {
+        unitType: unitType,
+        maxBatch: maxBatch,
+        input: input,
+        priceLine: priceLine,
+        spaceLine: spaceLine,
+        btn: btn
+    };
+    const update = () => updateRecruitItem(refs);
+    input.addEventListener('input', update);
+    input.addEventListener('change', () => {
+        const raw = Number(input.value);
+        if (Number.isFinite(raw) && raw >= 1) input.value = String(Math.min(Math.trunc(raw), maxBatch));
+        else input.value = '1';
+        update();
+    });
+    btn.addEventListener('click', () => {
+        const raw = Number(input.value);
+        const count = Number.isFinite(raw) && raw >= 1 ? Math.min(Math.trunc(raw), maxBatch) : 0;
+        if (count > 0 && !btn.disabled) requestRecruit(unitType, count, btn);
+    });
+    side.appendChild(input);
+    side.appendChild(btn);
+    item.appendChild(side);
+    updateRecruitItem(refs);
+    return item;
+}
+
+function renderRecruitList() {
+    const cell = cellData;
+    recruitList.textContent = '';
+    const states = cell.states;
+    const level = cell.build_level || 1;
+    const production = states?.build?.unit ? getStateValue(states.build.unit, cell.build_type) : null;
+    if (!production || !states?.unit?.id_type || !states?.unit?.limit) {
+        recruitList.appendChild(element('div', 'ci-note ci-note-err', text('cell.price_error')));
+        return;
+    }
+    const ids = unitTypeIdList(production);
+    let any = false;
+    for (let i = 0; i < ids.length; i++) {
+        const item = buildRecruitItem(production, ids[i], level);
+        if (!item) continue;
+        recruitList.appendChild(item);
+        any = true;
+    }
+    if (!any) {
+        recruitList.appendChild(element('div', 'ci-note ci-note-err', text('cell.recruit_empty')));
+    }
+}
+
+function buildRecruitScreen() {
+    const cell = cellData;
+    const level = cell.build_level || 1;
+    const screen = element('div', 'ci-screen');
+    screen.hidden = true;
+    const subtitle = cell.build_level_max
+        ? buildName(cell) + ' · ' + text('cell.building_level', { level: level, max: cell.build_level_max })
+        : buildName(cell);
+    screen.appendChild(buildHeader(text('cell.recruit_title'), subtitle, true));
+    recruitList = element('div', 'ci-build-list');
+    screen.appendChild(recruitList);
+    renderRecruitList();
+    return screen;
+}
+
+function openRecruitScreen() {
+    if (!overlay || !cellData || !cellData.states || !cellData.build_name || recruitTimerSeconds > 0) return;
+    if (!recruitScreen) {
+        recruitScreen = buildRecruitScreen();
+        panel.appendChild(recruitScreen);
+    }
+    showScreen(recruitScreen);
+}
+
 function buildGrab() {
     const grab = element('button', 'ci-grab');
     grab.type = 'button';
@@ -778,6 +1013,9 @@ function open(x, y, cell) {
     destroyBtn = null;
     timerLabel = null;
     timerSeconds = 0;
+    recruitBtn = null;
+    recruitTimerLabel = null;
+    recruitTimerSeconds = 0;
 
     overlay = element('div', 'ci-overlay ci-entering');
     panel = element('div', 'ci-panel');
@@ -788,7 +1026,7 @@ function open(x, y, cell) {
     panel.appendChild(infoScreen);
     overlay.appendChild(panel);
 
-    if (timerSeconds > 0) timerInterval = setInterval(tickTimer, 1000);
+    if (timerSeconds > 0 || recruitTimerSeconds > 0) timerInterval = setInterval(tickTimer, 1000);
 
     overlay.addEventListener('pointerdown', handlePointerDown);
     overlay.addEventListener('keydown', handleKeydown);

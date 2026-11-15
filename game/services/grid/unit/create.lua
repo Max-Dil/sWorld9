@@ -3,6 +3,7 @@ local logs = require("luhtp.logs")
 local cell_check = require("services.grid.cell.check")
 local unit_get = require("services.grid.unit.get")
 local unit_id_type = require("states.unit.id_type")
+local unit_limit = require("states.unit.limit")
 local transaction = require("services.transaction")
 local grid_set_key = require("services.grid.set_key")
 local user_get_key = require("services.user.get_key")
@@ -75,6 +76,16 @@ local create = function (x, y, army_type, army_count, user_id)
     end
 
     local count_col = "count_" .. unit_name
+    local unit_space = unit_limit[army_type]
+
+    if type(unit_space) ~= "number" or unit_space <= 0 then
+        logs:write("warning",
+            string.format("[services/grid/unit/create.lua] Не задано военное место для типа юнита. army_type: %d",
+                army_type))
+        return nil, "unit.army_type_unknown"
+    end
+
+    local need_space = army_count * unit_space
 
     local tx_error
     local tx_callback = function ()
@@ -106,6 +117,29 @@ local create = function (x, y, army_type, army_count, user_id)
             logs:write("error",
                 string.format("[services/grid/unit/create.lua] Ошибка обновления счётчика юнитов. user_id: %d, колонка: %s, army_count: %f, ошибка: %s",
                     user_id, count_col, army_count, tostring(count_err)))
+            error(tx_error)
+        end
+
+        local current_military, mil_get_err = user_get_key(user_id, "military")
+
+        if not current_military then
+            tx_error = mil_get_err or "Ошибка получения занятого военного места"
+            logs:write("error",
+                string.format("[services/grid/unit/create.lua] Ошибка получения занятого военного места. user_id: %d, ошибка: %s",
+                    user_id, tostring(mil_get_err)))
+            error(tx_error)
+        end
+
+        local new_military = current_military + need_space
+        if new_military < 0 then new_military = 0 end
+
+        local ok_military, mil_set_err = user_set_key(user_id, "military = ?", new_military)
+
+        if not ok_military then
+            tx_error = mil_set_err or "Ошибка обновления занятого военного места"
+            logs:write("error",
+                string.format("[services/grid/unit/create.lua] Ошибка обновления занятого военного места. user_id: %d, new_military: %d, ошибка: %s",
+                    user_id, new_military, tostring(mil_set_err)))
             error(tx_error)
         end
     end

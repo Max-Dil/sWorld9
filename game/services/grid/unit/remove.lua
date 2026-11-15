@@ -4,6 +4,7 @@ local logs = require("luhtp.logs")
 local unit_check = require("services.grid.unit.check")
 local transaction = require("services.transaction")
 local unit_id_type = require("states.unit.id_type")
+local unit_limit = require("states.unit.limit")
 local user_set_key = require("services.user.set_key")
 
 local remove = function (x, y)
@@ -96,6 +97,23 @@ local remove = function (x, y)
                     string.format("[services/grid/unit/remove.lua] Ошибка обновления счётчика юнитов. user_id: %d, колонка: %s, army_count: %f, ошибка: %s",
                         user_id, count_col, army_count, tostring(err)))
                 error(tx_error)
+            end
+
+            local unit_space = unit_limit[army_type]
+
+            if type(unit_space) == "number" and unit_space > 0 then
+                local freed_space = math.floor(army_count * unit_space)
+
+                local ok_military, mil_err = user_set_key(user_id,
+                    "military = MAX(military - ?, 0)", freed_space)
+
+                if not ok_military then
+                    tx_error = "Ошибка обновления занятого военного места"
+                    logs:write("error",
+                        string.format("[services/grid/unit/remove.lua] Ошибка обновления занятого военного места. user_id: %d, freed_space: %d, ошибка: %s",
+                            user_id, freed_space, tostring(mil_err)))
+                    error(tx_error)
+                end
             end
         end
     end
