@@ -210,7 +210,6 @@ I18N_LOCALES.en = {
     "cell.iron": "Iron",
     "cell.gold": "Gold",
     "cell.actions": "Actions",
-    "cell.train_troops": "Train troops",
     "cell.build": "Build a structure",
     "cell.recruit": "Recruit troops",
     "cell.upgrade": "Upgrade structure",

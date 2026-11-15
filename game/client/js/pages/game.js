@@ -228,8 +228,6 @@ document.addEventListener('DOMContentLoaded', async function () {
         data.build_level_max = name ? buildingMaxLevels[name] || null : null;
         data.build_image = name ? cellImageSource()[name + level] || null : null;
         data.build_next_image = name ? cellImageSource()[name + (level + 1)] || null : null;
-        const housingType = states.build?.type_id?.housing;
-        data.can_train = housingType != null && cell.build_type === housingType;
         const unitTypes = states.build?.unit ? getStateValue(states.build.unit, cell.build_type) : null;
         data.can_recruit = !!unitTypes && (unitTypes instanceof Map ? unitTypes.size > 0 : Object.keys(unitTypes).length > 0);
         return data;

@@ -297,7 +297,6 @@ function addDemolishButton(acts) {
 function buildActions(cell) {
     const acts = element('div', 'ci-acts');
     acts.appendChild(element('div', 'ci-label', text('cell.actions')));
-    if (cell.can_train) addAction(acts, 'cell.train_troops', 'ci-btn-main');
     if (cell.can_build) addBuildButton(acts);
     if (cell.can_recruit) addAction(acts, 'cell.recruit', '');
     if (cell.own && cell.build_name && cell.build_level_max && cell.build_level < cell.build_level_max) {

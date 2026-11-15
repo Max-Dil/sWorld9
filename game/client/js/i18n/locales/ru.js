@@ -210,7 +210,6 @@ I18N_LOCALES.ru = {
     "cell.iron": "Железо",
     "cell.gold": "Золото",
     "cell.actions": "Действия",
-    "cell.train_troops": "Обучить военных",
     "cell.build": "Построить здание",
     "cell.recruit": "Нанять войска",
     "cell.upgrade": "Улучшить здание",
