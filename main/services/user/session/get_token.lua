@@ -37,15 +37,8 @@ local get_token = function (user_id)
     end
 
     if not token then
-        logs:write("info", string.format(
-            "[services/user/session/get_token.lua] Активная сессия не найдена. user_id: %d",
-                user_id))
         return nil, nil
     end
-
-    logs:write("info", string.format(
-        "[services/user/session/get_token.lua] Токен получен. user_id: %d",
-            user_id))
 
     return token
 end
