@@ -3,6 +3,7 @@ import { dialogs } from '/js/game/dialogs.js';
 import { showNotification } from '/js/game/notifications.js';
 import { sendCallbackMessage, sendMessage } from '/js/game/websockets.js';
 import { getPrice, getStateValue } from '/js/game/prices.js';
+import { buildCellGuide } from '/js/game/cell_guide.js';
 
 const EXIT_DURATION = 180;
 const NEUTRAL_COLOR = '#555';
@@ -481,7 +482,7 @@ function buildInfoScreen(cell) {
     const screen = element('div', 'ci-screen');
     screen.hidden = true;
     screen.appendChild(buildHeader(text('cell.info'), text('cell.title', { x: cellX, y: cellY }), true));
-    screen.appendChild(element('div', 'ci-info-empty'));
+    screen.appendChild(buildCellGuide(cell));
     return screen;
 }
 
