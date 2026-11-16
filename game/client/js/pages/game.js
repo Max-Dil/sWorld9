@@ -19,6 +19,7 @@ import { createEmojiSprites } from '/js/game/emojiSprites.js';
 import { showNotification } from '/js/game/notifications.js';
 import { dialogs, replaceNativeDialogs } from '/js/game/dialogs.js';
 import { gameSettings, openSettings } from '/js/game/settings.js';
+import { exitGame } from '/js/game/exit.js';
 import { cellInfo } from '/js/game/cell_info.js';
 import { updateStats, setMoveTimer } from '/js/game/update_stats.js';
 import { getPrice } from '/js/game/prices.js';
@@ -618,6 +619,11 @@ document.addEventListener('DOMContentLoaded', async function () {
     const settingsBtn = document.getElementById('btn-settings');
     if (settingsBtn) {
         settingsBtn.addEventListener('click', openSettings);
+    }
+
+    const exitBtn = document.getElementById('btn-exit');
+    if (exitBtn) {
+        exitBtn.addEventListener('click', exitGame);
     }
 
     const startGame = async function () {

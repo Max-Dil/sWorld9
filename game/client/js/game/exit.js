@@ -1,0 +1,37 @@
+// client/js/game/exit.js
+import { dialogs } from '/js/game/dialogs.js';
+import { closeWebSocket, MAIN_URL } from '/js/game/websockets.js';
+
+const KEY_TOKEN = 'authToken';
+const KEY_USERNAME = 'username';
+
+function text(key) {
+    return window.i18n ? window.i18n.t(key) : key;
+}
+
+function clearClientData() {
+    localStorage.removeItem(KEY_TOKEN);
+    localStorage.removeItem(KEY_USERNAME);
+    sessionStorage.removeItem(KEY_TOKEN);
+    sessionStorage.removeItem(KEY_USERNAME);
+}
+
+function leaveToMain() {
+    closeWebSocket();
+    clearClientData();
+    window.location.replace(MAIN_URL);
+}
+
+async function confirmExit() {
+    const confirmed = await dialogs.confirm({
+        tone: 'danger',
+        title: text('game.exit_title'),
+        message: text('game.exit_message'),
+        confirmText: text('game.exit_confirm')
+    });
+    if (confirmed) leaveToMain();
+}
+
+export function exitGame() {
+    confirmExit();
+}

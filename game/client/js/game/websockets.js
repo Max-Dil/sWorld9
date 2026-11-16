@@ -71,6 +71,13 @@ const sendCallbackMessage = (type, callback, payload = {}, timeout = 10000) => {
     }
 };
 
+const closeWebSocket = () => {
+    if (!websocket || websocket.readyState === WebSocket.CLOSED) return;
+    websocket.onclose = null;
+    websocket.close(1000);
+    websocket = null;
+};
+
 const connectWebSocket = (handle_message, currentToken) => {
     return new Promise((resolve, reject) => {
         websocket = new WebSocket(`${wsProtocol}//${window.location.host}/game/connect`);
@@ -171,4 +178,4 @@ const connectWebSocket = (handle_message, currentToken) => {
     });
 };
 
-export { sendAsyncMessage, sendMessage, sendCallbackMessage, connectWebSocket };
+export { sendAsyncMessage, sendMessage, sendCallbackMessage, connectWebSocket, closeWebSocket, MAIN_URL };
