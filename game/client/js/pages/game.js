@@ -407,6 +407,7 @@ document.addEventListener('DOMContentLoaded', async function () {
                 for (let dy = -moveRange; dy <= moveRange; dy++) {
                     for (let dx = -moveRange; dx <= moveRange; dx++) {
                         if (dx === 0 && dy === 0) continue;
+                        if (dx * dx + dy * dy > moveRange * moveRange) continue;
                         const tx = pixelX + dx;
                         const ty = pixelY + dy;
                         const target = grid[ty]?.[tx];
@@ -424,6 +425,7 @@ document.addEventListener('DOMContentLoaded', async function () {
                 for (let dy = -attackRange; dy <= attackRange; dy++) {
                     for (let dx = -attackRange; dx <= attackRange; dx++) {
                         if (dx === 0 && dy === 0) continue;
+                        if (dx * dx + dy * dy > attackRange * attackRange) continue;
                         const target = grid[pixelY + dy]?.[pixelX + dx];
                         if (target && target.user_id != null && target.user_id !== myId) {
                             attacks.push(pixelX + dx, pixelY + dy);
@@ -431,7 +433,7 @@ document.addEventListener('DOMContentLoaded', async function () {
                     }
                 }
 
-                selectUnit = { x: pixelX, y: pixelY, moves, attacks };
+                selectUnit = { x: pixelX, y: pixelY, range: moveRange, moves, attacks };
                 renderCache.needsRedraw = true;
                 return;
             }
@@ -1068,7 +1070,11 @@ document.addEventListener('DOMContentLoaded', async function () {
                     }
                 }
             } else if (selection) {
-                addBorder(selBatch, SEL_COLORS.own, px, py, Math.max(1, 2 / camera.scale));
+                const dx = x - selection.x;
+                const dy = y - selection.y;
+                if (dx * dx + dy * dy <= selection.range * selection.range) {
+                    addBorder(selBatch, SEL_COLORS.own, px, py, Math.max(1, 2 / camera.scale));
+                }
             }
 
             const buildTime = buildType != null && typeof cell.build_timer === 'number' ? lockLabel(cell.build_timer) : '';

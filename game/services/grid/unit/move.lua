@@ -3,6 +3,7 @@ local logs = require("luhtp.logs")
 local delay = require("services.grid.delay")
 local transaction = require("services.transaction")
 local unit_stat = require("states.unit.stat")
+local unit_in_range = require("services.grid.unit.range")
 local grid_get_key = require("services.grid.get_key")
 local grid_set_key = require("services.grid.set_key")
 local user_pay_energy = require("services.user.energy")
@@ -87,9 +88,8 @@ local move = function (x, y, tx, ty, user_id)
 
     local stat = unit_stat[army_type]
     local move_range = stat and stat.move or 0
-    local distance = math.max(math.abs(x - tx), math.abs(y - ty))
 
-    if distance < 1 or distance > move_range then
+    if not unit_in_range(x, y, tx, ty, move_range) then
         logs:write("warning", string.format(
             "[services/grid/unit/move.lua] Цель вне зоны перемещения. user_id: %d, x: %d, y: %d, tx: %d, ty: %d, range: %d",
                 user_id, x, y, tx, ty, move_range))
