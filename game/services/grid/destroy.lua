@@ -1,6 +1,6 @@
 -- game/services/grid/destroy.lua
-local config = require("libs.config")
 local logs = require("luhtp.logs")
+local delay = require("services.grid.delay")
 local cell_check = require("services.grid.cell.check")
 local grid_get_key = require("services.grid.get_key")
 local grid_remove = require("services.grid.remove")
@@ -8,8 +8,6 @@ local user_get_key = require("services.user.get_key")
 local user_set_key = require("services.user.set_key")
 local user_pay_energy = require("services.user.energy")
 local transaction = require("services.transaction")
-
-local delay_hours = config.get_number("MOVE_DELAY_HOURS") or 2
 
 local destroy = function (user_id, x, y)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 then
@@ -73,7 +71,7 @@ local destroy = function (user_id, x, y)
 
         local last_remove = user_row[1]
 
-        if type(last_remove) == "number" and last_remove > 0 and os.time() - last_remove < math.floor(delay_hours * 3600) then
+        if type(last_remove) == "number" and last_remove > 0 and os.time() - last_remove < delay.seconds() then
             tx_error = "grid.cell_remove_cooldown"
             logs:write("warning",
                 string.format("[services/grid/destroy.lua] Кулдаун удаления клетки ещё не прошёл. user_id: %d, последнее удаление: %d, X: %d, Y: %d",

@@ -1,6 +1,6 @@
 -- game/services/grid/unit/attack.lua
 local logs = require("luhtp.logs")
-local config = require("libs.config")
+local delay = require("services.grid.delay")
 local transaction = require("services.transaction")
 local unit_stat = require("states.unit.stat")
 local grid_get_key = require("services.grid.get_key")
@@ -121,8 +121,7 @@ local attack = function (x, y, tx, ty, user_id)
         return nil, "unit.attack_own"
     end
 
-    local delay_hours = config.get_number("MOVE_DELAY_HOURS") or 2
-    local unlock_time = os.time() + math.floor(delay_hours * 3600)
+    local unlock_time = delay.next_unlock_time()
 
     local tx_error
 
