@@ -3,9 +3,9 @@ local logs = require("luhtp.logs")
 local websocket = require("luhtp.ws")
 local messages = require("rest.ws.modules.messages")
 local handle_message = require("rest.ws.modules.handle_message")
-local cjson = require("cjson")
 local luaser = require("libs.luaser")
-local main_request = require("services.main.request")
+local delay = require("services.grid.delay")
+local session = require("services.main.session")
 local user_update_auth = require("services.user.update_auth")
 local config = require("libs.config")
 local user_check = require("services.user.check")
@@ -14,8 +14,6 @@ local admin_online = require("services.user.admin.online")
 local tick = require("tasks.works.tick")
 
 local max_connections_per_ip = config.get_number("WS_MAX_CONNECTIONS_PER_IP")
-local default_move_hours = 2
-local seconds_per_hour = 3600
 
 local sesssions = {}
 local ip_connections = {}
@@ -90,28 +88,12 @@ local connect = function (req, res, client_data)
             sesssions[token] = nil
         end
 
-        local responce, err = main_request("GET", "/user/profile", token)
+        local user, err = session.get_profile(token)
 
-        if not responce then
+        if not user then
             logs:write("warning",
                 string.format("[rest/http/routers/game/endpoints/connect.lua] Main server auth error: %s, Host: %s",
                     tostring(err), host))
-            return ws:__close_handler(4001, "auth_failed")
-        end
-
-        if responce.status ~= 200 then
-            logs:write("warning",
-                string.format("[rest/http/routers/game/endpoints/connect.lua] Main server auth error: HTTP %s, Host: %s",
-                    tostring(responce.status), host))
-            return ws:__close_handler(4001, "auth_failed")
-        end
-
-        local user = cjson.decode(responce.body)
-
-        if not user or not user.id then
-            logs:write("warning",
-                string.format("[rest/http/routers/game/endpoints/connect.lua] Auth error: user not found, Host: %s, Token: %s, Token_Size: %d",
-                    host, token, #token))
             return ws:__close_handler(4001, "auth_failed")
         end
 
@@ -165,13 +147,7 @@ local connect = function (req, res, client_data)
 
         admin_online.register(ws, user.username or "Unknown")
 
-        local move_hours = config.get_number("MOVE_DELAY_HOURS")
-
-        if not move_hours or move_hours <= 0 or move_hours % 1 ~= 0 then
-            move_hours = default_move_hours
-        end
-
-        local move_duration = move_hours * seconds_per_hour
+        local move_duration = delay.seconds()
         local last_move = tick.get_last_move()
 
         local ok_encode, encoded = pcall(luaser.encode, {

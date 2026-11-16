@@ -1,6 +1,5 @@
 -- game/rest/middleware/admin_static.lua
-local main_request = require("services.main.request")
-local cjson = require("cjson")
+local session = require("services.main.session")
 local logs = require("luhtp.logs")
 
 local ADMIN_FILES = {
@@ -58,20 +57,10 @@ local deny = function (res)
 end
 
 local check_admin = function (token)
-    local response, err = main_request("GET", "/user/profile", token)
+    local user, err = session.get_profile(token)
 
-    if not response then
+    if not user then
         return nil, err
-    end
-
-    if response.status ~= 200 then
-        return nil, "main.profile_status_" .. tostring(response.status)
-    end
-
-    local user = cjson.decode(response.body)
-
-    if type(user) ~= "table" or type(user.id) ~= "number" then
-        return nil, "main.profile_invalid"
     end
 
     if user.is_admin ~= true then
