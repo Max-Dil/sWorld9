@@ -18,6 +18,7 @@ import { images, low32images, loadAllImages, buildingMaxLevels } from '/js/game/
 import { createEmojiSprites } from '/js/game/emojiSprites.js';
 import { showNotification } from '/js/game/notifications.js';
 import { dialogs, replaceNativeDialogs } from '/js/game/dialogs.js';
+import { gameSettings, openSettings } from '/js/game/settings.js';
 import { cellInfo } from '/js/game/cell_info.js';
 import { updateStats, setMoveTimer } from '/js/game/update_stats.js';
 import { getPrice } from '/js/game/prices.js';
@@ -25,7 +26,6 @@ import { getPrice } from '/js/game/prices.js';
 replaceNativeDialogs();
 
 document.addEventListener('DOMContentLoaded', async function () {
-    const gameSettings = { fps: 60, sound: true, graphics: 'vector' };
     const audioCache = new Map();
     const cellImageSource = () => gameSettings.graphics === 'pixel' ? low32images : images;
 
@@ -615,6 +615,11 @@ document.addEventListener('DOMContentLoaded', async function () {
         sendCameraUpdate();
     });
 
+    const settingsBtn = document.getElementById('btn-settings');
+    if (settingsBtn) {
+        settingsBtn.addEventListener('click', openSettings);
+    }
+
     const startGame = async function () {
         const overlay = document.createElement('div');
         overlay.id = 'searching-overlay';
@@ -806,7 +811,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             COARSE_THRESHOLD: 1.15,
             COARSE_STEP_FACTOR: 0.58,
             DETAIL_THRESHOLD: 1,
-            OUTLINE_PAD: 24,
+            OUTLINE_RATIO: 0.0234,
             HIDE_DEFAULT_DEFENSE: false
         };
 
@@ -995,33 +1000,33 @@ document.addEventListener('DOMContentLoaded', async function () {
                             byColor = new Map();
                             outlineCache.set(unitImg, byColor);
                         }
-                        let out = byColor.get(armyColor);
-                        if (!out) {
-                            const pad = CFG.OUTLINE_PAD;
+                        let rec = byColor.get(armyColor);
+                        if (!rec) {
                             const w = unitImg.naturalWidth || unitImg.width;
                             const h = unitImg.naturalHeight || unitImg.height;
-                            out = document.createElement('canvas');
-                            out.width = w + pad * 2;
-                            out.height = h + pad * 2;
-                            const c = out.getContext('2d');
+                            const padX = Math.max(1, Math.round(w * CFG.OUTLINE_RATIO));
+                            const padY = Math.max(1, Math.round(h * CFG.OUTLINE_RATIO));
+                            const canvas = document.createElement('canvas');
+                            canvas.width = w + padX * 2;
+                            canvas.height = h + padY * 2;
+                            const c = canvas.getContext('2d');
                             c.imageSmoothingEnabled = false;
-                            for (let dy = -pad; dy <= pad; dy++) {
-                                for (let dx = -pad; dx <= pad; dx++) {
-                                    if (dx || dy) c.drawImage(unitImg, dx + pad, dy + pad);
+                            for (let dy = -padY; dy <= padY; dy++) {
+                                for (let dx = -padX; dx <= padX; dx++) {
+                                    if (dx || dy) c.drawImage(unitImg, dx + padX, dy + padY);
                                 }
                             }
                             c.globalCompositeOperation = 'source-in';
                             c.fillStyle = armyColor;
-                            c.fillRect(0, 0, out.width, out.height);
+                            c.fillRect(0, 0, canvas.width, canvas.height);
                             c.globalCompositeOperation = 'source-over';
-                            c.drawImage(unitImg, pad, pad);
-                            byColor.set(armyColor, out);
+                            c.drawImage(unitImg, padX, padY);
+                            rec = { canvas: canvas, offX: padX / w, offY: padY / h };
+                            byColor.set(armyColor, rec);
                         }
-                        const w = unitImg.naturalWidth || unitImg.width;
-                        const h = unitImg.naturalHeight || unitImg.height;
-                        const padX = CFG.OUTLINE_PAD * P / w;
-                        const padY = CFG.OUTLINE_PAD * P / h;
-                        unitImgs.push(out, px - padX, py - padY, P + padX * 2, P + padY * 2);
+                        const offX = rec.offX * P;
+                        const offY = rec.offY * P;
+                        unitImgs.push(rec.canvas, px - offX, py - offY, P + offX * 2, P + offY * 2);
                     } else {
                         unitImgs.push(unitImg, px, py, P, P);
                     }

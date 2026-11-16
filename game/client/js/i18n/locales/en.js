@@ -82,6 +82,16 @@ I18N_LOCALES.en = {
     "game.chat_placeholder": "Enter a message...",
     "game.loading": "Loading...",
 
+    "settings.title": "Settings",
+    "settings.fps": "FPS",
+    "settings.sound": "Sounds",
+    "settings.graphics": "Graphics",
+    "settings.graphics_pixel": "Pixel",
+    "settings.graphics_vector": "Vector",
+    "settings.close": "Close",
+    "settings.collapse": "Collapse",
+    "settings.restore": "Restore",
+
     "notifications.region": "Notifications",
     "notifications.close": "Close notification",
     "notifications.info": "Information",

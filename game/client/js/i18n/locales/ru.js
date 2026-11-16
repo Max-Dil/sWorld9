@@ -82,6 +82,16 @@ I18N_LOCALES.ru = {
     "game.chat_placeholder": "Введите сообщение...",
     "game.loading": "Загрузка...",
 
+    "settings.title": "Настройки",
+    "settings.fps": "FPS",
+    "settings.sound": "Звуки",
+    "settings.graphics": "Графика",
+    "settings.graphics_pixel": "Пиксельная",
+    "settings.graphics_vector": "Векторная",
+    "settings.close": "Закрыть",
+    "settings.collapse": "Свернуть",
+    "settings.restore": "Развернуть",
+
     "notifications.region": "Уведомления",
     "notifications.close": "Закрыть уведомление",
     "notifications.info": "Информация",
