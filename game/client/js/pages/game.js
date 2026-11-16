@@ -44,7 +44,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     let userData = {};
     let states = {};
     let selectUnit = null;
-    let emojiSprites = {};
+    let emojiSprites = { high: {}, low: {} };
     let lastCameraUpdate = 0;
     let longPressTimeout = null;
     let isDragging = false;
@@ -845,6 +845,7 @@ document.addEventListener('DOMContentLoaded', async function () {
         let myId = null;
         let selection = null;
         let isPixel = false;
+        let emojiIcons = {};
         let lastRenderAt = 0;
         const depleteIds = { logger: -1, quarry: -1, metallurgical: -1, gold: -1 };
 
@@ -1045,9 +1046,9 @@ document.addEventListener('DOMContentLoaded', async function () {
                 else if (buildType === depleteIds.gold) depleted = cell.gold <= 0;
 
                 if (depleted) {
-                    if (emojiSprites.error) {
+                    if (emojiIcons.error) {
                         const s = P * 0.6;
-                        iconImgs.push(emojiSprites.error, px + (P - s) / 2, py + (P - s) / 2, s, s);
+                        iconImgs.push(emojiIcons.error, px + (P - s) / 2, py + (P - s) / 2, s, s);
                     } else {
                         texts.warning.push('❗', px + P / 2, py + P / 2);
                     }
@@ -1061,9 +1062,9 @@ document.addEventListener('DOMContentLoaded', async function () {
                     defense = 1 + (getStateValue(levels, (cell.build_level || 1) - 1) || 0);
                 }
                 if (defense > 1 || !CFG.HIDE_DEFAULT_DEFENSE) {
-                    if (emojiSprites.shield) {
+                    if (emojiIcons.shield) {
                         const s = P * 0.5;
-                        iconImgs.push(emojiSprites.shield, px + P - s, py, s, s);
+                        iconImgs.push(emojiIcons.shield, px + P - s, py, s, s);
                         texts.defense.push(numStr(defense), px + P - 2, py + 2);
                     } else {
                         texts.defense.push('🛡️' + defense, px + P - 2, py + 2);
@@ -1220,6 +1221,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             frameTime = wallTime;
             myId = userData.id;
             selection = selectUnit;
+            emojiIcons = isPixel ? emojiSprites.low : emojiSprites.high;
             borderWidth = Math.max(0.35, 1.5 / camera.scale);
             if (stylesPixelSize !== P) buildTextStyles(P);
 
