@@ -3,10 +3,8 @@ local logs = require("luhtp.logs")
 local build_get = require("services.grid.build.get")
 local build_remove = require("services.grid.build.remove")
 local transaction = require("services.transaction")
-local get_key = require("services.user.get_key")
-local set_key = require("services.user.set_key")
 local grid_set_key = require("services.grid.set_key")
-local limit_config = require("states.build.limit")
+local build_limits = require("services.grid.build.limits")
 
 local downgrade = function (x, y)
     if type(x) ~= "number" or x % 1 ~= 0 then
@@ -53,8 +51,6 @@ local downgrade = function (x, y)
 
     local tx_error
     local tx_callback = function ()
-        local limit_info = limit_config[build_type]
-
         local ok, err = grid_set_key(x, y, "build_level = ?", new_level)
 
         if not ok then
@@ -65,36 +61,11 @@ local downgrade = function (x, y)
             error(tx_error)
         end
 
-        if limit_info then
-            for limit_key, values in pairs(limit_info) do
-                local old_val = values[build_level]
-                local new_val = values[new_level]
-                if old_val and new_val then
-                    local delta = new_val - old_val
-                    if delta ~= 0 then
-                        local current, l_get_err = get_key(user_id, limit_key)
-                        if not current then
-                            tx_error = "Ошибка получения текущего лимита " .. limit_key
-                            logs:write("error",
-                                string.format("[services/grid/build/downgrade.lua] Ошибка получения текущего лимита. user_id: %d, limit_key: %s, ошибка: %s",
-                                    user_id, limit_key, tostring(l_get_err)))
-                            error(tx_error)
-                        end
+        local ok_limits, limits_err = build_limits.diff("services/grid/build/downgrade.lua", user_id, build_type, build_level, new_level)
 
-                        local new_limit = current + delta
-                        if new_limit < 0 then new_limit = 0 end
-
-                        local ok_set, set_err = set_key(user_id, limit_key .. " = ?", new_limit)
-                        if not ok_set then
-                            tx_error = "Ошибка установки лимита " .. limit_key
-                            logs:write("error",
-                                string.format("[services/grid/build/downgrade.lua] Ошибка установки лимита. user_id: %d, limit_key: %s, new_limit: %d, ошибка: %s",
-                                    user_id, limit_key, new_limit, tostring(set_err)))
-                            error(tx_error)
-                        end
-                    end
-                end
-            end
+        if not ok_limits then
+            tx_error = limits_err
+            error(tx_error)
         end
     end
 

@@ -4,10 +4,9 @@ local logs = require("luhtp.logs")
 local build_check = require("services.grid.build.check")
 local build_get = require("services.grid.build.get")
 local build_fields = require("services.grid.build.fields")
+local build_limits = require("services.grid.build.limits")
 local transaction = require("services.transaction")
-local get_key = require("services.user.get_key")
 local user_set_key = require("services.user.set_key")
-local limit_config = require("states.build.limit")
 
 local remove = function (x, y)
     if type(x) ~= "number" or x % 1 ~= 0 then
@@ -89,33 +88,11 @@ local remove = function (x, y)
             end
 
             if build_level then
-                local limit_info = limit_config[build_type]
-                if limit_info then
-                    for limit_key, values in pairs(limit_info) do
-                        local delta = values[build_level]
-                        if delta then
-                            local current, get_err = get_key(user_id, limit_key)
-                            if not current then
-                                tx_error = "Ошибка получения текущего лимита " .. limit_key
-                                logs:write("error",
-                                    string.format("[services/grid/build/remove.lua] Ошибка получения текущего лимита. user_id: %d, limit_key: %s, ошибка: %s",
-                                        user_id, limit_key, tostring(get_err)))
-                                error(tx_error)
-                            end
+                local ok_limits, limits_err = build_limits.diff("services/grid/build/remove.lua", user_id, build_type, build_level, 0)
 
-                            local new_value = current - delta
-                            if new_value < 0 then new_value = 0 end
-
-                            local ok_set, set_err = user_set_key(user_id, limit_key .. " = ?", new_value)
-                            if not ok_set then
-                                tx_error = "Ошибка установки лимита " .. limit_key
-                                logs:write("error",
-                                    string.format("[services/grid/build/remove.lua] Ошибка установки лимита. user_id: %d, limit_key: %s, new_value: %d, ошибка: %s",
-                                        user_id, limit_key, new_value, tostring(set_err)))
-                                error(tx_error)
-                            end
-                        end
-                    end
+                if not ok_limits then
+                    tx_error = limits_err
+                    error(tx_error)
                 end
             end
         end
