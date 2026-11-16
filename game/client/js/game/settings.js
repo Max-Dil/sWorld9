@@ -4,6 +4,7 @@ const EXIT_DURATION = 180;
 const FPS_VALUES = [30, 60];
 const GRAPHICS_VALUES = ['pixel', 'vector'];
 const FOCUSABLE = 'button:not([disabled]), input:not([disabled])';
+const SVG_NS = 'http://www.w3.org/2000/svg';
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 const defaults = { fps: 60, sound: true, graphics: 'vector' };
@@ -29,6 +30,25 @@ function element(tag, className, content) {
     if (className) el.className = className;
     if (content !== undefined) el.textContent = content;
     return el;
+}
+
+function svgElement(tag, attrs) {
+    const el = document.createElementNS(SVG_NS, tag);
+    for (const key in attrs) el.setAttribute(key, attrs[key]);
+    return el;
+}
+
+function buildMiniIcon() {
+    const svg = svgElement('svg', { viewBox: '0 0 26 20', 'aria-hidden': 'true' });
+    svg.appendChild(svgElement('rect', { x: 0.5, y: 0.5, width: 25, height: 19, rx: 3, fill: 'none', stroke: '#9a9a9a' }));
+    svg.appendChild(svgElement('line', { x1: 9, y1: 3.5, x2: 17, y2: 3.5, stroke: '#9a9a9a', 'stroke-width': 1.5, 'stroke-linecap': 'round' }));
+    svg.appendChild(svgElement('rect', { x: 3.5, y: 6.2, width: 7, height: 2.2, rx: 1, fill: '#e8e8e8' }));
+    svg.appendChild(svgElement('rect', { x: 13.8, y: 5.6, width: 4.2, height: 3.4, rx: 1, fill: '#565656' }));
+    svg.appendChild(svgElement('rect', { x: 18.6, y: 5.6, width: 4.2, height: 3.4, rx: 1, fill: '#e8e8e8' }));
+    svg.appendChild(svgElement('rect', { x: 3.5, y: 11, width: 8, height: 2.2, rx: 1, fill: '#6f6f6f' }));
+    svg.appendChild(svgElement('rect', { x: 16, y: 10.2, width: 6.5, height: 4.6, rx: 2.3, fill: '#6fd08c' }));
+    svg.appendChild(svgElement('circle', { cx: 20.7, cy: 12.5, r: 1.6, fill: '#101010' }));
+    return svg;
 }
 
 function load() {
@@ -167,6 +187,7 @@ function collapse() {
     restoreBtn = element('button', 'st-restore');
     restoreBtn.type = 'button';
     restoreBtn.setAttribute('aria-label', text('settings.restore'));
+    restoreBtn.appendChild(buildMiniIcon());
     restoreBtn.addEventListener('click', restore);
     document.body.appendChild(restoreBtn);
 }

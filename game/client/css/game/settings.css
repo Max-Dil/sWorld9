@@ -113,11 +113,10 @@ html.st-open {
     outline-offset: 2px;
 }
 
-.st-restore::before {
-    content: "⚙";
-    color: #b0b0b0;
-    font-size: 18px;
-    line-height: 1;
+.st-restore svg {
+    display: block;
+    width: 26px;
+    height: 20px;
 }
 
 .st-header {
