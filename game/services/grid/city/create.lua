@@ -2,6 +2,7 @@
 local sqlite = require("db.sqlite.sqlite")
 local logs = require("luhtp.logs")
 local generate_name = require("libs.generate_name")
+local normalize_language = require("libs.language")
 
 local create = function (x, y, language)
     if type(x) ~= "number" or x % 1 ~= 0 then
@@ -17,15 +18,10 @@ local create = function (x, y, language)
         return nil, "common.y_invalid"
     end
 
-    if language == nil or language == "" then
-        language = "en"
-    end
+    local language, lang_err = normalize_language(language)
 
-    if type(language) ~= "string" or (language ~= "en" and language ~= "ru") then
-        logs:write("warning",
-            string.format("[services/grid/city/create.lua] language должен быть en или ru. language: %s, тип: %s",
-                tostring(language), type(language)))
-        return nil, "common.language_invalid"
+    if not language then
+        return nil, lang_err
     end
 
     local stmt, err = sqlite:prepare([[

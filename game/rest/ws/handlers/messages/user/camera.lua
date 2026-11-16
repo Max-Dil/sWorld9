@@ -4,10 +4,9 @@ local websocket = require("luhtp.ws")
 local luaser = require("libs.luaser")
 local grid_chunk = require("services.grid.chunk")
 local chunks = require("rest.ws.modules.chunks")
+local constants = require("rest.ws.modules.constants")
 
-local PIXEL_SIZE = 15
-local CHUNK_SIZE = 64
-local WORLD_CHUNK_SIZE = CHUNK_SIZE * PIXEL_SIZE
+local WORLD_CHUNK_SIZE = constants.CHUNK_SIZE * constants.PIXEL_SIZE
 local BUFFER_CHUNKS = 2
 
 local MIN_SCALE = 0.2
@@ -35,10 +34,10 @@ local load_visible_chunks = function (ws)
             visible_chunk_keys[chunk_key] = true
 
             if not ws.loaded_chunks[chunk_key] then
-                local x_min = chunk_x * CHUNK_SIZE
-                local x_max = (chunk_x + 1) * CHUNK_SIZE - 1
-                local y_min = chunk_y * CHUNK_SIZE
-                local y_max = (chunk_y + 1) * CHUNK_SIZE - 1
+                local x_min = chunk_x * constants.CHUNK_SIZE
+                local x_max = (chunk_x + 1) * constants.CHUNK_SIZE - 1
+                local y_min = chunk_y * constants.CHUNK_SIZE
+                local y_max = (chunk_y + 1) * constants.CHUNK_SIZE - 1
 
                 local chunk_cells = grid_chunk(x_min, x_max, y_min, y_max)
                 if chunk_cells and #chunk_cells > 0 then

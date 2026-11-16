@@ -13,6 +13,7 @@ local build_type_id = require("states.build.type_id")
 local unit_type_id = require("states.unit.type_id")
 local user_get_key = require("services.user.get_key")
 local user_set_key = require("services.user.set_key")
+local normalize_language = require("libs.language")
 
 local directions = {
     { 1, 0 },
@@ -33,15 +34,10 @@ local spawn = function (user_id, language)
         return nil, "common.user_id_invalid"
     end
 
-    if language == nil or language == "" then
-        language = "en"
-    end
+    local language, lang_err = normalize_language(language)
 
-    if type(language) ~= "string" or (language ~= "en" and language ~= "ru") then
-        logs:write("warning",
-            string.format("[services/grid/spawn/spawn.lua] language должен быть en или ru. language: %s, тип: %s",
-                tostring(language), type(language)))
-        return nil, "common.language_invalid"
+    if not language then
+        return nil, lang_err
     end
 
     local tx_error

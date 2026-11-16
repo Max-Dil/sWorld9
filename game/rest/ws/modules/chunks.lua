@@ -1,5 +1,5 @@
 -- game/rest/ws/modules/chunks.lua
-local CHUNK_SIZE = 64
+local constants = require("rest.ws.modules.constants")
 
 local chunk_subscribers = {}
 
@@ -48,8 +48,8 @@ function exports.get_subscribers_by_chunk(chunk_key)
 end
 
 function exports.get_subscribers_by_pos(x, y)
-    local chunk_x = math.floor(x / CHUNK_SIZE)
-    local chunk_y = math.floor(y / CHUNK_SIZE)
+    local chunk_x = math.floor(x / constants.CHUNK_SIZE)
+    local chunk_y = math.floor(y / constants.CHUNK_SIZE)
     local chunk_key = chunk_x .. "," .. chunk_y
 
     return chunk_subscribers[chunk_key]

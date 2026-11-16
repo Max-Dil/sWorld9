@@ -1,6 +1,7 @@
 -- game/rest/ws/modules/messages.lua
 local luaser = require("libs.luaser")
 local chunks = require("rest.ws.modules.chunks")
+local constants = require("rest.ws.modules.constants")
 local luhtp = require("luhtp.init")
 
 local clients = {}
@@ -31,7 +32,6 @@ local send_all_data = function (data)
     end
 end
 
-local CHUNK_SIZE = 64
 local CACHE_MESSAGE = table.new(0, 2)
 local send_visible_data = function (chunk_key)
     local subscribers = chunks.get_subscribers_by_chunk(chunk_key)
@@ -65,8 +65,8 @@ local function send_visible(msg_type, data, x, y)
     CACHE_MESSAGE.type = msg_type
     CACHE_MESSAGE.data = data
 
-    local chunk_x = math.floor(x / CHUNK_SIZE)
-    local chunk_y = math.floor(y / CHUNK_SIZE)
+    local chunk_x = math.floor(x / constants.CHUNK_SIZE)
+    local chunk_y = math.floor(y / constants.CHUNK_SIZE)
     local chunk_key = chunk_x .. "," .. chunk_y
 
     local success, err = pcall(send_visible_data, chunk_key)
