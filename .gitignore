@@ -5,6 +5,9 @@ bin
 lunet
 lunet.rel
 
+main/client/release
+game/client/release
+
 opencode.json
 
 __old

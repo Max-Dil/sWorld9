@@ -3,9 +3,17 @@ local constants = require("luhtp.constants")
 local util = require("luhtp.util")
 local fs = require("lunet.fs")
 local logs = require("luhtp.logs")
+local config = require("libs.config")
 
 local CLIENT_DIR = "client"
-local INDEX_PATH = "/index.html"
+local RELEASE_DIR = CLIENT_DIR .. "/release"
+local RELEASE_CLIENT = config.get_bool("RELEASE_CLIENT") == true
+
+if RELEASE_CLIENT then
+    logs:write("info", "[rest/middleware/static.lua] RELEASE_CLIENT включён — статика раздаётся из client/release")
+else
+    logs:write("info", "[rest/middleware/static.lua] RELEASE_CLIENT выключен — статика раздаётся из client")
+end
 
 local serve_static = function (req, res, next_mw)
     if req.method ~= "GET" then
@@ -15,7 +23,7 @@ local serve_static = function (req, res, next_mw)
     local path = req.path or "/"
 
     if path == "/" then
-        path = INDEX_PATH
+        path = "/index.html"
     end
 
     local decoded = util.url_decode(path)
@@ -39,14 +47,37 @@ local serve_static = function (req, res, next_mw)
         return next_mw()
     end
 
-    local file_path = CLIENT_DIR .. decoded
-    local stat, err = fs.stat(file_path)
+    local dirs = { CLIENT_DIR }
 
-    if not stat then
+    if RELEASE_CLIENT then
+        dirs = { RELEASE_DIR, CLIENT_DIR }
+    end
+
+    local file_path = nil
+    local err = nil
+
+    for index, dir in ipairs(dirs) do
+        local candidate = dir .. decoded
+        local stat, stat_err = fs.stat(candidate)
+
+        if stat then
+            if index > 1 then
+                logs:write("warning", string.format(
+                    "[rest/middleware/static.lua] Файл отсутствует в client/release, отдан из client. path: %s",
+                        decoded))
+            end
+            file_path = candidate
+            break
+        end
+
+        err = stat_err
+    end
+
+    if not file_path then
         if err ~= "no such file or directory" then
             logs:write("info", string.format(
                 "[rest/middleware/static.lua] Статический файл не найден. path: %s, error: %s",
-                    file_path, tostring(err)))
+                    decoded, tostring(err)))
         end
         return next_mw()
     end

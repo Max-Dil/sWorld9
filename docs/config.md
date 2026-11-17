@@ -39,6 +39,7 @@ end
 HTTP_HOST=127.0.0.1
 HTTP_PORT=8080
 HTTP_CORS=true
+RELEASE_CLIENT=false
 
 POSTGRES_HOST=127.0.0.1
 POSTGRES_PORT=5432
@@ -65,6 +66,7 @@ CONTAINER_CPU_LIMIT=0.50
 | Ключ | Кто читает |
 |---|---|
 | `HTTP_HOST/PORT`, `HTTP_CORS` | `rest/http/server.lua` |
+| `RELEASE_CLIENT` | `rest/middleware/static.lua` — при `true` статика раздаётся из `client/release` (сборка `client/build.sh`), при отсутствии файла в release берётся из `client` |
 | `POSTGRES_*` | `db/postgres/postgres.lua` → `psql.pool` |
 | `REDIS_HOST/PORT/TIMEOUT_MS` | `db/redis/redis.lua` → `redis.open` |
 | `SESSION_TTL`, `SESSION_KEY_PREFIX_*` | `services/user/session/create.lua` |
@@ -77,6 +79,7 @@ CONTAINER_CPU_LIMIT=0.50
 HTTP_HOST=127.0.0.1
 HTTP_PORT=8081
 HTTP_CORS=true
+RELEASE_CLIENT=false
 
 MAIN_SERVER_PROTOCOL=http
 MAIN_SERVER_HOST=127.0.0.1
@@ -112,6 +115,7 @@ BUILD_UNLOCK_STATE_PATH=data/build_unlocks.txt
 | Ключ | Кто читает |
 |---|---|
 | `HTTP_HOST/PORT`, `HTTP_CORS` | `rest/http/server.lua` |
+| `RELEASE_CLIENT` | `rest/middleware/static.lua` — при `true` статика раздаётся из `client/release` (сборка `client/build.sh`), при отсутствии файла в release берётся из `client` |
 | `MAIN_SERVER_*` | `services/main/request.lua` (адрес main, таймаут HTTP-запросов, дефолт 5000 мс) |
 | `SQLITE_SAVE_TIME` | `db/sqlite/sqlite.lua` — период коммита большой транзакции, секунды |
 | `SQLITE_DB_PATH`, `SQLITE_PRAGMA_*` | `db/sqlite/sqlite.lua` (путь и PRAGMA) |
