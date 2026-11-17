@@ -303,8 +303,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             {
                 label: i18n.t('grid.buy_price'),
                 value: i18n.t('grid.buy_price_value', {
-                    coins: cellPrice.current.toFixed(2),
-                    energy: CELL_ENERGY_COST
+                    coins: cellPrice.current.toFixed(2)
                 }),
                 accent: true
             },
@@ -636,7 +635,7 @@ document.addEventListener('DOMContentLoaded', async function () {
         const overlay = document.createElement('div');
         overlay.id = 'searching-overlay';
         overlay.innerHTML = `
-        <div style="position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8);z-index:9999;display:flex;justify-content:center;align-items:center;flex-direction:column;color:white;font-family:Arial,sans-serif;">
+        <div style="position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8);z-index:var(--z-loading);display:flex;justify-content:center;align-items:center;flex-direction:column;color:white;font-family:Arial,sans-serif;">
             <div id="loading-status" style="font-size:24px;margin-bottom:20px;text-align:center;">${i18n.t('game.loading')}</div>
             <div style="width:40px;height:40px;border:4px solid #fff;border-top:4px solid transparent;border-radius:50%;animation:spin 1s linear infinite;"></div>
         </div>

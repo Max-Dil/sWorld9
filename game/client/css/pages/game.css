@@ -24,6 +24,15 @@
     --transition-smooth: 0.2s ease;
     --bar-bg: #1a1a1a;
     --bar-fill: #888;
+    --focus: #7cc4ff;
+    --tone-info: #7cc4ff;
+    --tone-success: #6fd08c;
+    --tone-warning: #f0b35a;
+    --tone-danger: #e06a6a;
+    --panel-hover: #202020;
+    --z-panel: 3000;
+    --z-notify: 2000;
+    --z-loading: 9000;
 }
 
 * {

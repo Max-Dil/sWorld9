@@ -1,13 +1,10 @@
 // client/js/game/exit.js
 import { dialogs } from '/js/game/dialogs.js';
 import { closeWebSocket, MAIN_URL } from '/js/game/websockets.js';
+import { t as text } from '/js/game/panels.js';
 
 const KEY_TOKEN = 'authToken';
 const KEY_USERNAME = 'username';
-
-function text(key) {
-    return window.i18n ? window.i18n.t(key) : key;
-}
 
 function clearClientData() {
     localStorage.removeItem(KEY_TOKEN);

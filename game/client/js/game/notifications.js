@@ -1,4 +1,6 @@
 // client/js/game/notifications.js
+import { t as text } from '/js/game/panels.js';
+
 const EXIT_DURATION = 160;
 const MAX_VISIBLE = 3;
 const TYPES = new Set(['info', 'success', 'error', 'warning']);
@@ -8,10 +10,6 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 let container = null;
 let active = [];
 let nextId = 1;
-
-function text(key) {
-    return window.i18n ? window.i18n.t(key) : key;
-}
 
 function startTimer(item) {
     if (item.duration === 0 || item.closed || item.paused || document.hidden) return;

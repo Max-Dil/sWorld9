@@ -1,25 +1,8 @@
 // client/js/game/cell_guide.js
 import { getStateValue } from '/js/game/prices.js';
+import { el as element, svgEl as svgElement, t as text } from '/js/game/panels.js';
 
 const RESOURCE_ORDER = ['money', 'wood', 'stone', 'iron', 'gold'];
-const SVG_NS = 'http://www.w3.org/2000/svg';
-
-function text(key, params) {
-    return window.i18n ? window.i18n.t(key, params) : key;
-}
-
-function element(tag, className, content) {
-    const el = document.createElement(tag);
-    if (className) el.className = className;
-    if (content !== undefined) el.textContent = content;
-    return el;
-}
-
-function svgElement(tag, attrs) {
-    const el = document.createElementNS(SVG_NS, tag);
-    for (const key in attrs) el.setAttribute(key, attrs[key]);
-    return el;
-}
 
 function chevron() {
     const svg = svgElement('svg', { viewBox: '0 0 16 16', 'aria-hidden': 'true' });

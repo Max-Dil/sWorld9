@@ -4,18 +4,13 @@ import { showNotification } from '/js/game/notifications.js';
 import { sendCallbackMessage, sendMessage } from '/js/game/websockets.js';
 import { getPrice, getStateValue } from '/js/game/prices.js';
 import { buildCellGuide } from '/js/game/cell_guide.js';
+import { appendEnergyCost as addEnergyCost, createPanel, el as element, svgEl as svgElement, t as text } from '/js/game/panels.js';
 
-const EXIT_DURATION = 180;
 const NEUTRAL_COLOR = '#555';
-const FOCUSABLE = 'button:not([disabled])';
-const SVG_NS = 'http://www.w3.org/2000/svg';
 const RESOURCE_ORDER = ['money', 'wood', 'stone', 'iron', 'gold'];
 const SPLIT_SLOT_DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 
-const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-
-let overlay = null;
-let panel = null;
+let ctrl = null;
 let mainScreen = null;
 let infoScreen = null;
 let buildScreen = null;
@@ -35,11 +30,6 @@ let upgradeConfirm = null;
 let demolishRefundBox = null;
 let demolishNote = null;
 let demolishConfirm = null;
-let focusTarget = null;
-let previousFocus = null;
-let restoreBtn = null;
-let closing = false;
-let collapsed = false;
 let cellData = null;
 let cellX = 0;
 let cellY = 0;
@@ -58,52 +48,21 @@ let demolishBtn = null;
 let demolishTimerLabel = null;
 let buildTimerSeconds = 0;
 
-function text(key, params) {
-    return window.i18n ? window.i18n.t(key, params) : key;
-}
-
-function element(tag, className, content) {
-    const el = document.createElement(tag);
-    if (className) el.className = className;
-    if (content !== undefined) el.textContent = content;
-    return el;
-}
-
-function svgElement(tag, attrs) {
-    const el = document.createElementNS(SVG_NS, tag);
-    for (const key in attrs) el.setAttribute(key, attrs[key]);
-    return el;
-}
-
-function addEnergyCost(btn, amount) {
-    const badge = element('span', 'ci-energy');
-    badge.appendChild(document.createTextNode(String(amount)));
-    const icon = document.createElement('img');
-    icon.src = 'res/images/other/lightning.png';
-    icon.alt = '';
-    icon.draggable = false;
-    badge.appendChild(icon);
-    btn.appendChild(badge);
-    return badge;
-}
-
-function buildMiniIcon(cell) {
-    const svg = svgElement('svg', { viewBox: '0 0 26 20', 'aria-hidden': 'true' });
-    svg.appendChild(svgElement('rect', { x: 0.5, y: 0.5, width: 25, height: 19, rx: 3, fill: 'none', stroke: '#9a9a9a' }));
-    svg.appendChild(svgElement('line', { x1: 9, y1: 3.5, x2: 17, y2: 3.5, stroke: '#9a9a9a', 'stroke-width': 1.5, 'stroke-linecap': 'round' }));
+function cellGlyph(cell) {
+    const nodes = [];
     if (cell.build_image) {
-        svg.appendChild(svgElement('image', { href: cell.build_image.src, x: 3, y: 6.5, width: 7, height: 7 }));
+        nodes.push(svgElement('image', { href: cell.build_image.src, x: 3, y: 6.5, width: 7, height: 7 }));
     } else {
-        svg.appendChild(svgElement('rect', { x: 3, y: 6.5, width: 7, height: 7, rx: 1.5, fill: cell.color || NEUTRAL_COLOR }));
+        nodes.push(svgElement('rect', { x: 3, y: 6.5, width: 7, height: 7, rx: 1.5, fill: cell.color || NEUTRAL_COLOR }));
     }
     if (cell.unit_image) {
-        svg.appendChild(svgElement('image', { href: cell.unit_image.src, x: 6.5, y: 10, width: 6, height: 6 }));
+        nodes.push(svgElement('image', { href: cell.unit_image.src, x: 6.5, y: 10, width: 6, height: 6 }));
     }
-    svg.appendChild(svgElement('rect', { x: 12.5, y: 7.5, width: 10, height: 1.6, rx: 0.8, fill: '#6f6f6f' }));
-    svg.appendChild(svgElement('rect', { x: 12.5, y: 10.5, width: 10, height: 1.6, rx: 0.8, fill: '#474747' }));
-    svg.appendChild(svgElement('rect', { x: 3, y: 16, width: 9.5, height: 2.6, rx: 1, fill: '#565656' }));
-    svg.appendChild(svgElement('rect', { x: 13.5, y: 16, width: 9.5, height: 2.6, rx: 1, fill: '#3d3d3d' }));
-    return svg;
+    nodes.push(svgElement('rect', { x: 12.5, y: 7.5, width: 10, height: 1.6, rx: 0.8, fill: '#6f6f6f' }));
+    nodes.push(svgElement('rect', { x: 12.5, y: 10.5, width: 10, height: 1.6, rx: 0.8, fill: '#474747' }));
+    nodes.push(svgElement('rect', { x: 3, y: 16, width: 9.5, height: 2.6, rx: 1, fill: '#565656' }));
+    nodes.push(svgElement('rect', { x: 13.5, y: 16, width: 9.5, height: 2.6, rx: 1, fill: '#3d3d3d' }));
+    return nodes;
 }
 
 function buildTile(cell) {
@@ -131,11 +90,7 @@ function buildTile(cell) {
 }
 
 function showScreen(screen) {
-    const screens = [mainScreen, infoScreen, buildScreen, recruitScreen, splitScreen, upgradeScreen, demolishScreen];
-    for (let i = 0; i < screens.length; i++) {
-        const item = screens[i];
-        if (item) item.hidden = item !== screen;
-    }
+    if (ctrl) ctrl.showScreen(screen);
 }
 
 function resetBuildMenus() {
@@ -158,71 +113,8 @@ function resetBuildMenus() {
     demolishConfirm = null;
 }
 
-function restore() {
-    if (!overlay || !collapsed) return;
-    collapsed = false;
-    overlay.classList.remove('ci-hidden');
-    if (restoreBtn) {
-        restoreBtn.remove();
-        restoreBtn = null;
-    }
-    if (focusTarget) focusTarget.focus({ preventScroll: true });
-}
-
-function collapse() {
-    if (!overlay || closing || collapsed) return;
-    collapsed = true;
-    overlay.classList.add('ci-hidden');
-    restoreBtn = element('button', 'ci-restore');
-    restoreBtn.type = 'button';
-    restoreBtn.setAttribute('aria-label', text('cell.restore'));
-    restoreBtn.appendChild(buildMiniIcon(cellData || {}));
-    restoreBtn.addEventListener('click', restore);
-    document.body.appendChild(restoreBtn);
-}
-
 function close() {
-    if (!overlay || closing) return;
-    closing = true;
-    overlay.classList.add('ci-leaving');
-    const finish = () => {
-        overlay.removeEventListener('pointerdown', handlePointerDown);
-        overlay.removeEventListener('keydown', handleKeydown);
-        overlay.remove();
-        document.documentElement.classList.remove('ci-open');
-        overlay = null;
-        panel = null;
-        mainScreen = null;
-        infoScreen = null;
-        focusTarget = null;
-        cellData = null;
-        stopTimer();
-        destroyBtn = null;
-        timerLabel = null;
-        timerSeconds = 0;
-        recruitBtn = null;
-        recruitTimerLabel = null;
-        splitBtn = null;
-        splitTimerLabel = null;
-        busyTimerSeconds = 0;
-        upgradeBtn = null;
-        upgradeTimerLabel = null;
-        demolishBtn = null;
-        demolishTimerLabel = null;
-        buildTimerSeconds = 0;
-        resetBuildMenus();
-        if (restoreBtn) {
-            restoreBtn.remove();
-            restoreBtn = null;
-        }
-        collapsed = false;
-        if (previousFocus && document.contains(previousFocus)) {
-            previousFocus.focus({ preventScroll: true });
-        }
-        previousFocus = null;
-    };
-    if (reducedMotion.matches) finish();
-    else setTimeout(finish, EXIT_DURATION);
+    if (ctrl) ctrl.close();
 }
 
 function buildResourceRow(label, value) {
@@ -445,30 +337,29 @@ function buildActions(cell) {
 }
 
 function buildHeader(title, subtitle, withBack) {
-    const header = element('div', 'ci-header');
+    const header = element('header', 'panel-header');
     if (withBack) {
-        const back = element('button', 'ci-icon-btn', '‹');
+        const back = element('button', 'panel-icon-btn', '‹');
         back.type = 'button';
-        back.setAttribute('aria-label', text('cell.back'));
+        back.setAttribute('aria-label', text('panel.back'));
         back.addEventListener('click', () => showScreen(mainScreen));
         header.appendChild(back);
     }
-    const titleBlock = element('div', 'ci-header-title');
-    titleBlock.appendChild(element('div', 'ci-title', title));
-    if (subtitle) titleBlock.appendChild(element('div', 'ci-subtitle', subtitle));
+    const titleBlock = element('div', 'panel-heading');
+    titleBlock.appendChild(element('div', 'panel-title', title));
+    if (subtitle) titleBlock.appendChild(element('div', 'panel-subtitle', subtitle));
     header.appendChild(titleBlock);
-    const closeButton = element('button', 'ci-icon-btn', '×');
+    const closeButton = element('button', 'panel-icon-btn', '×');
     closeButton.type = 'button';
-    closeButton.setAttribute('aria-label', text('cell.close'));
+    closeButton.setAttribute('aria-label', text('panel.close'));
     closeButton.addEventListener('click', close);
     header.appendChild(closeButton);
     return header;
 }
 
 function buildMainScreen(cell) {
-    const screen = element('div', 'ci-screen');
+    const screen = element('div', 'panel-screen ci-screen');
     const header = buildHeader(text('cell.title', { x: cellX, y: cellY }), cell.country ? String(cell.country) : undefined, false);
-    focusTarget = header.querySelector('.ci-icon-btn');
     screen.appendChild(header);
     const body = element('div', 'ci-body');
     body.appendChild(buildTile(cell));
@@ -479,7 +370,7 @@ function buildMainScreen(cell) {
 }
 
 function buildInfoScreen(cell) {
-    const screen = element('div', 'ci-screen');
+    const screen = element('div', 'panel-screen ci-screen');
     screen.hidden = true;
     screen.appendChild(buildHeader(text('cell.info'), text('cell.title', { x: cellX, y: cellY }), true));
     screen.appendChild(buildCellGuide(cell));
@@ -614,7 +505,7 @@ function requestUpgrade() {
     if (!upgradeConfirm || upgradeConfirm.disabled) return;
     upgradeConfirm.disabled = true;
     sendCallbackMessage("grid_build_upgrade", function (err) {
-        if (!overlay) return;
+        if (!ctrl) return;
         if (err) {
             showNotification(err.message || text('cell.upgrade_failed'), "error");
             upgradeConfirm.disabled = false;
@@ -635,10 +526,10 @@ async function requestDemolish() {
         tone: 'danger',
         confirmText: text('cell.demolish_confirm_action')
     });
-    if (!confirmed || !overlay) return;
+    if (!confirmed || !ctrl) return;
     demolishConfirm.disabled = true;
     sendCallbackMessage("grid_build_destroy", function (err) {
-        if (!overlay) return;
+        if (!ctrl) return;
         if (err) {
             showNotification(err.message || text('cell.demolish_failed'), "error");
             demolishConfirm.disabled = false;
@@ -653,7 +544,7 @@ async function requestDemolish() {
 function buildUpgradeScreen() {
     const cell = cellData;
     const level = cell.build_level || 1;
-    const screen = element('div', 'ci-screen');
+    const screen = element('div', 'panel-screen ci-screen');
     screen.hidden = true;
     screen.appendChild(buildHeader(text('cell.upgrade_title'), buildName(cell) + ' · ' + text('cell.level_to', { from: level, to: level + 1 }), true));
     const body = element('div', 'ci-body');
@@ -688,7 +579,7 @@ function buildUpgradeScreen() {
 function buildDemolishScreen() {
     const cell = cellData;
     const level = cell.build_level || 1;
-    const screen = element('div', 'ci-screen');
+    const screen = element('div', 'panel-screen ci-screen');
     screen.hidden = true;
     const subtitle = cell.build_level_max
         ? buildName(cell) + ' · ' + text('cell.building_level', { level: level, max: cell.build_level_max })
@@ -720,30 +611,30 @@ function buildDemolishScreen() {
 }
 
 function openUpgradeScreen() {
-    if (!overlay || !cellData || !cellData.build_name || buildTimerSeconds > 0) return;
+    if (!ctrl || !cellData || !cellData.build_name || buildTimerSeconds > 0) return;
     if (!upgradeScreen) {
         upgradeScreen = buildUpgradeScreen();
-        panel.appendChild(upgradeScreen);
+        ctrl.addScreen(upgradeScreen);
         loadPrice();
     }
     showScreen(upgradeScreen);
 }
 
 function openDemolishScreen() {
-    if (!overlay || !cellData || !cellData.build_name || buildTimerSeconds > 0) return;
+    if (!ctrl || !cellData || !cellData.build_name || buildTimerSeconds > 0) return;
     if (!demolishScreen) {
         demolishScreen = buildDemolishScreen();
-        panel.appendChild(demolishScreen);
+        ctrl.addScreen(demolishScreen);
         loadPrice();
     }
     showScreen(demolishScreen);
 }
 
 function requestBuild(buildType, btn) {
-    if (!overlay || btn.disabled) return;
+    if (!ctrl || btn.disabled) return;
     btn.disabled = true;
     sendCallbackMessage("grid_build_buy", function (err) {
-        if (!overlay) return;
+        if (!ctrl) return;
         if (err) {
             showNotification(err.message || text('cell.build_failed'), "error");
             btn.disabled = false;
@@ -851,7 +742,7 @@ function renderBuildList() {
 }
 
 function buildBuildScreen() {
-    const screen = element('div', 'ci-screen');
+    const screen = element('div', 'panel-screen ci-screen');
     screen.hidden = true;
     screen.appendChild(buildHeader(text('cell.build'), text('cell.title', { x: cellX, y: cellY }), true));
     buildList = element('div', 'ci-build-list');
@@ -861,10 +752,10 @@ function buildBuildScreen() {
 }
 
 function openBuildScreen() {
-    if (!overlay || !cellData || !cellData.states) return;
+    if (!ctrl || !cellData || !cellData.states) return;
     if (!buildScreen) {
         buildScreen = buildBuildScreen();
-        panel.appendChild(buildScreen);
+        ctrl.addScreen(buildScreen);
     }
     showScreen(buildScreen);
 }
@@ -943,10 +834,10 @@ function updateRecruitItem(item) {
 }
 
 function requestRecruit(unitType, count, btn) {
-    if (!overlay || btn.disabled) return;
+    if (!ctrl || btn.disabled) return;
     btn.disabled = true;
     sendCallbackMessage("grid_unit_buy", function (err) {
-        if (!overlay) return;
+        if (!ctrl) return;
         if (err) {
             showNotification(err.message || text('cell.recruit_failed'), "error");
             btn.disabled = false;
@@ -1051,7 +942,7 @@ function renderRecruitList() {
 function buildRecruitScreen() {
     const cell = cellData;
     const level = cell.build_level || 1;
-    const screen = element('div', 'ci-screen');
+    const screen = element('div', 'panel-screen ci-screen');
     screen.hidden = true;
     const subtitle = cell.build_level_max
         ? buildName(cell) + ' · ' + text('cell.building_level', { level: level, max: cell.build_level_max })
@@ -1064,10 +955,10 @@ function buildRecruitScreen() {
 }
 
 function openRecruitScreen() {
-    if (!overlay || !cellData || !cellData.states || !cellData.build_name || busyTimerSeconds > 0 || buildTimerSeconds > 0) return;
+    if (!ctrl || !cellData || !cellData.states || !cellData.build_name || busyTimerSeconds > 0 || buildTimerSeconds > 0) return;
     if (!recruitScreen) {
         recruitScreen = buildRecruitScreen();
-        panel.appendChild(recruitScreen);
+        ctrl.addScreen(recruitScreen);
     }
     showScreen(recruitScreen);
 }
@@ -1179,7 +1070,7 @@ function requestSplit() {
     const amount = Number(splitAmountInput.value);
     splitConfirm.disabled = true;
     sendCallbackMessage("grid_unit_split", function (err) {
-        if (!overlay) return;
+        if (!ctrl) return;
         if (err) {
             showNotification(err.message || text('unit.split_failed'), "error");
             splitConfirm.disabled = false;
@@ -1193,7 +1084,7 @@ function requestSplit() {
 
 function buildSplitScreen() {
     const cell = cellData;
-    const screen = element('div', 'ci-screen');
+    const screen = element('div', 'panel-screen ci-screen');
     screen.hidden = true;
     const subtitle = cell.unit_name ? text('cell.unit_' + cell.unit_name) : undefined;
     screen.appendChild(buildHeader(text('unit.split_title'), subtitle, true));
@@ -1232,53 +1123,17 @@ function buildSplitScreen() {
 }
 
 function openSplitScreen() {
-    if (!overlay || !cellData || !cellData.states || !cellData.can_split || busyTimerSeconds > 0) return;
+    if (!ctrl || !cellData || !cellData.states || !cellData.can_split || busyTimerSeconds > 0) return;
     if (!splitScreen) {
         splitScreen = buildSplitScreen();
-        panel.appendChild(splitScreen);
+        ctrl.addScreen(splitScreen);
     }
     showScreen(splitScreen);
 }
 
-function buildGrab() {
-    const grab = element('button', 'ci-grab');
-    grab.type = 'button';
-    grab.setAttribute('aria-label', text('cell.collapse'));
-    grab.addEventListener('click', collapse);
-    return grab;
-}
-
-function handleKeydown(event) {
-    if (event.key === 'Escape') {
-        event.preventDefault();
-        event.stopPropagation();
-        close();
-        return;
-    }
-    if (event.key !== 'Tab' || !panel) return;
-    const items = Array.from(panel.querySelectorAll(FOCUSABLE));
-    if (!items.length) return;
-    const first = items[0];
-    const last = items[items.length - 1];
-    if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-    }
-}
-
-function handlePointerDown(event) {
-    if (event.target === overlay) close();
-}
-
 function open(x, y, cell) {
-    if (overlay || !document.body) return;
+    if (ctrl || !document.body) return;
     const data = cell && typeof cell === 'object' ? cell : {};
-    previousFocus = document.activeElement;
-    closing = false;
-    collapsed = false;
     cellData = data;
     cellX = Number.isFinite(x) ? Math.trunc(x) : 0;
     cellY = Number.isFinite(y) ? Math.trunc(y) : 0;
@@ -1298,29 +1153,44 @@ function open(x, y, cell) {
     demolishTimerLabel = null;
     buildTimerSeconds = 0;
 
-    overlay = element('div', 'ci-overlay ci-entering');
-    panel = element('div', 'ci-panel');
-    panel.appendChild(buildGrab());
+    ctrl = createPanel({
+        width: 380,
+        header: false,
+        glyph: () => cellGlyph(cellData || {}),
+        onClose: () => {
+            stopTimer();
+            resetBuildMenus();
+            ctrl = null;
+            mainScreen = null;
+            infoScreen = null;
+            cellData = null;
+            destroyBtn = null;
+            timerLabel = null;
+            timerSeconds = 0;
+            recruitBtn = null;
+            recruitTimerLabel = null;
+            splitBtn = null;
+            splitTimerLabel = null;
+            busyTimerSeconds = 0;
+            upgradeBtn = null;
+            upgradeTimerLabel = null;
+            demolishBtn = null;
+            demolishTimerLabel = null;
+            buildTimerSeconds = 0;
+        }
+    });
+
     mainScreen = buildMainScreen(data);
-    panel.appendChild(mainScreen);
+    ctrl.addScreen(mainScreen);
     infoScreen = buildInfoScreen(data);
-    panel.appendChild(infoScreen);
-    overlay.appendChild(panel);
+    ctrl.addScreen(infoScreen);
+    ctrl.open();
 
     if (timerSeconds > 0 || busyTimerSeconds > 0) timerInterval = setInterval(tickTimer, 1000);
-
-    overlay.addEventListener('pointerdown', handlePointerDown);
-    overlay.addEventListener('keydown', handleKeydown);
-    document.body.appendChild(overlay);
-    document.documentElement.classList.add('ci-open');
-    requestAnimationFrame(() => {
-        overlay.classList.remove('ci-entering');
-        if (focusTarget) focusTarget.focus({ preventScroll: true });
-    });
 }
 
 export const cellInfo = {
     open,
     close,
-    isOpen: () => overlay !== null
+    isOpen: () => ctrl !== null
 };
