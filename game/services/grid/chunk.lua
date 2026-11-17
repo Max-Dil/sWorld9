@@ -66,7 +66,7 @@ local chunk = function (min_x, max_x, min_y, max_y)
             owner.color AS user_color,
             invader.color AS invader_color,
             army.color AS army_color,
-            cities.city_name
+            COALESCE(cities.city_name || ' (' || owner.username || ')', cities.city_name) AS city_name
         FROM cells c
         LEFT JOIN users owner ON owner.id = c.user_id
         LEFT JOIN users invader ON invader.id = c.invader_id

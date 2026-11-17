@@ -33,7 +33,7 @@ local get = function (x, y)
             cells.army_count,
             cells.build_timer,
             cells.unit_timer,
-            cities.city_name,
+            COALESCE(cities.city_name || ' (' || owner.username || ')', cities.city_name) AS city_name,
             owner.color   AS user_color,
             invader.color AS invader_color,
             army.color    AS army_color
