@@ -1,0 +1,194 @@
+-- game/services/mail/history.lua
+local logs = require("luhtp.logs")
+local sqlite = require("db.sqlite.sqlite")
+local conversations = require("services.mail.conversations")
+
+local DEFAULT_LIMIT = 20
+local MAX_LIMIT = 100
+
+local get_conversation_meta = function (conversation_id)
+    local stmt, err = sqlite:prepare([[
+        SELECT kind
+        FROM conversations
+        WHERE id = ?
+        LIMIT 1
+    ]])
+
+    if not stmt then
+        logs:write("error", string.format(
+            "[services/mail/history.lua] Не удалось подготовить запрос диалога. ошибка: %s",
+                tostring(err or sqlite:errmsg())))
+        return nil, "mail.history_failed"
+    end
+
+    stmt:bind_values(conversation_id)
+    local res = stmt:step()
+
+    if res == sqlite.ROW then
+        return stmt:get_value(0)
+    elseif res == sqlite.DONE then
+        return nil, "mail.conversation_invalid"
+    else
+        logs:write("error", string.format(
+            "[services/mail/history.lua] Ошибка чтения диалога. conversation_id: %d, код: %s, ошибка: %s",
+                conversation_id, tostring(res), tostring(sqlite:errmsg())))
+        return nil, "mail.history_failed"
+    end
+end
+
+local get_peer = function (conversation_id, kind, user_id)
+    if kind == "system" then
+        return nil, "Администрация"
+    end
+
+    local stmt, err = sqlite:prepare([[
+        SELECT u.id, u.username
+        FROM conversation_members cm
+        JOIN users u ON u.id = cm.user_id
+        WHERE cm.conversation_id = ? AND cm.user_id != ?
+        LIMIT 1
+    ]])
+
+    if not stmt then
+        logs:write("error", string.format(
+            "[services/mail/history.lua] Не удалось подготовить запрос собеседника. ошибка: %s",
+                tostring(err or sqlite:errmsg())))
+        return nil, nil
+    end
+
+    stmt:bind_values(conversation_id, user_id)
+    local res = stmt:step()
+
+    if res == sqlite.ROW then
+        return stmt:get_value(0), stmt:get_value(1)
+    end
+
+    return nil, nil
+end
+
+local history = function (user_id, conversation_id, page, limit)
+    if type(user_id) ~= "number" or user_id % 1 ~= 0 or type(conversation_id) ~= "number" or conversation_id % 1 ~= 0 then
+        logs:write("warning", string.format(
+            "[services/mail/history.lua] Некорректные id. user_id: %s, conversation_id: %s",
+                tostring(user_id), tostring(conversation_id)))
+        return nil, "mail.conversation_invalid"
+    end
+
+    if not conversations.is_member(user_id, conversation_id) then
+        logs:write("warning", string.format(
+            "[services/mail/history.lua] Игрок не является участником диалога. user_id: %d, conversation_id: %d",
+                user_id, conversation_id))
+        return nil, "mail.conversation_invalid"
+    end
+
+    if page ~= nil and (type(page) ~= "number" or page % 1 ~= 0 or page < 1) then
+        logs:write("warning", string.format(
+            "[services/mail/history.lua] Некорректный номер страницы. page: %s, тип: %s",
+                tostring(page), type(page)))
+        return nil, "mail.page_invalid"
+    end
+
+    if limit ~= nil and (type(limit) ~= "number" or limit % 1 ~= 0 or limit < 1 or limit > MAX_LIMIT) then
+        logs:write("warning", string.format(
+            "[services/mail/history.lua] Некорректный лимит страницы. limit: %s, тип: %s",
+                tostring(limit), type(limit)))
+        return nil, "mail.limit_invalid"
+    end
+
+    page = page or 1
+    limit = limit or DEFAULT_LIMIT
+
+    local kind, meta_err = get_conversation_meta(conversation_id)
+
+    if not kind then
+        return nil, meta_err
+    end
+
+    local peer_id, peer_name = get_peer(conversation_id, kind, user_id)
+
+    local count_stmt, cerr = sqlite:prepare(
+        "SELECT COUNT(*) FROM messages WHERE conversation_id = ?")
+
+    if not count_stmt then
+        logs:write("error", string.format(
+            "[services/mail/history.lua] Не удалось подготовить запрос количества. ошибка: %s",
+                tostring(cerr or sqlite:errmsg())))
+        return nil, "mail.history_failed"
+    end
+
+    count_stmt:bind_values(conversation_id)
+    local count_res = count_stmt:step()
+    local total = 0
+
+    if count_res == sqlite.ROW then
+        total = count_stmt:get_value(0)
+    end
+
+    local pages = math.max(1, math.ceil(total / limit))
+
+    if page > pages then
+        page = pages
+    end
+
+    local offset = (page - 1) * limit
+
+    local stmt, err = sqlite:prepare([[
+        SELECT id, sender_id, from_name, kind, subject, body, data, created_at
+        FROM messages
+        WHERE conversation_id = ?
+        ORDER BY id DESC
+        LIMIT ? OFFSET ?
+    ]])
+
+    if not stmt then
+        logs:write("error", string.format(
+            "[services/mail/history.lua] Не удалось подготовить запрос сообщений. ошибка: %s",
+                tostring(err or sqlite:errmsg())))
+        return nil, "mail.history_failed"
+    end
+
+    stmt:bind_values(conversation_id, limit, offset)
+
+    local msgs = {}
+    local n_msgs = 0
+
+    for row in stmt:nrows() do
+        n_msgs = n_msgs + 1
+        msgs[n_msgs] = {
+            id = row.id,
+            sender_id = row.sender_id,
+            from_name = row.from_name,
+            kind = row.kind,
+            subject = row.subject,
+            body = row.body,
+            data = row.data,
+            created_at = row.created_at
+        }
+    end
+
+    local res, uerr = sqlite:execute([[
+        UPDATE conversation_members
+        SET unread = 0, last_read_at = ?
+        WHERE conversation_id = ? AND user_id = ?
+    ]], os.time(), conversation_id, user_id)
+
+    if res ~= sqlite.DONE then
+        logs:write("error", string.format(
+            "[services/mail/history.lua] Не удалось сбросить непрочитанные. conversation_id: %d, user_id: %d, ошибка: %s",
+                conversation_id, user_id, tostring(uerr or sqlite:errmsg())))
+    end
+
+    return {
+        conversation_id = conversation_id,
+        kind = kind,
+        system = kind == "system",
+        peer_id = peer_id,
+        peer_name = peer_name,
+        total = total,
+        pages = pages,
+        page = page,
+        messages = msgs
+    }
+end
+
+return history

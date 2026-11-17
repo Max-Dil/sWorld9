@@ -3,6 +3,7 @@ local logs = require("luhtp.logs")
 local unit_unlocks = require("tasks.works.unit_unlocks")
 local build_unlocks = require("tasks.works.build_unlocks")
 local tick = require("tasks.works.tick")
+local stats = require("tasks.works.stats")
 
 local init = function (self)
     self.unit_unlocks = unit_unlocks
@@ -14,8 +15,11 @@ local init = function (self)
     self.tick = tick
     self.tick:init()
 
+    self.stats = stats
+    self.stats:init()
+
     logs:write("info",
-        "[tasks/tasks.lua] Задачи запущены: unit_unlocks, build_unlocks, tick")
+        "[tasks/tasks.lua] Задачи запущены: unit_unlocks, build_unlocks, tick, stats")
 end
 
 local close = function (self)
@@ -31,8 +35,12 @@ local close = function (self)
         self.tick:close()
     end
 
+    if self.stats then
+        self.stats:close()
+    end
+
     logs:write("info",
-        "[tasks/tasks.lua] Задачи остановлены: unit_unlocks, build_unlocks, tick")
+        "[tasks/tasks.lua] Задачи остановлены: unit_unlocks, build_unlocks, tick, stats")
 end
 
 local exports = {}

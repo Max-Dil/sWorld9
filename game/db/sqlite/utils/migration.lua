@@ -119,6 +119,57 @@ local migration = function (sqlite)
         );
     ]])
 
+    run([[
+        CREATE TABLE IF NOT EXISTS conversations (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            kind        TEXT NOT NULL,
+            created_at  INTEGER NOT NULL
+        );
+    ]])
+
+    run([[
+        CREATE TABLE IF NOT EXISTS conversation_members (
+            conversation_id INTEGER NOT NULL,
+            user_id         INTEGER NOT NULL,
+            unread          INTEGER NOT NULL DEFAULT 0,
+            last_read_at    INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (conversation_id, user_id)
+        );
+    ]])
+    run("CREATE INDEX IF NOT EXISTS idx_conv_members_user ON conversation_members (user_id);")
+
+    run([[
+        CREATE TABLE IF NOT EXISTS messages (
+            id              INTEGER PRIMARY KEY AUTOINCREMENT,
+            conversation_id INTEGER NOT NULL,
+            sender_id       INTEGER,
+            from_name       TEXT,
+            kind            TEXT NOT NULL,
+            subject         TEXT,
+            body            TEXT,
+            data            TEXT,
+            created_at      INTEGER NOT NULL,
+            expires_at      INTEGER NOT NULL
+        );
+    ]])
+    run("CREATE INDEX IF NOT EXISTS idx_messages_conv    ON messages (conversation_id, id);")
+    run("CREATE INDEX IF NOT EXISTS idx_messages_expires ON messages (expires_at);")
+
+    run([[
+        CREATE TABLE IF NOT EXISTS user_stats (
+            id            INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id       INTEGER NOT NULL,
+            day           INTEGER NOT NULL,
+            count_cells   INTEGER NOT NULL,
+            money         INTEGER NOT NULL,
+            wealth        INTEGER NOT NULL,
+            military      INTEGER NOT NULL,
+            created_at    INTEGER NOT NULL,
+            UNIQUE (user_id, day)
+        );
+    ]])
+    run("CREATE INDEX IF NOT EXISTS idx_user_stats_user ON user_stats (user_id, day DESC);")
+
     return true
 end
 

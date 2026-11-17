@@ -23,6 +23,12 @@ local admin_scripts_list = require("rest.ws.handlers.messages.admin.scripts_list
 local admin_scripts_get = require("rest.ws.handlers.messages.admin.scripts_get")
 local admin_scripts_save = require("rest.ws.handlers.messages.admin.scripts_save")
 local admin_scripts_delete = require("rest.ws.handlers.messages.admin.scripts_delete")
+local mail_list = require("rest.ws.handlers.messages.mail.list")
+local mail_price = require("rest.ws.handlers.messages.mail.price")
+local mail_send = require("rest.ws.handlers.messages.mail.send")
+local mail_history = require("rest.ws.handlers.messages.mail.history")
+local mail_read = require("rest.ws.handlers.messages.mail.read")
+local mail_search = require("rest.ws.handlers.messages.mail.search")
 
 local exports = {}
 
@@ -55,5 +61,12 @@ exports.admin_scripts_list = admin_scripts_list
 exports.admin_scripts_get = admin_scripts_get
 exports.admin_scripts_save = admin_scripts_save
 exports.admin_scripts_delete = admin_scripts_delete
+
+exports.mail_list = mail_list
+exports.mail_price = mail_price
+exports.mail_send = mail_send
+exports.mail_history = mail_history
+exports.mail_read = mail_read
+exports.mail_search = mail_search
 
 return exports

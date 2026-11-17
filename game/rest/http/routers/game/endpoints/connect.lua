@@ -103,6 +103,7 @@ local connect = function (req, res, client_data)
         local tg_chat_id = type(user.tg_chat_id) == "number" and user.tg_chat_id or nil
         local is_admin = user.is_admin == true
         local is_premium = user.is_premium == true or user.is_premium == 1
+        local username = type(user.username) == "string" and user.username or nil
 
         local user_exists, check_err = user_check(user_id)
         if user_exists == nil then
@@ -125,7 +126,7 @@ local connect = function (req, res, client_data)
                     tostring(user_id), host))
         end
 
-        local ok_update, update_err = user_update_auth(user_id, telegram, tg_chat_id, is_admin, is_premium)
+        local ok_update, update_err = user_update_auth(user_id, telegram, tg_chat_id, is_admin, is_premium, username)
         if not ok_update then
             logs:write("error",
                 string.format("[rest/http/routers/game/endpoints/connect.lua] Не удалось обновить данные пользователя. user_id: %s, ошибка: %s, Host: %s",

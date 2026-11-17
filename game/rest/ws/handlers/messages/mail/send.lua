@@ -1,0 +1,51 @@
+-- game/rest/ws/handlers/messages/mail/send.lua
+local logs = require("luhtp.logs")
+local mail_send = require("services.mail.send")
+
+local send = function (result, data, ws)
+    local user_id = ws.user_id
+    local recipient = data.recipient
+    local body = data.body
+
+    if recipient == nil or (type(recipient) ~= "number" and type(recipient) ~= "string") then
+        logs:write("warning", string.format(
+            "[rest/ws/handlers/messages/mail/send.lua] Некорректный получатель. user_id: %d, тип: %s",
+                user_id, type(recipient)))
+        result.error = "mail.recipient_invalid"
+        return
+    end
+
+    if type(body) ~= "string" or body == "" then
+        logs:write("warning", string.format(
+            "[rest/ws/handlers/messages/mail/send.lua] Некорректное тело сообщения. user_id: %d, тип: %s",
+                user_id, type(body)))
+        result.error = "mail.body_invalid"
+        return
+    end
+
+    if #body > 1000 then
+        logs:write("warning", string.format(
+            "[rest/ws/handlers/messages/mail/send.lua] Тело сообщения слишком длинное. user_id: %d, размер: %d",
+                user_id, #body))
+        result.error = "mail.body_invalid"
+        return
+    end
+
+    local conversation_id, peer_id, cost, err = mail_send(user_id, recipient, body)
+
+    if not conversation_id then
+        logs:write("warning", string.format(
+            "[rest/ws/handlers/messages/mail/send.lua] Не удалось отправить сообщение. user_id: %d, код: %s",
+                user_id, tostring(peer_id or err)))
+        result.error = peer_id or err or "mail.send_failed"
+        return
+    end
+
+    result.data = {
+        conversation_id = conversation_id,
+        peer_id = peer_id,
+        cost = cost
+    }
+end
+
+return send

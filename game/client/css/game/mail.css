@@ -1,0 +1,543 @@
+/* client/css/game/mail.css */
+html.mail-open {
+    overflow: hidden;
+}
+
+.mail-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 3000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    padding: calc(16px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
+    background: rgba(0, 0, 0, 0.6);
+    color: #e8e8e8;
+    font-family: 'JetBrains Mono', monospace;
+    overscroll-behavior: contain;
+    opacity: 1;
+    transition: opacity 180ms ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.mail-overlay.mail-entering,
+.mail-overlay.mail-leaving {
+    opacity: 0;
+}
+
+.mail-panel {
+    display: flex;
+    flex-direction: column;
+    width: min(360px, 100%);
+    max-height: 100%;
+    box-sizing: border-box;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    background: #181818;
+    transform: translate3d(0, 0, 0) scale(1);
+    transition: transform 180ms ease;
+}
+
+.mail-entering .mail-panel {
+    transform: translate3d(0, 10px, 0) scale(0.97);
+}
+
+.mail-leaving .mail-panel {
+    transform: translate3d(0, 8px, 0) scale(0.98);
+}
+
+.mail-overlay.mail-hidden {
+    display: none;
+}
+
+.mail-grab {
+    flex: none;
+    width: 56px;
+    height: 20px;
+    margin: 6px auto 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.mail-grab::before {
+    content: "";
+    display: block;
+    width: 36px;
+    height: 4px;
+    margin: 8px auto 0;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.18);
+    transition: background 150ms ease;
+}
+
+.mail-grab:hover::before {
+    background: rgba(255, 255, 255, 0.4);
+}
+
+.mail-grab:focus-visible {
+    outline: 2px solid #7cc4ff;
+    outline-offset: -1px;
+    border-radius: 6px;
+}
+
+.mail-restore {
+    position: fixed;
+    right: calc(10px + env(safe-area-inset-right, 0px));
+    bottom: calc(154px + env(safe-area-inset-bottom, 0px));
+    z-index: 3000;
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    background: #181818;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background 150ms ease;
+}
+
+.mail-restore:hover {
+    background: #202020;
+}
+
+.mail-restore:focus-visible {
+    outline: 2px solid #7cc4ff;
+    outline-offset: 2px;
+}
+
+.mail-restore svg {
+    display: block;
+    width: 26px;
+    height: 20px;
+}
+
+.mail-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.mail-title {
+    flex: 1;
+    margin: 0;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+}
+
+.mail-back,
+.mail-close {
+    flex: none;
+    min-width: 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    padding: 0 6px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 6px;
+    color: #b0b0b0;
+    font-family: inherit;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background 150ms ease;
+}
+
+.mail-back:hover,
+.mail-close:hover {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.mail-back:focus-visible,
+.mail-close:focus-visible,
+.mail-compose-btn:focus-visible,
+.mail-chat-row:focus-visible,
+.mail-send-btn:focus-visible,
+.mail-input:focus-visible,
+.mail-textarea:focus-visible {
+    outline: 2px solid #7cc4ff;
+    outline-offset: 2px;
+}
+
+.mail-screen {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+}
+
+.mail-screen[hidden] {
+    display: none;
+}
+
+.mail-compose-btn {
+    flex: none;
+    min-height: 44px;
+    margin: 12px 16px 0;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 6px;
+    color: #e8e8e8;
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background 150ms ease;
+}
+
+.mail-compose-btn:hover {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.mail-list {
+    flex: 1;
+    min-height: 0;
+    padding: 12px 16px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.mail-empty {
+    margin: 24px 0;
+    font-size: 12px;
+    color: #707070;
+    text-align: center;
+}
+
+.mail-chat-row {
+    display: block;
+    width: 100%;
+    padding: 12px;
+    margin-bottom: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 6px;
+    color: inherit;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background 150ms ease;
+}
+
+.mail-chat-row:hover {
+    background: rgba(255, 255, 255, 0.07);
+}
+
+.mail-chat-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+}
+
+.mail-chat-name {
+    font-size: 12px;
+    font-weight: 700;
+    color: #e8e8e8;
+}
+
+.mail-unread {
+    flex: none;
+    min-width: 18px;
+    height: 18px;
+    display: grid;
+    place-items: center;
+    padding: 0 5px;
+    border-radius: 9px;
+    background: #e33;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.mail-chat-preview {
+    font-size: 11px;
+    color: #b0b0b0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mail-chat-time {
+    display: block;
+    margin-top: 4px;
+    font-size: 10px;
+    color: #707070;
+}
+
+.mail-msgs {
+    flex: 1;
+    min-height: 0;
+    padding: 12px 16px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.mail-msg {
+    margin-bottom: 12px;
+    padding: 10px 12px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 6px;
+}
+
+.mail-msg-attack {
+    border-color: rgba(224, 106, 106, 0.3);
+}
+
+.mail-msg-sender {
+    font-size: 10px;
+    font-weight: 700;
+    color: #7cc4ff;
+    margin-bottom: 4px;
+}
+
+.mail-msg-subject {
+    font-size: 12px;
+    font-weight: 700;
+    color: #e8e8e8;
+    margin-bottom: 4px;
+}
+
+.mail-msg-body {
+    font-size: 12px;
+    color: #d0d0d0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.mail-msg-time {
+    margin-top: 6px;
+    font-size: 10px;
+    color: #707070;
+}
+
+.mail-input-wrap {
+    flex: none;
+    display: flex;
+    gap: 8px;
+    padding: 12px 16px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.mail-input-wrap[hidden] {
+    display: none;
+}
+
+.mail-input,
+.mail-textarea {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 10px 12px;
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 6px;
+    color: #e8e8e8;
+    font-size: 12px;
+    font-family: inherit;
+    resize: none;
+}
+
+.mail-input::placeholder,
+.mail-textarea::placeholder {
+    color: #555;
+}
+
+.mail-input:focus,
+.mail-textarea:focus {
+    background: rgba(255, 255, 255, 0.04);
+}
+
+.mail-compose-btn {
+    flex: none;
+}
+
+.mail-screen .mail-input {
+    margin: 12px 16px 0;
+    width: auto;
+}
+
+.mail-price {
+    flex: none;
+    margin: 8px 16px 0;
+    min-height: 18px;
+    font-size: 12px;
+    color: #f0b35a;
+}
+
+.mail-price[hidden] {
+    display: none;
+}
+
+.mail-screen .mail-textarea {
+    margin: 12px 16px 0;
+    width: auto;
+    flex: 1;
+    min-height: 120px;
+}
+
+.mail-send-btn {
+    flex: none;
+    min-height: 44px;
+    padding: 0 16px;
+    background: rgba(124, 196, 255, 0.15);
+    border: 1px solid rgba(124, 196, 255, 0.35);
+    border-radius: 6px;
+    color: #dceeff;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background 150ms ease;
+}
+
+.mail-send-btn:hover {
+    background: rgba(124, 196, 255, 0.25);
+}
+
+.mail-send-btn:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.mail-send-btn:disabled:hover {
+    background: rgba(124, 196, 255, 0.15);
+}
+
+.mail-screen > .mail-send-btn {
+    margin: 12px 16px;
+}
+
+.mail-search-row {
+    flex: none;
+    display: flex;
+    gap: 8px;
+    margin: 12px 16px 0;
+}
+
+.mail-search-row .mail-input {
+    flex: 1;
+    min-width: 0;
+    width: auto;
+    margin: 0;
+}
+
+.mail-search-btn {
+    flex: none;
+    min-height: 44px;
+    padding: 0 16px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 6px;
+    color: #e8e8e8;
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background 150ms ease;
+}
+
+.mail-search-btn:hover {
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.mail-search-btn:focus-visible,
+.mail-result-row:focus-visible {
+    outline: 2px solid #7cc4ff;
+    outline-offset: 2px;
+}
+
+.mail-results {
+    flex: none;
+    max-height: 160px;
+    margin: 8px 16px 0;
+    overflow-y: auto;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 6px;
+    -webkit-overflow-scrolling: touch;
+}
+
+.mail-results[hidden] {
+    display: none;
+}
+
+.mail-result-row {
+    display: block;
+    width: 100%;
+    padding: 10px 12px;
+    background: transparent;
+    border: 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    color: #e8e8e8;
+    font-family: inherit;
+    font-size: 12px;
+    text-align: left;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background 150ms ease;
+}
+
+.mail-result-row:first-child {
+    border-top: 0;
+}
+
+.mail-result-row:hover {
+    background: rgba(255, 255, 255, 0.07);
+}
+
+.mail-results-note {
+    margin: 0;
+    padding: 10px 12px;
+    font-size: 12px;
+    color: #707070;
+}
+
+@media (max-width: 480px) {
+    .mail-panel {
+        width: 100%;
+        max-height: 100%;
+        border-radius: 0;
+        border: 0;
+    }
+
+    .mail-overlay {
+        padding: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mail-overlay,
+    .mail-panel,
+    .mail-chat-row,
+    .mail-back,
+    .mail-close,
+    .mail-compose-btn,
+    .mail-search-btn,
+    .mail-result-row,
+    .mail-send-btn,
+    .mail-input,
+    .mail-textarea {
+        transition: none;
+    }
+
+    .mail-grab::before,
+    .mail-restore {
+        transition: none;
+    }
+}

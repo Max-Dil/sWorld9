@@ -3,6 +3,8 @@ local logs = require("luhtp.logs")
 local unit_attack = require("services.grid.unit.attack")
 local unit_id_type = require("states.unit.id_type")
 local grid_get = require("services.grid.get")
+local grid_get_key = require("services.grid.get_key")
+local mail_attack_notify = require("services.mail.attack_notify")
 local messages = require("rest.ws.modules.messages")
 
 local attack = function (result, data, ws)
@@ -62,6 +64,12 @@ local attack = function (result, data, ws)
         ty = ty,
         unit_name = unit_name,
     }, x, y)
+
+    local defender_id, _ = grid_get_key(tx, ty, "user_id")
+
+    if type(defender_id) == "number" and defender_id % 1 == 0 and defender_id ~= user_id then
+        mail_attack_notify(user_id, defender_id, ws.username, tx, ty, unit_name)
+    end
 
     result.data = { x = tx, y = ty }
 end

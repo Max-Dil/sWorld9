@@ -1,0 +1,205 @@
+-- game/services/mail/send.lua
+local logs = require("luhtp.logs")
+local config = require("libs.config")
+local sqlite = require("db.sqlite.sqlite")
+local transaction = require("services.transaction")
+local user_pay = require("services.user.pay")
+local resolve = require("services.mail.resolve")
+local price = require("services.mail.price")
+local conversations = require("services.mail.conversations")
+local insert = require("services.mail.insert")
+local settings = require("services.mail.settings")
+local user_get_key = require("services.user.get_key")
+
+local MAX_BODY = 1000
+local DEFAULT_COOLDOWN = 3
+
+local get_cooldown = function ()
+    local cooldown = config.get_number("MAIL_SEND_COOLDOWN") or DEFAULT_COOLDOWN
+
+    if type(cooldown) ~= "number" or cooldown < 0 or cooldown > 60 then
+        cooldown = DEFAULT_COOLDOWN
+    end
+
+    return cooldown
+end
+
+local check_cooldown = function (user_id, cooldown)
+    local stmt, err = sqlite:prepare([[
+        SELECT created_at
+        FROM messages
+        WHERE sender_id = ? AND kind = 'message'
+        ORDER BY id DESC
+        LIMIT 1
+    ]])
+
+    if not stmt then
+        logs:write("error", string.format(
+            "[services/mail/send.lua] Не удалось подготовить запрос проверки кулдауна. user_id: %d, ошибка: %s",
+                user_id, tostring(err or sqlite:errmsg())))
+        return nil, "mail.send_failed"
+    end
+
+    stmt:bind_values(user_id)
+    local res = stmt:step()
+
+    if res == sqlite.ROW then
+        local last_at = stmt:get_value(0)
+
+        if type(last_at) == "number" then
+            local passed = os.time() - last_at
+
+            if passed < cooldown then
+                logs:write("warning", string.format(
+                    "[services/mail/send.lua] Слишком частая отправка. user_id: %d, прошло: %d с, кулдаун: %d с",
+                        user_id, passed, cooldown))
+                return nil, "mail.cooldown"
+            end
+        end
+
+        return true
+    elseif res == sqlite.DONE then
+        return true
+    else
+        logs:write("error", string.format(
+            "[services/mail/send.lua] Ошибка чтения кулдауна. user_id: %d, код: %s, ошибка: %s",
+                user_id, tostring(res), tostring(sqlite:errmsg())))
+        return nil, "mail.send_failed"
+    end
+end
+
+local send = function (user_id, recipient, body)
+    if type(user_id) ~= "number" or user_id % 1 ~= 0 then
+        logs:write("warning", string.format(
+            "[services/mail/send.lua] Некорректный id отправителя. user_id: %s",
+                tostring(user_id)))
+        return nil, "mail.recipient_invalid"
+    end
+
+    if type(body) ~= "string" or body == "" then
+        logs:write("warning", string.format(
+            "[services/mail/send.lua] Некорректный текст сообщения. user_id: %d, тип: %s",
+                user_id, type(body)))
+        return nil, "mail.body_invalid"
+    end
+
+    if #body > MAX_BODY then
+        logs:write("warning", string.format(
+            "[services/mail/send.lua] Сообщение слишком длинное. user_id: %d, размер: %d",
+                user_id, #body))
+        return nil, "mail.body_invalid"
+    end
+
+    local cooldown = get_cooldown()
+
+    if cooldown > 0 then
+        local ok_cooldown, cooldown_err = check_cooldown(user_id, cooldown)
+
+        if not ok_cooldown then
+            return nil, cooldown_err
+        end
+    end
+
+    local peer_id, peer_name, resolve_err = resolve(user_id, recipient)
+
+    if not peer_id then
+        return nil, resolve_err
+    end
+
+    local cost, cost_err = price(user_id, peer_id)
+
+    if not cost then
+        return nil, cost_err
+    end
+
+    local sender_name, name_err = user_get_key(user_id, "username")
+
+    if not sender_name or type(sender_name) ~= "string" then
+        sender_name = nil
+    end
+
+    local tx_error
+    local tx_result
+
+    local tx_callback = function ()
+        local ok_pay, pay_err = user_pay(user_id, { money = cost })
+
+        if not ok_pay then
+            tx_error = "mail.cost_failed"
+            logs:write("warning", string.format(
+                "[services/mail/send.lua] Не удалось списать монеты. user_id: %d, cost: %d, ошибка: %s",
+                    user_id, cost, tostring(pay_err)))
+            error(tx_error)
+        end
+
+        local conversation_id, conv_err = conversations.get_or_create_direct(user_id, peer_id)
+
+        if not conversation_id then
+            tx_error = conv_err or "mail.send_failed"
+            logs:write("error", string.format(
+                "[services/mail/send.lua] Не удалось получить диалог. user_id: %d, peer_id: %d, ошибка: %s",
+                    user_id, peer_id, tostring(conv_err)))
+            error(tx_error)
+        end
+
+        local message_id, ins_err = insert.insert_message(
+            conversation_id, user_id, sender_name, "message", nil, body, nil, settings.expires_at())
+
+        if not message_id then
+            tx_error = "mail.send_failed"
+            logs:write("error", string.format(
+                "[services/mail/send.lua] Не удалось вставить сообщение. user_id: %d, conversation_id: %d, ошибка: %s",
+                    user_id, conversation_id, tostring(ins_err)))
+            error(tx_error)
+        end
+
+        local ok_unread, unread_err = insert.mark_unread(conversation_id, peer_id)
+
+        if not ok_unread then
+            tx_error = "mail.send_failed"
+            logs:write("error", string.format(
+                "[services/mail/send.lua] Не удалось пометить непрочитанным. conversation_id: %d, peer_id: %d, ошибка: %s",
+                    conversation_id, peer_id, tostring(unread_err)))
+            error(tx_error)
+        end
+
+        tx_result = {
+            conversation_id = conversation_id,
+            peer_id = peer_id,
+            cost = cost,
+            created_at = os.time(),
+            peer_name = peer_name,
+            body = body
+        }
+    end
+
+    local ok, err = transaction("services/mail/send.lua", tx_callback)
+
+    if not ok then
+        local message = tx_error or tostring(err)
+
+        logs:write("error", string.format(
+            "[services/mail/send.lua] Ошибка отправки сообщения. user_id: %d, peer_id: %d, ошибка: %s",
+                user_id, peer_id, message))
+
+        return nil, "mail.send_failed"
+    end
+
+    insert.push_mail_new(peer_id, {
+        conversation_id = tx_result.conversation_id,
+        kind = "direct",
+        peer_name = sender_name,
+        subject = nil,
+        body = body,
+        data = nil,
+        created_at = tx_result.created_at
+    })
+
+    logs:write("info", string.format(
+        "[services/mail/send.lua] Сообщение отправлено. user_id: %d, peer_id: %d, conversation_id: %d, cost: %d",
+            user_id, peer_id, tx_result.conversation_id, cost))
+
+    return tx_result.conversation_id, peer_id, cost
+end
+
+return send

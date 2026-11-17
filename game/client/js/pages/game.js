@@ -23,6 +23,7 @@ import { exitGame } from '/js/game/exit.js';
 import { cellInfo } from '/js/game/cell_info.js';
 import { updateStats, setMoveTimer } from '/js/game/update_stats.js';
 import { getPrice } from '/js/game/prices.js';
+import { openMail, onMailNew, refreshBadge } from '/js/game/mail.js';
 
 replaceNativeDialogs();
 
@@ -626,6 +627,11 @@ document.addEventListener('DOMContentLoaded', async function () {
         exitBtn.addEventListener('click', exitGame);
     }
 
+    const mailBtn = document.getElementById('btn-info');
+    if (mailBtn) {
+        mailBtn.addEventListener('click', openMail);
+    }
+
     const startGame = async function () {
         const overlay = document.createElement('div');
         overlay.id = 'searching-overlay';
@@ -791,6 +797,10 @@ document.addEventListener('DOMContentLoaded', async function () {
                     showNotification(String(data.data?.text || i18n.t('admin.notify_received')), "warning");
                     break;
 
+                case "mail_new":
+                    onMailNew(data.data);
+                    break;
+
                 default:
                     console.error("Unhandled message:", data, "Request ID:", data.request_id || "N/A");
                     break;
@@ -810,6 +820,8 @@ document.addEventListener('DOMContentLoaded', async function () {
     }
 
     await startGame();
+
+    refreshBadge();
 
     const MapRenderer = (function () {
         const CFG = {

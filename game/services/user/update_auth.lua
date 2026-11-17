@@ -3,12 +3,19 @@ local sqlite = require("db.sqlite.sqlite")
 local logs = require("luhtp.logs")
 local set_key = require("services.user.set_key")
 
-local update_auth = function (user_id, telegram, tg_chat_id, is_admin, is_premium)
+local update_auth = function (user_id, telegram, tg_chat_id, is_admin, is_premium, username)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 then
         logs:write("warning", string.format(
             "[services/user/update_auth.lua] user_id не является целым числом. user_id: %s, тип: %s",
                 tostring(user_id), type(user_id)))
         return nil, "user.id_invalid"
+    end
+
+    if username ~= nil and type(username) ~= "string" then
+        logs:write("warning", string.format(
+            "[services/user/update_auth.lua] username не является строкой. user_id: %d, тип: %s",
+                user_id, type(username)))
+        return nil, "user.username_invalid"
     end
 
     if telegram ~= nil and type(telegram) ~= "string" then
@@ -39,11 +46,12 @@ local update_auth = function (user_id, telegram, tg_chat_id, is_admin, is_premiu
         return nil, "user.is_premium_invalid"
     end
 
-    local ok, err = set_key(user_id, "telegram = ?, tg_chat_id = ?, is_admin = ?, is_premium = ?", {
+    local ok, err = set_key(user_id, "telegram = ?, tg_chat_id = ?, is_admin = ?, is_premium = ?, username = ?", {
         telegram,
         tg_chat_id,
         is_admin and 1 or 0,
-        is_premium and 1 or 0
+        is_premium and 1 or 0,
+        username
     })
 
     if not ok then
@@ -60,8 +68,8 @@ local update_auth = function (user_id, telegram, tg_chat_id, is_admin, is_premiu
     end
 
     logs:write("info", string.format(
-        "[services/user/update_auth.lua] Данные пользователя обновлены. user_id: %d, telegram: %s, tg_chat_id: %s, is_admin: %s, is_premium: %s",
-            user_id, tostring(telegram), tostring(tg_chat_id), tostring(is_admin), tostring(is_premium)))
+        "[services/user/update_auth.lua] Данные пользователя обновлены. user_id: %d, telegram: %s, tg_chat_id: %s, is_admin: %s, is_premium: %s, username: %s",
+            user_id, tostring(telegram), tostring(tg_chat_id), tostring(is_admin), tostring(is_premium), tostring(username)))
 
     return true
 end
