@@ -78,7 +78,6 @@
 }
 
 .dialog-row-accent .dialog-row-value {
-    color: var(--panel-accent, var(--focus));
     font-size: 16px;
 }
 
