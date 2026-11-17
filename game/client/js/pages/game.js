@@ -445,6 +445,11 @@ document.addEventListener('DOMContentLoaded', async function () {
             return;
         }
 
+        if (selectUnit) {
+            selectUnit = null;
+            renderCache.needsRedraw = true;
+        }
+
         const directions = [{ dx: 1, dy: 0 }, { dx: -1, dy: 0 }, { dx: 0, dy: 1 }, { dx: 0, dy: -1 }];
         let isAdjacentToPlayer = false;
         for (const dir of directions) {
