@@ -59,6 +59,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     let tapStartY = 0;
     let initialPinchDistance = 0;
     let initialScale = 1;
+    let initialChunksResolve = null;
 
     function sanitizeAndDisplay(text) {
         return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -116,10 +117,9 @@ document.addEventListener('DOMContentLoaded', async function () {
         hudCoords.textContent = `${worldX}, ${worldY}  |  ${Math.round(camera.scale * 100)}%`;
     }
 
-    function sendCameraUpdate() {
+    function sendCameraUpdate(skip_delay) {
         const now = Date.now();
-        if (now - lastCameraUpdate < 300) return;
-        updateHudCoords();
+        if (!skip_delay && now - lastCameraUpdate < 300) return;
         lastCameraUpdate = now;
         sendMessage("user_camera", {
             width: canvas.width,
@@ -128,6 +128,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             x: Math.ceil(camera.x),
             y: Math.ceil(camera.y)
         });
+        updateHudCoords();
     }
 
     function resizeCanvas() {
@@ -140,8 +141,12 @@ document.addEventListener('DOMContentLoaded', async function () {
         ctx.imageSmoothingEnabled = false;
         ctx.mozImageSmoothingEnabled = false;
         ctx.webkitImageSmoothingEnabled = false;
-        sendCameraUpdate();
         renderCache.needsRedraw = true;
+    }
+
+    function onWindowResize() {
+        resizeCanvas();
+        sendCameraUpdate();
     }
 
     function playSound(soundFile, volume = 0.6) {
@@ -636,70 +641,6 @@ document.addEventListener('DOMContentLoaded', async function () {
         mailBtn.addEventListener('click', openMail);
     }
 
-    const startGame = async function () {
-        const overlay = document.createElement('div');
-        overlay.id = 'searching-overlay';
-        overlay.innerHTML = `
-        <div style="position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8);z-index:var(--z-loading);display:flex;justify-content:center;align-items:center;flex-direction:column;color:white;font-family:Arial,sans-serif;">
-            <div id="loading-status" style="font-size:24px;margin-bottom:20px;text-align:center;">${i18n.t('game.loading')}</div>
-            <div style="width:40px;height:40px;border:4px solid #fff;border-top:4px solid transparent;border-radius:50%;animation:spin 1s linear infinite;"></div>
-        </div>
-        <style>
-            @keyframes spin {
-                0% { transform: rotate(0deg); }
-                100% { transform: rotate(360deg); }
-            }
-        </style>
-        `;
-        document.body.appendChild(overlay);
-
-        const statusEl = document.getElementById('loading-status');
-        const updateStatus = (text) => {
-            if (statusEl) statusEl.textContent = text;
-        };
-
-        updateStatus(i18n.t('game.loading_images'));
-        await loadAllImages();
-        emojiSprites = createEmojiSprites(PIXEL_SIZE);
-
-        updateStatus(i18n.t('game.loading_particles'));
-        Particles.init(PIXEL_SIZE);
-
-        updateStatus(i18n.t('game.loading_user'));
-        userData = (await sendAsyncMessage("user_get_data")).data;
-        console.log(userData);
-
-        updateStatus(i18n.t('game.loading_game'));
-        states = (await sendAsyncMessage("default_states")).data;
-        console.log(states);
-        updateStats(userData, states);
-
-        let capitalX = userData ? userData.capital_X : undefined;
-        let capitalY = userData ? userData.capital_Y : undefined;
-        if (typeof capitalX !== 'number' || typeof capitalY !== 'number') {
-            updateStatus(i18n.t('game.loading_spawn'));
-            const spawnResponse = await sendAsyncMessage("user_spawn", { language: i18n.lang });
-            if (
-                spawnResponse && spawnResponse.data &&
-                typeof spawnResponse.data.x === 'number' && typeof spawnResponse.data.y === 'number'
-            ) {
-                capitalX = spawnResponse.data.x;
-                capitalY = spawnResponse.data.y;
-            } else {
-                console.error("Failed to spawn user:", spawnResponse);
-            }
-        }
-
-        camera.x = canvas.width / 2 - capitalX * PIXEL_SIZE * camera.scale;
-        camera.y = canvas.height / 2 - capitalY * PIXEL_SIZE * camera.scale;
-
-        updateStatus(i18n.t('game.loading_capital'));
-        overlay.remove();
-        showNotification(i18n.t('game.welcome'));
-        window.addEventListener('resize', resizeCanvas);
-        resizeCanvas();
-    };
-
     const currentToken = localStorage.getItem('authToken') || sessionStorage.getItem('authToken');
     if (!currentToken) {
         window.location.href = 'index.html';
@@ -733,6 +674,7 @@ document.addEventListener('DOMContentLoaded', async function () {
                         }
                     }
                     renderCache.needsRedraw = true;
+                    if (initialChunksResolve) initialChunksResolve();
                     break;
                 }
 
@@ -822,10 +764,6 @@ document.addEventListener('DOMContentLoaded', async function () {
             showNotification(String(err?.message || i18n.t('admin.login_as_failed')), "error");
         }
     }
-
-    await startGame();
-
-    refreshBadge();
 
     const MapRenderer = (function () {
         const CFG = {
@@ -1327,6 +1265,113 @@ document.addEventListener('DOMContentLoaded', async function () {
             if (Particles.explosions.length > 0) renderCache.needsRedraw = true;
         }
 
-        requestAnimationFrame(frame);
+        function renderFrame(wallTime) {
+            isPixel = gameSettings.graphics === 'pixel';
+            if (lastGraphics === null) {
+                lastGraphics = gameSettings.graphics;
+                lastPixelSize = PIXEL_SIZE;
+            }
+            render(wallTime);
+        }
+
+        function startLoop() {
+            requestAnimationFrame(frame);
+        }
+
+        return {
+            renderFrame: renderFrame,
+            start: startLoop
+        };
     })();
+
+    function awaitInitialChunks() {
+        return new Promise(function (resolve) {
+            const timeoutId = setTimeout(function () {
+                initialChunksResolve = null;
+                resolve();
+            }, 3000);
+            initialChunksResolve = function () {
+                clearTimeout(timeoutId);
+                initialChunksResolve = null;
+                resolve();
+            };
+        });
+    }
+
+    const startGame = async function () {
+        const overlay = document.createElement('div');
+        overlay.id = 'searching-overlay';
+        overlay.innerHTML = `
+        <div style="position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8);z-index:var(--z-loading);display:flex;justify-content:center;align-items:center;flex-direction:column;color:white;font-family:Arial,sans-serif;">
+            <div id="loading-status" style="font-size:24px;margin-bottom:20px;text-align:center;">${i18n.t('game.loading')}</div>
+            <div style="width:40px;height:40px;border:4px solid #fff;border-top:4px solid transparent;border-radius:50%;animation:spin 1s linear infinite;"></div>
+        </div>
+        <style>
+            @keyframes spin {
+                0% { transform: rotate(0deg); }
+                100% { transform: rotate(360deg); }
+            }
+        </style>
+        `;
+        document.body.appendChild(overlay);
+
+        const statusEl = document.getElementById('loading-status');
+        const updateStatus = (text) => {
+            if (statusEl) statusEl.textContent = text;
+        };
+
+        updateStatus(i18n.t('game.loading_images'));
+        await loadAllImages();
+        emojiSprites = createEmojiSprites(PIXEL_SIZE);
+
+        updateStatus(i18n.t('game.loading_particles'));
+        Particles.init(PIXEL_SIZE);
+
+        updateStatus(i18n.t('game.loading_user'));
+        userData = (await sendAsyncMessage("user_get_data")).data;
+        console.log(userData);
+
+        updateStatus(i18n.t('game.loading_game'));
+        states = (await sendAsyncMessage("default_states")).data;
+        console.log(states);
+        updateStats(userData, states);
+
+        let capitalX = userData ? userData.capital_X : undefined;
+        let capitalY = userData ? userData.capital_Y : undefined;
+        if (typeof capitalX !== 'number' || typeof capitalY !== 'number') {
+            updateStatus(i18n.t('game.loading_spawn'));
+            const spawnResponse = await sendAsyncMessage("user_spawn", { language: i18n.lang });
+            if (
+                spawnResponse && spawnResponse.data &&
+                typeof spawnResponse.data.x === 'number' && typeof spawnResponse.data.y === 'number'
+            ) {
+                capitalX = spawnResponse.data.x;
+                capitalY = spawnResponse.data.y;
+            } else {
+                console.error("Failed to spawn user:", spawnResponse);
+            }
+        }
+
+        updateStatus(i18n.t('game.loading_capital'));
+        window.addEventListener('resize', onWindowResize);
+        resizeCanvas();
+
+        camera.x = canvas.width / 2 - capitalX * PIXEL_SIZE * camera.scale;
+        camera.y = canvas.height / 2 - capitalY * PIXEL_SIZE * camera.scale;
+        sendCameraUpdate(true);
+
+        updateStatus(i18n.t('game.loading_map'));
+        await awaitInitialChunks();
+
+        MapRenderer.renderFrame(Date.now());
+
+        overlay.remove();
+        showNotification(i18n.t('game.welcome'));
+    };
+
+    await startGame();
+
+    refreshBadge();
+
+    MapRenderer.start();
 });

@@ -312,6 +312,7 @@ I18N_LOCALES.en = {
     "game.loading_game": "Loading game data...",
     "game.loading_spawn": "Looking for a spawn place...",
     "game.loading_capital": "Moving to the capital...",
+    "game.loading_map": "Loading map...",
     "game.welcome": "Welcome to the world of sWorld!",
     "game.unknown_error": "Unknown error",
     "game.time_hours_minutes": "{h}h {m}m",

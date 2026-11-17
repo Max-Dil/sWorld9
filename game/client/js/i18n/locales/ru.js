@@ -312,6 +312,7 @@ I18N_LOCALES.ru = {
     "game.loading_game": "Загрузка данных игры...",
     "game.loading_spawn": "Поиск места для спавна...",
     "game.loading_capital": "Перенос к столице...",
+    "game.loading_map": "Загрузка карты...",
     "game.welcome": "Приветствуем в мире sWorld!",
     "game.unknown_error": "Неизвестная ошибка",
     "game.time_hours_minutes": "{h}ч {m}м",
