@@ -168,6 +168,7 @@ export function createPanel(options) {
         if (!overlay || !collapsed) return;
         collapsed = false;
         overlay.classList.remove('panel-hidden');
+        document.body.appendChild(overlay);
         const index = minimized.indexOf(restoreBtn);
         if (index >= 0) minimized.splice(index, 1);
         if (restoreBtn) {
@@ -183,7 +184,10 @@ export function createPanel(options) {
         const grab = el('button', 'panel-grab');
         grab.type = 'button';
         grab.setAttribute('aria-label', t('panel.collapse'));
-        grab.addEventListener('click', () => collapse());
+        grab.addEventListener('click', () => {
+            collapse();
+            if (config.onCollapse) config.onCollapse(controller);
+        });
         return grab;
     }
 

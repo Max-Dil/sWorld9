@@ -25,7 +25,8 @@ function toneGlyph(tone) {
 }
 
 function next() {
-    if (current || !queue.length) return;
+    if (!queue.length) return;
+    if (current && !current.isCollapsed()) return;
     const { config, resolve } = queue.shift();
     const id = idCounter++;
     const dismissResult = config.kind === 'confirm' ? false : config.kind === 'prompt' ? null : undefined;
@@ -40,12 +41,13 @@ function next() {
         id: `dialog-title-${id}`,
         dismissible: config.dismissible,
         glyph: () => toneGlyph(config.tone),
+        onCollapse: () => next(),
         onEscape: () => {
             if (config.dismissible) finish(dismissResult);
         },
         closeResult: dismissResult,
         onClose: result => {
-            current = null;
+            if (current === ctrl) current = null;
             resolve(result);
             next();
         }
