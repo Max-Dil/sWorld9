@@ -772,6 +772,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             COARSE_STEP_FACTOR: 0.58,
             DETAIL_THRESHOLD: 1,
             OUTLINE_RATIO: 0.0234,
+            OUTLINE_SOURCE_MAX: 256,
             HIDE_DEFAULT_DEFENSE: false
         };
 
@@ -955,34 +956,47 @@ document.addEventListener('DOMContentLoaded', async function () {
                 if (unitImg) {
                     const armyColor = cell.army_color;
                     if (detailed && armyColor) {
-                        let byColor = outlineCache.get(unitImg);
-                        if (!byColor) {
-                            byColor = new Map();
-                            outlineCache.set(unitImg, byColor);
-                        }
-                        let rec = byColor.get(armyColor);
-                        if (!rec) {
+                        let cached = outlineCache.get(unitImg);
+                        if (!cached) {
                             const w = unitImg.naturalWidth || unitImg.width;
                             const h = unitImg.naturalHeight || unitImg.height;
-                            const padX = Math.max(1, Math.round(w * CFG.OUTLINE_RATIO));
-                            const padY = Math.max(1, Math.round(h * CFG.OUTLINE_RATIO));
+                            const maxSide = Math.max(w, h);
+                            const k = maxSide > CFG.OUTLINE_SOURCE_MAX ? CFG.OUTLINE_SOURCE_MAX / maxSide : 1;
+                            const sw = Math.max(1, Math.round(w * k));
+                            const sh = Math.max(1, Math.round(h * k));
+                            const small = document.createElement('canvas');
+                            small.width = sw;
+                            small.height = sh;
+                            small.getContext('2d').drawImage(unitImg, 0, 0, sw, sh);
+                            const padX = Math.max(1, Math.round(sw * CFG.OUTLINE_RATIO));
+                            const padY = Math.max(1, Math.round(sh * CFG.OUTLINE_RATIO));
+                            const mid = document.createElement('canvas');
+                            mid.width = sw + padX * 2;
+                            mid.height = sh;
+                            const mc = mid.getContext('2d');
+                            for (let dx = -padX; dx <= padX; dx++) mc.drawImage(small, dx + padX, 0);
+                            const outline = document.createElement('canvas');
+                            outline.width = sw + padX * 2;
+                            outline.height = sh + padY * 2;
+                            const oc = outline.getContext('2d');
+                            for (let dy = -padY; dy <= padY; dy++) oc.drawImage(mid, 0, dy + padY);
+                            cached = { source: small, outline: outline, padX: padX, padY: padY, sw: sw, sh: sh, colors: new Map() };
+                            outlineCache.set(unitImg, cached);
+                        }
+                        let rec = cached.colors.get(armyColor);
+                        if (!rec) {
                             const canvas = document.createElement('canvas');
-                            canvas.width = w + padX * 2;
-                            canvas.height = h + padY * 2;
+                            canvas.width = cached.outline.width;
+                            canvas.height = cached.outline.height;
                             const c = canvas.getContext('2d');
-                            c.imageSmoothingEnabled = false;
-                            for (let dy = -padY; dy <= padY; dy++) {
-                                for (let dx = -padX; dx <= padX; dx++) {
-                                    if (dx || dy) c.drawImage(unitImg, dx + padX, dy + padY);
-                                }
-                            }
+                            c.drawImage(cached.outline, 0, 0);
                             c.globalCompositeOperation = 'source-in';
                             c.fillStyle = armyColor;
                             c.fillRect(0, 0, canvas.width, canvas.height);
                             c.globalCompositeOperation = 'source-over';
-                            c.drawImage(unitImg, padX, padY);
-                            rec = { canvas: canvas, offX: padX / w, offY: padY / h };
-                            byColor.set(armyColor, rec);
+                            c.drawImage(cached.source, cached.padX, cached.padY);
+                            rec = { canvas: canvas, offX: cached.padX / cached.sw, offY: cached.padY / cached.sh };
+                            cached.colors.set(armyColor, rec);
                         }
                         const offX = rec.offX * P;
                         const offY = rec.offY * P;
@@ -1265,6 +1279,10 @@ document.addEventListener('DOMContentLoaded', async function () {
             if (Particles.explosions.length > 0) renderCache.needsRedraw = true;
         }
 
+        function warmUp(time) {
+            for (let i = 0; i < 3; i++) render(time);
+        }
+
         function renderFrame(wallTime) {
             isPixel = gameSettings.graphics === 'pixel';
             if (lastGraphics === null) {
@@ -1272,6 +1290,7 @@ document.addEventListener('DOMContentLoaded', async function () {
                 lastPixelSize = PIXEL_SIZE;
             }
             render(wallTime);
+            warmUp(wallTime);
         }
 
         function startLoop() {
