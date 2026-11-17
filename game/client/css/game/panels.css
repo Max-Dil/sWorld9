@@ -190,6 +190,10 @@ html.panel-open {
     transition: background 150ms ease;
 }
 
+.panel-icon-btn[hidden] {
+    display: none;
+}
+
 .panel-icon-btn:hover {
     background: var(--btn-hover);
 }
