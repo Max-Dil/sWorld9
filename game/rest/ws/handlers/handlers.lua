@@ -7,6 +7,7 @@ local grid_cell_buy = require("rest.ws.handlers.messages.grid.cell.buy")
 local grid_destroy = require("rest.ws.handlers.messages.grid.destroy")
 local grid_build_buy = require("rest.ws.handlers.messages.grid.build.buy")
 local grid_build_upgrade = require("rest.ws.handlers.messages.grid.build.upgrade")
+local grid_build_upgrade_all = require("rest.ws.handlers.messages.grid.build.upgrade_all")
 local grid_build_destroy = require("rest.ws.handlers.messages.grid.build.destroy")
 local grid_unit_move = require("rest.ws.handlers.messages.grid.unit.move")
 local grid_unit_split = require("rest.ws.handlers.messages.grid.unit.split")
@@ -45,6 +46,7 @@ exports.grid_destroy = grid_destroy
 
 exports.grid_build_buy = grid_build_buy
 exports.grid_build_upgrade = grid_build_upgrade
+exports.grid_build_upgrade_all = grid_build_upgrade_all
 exports.grid_build_destroy = grid_build_destroy
 
 exports.grid_unit_move = grid_unit_move

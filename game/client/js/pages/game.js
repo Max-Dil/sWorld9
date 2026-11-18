@@ -110,6 +110,30 @@ document.addEventListener('DOMContentLoaded', async function () {
         });
     }
 
+    function requestBuildUpgradeAll(item) {
+        const buildTypeId = getStateValue(states.build?.type_id, item.dataset.factoryKey);
+        if (typeof buildTypeId !== 'number') {
+            showNotification(i18n.t('game.upgrade_type_missing'), 'error');
+            return;
+        }
+        item.disabled = true;
+        sendCallbackMessage("grid_build_upgrade_all", function (err, response) {
+            item.disabled = false;
+            if (err) {
+                showNotification(String(err.message || i18n.t('game.upgrade_failed')), "error");
+                return;
+            }
+            const upgraded = response.data?.upgraded || 0;
+            const reason = response.data?.reason;
+            if (upgraded > 0) {
+                showNotification(i18n.t('game.upgrade_done', { count: upgraded }), 'success');
+                sendMessage("user_get_data");
+            } else {
+                showNotification(i18n.t(reason || 'game.upgrade_none'), 'info');
+            }
+        }, { build_type: buildTypeId });
+    }
+
     function updateHudCoords() {
         const hudCoords = document.getElementById('hud-coords');
         if (!hudCoords) return;
@@ -640,6 +664,15 @@ document.addEventListener('DOMContentLoaded', async function () {
     const mailBtn = document.getElementById('btn-info');
     if (mailBtn) {
         mailBtn.addEventListener('click', openMail);
+    }
+
+    const actionsMenu = document.getElementById('dropdown-actions');
+    const actionItems = document.querySelectorAll('.upgrade-build-action');
+    for (let i = 0; i < actionItems.length; i++) {
+        actionItems[i].addEventListener('click', function () {
+            requestBuildUpgradeAll(this);
+            if (actionsMenu) actionsMenu.classList.remove('active');
+        });
     }
 
     const currentToken = localStorage.getItem('authToken') || sessionStorage.getItem('authToken');

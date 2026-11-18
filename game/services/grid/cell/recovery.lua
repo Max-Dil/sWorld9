@@ -42,7 +42,6 @@ local recovery = function ()
     local stmt, err = sqlite:prepare([[
         SELECT x, y, wood, stone, iron, gold
         FROM cells
-        WHERE build_type IS NULL
     ]])
 
     if not stmt then

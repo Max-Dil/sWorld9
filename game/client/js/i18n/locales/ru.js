@@ -59,6 +59,10 @@ I18N_LOCALES.ru = {
     "game.upgrade_quarry": "Улучшить каменоломни",
     "game.upgrade_metallurgical": "Улучшить рудники",
     "game.upgrade_gold": "Улучшить шахты",
+    "game.upgrade_done": "Улучшено зданий: {count}",
+    "game.upgrade_none": "Нечего улучшать",
+    "game.upgrade_failed": "Не удалось улучшить здания",
+    "game.upgrade_type_missing": "Тип здания не найден",
     "game.reports": "Почта",
     "game.spawn": "Заспавниться",
 

@@ -59,6 +59,10 @@ I18N_LOCALES.en = {
     "game.upgrade_quarry": "Upgrade quarries",
     "game.upgrade_metallurgical": "Upgrade mines",
     "game.upgrade_gold": "Upgrade gold mines",
+    "game.upgrade_done": "Buildings upgraded: {count}",
+    "game.upgrade_none": "Nothing to upgrade",
+    "game.upgrade_failed": "Failed to upgrade buildings",
+    "game.upgrade_type_missing": "Building type not found",
     "game.reports": "Email",
     "game.spawn": "Spawn",
 
