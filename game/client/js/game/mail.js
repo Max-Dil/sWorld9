@@ -4,6 +4,9 @@ import { showNotification } from '/js/game/notifications.js';
 import { createPanel, el, svgEl, t } from '/js/game/panels.js';
 
 const SEND_COOLDOWN_MS = 3000;
+const PAGE_LIMIT = 100;
+const BOTTOM_GAP = 120;
+const DAY_MS = 86400000;
 
 let ctrl = null;
 let listScreen = null;
@@ -15,6 +18,8 @@ let chatPrice = null;
 let inputWrap = null;
 let inputEl = null;
 let sendBtn = null;
+let earlierBtn = null;
+let newBtn = null;
 let composeTo = null;
 let searchBtn = null;
 let resultsEl = null;
@@ -23,9 +28,17 @@ let composePrice = null;
 let composeSend = null;
 let activeConversation = null;
 let activePeer = null;
+let activePage = 1;
+let totalPages = 1;
+let loadingEarlier = false;
+let lastDay = null;
+let msgIds = new Set();
+let myId = null;
+let myIdRequest = null;
 let unreadTotal = 0;
 let cooldownUntil = 0;
 let cooldownTicker = null;
+const dayFormats = new Map();
 
 function updateBadge() {
     const badge = document.getElementById('notif-badge');
@@ -46,12 +59,6 @@ function chatPreview(chat) {
         return chat.last_subject + (chat.last_body ? ': ' + chat.last_body : '');
     }
     return chat.last_body || '';
-}
-
-function formatTime(ts) {
-    if (typeof ts !== 'number' || ts <= 0) return '';
-    const d = new Date(ts * 1000);
-    return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
 }
 
 function renderList(data) {
@@ -86,8 +93,77 @@ function renderList(data) {
     listEl.appendChild(frag);
 }
 
+function formatTime(ts) {
+    if (typeof ts !== 'number' || ts <= 0) return '';
+    const d = new Date(ts * 1000);
+    return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}
+
+function dayKey(ts) {
+    const d = new Date(ts * 1000);
+    return d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate();
+}
+
+function dayFormatter(withYear) {
+    const key = withYear ? 'y' : 'n';
+    let f = dayFormats.get(key);
+    if (!f) {
+        const locale = window.i18n && window.i18n.lang === 'ru' ? 'ru-RU' : 'en-US';
+        const options = { day: 'numeric', month: 'long' };
+        if (withYear) options.year = 'numeric';
+        f = new Intl.DateTimeFormat(locale, options);
+        dayFormats.set(key, f);
+    }
+    return f;
+}
+
+function dayLabel(ts) {
+    const d = new Date(ts * 1000);
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const that = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    if (that === today) return t('mail.day_today');
+    if (today - that === DAY_MS) return t('mail.day_yesterday');
+    return dayFormatter(d.getFullYear() !== now.getFullYear()).format(d);
+}
+
+function ensureMyId() {
+    if (myId != null || myIdRequest) return;
+    myIdRequest = sendAsyncMessage('user_get_data');
+    myIdRequest.then(response => {
+        const user = response.data;
+        if (user && typeof user.id === 'number') myId = user.id;
+        myIdRequest = null;
+    }).catch(() => {
+        myIdRequest = null;
+    });
+}
+
+function isOwnMessage(msg) {
+    return msg.sender_id != null && msg.sender_id === myId;
+}
+
+function isNearBottom() {
+    if (!msgsEl) return true;
+    return msgsEl.scrollHeight - msgsEl.scrollTop - msgsEl.clientHeight < BOTTOM_GAP;
+}
+
+function scrollToBottom() {
+    if (!msgsEl) return;
+    msgsEl.scrollTop = msgsEl.scrollHeight;
+}
+
+function updateNewPill() {
+    if (newBtn) newBtn.hidden = isNearBottom();
+}
+
+function handleMsgsScroll() {
+    updateNewPill();
+}
+
 function renderMessage(msg) {
     const wrap = el('div', 'mail-msg');
+
     if (msg.kind === 'attack') {
         let info = null;
         if (msg.data) {
@@ -99,23 +175,141 @@ function renderMessage(msg) {
             : t('mail.attack_short', { name });
         wrap.classList.add('mail-msg-attack');
         wrap.appendChild(el('div', 'mail-msg-body', body));
-    } else {
+        wrap.appendChild(el('div', 'mail-msg-time', formatTime(msg.created_at)));
+        return wrap;
+    }
+
+    if (msg.kind !== 'message') {
         if (msg.subject) wrap.appendChild(el('div', 'mail-msg-subject', msg.subject));
         wrap.appendChild(el('div', 'mail-msg-sender', msg.from_name || t('mail.system_name')));
         wrap.appendChild(el('div', 'mail-msg-body', msg.body || ''));
+        wrap.appendChild(el('div', 'mail-msg-time', formatTime(msg.created_at)));
+        return wrap;
     }
+
+    if (isOwnMessage(msg)) {
+        wrap.classList.add('mail-msg-own');
+    } else {
+        wrap.classList.add('mail-msg-other');
+        wrap.appendChild(el('div', 'mail-msg-sender', msg.from_name || t('mail.unknown')));
+    }
+    wrap.appendChild(el('div', 'mail-msg-body', msg.body || ''));
     wrap.appendChild(el('div', 'mail-msg-time', formatTime(msg.created_at)));
     return wrap;
 }
 
+function buildDaySeparator(ts) {
+    const sep = el('div', 'mail-day', dayLabel(ts));
+    sep.dataset.day = dayKey(ts);
+    return sep;
+}
+
+function appendMessageNode(msg) {
+    if (!msgsEl) return;
+    if (typeof msg.id === 'number' && msgIds.has(msg.id)) return;
+    const ts = typeof msg.created_at === 'number' && msg.created_at > 0
+        ? msg.created_at
+        : Math.floor(Date.now() / 1000);
+    const key = dayKey(ts);
+    if (key !== lastDay) {
+        msgsEl.appendChild(buildDaySeparator(ts));
+        lastDay = key;
+    }
+    if (typeof msg.id === 'number') msgIds.add(msg.id);
+    msgsEl.appendChild(renderMessage(msg));
+}
+
 function renderMessages(messages) {
     msgsEl.replaceChildren();
+    msgIds = new Set();
+    lastDay = null;
     const frag = document.createDocumentFragment();
     for (let i = 0; i < messages.length; i++) {
-        frag.appendChild(renderMessage(messages[i]));
+        const msg = messages[i];
+        const ts = typeof msg.created_at === 'number' && msg.created_at > 0 ? msg.created_at : 0;
+        const key = dayKey(ts);
+        if (key !== lastDay) {
+            frag.appendChild(buildDaySeparator(ts));
+            lastDay = key;
+        }
+        if (typeof msg.id === 'number') msgIds.add(msg.id);
+        frag.appendChild(renderMessage(msg));
     }
     msgsEl.appendChild(frag);
-    msgsEl.scrollTop = msgsEl.scrollHeight;
+    scrollToBottom();
+}
+
+function firstMessageNode() {
+    const children = msgsEl.children;
+    for (let i = 0; i < children.length; i++) {
+        if (children[i].classList.contains('mail-msg')) return children[i];
+    }
+    return null;
+}
+
+function precedingSeparator(node) {
+    let cur = node.previousElementSibling;
+    while (cur) {
+        if (cur.classList.contains('mail-day')) return cur;
+        cur = cur.previousElementSibling;
+    }
+    return null;
+}
+
+function prependMessages(messagesDesc) {
+    if (!msgsEl || messagesDesc.length === 0) return;
+    const oldFirst = firstMessageNode();
+    if (!oldFirst) {
+        renderMessages(messagesDesc.slice().reverse());
+        return;
+    }
+    const oldSep = precedingSeparator(oldFirst);
+    const prevHeight = msgsEl.scrollHeight;
+    const prevTop = msgsEl.scrollTop;
+
+    const frag = document.createDocumentFragment();
+    let prevKey = null;
+    for (let i = messagesDesc.length - 1; i >= 0; i--) {
+        const msg = messagesDesc[i];
+        const ts = typeof msg.created_at === 'number' && msg.created_at > 0 ? msg.created_at : 0;
+        const key = dayKey(ts);
+        if (key !== prevKey) {
+            frag.appendChild(buildDaySeparator(ts));
+            prevKey = key;
+        }
+        if (typeof msg.id === 'number') msgIds.add(msg.id);
+        frag.appendChild(renderMessage(msg));
+    }
+    msgsEl.insertBefore(frag, oldSep || oldFirst);
+    if (oldSep && prevKey === oldSep.dataset.day) oldSep.remove();
+    msgsEl.scrollTop = prevTop + (msgsEl.scrollHeight - prevHeight);
+}
+
+function updateEarlierBtn() {
+    if (earlierBtn) earlierBtn.hidden = activePage >= totalPages;
+}
+
+async function loadEarlier() {
+    if (loadingEarlier || activePage >= totalPages || !activeConversation) return;
+    loadingEarlier = true;
+    earlierBtn.disabled = true;
+    try {
+        const response = await sendAsyncMessage('mail_history', {
+            conversation_id: activeConversation,
+            page: activePage + 1,
+            limit: PAGE_LIMIT
+        });
+        const data = response.data || {};
+        const messages = Array.isArray(data.messages) ? data.messages : [];
+        if (typeof data.page === 'number') activePage = data.page;
+        if (typeof data.pages === 'number') totalPages = data.pages;
+        prependMessages(messages);
+        updateEarlierBtn();
+    } catch (err) {
+        showNotification(String(err?.message || t('mail.history_failed')), 'error');
+    }
+    loadingEarlier = false;
+    earlierBtn.disabled = false;
 }
 
 async function loadList() {
@@ -143,21 +337,33 @@ async function loadChatPrice(peerId) {
 async function openChat(chat) {
     activeConversation = chat.conversation_id;
     activePeer = chat.peer_id;
+    activePage = 1;
+    totalPages = 1;
+    if (myIdRequest) {
+        try { await myIdRequest; } catch (e) { }
+    }
     ctrl.setTitle(chat.kind === 'system' ? t('mail.system_name') : (chat.peer_name || t('mail.unknown')));
     showScreen(chatScreen);
     inputWrap.hidden = chat.kind === 'system';
     chatPrice.hidden = true;
     msgsEl.replaceChildren();
+    msgIds = new Set();
+    lastDay = null;
+    updateEarlierBtn();
+    newBtn.hidden = true;
 
     try {
         const response = await sendAsyncMessage('mail_history', {
             conversation_id: chat.conversation_id,
             page: 1,
-            limit: 100
+            limit: PAGE_LIMIT
         });
         const data = response.data || {};
         activePeer = data.peer_id != null ? data.peer_id : activePeer;
+        totalPages = typeof data.pages === 'number' ? data.pages : 1;
+        updateEarlierBtn();
         renderMessages((data.messages || []).slice().reverse());
+        updateNewPill();
         sendAsyncMessage('mail_read', { conversation_id: chat.conversation_id }).catch(() => { });
         loadList();
         if (!inputWrap.hidden) loadChatPrice(activePeer);
@@ -220,10 +426,23 @@ async function sendCurrent() {
     let recipient = activePeer;
     if (recipient == null) recipient = ctrl.getTitle();
     try {
-        await sendAsyncMessage('mail_send', { recipient, body });
+        const response = await sendAsyncMessage('mail_send', { recipient, body });
+        const data = response.data || {};
         inputEl.value = '';
         startCooldown();
-        openChat({ conversation_id: activeConversation, kind: 'direct', peer_name: ctrl.getTitle() });
+        appendMessageNode({
+            id: data.message_id,
+            sender_id: myId,
+            from_name: null,
+            kind: 'message',
+            subject: null,
+            body: body,
+            data: null,
+            created_at: typeof data.created_at === 'number' ? data.created_at : Math.floor(Date.now() / 1000)
+        });
+        scrollToBottom();
+        updateNewPill();
+        loadList();
     } catch (err) {
         if (isCooldownError(err)) startCooldown();
         showNotification(String(err?.message || t('mail.send_failed')), 'error');
@@ -327,6 +546,8 @@ function envelopeGlyph() {
 function open() {
     if (ctrl || !document.body) return;
 
+    ensureMyId();
+
     ctrl = createPanel({
         width: 360,
         title: t('mail.title'),
@@ -338,6 +559,11 @@ function open() {
             stopCooldown();
             activeConversation = null;
             activePeer = null;
+            activePage = 1;
+            totalPages = 1;
+            loadingEarlier = false;
+            lastDay = null;
+            msgIds = new Set();
             ctrl = null;
             listScreen = null;
             chatScreen = null;
@@ -348,6 +574,8 @@ function open() {
             inputWrap = null;
             inputEl = null;
             sendBtn = null;
+            earlierBtn = null;
+            newBtn = null;
             composeTo = null;
             searchBtn = null;
             resultsEl = null;
@@ -367,8 +595,19 @@ function open() {
     listScreen.appendChild(listEl);
 
     chatScreen = el('div', 'panel-screen mail-screen');
+    earlierBtn = el('button', 'mail-earlier', t('mail.earlier'));
+    earlierBtn.type = 'button';
+    earlierBtn.hidden = true;
+    earlierBtn.addEventListener('click', loadEarlier);
+    chatScreen.appendChild(earlierBtn);
     msgsEl = el('div', 'mail-msgs');
+    msgsEl.addEventListener('scroll', handleMsgsScroll, { passive: true });
     chatScreen.appendChild(msgsEl);
+    newBtn = el('button', 'mail-new-pill', '↓ ' + t('mail.new_below'));
+    newBtn.type = 'button';
+    newBtn.hidden = true;
+    newBtn.addEventListener('click', scrollToBottom);
+    chatScreen.appendChild(newBtn);
     chatPrice = el('div', 'mail-price');
     chatPrice.hidden = true;
     chatScreen.appendChild(chatPrice);
@@ -460,7 +699,28 @@ export function onMailNew(push) {
     const conversationId = push && typeof push.conversation_id === 'number' ? push.conversation_id : null;
     if (conversationId == null) return;
 
-    if (ctrl && !chatScreen.hidden && activeConversation === conversationId) {
+    const chatOpen = ctrl && !chatScreen.hidden && activeConversation === conversationId;
+
+    if (chatOpen && typeof push.id === 'number') {
+        const wasNear = isNearBottom();
+        appendMessageNode({
+            id: push.id,
+            sender_id: push.sender_id,
+            from_name: push.from_name,
+            kind: push.message_kind || 'message',
+            subject: push.subject,
+            body: push.body,
+            data: push.data,
+            created_at: push.created_at
+        });
+        if (wasNear) scrollToBottom();
+        updateNewPill();
+        sendAsyncMessage('mail_read', { conversation_id: conversationId }).catch(() => { });
+        loadList();
+        return;
+    }
+
+    if (chatOpen) {
         openChat({ conversation_id: conversationId, kind: push.kind, peer_name: ctrl.getTitle() });
         return;
     }

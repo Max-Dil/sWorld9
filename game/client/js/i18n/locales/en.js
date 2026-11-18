@@ -548,6 +548,10 @@ I18N_LOCALES.en = {
     "mail.peer_invalid": "Invalid contact",
     "mail.not_found": "Not found",
     "mail.price_failed": "Failed to calculate price",
+    "mail.earlier": "Load earlier",
+    "mail.day_today": "Today",
+    "mail.day_yesterday": "Yesterday",
+    "mail.new_below": "New messages",
 
     "chat.welcome_title": "Welcome to the sWorld chat!",
     "chat.welcome_text": "Talk to other players here.",

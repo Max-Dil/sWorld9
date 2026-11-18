@@ -167,6 +167,7 @@ local send = function (user_id, recipient, body)
             conversation_id = conversation_id,
             peer_id = peer_id,
             cost = cost,
+            message_id = message_id,
             created_at = os.time(),
             peer_name = peer_name,
             body = body
@@ -189,6 +190,10 @@ local send = function (user_id, recipient, body)
         conversation_id = tx_result.conversation_id,
         kind = "direct",
         peer_name = sender_name,
+        id = tx_result.message_id,
+        sender_id = user_id,
+        from_name = sender_name,
+        message_kind = "message",
         subject = nil,
         body = body,
         data = nil,
@@ -199,7 +204,7 @@ local send = function (user_id, recipient, body)
         "[services/mail/send.lua] Сообщение отправлено. user_id: %d, peer_id: %d, conversation_id: %d, cost: %d",
             user_id, peer_id, tx_result.conversation_id, cost))
 
-    return tx_result.conversation_id, peer_id, cost
+    return tx_result.conversation_id, peer_id, cost, tx_result.message_id, tx_result.created_at
 end
 
 return send

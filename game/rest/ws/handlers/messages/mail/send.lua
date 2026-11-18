@@ -31,20 +31,22 @@ local send = function (result, data, ws)
         return
     end
 
-    local conversation_id, peer_id, cost, err = mail_send(user_id, recipient, body)
+    local conversation_id, peer_id, cost, message_id, created_at = mail_send(user_id, recipient, body)
 
     if not conversation_id then
         logs:write("warning", string.format(
             "[rest/ws/handlers/messages/mail/send.lua] Не удалось отправить сообщение. user_id: %d, код: %s",
-                user_id, tostring(peer_id or err)))
-        result.error = peer_id or err or "mail.send_failed"
+                user_id, tostring(peer_id)))
+        result.error = peer_id or "mail.send_failed"
         return
     end
 
     result.data = {
         conversation_id = conversation_id,
         peer_id = peer_id,
-        cost = cost
+        cost = cost,
+        message_id = message_id,
+        created_at = created_at
     }
 end
 

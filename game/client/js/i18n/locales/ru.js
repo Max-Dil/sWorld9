@@ -548,6 +548,10 @@ I18N_LOCALES.ru = {
     "mail.peer_invalid": "Некорректный собеседник",
     "mail.not_found": "Не найдено",
     "mail.price_failed": "Не удалось рассчитать цену",
+    "mail.earlier": "Загрузить ещё",
+    "mail.day_today": "Сегодня",
+    "mail.day_yesterday": "Вчера",
+    "mail.new_below": "Новые сообщения",
 
     "chat.welcome_title": "Добро пожаловать в чат sWorld!",
     "chat.welcome_text": "Общайтесь с другими игроками.",

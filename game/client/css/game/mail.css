@@ -21,6 +21,8 @@
 .mail-compose-btn:focus-visible,
 .mail-chat-row:focus-visible,
 .mail-send-btn:focus-visible,
+.mail-earlier:focus-visible,
+.mail-new-pill:focus-visible,
 .mail-input:focus-visible,
 .mail-textarea:focus-visible {
     outline: 2px solid var(--focus);
@@ -111,14 +113,92 @@
     padding: 12px 16px;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
+    display: flex;
+    flex-direction: column;
+}
+
+.mail-day {
+    flex: none;
+    margin: 8px auto 4px;
+    font-size: 10px;
+    color: var(--text-dim);
+    text-align: center;
+}
+
+.mail-day:first-child {
+    margin-top: 0;
+}
+
+.mail-earlier {
+    flex: none;
+    margin: 10px 16px 0;
+    padding: 8px;
+    background: var(--btn-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--r-sm);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 11px;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background 150ms ease;
+}
+
+.mail-earlier:hover:not(:disabled) {
+    background: var(--btn-hover);
+}
+
+.mail-earlier:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.mail-earlier[hidden] {
+    display: none;
+}
+
+.mail-new-pill {
+    flex: none;
+    margin: 8px auto 0;
+    padding: 8px 14px;
+    background: rgba(124, 196, 255, 0.15);
+    border: 1px solid rgba(124, 196, 255, 0.35);
+    border-radius: 16px;
+    color: #dceeff;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.mail-new-pill[hidden] {
+    display: none;
 }
 
 .mail-msg {
-    margin-bottom: 12px;
-    padding: 10px 12px;
+    max-width: 82%;
+    margin-bottom: 10px;
+    padding: 8px 12px;
     background: rgba(255, 255, 255, 0.03);
     border: 1px solid rgba(255, 255, 255, 0.06);
     border-radius: var(--r-sm);
+}
+
+.mail-msg-own {
+    align-self: flex-end;
+    background: rgba(124, 196, 255, 0.10);
+    border-color: rgba(124, 196, 255, 0.30);
+}
+
+.mail-msg-other {
+    align-self: flex-start;
+}
+
+.mail-msg-attack,
+.mail-msg-card {
+    align-self: stretch;
+    max-width: 100%;
 }
 
 .mail-msg-attack {
@@ -335,6 +415,7 @@
     .mail-search-btn,
     .mail-result-row,
     .mail-send-btn,
+    .mail-earlier,
     .mail-input,
     .mail-textarea {
         transition: none;
