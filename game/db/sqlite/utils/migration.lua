@@ -100,7 +100,6 @@ local migration = function (sqlite)
     run("CREATE INDEX IF NOT EXISTS idx_cells_build_timer    ON cells (build_timer) WHERE build_timer IS NOT NULL;")
     run("CREATE INDEX IF NOT EXISTS idx_cells_unit_timer     ON cells (unit_timer)  WHERE unit_timer  IS NOT NULL;")
     run("CREATE INDEX IF NOT EXISTS idx_cells_build_mine     ON cells (build_type)  WHERE build_type IS NOT NULL;")
-    run("DROP INDEX IF EXISTS idx_cells_build_recovery;")
 
     run([[
         CREATE TABLE IF NOT EXISTS cities (
