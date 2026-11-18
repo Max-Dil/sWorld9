@@ -190,6 +190,14 @@ end
   `services/grid/spawn/on_create.lua` / `on_remove.lua` при создании и удалении
   клетки в одной транзакции с ней, вся геометрия считается в SQL
   (recursive CTE + индекс по PK `cells`).
+- Почта: `conversations` (id, kind: direct/system, created_at),
+  `conversation_members` (PK (conversation_id, user_id), unread,
+  last_read_at), `messages` (id, conversation_id, sender_id, from_name, kind:
+  message/attack, subject, body, data, created_at, expires_at).
+- Чат: `chat_messages` (id, sender_id, message, type: user/system,
+  created_at) — общий чат мира, хранится `CHAT_RETENTION_HOURS` часов
+  (чистка в `services/chat/cleanup.lua` при каждом 100-м сообщении и в
+  ежедневной задаче `tasks/works/stats.lua`).
 - Индексы на user_id/invader_id/army_id и частичные по `build_timer`/
   `unit_timer` (`WHERE ... IS NOT NULL`) — под периодическую обработку таймеров.
 

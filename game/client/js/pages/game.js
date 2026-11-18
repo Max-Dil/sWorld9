@@ -24,6 +24,7 @@ import { cellInfo } from '/js/game/cell_info.js';
 import { updateStats, setMoveTimer } from '/js/game/update_stats.js';
 import { getPrice } from '/js/game/prices.js';
 import { openMail, onMailNew, refreshBadge } from '/js/game/mail.js';
+import { initChat, onChatPush } from '/js/game/chat.js';
 
 replaceNativeDialogs();
 
@@ -747,6 +748,14 @@ document.addEventListener('DOMContentLoaded', async function () {
                     onMailNew(data.data);
                     break;
 
+                case "chat_message":
+                    onChatPush(data.data, false);
+                    break;
+
+                case "chat_system":
+                    onChatPush(data.data, true);
+                    break;
+
                 default:
                     console.error("Unhandled message:", data, "Request ID:", data.request_id || "N/A");
                     break;
@@ -1349,6 +1358,9 @@ document.addEventListener('DOMContentLoaded', async function () {
         updateStatus(i18n.t('game.loading_user'));
         userData = (await sendAsyncMessage("user_get_data")).data;
         console.log(userData);
+
+        updateStatus(i18n.t('game.loading_chat'));
+        await initChat();
 
         updateStatus(i18n.t('game.loading_game'));
         states = (await sendAsyncMessage("default_states")).data;

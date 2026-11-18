@@ -156,6 +156,18 @@ local migration = function (sqlite)
     run("CREATE INDEX IF NOT EXISTS idx_messages_expires ON messages (expires_at);")
 
     run([[
+        CREATE TABLE IF NOT EXISTS chat_messages (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            sender_id  INTEGER,
+            message    TEXT NOT NULL,
+            type       TEXT NOT NULL,
+            created_at INTEGER NOT NULL
+        );
+    ]])
+    run("CREATE INDEX IF NOT EXISTS idx_chat_messages_created ON chat_messages (created_at);")
+    run("CREATE INDEX IF NOT EXISTS idx_chat_messages_sender ON chat_messages (sender_id, id);")
+
+    run([[
         CREATE TABLE IF NOT EXISTS user_stats (
             id            INTEGER PRIMARY KEY AUTOINCREMENT,
             user_id       INTEGER NOT NULL,

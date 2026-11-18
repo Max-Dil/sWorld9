@@ -29,6 +29,8 @@ local mail_send = require("rest.ws.handlers.messages.mail.send")
 local mail_history = require("rest.ws.handlers.messages.mail.history")
 local mail_read = require("rest.ws.handlers.messages.mail.read")
 local mail_search = require("rest.ws.handlers.messages.mail.search")
+local chat_send = require("rest.ws.handlers.messages.chat.send")
+local chat_history = require("rest.ws.handlers.messages.chat.history")
 
 local exports = {}
 
@@ -68,5 +70,8 @@ exports.mail_send = mail_send
 exports.mail_history = mail_history
 exports.mail_read = mail_read
 exports.mail_search = mail_search
+
+exports.chat_send = chat_send
+exports.chat_history = chat_history
 
 return exports

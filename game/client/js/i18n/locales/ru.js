@@ -309,6 +309,7 @@ I18N_LOCALES.ru = {
     "game.loading_images": "Загрузка изображений...",
     "game.loading_particles": "Инициализация частиц...",
     "game.loading_user": "Загрузка данных пользователя...",
+    "game.loading_chat": "Загрузка чата...",
     "game.loading_game": "Загрузка данных игры...",
     "game.loading_spawn": "Поиск места для спавна...",
     "game.loading_capital": "Перенос к столице...",
@@ -546,5 +547,15 @@ I18N_LOCALES.ru = {
     "mail.conversation_invalid": "Диалог не найден",
     "mail.peer_invalid": "Некорректный собеседник",
     "mail.not_found": "Не найдено",
-    "mail.price_failed": "Не удалось рассчитать цену"
+    "mail.price_failed": "Не удалось рассчитать цену",
+
+    "chat.welcome_title": "Добро пожаловать в чат sWorld!",
+    "chat.welcome_text": "Общайтесь с другими игроками.",
+    "chat.self_name": "Вы",
+    "chat.unknown_name": "Неизвестный",
+    "chat.message_invalid": "Некорректное сообщение",
+    "chat.cooldown": "Слишком часто. Подождите немного",
+    "chat.send_failed": "Не удалось отправить сообщение",
+    "chat.history_failed": "Не удалось загрузить историю чата",
+    "chat.limit_invalid": "Некорректный лимит"
 };

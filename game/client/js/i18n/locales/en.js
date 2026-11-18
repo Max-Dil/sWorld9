@@ -309,6 +309,7 @@ I18N_LOCALES.en = {
     "game.loading_images": "Loading images...",
     "game.loading_particles": "Initializing particles...",
     "game.loading_user": "Loading user data...",
+    "game.loading_chat": "Loading chat...",
     "game.loading_game": "Loading game data...",
     "game.loading_spawn": "Looking for a spawn place...",
     "game.loading_capital": "Moving to the capital...",
@@ -546,5 +547,15 @@ I18N_LOCALES.en = {
     "mail.conversation_invalid": "Conversation not found",
     "mail.peer_invalid": "Invalid contact",
     "mail.not_found": "Not found",
-    "mail.price_failed": "Failed to calculate price"
+    "mail.price_failed": "Failed to calculate price",
+
+    "chat.welcome_title": "Welcome to the sWorld chat!",
+    "chat.welcome_text": "Talk to other players here.",
+    "chat.self_name": "You",
+    "chat.unknown_name": "Unknown",
+    "chat.message_invalid": "Invalid message",
+    "chat.cooldown": "Too fast. Please wait a bit",
+    "chat.send_failed": "Failed to send message",
+    "chat.history_failed": "Failed to load chat history",
+    "chat.limit_invalid": "Invalid limit"
 };

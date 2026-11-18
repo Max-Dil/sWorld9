@@ -4,6 +4,7 @@ local make_task = require("tasks.lib.loop")
 local stats_snapshot = require("services.stats.snapshot")
 local stats_report = require("services.stats.report")
 local mail_cleanup = require("services.mail.cleanup")
+local chat_cleanup = require("services.chat.cleanup")
 
 local seconds_per_hour = 3600
 
@@ -35,9 +36,18 @@ local process = function ()
         deleted = 0
     end
 
+    local chat_deleted, chat_err = chat_cleanup()
+
+    if type(chat_deleted) ~= "number" then
+        logs:write("error", string.format(
+            "[tasks/works/stats.lua] Ошибка очистки чата. код: %s",
+                tostring(chat_err)))
+        chat_deleted = 0
+    end
+
     logs:write("info", string.format(
-        "[tasks/works/stats.lua] Ежедневная задача выполнена. снапшотов: %d, отчётов: %d, удалено сообщений: %d",
-            snapshots, reports, deleted))
+        "[tasks/works/stats.lua] Ежедневная задача выполнена. снапшотов: %d, отчётов: %d, удалено сообщений: %d, удалено сообщений чата: %d",
+            snapshots, reports, deleted, chat_deleted))
 end
 
 local task = make_task({
