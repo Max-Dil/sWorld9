@@ -24,6 +24,7 @@ import { cellInfo } from '/js/game/cell_info.js';
 import { updateStats, setMoveTimer } from '/js/game/update_stats.js';
 import { getPrice } from '/js/game/prices.js';
 import { openMail, onMailNew, refreshBadge } from '/js/game/mail.js';
+import { openLeaders, setLeadersServerId } from '/js/game/liders.js';
 import { initChat, onChatPush } from '/js/game/chat.js';
 
 replaceNativeDialogs();
@@ -695,6 +696,15 @@ document.addEventListener('DOMContentLoaded', async function () {
         mailBtn.addEventListener('click', openMail);
     }
 
+    const lidersBtn = document.getElementById('btn-liders');
+    if (lidersBtn) {
+        lidersBtn.addEventListener('click', function () {
+            openLeaders();
+            const politicsMenu = document.getElementById('dropdown-politics');
+            if (politicsMenu) politicsMenu.classList.remove('active');
+        });
+    }
+
     const actionsMenu = document.getElementById('dropdown-actions');
     const actionItems = document.querySelectorAll('.upgrade-build-action');
     for (let i = 0; i < actionItems.length; i++) {
@@ -800,6 +810,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 
                 case "tick_info":
                     setMoveTimer(data.last_move, data.move_duration);
+                    setLeadersServerId(data.server_id);
                     break;
 
                 case "admin_notify":

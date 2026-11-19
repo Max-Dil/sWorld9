@@ -60,6 +60,30 @@ local migration = function (postgres)
         return nil, err, state
     end
 
+    ok, err, state = postgres:query([[
+        CREATE TABLE IF NOT EXISTS player_servers (
+            player_id             BIGINT      NOT NULL,
+            server_id             BIGINT      NOT NULL,
+            value                 BIGINT      NOT NULL DEFAULT 0,
+            captured_territories  INTEGER     NOT NULL DEFAULT 0,
+            updated_at            TIMESTAMPTZ NOT NULL DEFAULT now(),
+            PRIMARY KEY (player_id, server_id)
+        )
+    ]])
+    if not ok then
+        return nil, err, state
+    end
+
+    ok, err, state = postgres:query("CREATE INDEX IF NOT EXISTS idx_player_servers_server_value ON player_servers (server_id, value DESC)")
+    if not ok then
+        return nil, err, state
+    end
+
+    ok, err, state = postgres:query("CREATE INDEX IF NOT EXISTS idx_player_servers_server_updated ON player_servers (server_id, updated_at)")
+    if not ok then
+        return nil, err, state
+    end
+
     return true
 end
 

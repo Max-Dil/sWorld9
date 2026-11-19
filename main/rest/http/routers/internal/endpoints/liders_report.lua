@@ -1,0 +1,47 @@
+-- main/rest/http/routers/internal/endpoints/liders_report.lua
+local config = require("libs.config")
+local mask = require("libs.mask")
+local liders_report = require("services.liders.report")
+local logs = require("luhtp.logs")
+
+local liders_report_endpoint = function (req, res)
+    local host = req.headers["x-real-ip"] or "unknown"
+    local secret = config.get("INTERNAL_SECRET")
+
+    if type(secret) ~= "string" or secret == "" then
+        logs:write("error",
+            "[main.rest.http.routers.internal.endpoints.liders_report] Не задан INTERNAL_SECRET. Host: " .. host)
+        return res:status(500):json({code = "liders.secret_not_configured"})
+    end
+
+    local token = req.headers["x-internal-token"]
+
+    if type(token) ~= "string" or token ~= secret then
+        logs:write("warning", string.format(
+            "[main.rest.http.routers.internal.endpoints.liders_report] Не валидный внутренний токен. Host: %s, токен: %s",
+                host, type(token) == "string" and mask(token) or tostring(token)))
+        return res:status(401):json({code = "common.not_authorized"})
+    end
+
+    local body = req:json()
+
+    if type(body) ~= "table" then
+        logs:write("warning", string.format(
+            "[main.rest.http.routers.internal.endpoints.liders_report] Пустое или не валидное тело запроса. Host: %s",
+                host))
+        return res:status(400):json({code = "common.empty_body"})
+    end
+
+    local upserted, err = liders_report(body.server_id, body.players)
+
+    if not upserted then
+        logs:write("warning", string.format(
+            "[main.rest.http.routers.internal.endpoints.liders_report] Батч отклонён. server_id: %s, код: %s, Host: %s",
+                tostring(body.server_id), tostring(err), host))
+        return res:status(400):json({code = err or "liders.report_failed"})
+    end
+
+    return res:status(200):json({updated = upserted})
+end
+
+return liders_report_endpoint

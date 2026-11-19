@@ -53,7 +53,7 @@ local build_url = function (path)
     return string.format("%s://%s:%d%s", protocol, host, port, path)
 end
 
-local request = function (method, path, token)
+local request = function (method, path, token, body, extra_headers)
     if type(method) ~= "string" or method == "" then
         logs:write("warning", string.format(
             "[services/main/request.lua] Не валидный HTTP метод. method: %s",
@@ -65,6 +65,20 @@ local request = function (method, path, token)
 
     if not url then
         return nil, url_err
+    end
+
+    if body ~= nil and type(body) ~= "string" then
+        logs:write("warning", string.format(
+            "[services/main/request.lua] Не валидное тело запроса. тип: %s",
+                type(body)))
+        return nil, "main.body_invalid"
+    end
+
+    if extra_headers ~= nil and type(extra_headers) ~= "table" then
+        logs:write("warning", string.format(
+            "[services/main/request.lua] Не валидные дополнительные заголовки. тип: %s",
+                type(extra_headers)))
+        return nil, "main.headers_invalid"
     end
 
     local headers
@@ -80,12 +94,25 @@ local request = function (method, path, token)
         headers = {Authorization = "Bearer " .. token}
     end
 
+    if extra_headers ~= nil then
+        headers = headers or {}
+        for name, value in pairs(extra_headers) do
+            headers[name] = value
+        end
+    end
+
+    if body ~= nil then
+        headers = headers or {}
+        headers["Content-Type"] = "application/json"
+    end
+
     local timeout_ms = get_timeout()
 
     local response, err = httpc.request({
         url = url,
         method = method,
         headers = headers,
+        body = body,
         timeout_ms = timeout_ms,
         max_body_bytes = MAX_RESPONSE_BYTES
     })

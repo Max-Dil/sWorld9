@@ -14,6 +14,7 @@ local admin_online = require("services.user.admin.online")
 local tick = require("tasks.works.tick")
 
 local max_connections_per_ip = config.get_number("WS_MAX_CONNECTIONS_PER_IP")
+local SERVER_ID = config.get_number("SERVER_ID")
 
 local sesssions = {}
 local ip_connections = {}
@@ -154,7 +155,8 @@ local connect = function (req, res, client_data)
         local ok_encode, encoded = pcall(luaser.encode, {
             type = "tick_info",
             last_move = last_move,
-            move_duration = move_duration
+            move_duration = move_duration,
+            server_id = SERVER_ID
         })
 
         if ok_encode and encoded then

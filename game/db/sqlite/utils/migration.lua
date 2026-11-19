@@ -22,6 +22,7 @@ local migration = function (sqlite)
             tg_chat_id                BIGINT,
             is_admin                  INTEGER NOT NULL DEFAULT 0,
             is_premium                INTEGER NOT NULL DEFAULT 0,
+            username                  TEXT,
 
             creation_cost             REAL,
             color                     TEXT,
@@ -45,6 +46,9 @@ local migration = function (sqlite)
 
             count_cells               INTEGER,
             ideology                  INTEGER, -- номер идеологии
+
+            captured_territories      INTEGER NOT NULL DEFAULT 0, -- количество захваченных чужих клеток
+            value                     INTEGER NOT NULL DEFAULT 0, -- ценность страны для лидерборда
 
             count_unit                INTEGER, -- количество пехоты
             count_tank                INTEGER, -- количество танков

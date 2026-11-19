@@ -4,6 +4,7 @@ local unit_unlocks = require("tasks.works.unit_unlocks")
 local build_unlocks = require("tasks.works.build_unlocks")
 local tick = require("tasks.works.tick")
 local stats = require("tasks.works.stats")
+local liders = require("tasks.works.liders")
 
 local init = function (self)
     self.unit_unlocks = unit_unlocks
@@ -18,8 +19,11 @@ local init = function (self)
     self.stats = stats
     self.stats:init()
 
+    self.liders = liders
+    self.liders:init()
+
     logs:write("info",
-        "[tasks/tasks.lua] Задачи запущены: unit_unlocks, build_unlocks, tick, stats")
+        "[tasks/tasks.lua] Задачи запущены: unit_unlocks, build_unlocks, tick, stats, liders")
 end
 
 local close = function (self)
@@ -39,8 +43,12 @@ local close = function (self)
         self.stats:close()
     end
 
+    if self.liders then
+        self.liders:close()
+    end
+
     logs:write("info",
-        "[tasks/tasks.lua] Задачи остановлены: unit_unlocks, build_unlocks, tick, stats")
+        "[tasks/tasks.lua] Задачи остановлены: unit_unlocks, build_unlocks, tick, stats, liders")
 end
 
 local exports = {}
