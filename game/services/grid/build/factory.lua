@@ -8,7 +8,7 @@ local build_factory = require("states.build.factory")
 local cell_fields = require("services.grid.cell.fields")
 local user_fields = require("services.user.fields")
 
-local TAX_RATE = 0.2
+local DEFAULT_TAX = 20
 
 local row_aliases = {}
 
@@ -85,7 +85,13 @@ local mine_resource = function (row, x, y, user_id, build_level, resource_id, am
     local tax = 0
 
     if type(invader_id) == "number" and invader_id ~= user_id then
-        tax = math.floor(mined * TAX_RATE)
+        local tax_rate = row.vassal_tax
+
+        if type(tax_rate) ~= "number" or tax_rate % 1 ~= 0 or tax_rate < 0 or tax_rate > DEFAULT_TAX then
+            tax_rate = DEFAULT_TAX
+        end
+
+        tax = math.floor(mined * tax_rate / 100)
 
         if tax > 0 then
             local invader_value = row["invader_" .. field]
@@ -168,10 +174,13 @@ local factory = function ()
             invader.stone AS invader_stone,
             invader.iron AS invader_iron,
             invader.gold AS invader_gold,
-            invader.limit_resources AS invader_limit_resources
+            invader.limit_resources AS invader_limit_resources,
+            vassal_taxes.tax AS vassal_tax
         FROM cells
         LEFT JOIN users ON users.id = cells.user_id
         LEFT JOIN users invader ON invader.id = cells.invader_id
+        LEFT JOIN vassal_taxes ON vassal_taxes.lord_id = cells.invader_id
+            AND vassal_taxes.vassal_id = cells.user_id
         WHERE cells.build_type IS NOT NULL
             AND cells.build_timer IS NULL
             AND cells.user_id IS NOT NULL

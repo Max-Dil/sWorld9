@@ -185,6 +185,15 @@ local migration = function (sqlite)
     ]])
     run("CREATE INDEX IF NOT EXISTS idx_user_stats_user ON user_stats (user_id, day DESC);")
 
+    run([[
+        CREATE TABLE IF NOT EXISTS vassal_taxes (
+            lord_id   INTEGER NOT NULL,
+            vassal_id INTEGER NOT NULL,
+            tax       INTEGER NOT NULL,
+            PRIMARY   KEY (lord_id, vassal_id)
+        );
+    ]])
+
     return true
 end
 

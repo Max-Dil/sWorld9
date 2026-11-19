@@ -1,0 +1,193 @@
+/* client/css/game/vassals.css */
+.vassals-screen {
+    padding: 12px 16px 16px;
+}
+
+.vassals-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    background: rgba(124, 196, 255, 0.08);
+    border: 1px solid rgba(124, 196, 255, 0.25);
+    border-radius: var(--r-sm);
+}
+
+.vassals-stat {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.vassals-table {
+    display: flex;
+    flex-direction: column;
+    min-height: 160px;
+}
+
+.vassals-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 72px 64px 32px;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 10px;
+    border-radius: var(--r-sm);
+}
+
+.vassals-row > span {
+    font-size: 12px;
+    color: var(--text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.vassals-row > span.vassals-col-territories {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted);
+}
+
+.vassals-row.vassals-head {
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--panel-border);
+    border-radius: 0;
+}
+
+.vassals-row.vassals-head > span {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--text-dim);
+}
+
+.vassals-list {
+    min-height: 0;
+}
+
+.vassals-col-player {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+}
+
+.vassals-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.vassals-dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #6f6f6f;
+}
+
+.vassals-dot-online {
+    background: #58c96b;
+}
+
+.vassals-tax-select {
+    width: 100%;
+    height: 30px;
+    padding: 0 4px;
+    background: var(--btn-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--r-sm);
+    color: var(--text);
+    color-scheme: dark;
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    transition: background 150ms ease;
+}
+
+.vassals-tax-select option {
+    background: var(--panel-solid);
+    color: var(--text);
+}
+
+.vassals-tax-select option:checked {
+    background: #242424;
+}
+
+.vassals-tax-select:hover:not(:disabled) {
+    background: var(--btn-hover);
+}
+
+.vassals-tax-select:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 1px;
+}
+
+.vassals-tax-select:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.vassals-write-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    background: var(--btn-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--r-sm);
+    color: var(--text-muted);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background 150ms ease, color 150ms ease;
+}
+
+.vassals-write-btn:hover {
+    background: var(--btn-hover);
+    color: var(--text);
+}
+
+.vassals-write-btn:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+}
+
+.vassals-write-btn svg {
+    width: 16px;
+    height: 16px;
+}
+
+.vassals-list .vassals-row:nth-child(even) {
+    background: rgba(255, 255, 255, 0.03);
+}
+
+.vassals-empty,
+.vassals-loading {
+    margin: 24px 0;
+    font-size: 12px;
+    color: var(--text-dim);
+    text-align: center;
+}
+
+@media (max-width: 400px) {
+    .vassals-row {
+        grid-template-columns: minmax(0, 1fr) 60px 56px 30px;
+        padding: 8px 6px;
+    }
+
+    .vassals-row > span,
+    .vassals-name {
+        font-size: 11px;
+    }
+
+    .vassals-tax-select {
+        height: 28px;
+        font-size: 11px;
+    }
+}

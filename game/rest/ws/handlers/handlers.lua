@@ -32,6 +32,8 @@ local mail_read = require("rest.ws.handlers.messages.mail.read")
 local mail_search = require("rest.ws.handlers.messages.mail.search")
 local chat_send = require("rest.ws.handlers.messages.chat.send")
 local chat_history = require("rest.ws.handlers.messages.chat.history")
+local vassal_list = require("rest.ws.handlers.messages.vassals.list")
+local vassal_tax = require("rest.ws.handlers.messages.vassals.tax")
 
 local exports = {}
 
@@ -75,5 +77,8 @@ exports.mail_search = mail_search
 
 exports.chat_send = chat_send
 exports.chat_history = chat_history
+
+exports.vassal_list = vassal_list
+exports.vassal_tax = vassal_tax
 
 return exports

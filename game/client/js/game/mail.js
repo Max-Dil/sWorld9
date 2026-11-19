@@ -695,6 +695,20 @@ export function openMail() {
     open();
 }
 
+export function openMailTo(peerId, peerName) {
+    if (typeof peerId !== 'number') return;
+    if (!ctrl) open();
+    if (!ctrl) return;
+    composeTo.value = typeof peerName === 'string' ? peerName : '';
+    composeBody.value = '';
+    composePrice.textContent = '';
+    hideComposeResults();
+    loadComposePrice(peerId);
+    ctrl.setTitle(t('mail.compose'));
+    showScreen(composeScreen);
+    composeTo.focus({ preventScroll: true });
+}
+
 export function onMailNew(push) {
     const conversationId = push && typeof push.conversation_id === 'number' ? push.conversation_id : null;
     if (conversationId == null) return;
