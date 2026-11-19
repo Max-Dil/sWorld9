@@ -5,7 +5,7 @@ local cell_check = require("services.grid.cell.check")
 local spawn_on_create = require("services.grid.spawn.on_create")
 local transaction = require("services.transaction")
 
-local create = function(x, y, user_id, wood, stone, iron, gold)
+local create = function(x, y, user_id, wood, stone, iron, gold, invader_id)
     if type(x) ~= "number" or x % 1 ~= 0 then
         logs:write("warning",
             string.format("[services/grid/cell/create.lua] Позиция x должна быть целым числом. X: %s, Тип: %s",
@@ -23,6 +23,13 @@ local create = function(x, y, user_id, wood, stone, iron, gold)
             string.format(
                 "[services/grid/cell/create.lua] id игрока должен быть целым числом. ID: %s, Тип: %s",
                     tostring(user_id), type(user_id)))
+        return nil, "common.user_id_invalid"
+    end
+    if invader_id ~= nil and (type(invader_id) ~= "number" or invader_id % 1 ~= 0 or invader_id == user_id) then
+        logs:write("warning",
+            string.format(
+                "[services/grid/cell/create.lua] id захватчика должен быть целым числом и не совпадать с владельцем. Invader_ID: %s, User_ID: %d",
+                    tostring(invader_id), user_id))
         return nil, "common.user_id_invalid"
     end
 
@@ -47,6 +54,7 @@ local create = function(x, y, user_id, wood, stone, iron, gold)
             INSERT INTO cells
             (
                 user_id,
+                invader_id,
                 x, y,
 
                 wood,
@@ -56,13 +64,14 @@ local create = function(x, y, user_id, wood, stone, iron, gold)
             )
             VALUES
             (
-                ?,    -- user_id
-                ?, ?, -- x, y
+                ?,
+                ?,
+                ?, ?,
 
-                ?,    -- wood
-                ?,    -- stone
-                ?,    -- iron
-                ?     -- gold
+                ?,
+                ?,
+                ?,
+                ?
             );
         ]])
 
@@ -76,6 +85,7 @@ local create = function(x, y, user_id, wood, stone, iron, gold)
 
         stmt:bind_values(
             user_id,
+            invader_id,
             x, y,
 
             wood,
@@ -89,8 +99,8 @@ local create = function(x, y, user_id, wood, stone, iron, gold)
         if res ~= sqlite.DONE then
             tx_error = "grid.cell_create_failed"
             logs:write("error",
-                string.format("[services/grid/cell/create.lua] Ошибка создания новой клетки. Ошибка: %s, User_ID: %d, X: %d, Y: %d, wood: %d, stone: %d, iron: %d, gold: %d",
-                        tostring(sqlite:errmsg()), user_id, x, y, wood, stone, iron, gold))
+                string.format("[services/grid/cell/create.lua] Ошибка создания новой клетки. Ошибка: %s, User_ID: %d, Invader_ID: %s, X: %d, Y: %d, wood: %d, stone: %d, iron: %d, gold: %d",
+                        tostring(sqlite:errmsg()), user_id, tostring(invader_id), x, y, wood, stone, iron, gold))
             error(tx_error)
         end
 
@@ -130,8 +140,8 @@ local create = function(x, y, user_id, wood, stone, iron, gold)
     end
 
     logs:write("info",
-        string.format("[services/grid/cell/create.lua] Создана новая клетка. X: %d, Y: %d, User_ID: %d",
-            x, y, user_id))
+        string.format("[services/grid/cell/create.lua] Создана новая клетка. X: %d, Y: %d, User_ID: %d, Invader_ID: %s",
+            x, y, user_id, tostring(invader_id)))
 
     return true
 end

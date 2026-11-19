@@ -8,6 +8,8 @@ local build_factory = require("states.build.factory")
 local cell_fields = require("services.grid.cell.fields")
 local user_fields = require("services.user.fields")
 
+local TAX_RATE = 0.2
+
 local row_aliases = {}
 
 for resource_id, column in pairs(cell_fields.columns) do
@@ -79,6 +81,33 @@ local mine_resource = function (row, x, y, user_id, build_level, resource_id, am
         return false
     end
 
+    local invader_id = row.invader_id
+    local tax = 0
+
+    if type(invader_id) == "number" and invader_id ~= user_id then
+        tax = math.floor(mined * TAX_RATE)
+
+        if tax > 0 then
+            local invader_value = row["invader_" .. field]
+            local invader_limit = row.invader_limit_resources
+
+            if type(invader_value) == "number" and invader_value >= 0
+                and type(invader_limit) == "number" and invader_limit >= 0 then
+                local invader_space = invader_limit - invader_value
+
+                if tax > invader_space then
+                    tax = invader_space
+                end
+            else
+                tax = 0
+            end
+
+            if tax < 0 then
+                tax = 0
+            end
+        end
+    end
+
     local tx_error
     local tx_callback = function ()
         local ok_cell, cell_err = grid_set_key(x, y, cell_sub, { mined })
@@ -88,11 +117,20 @@ local mine_resource = function (row, x, y, user_id, build_level, resource_id, am
             error(tx_error)
         end
 
-        local ok_user, user_err = user_set_key(user_id, user_add, { mined })
+        local ok_user, user_err = user_set_key(user_id, user_add, { mined - tax })
 
         if not ok_user then
             tx_error = user_err or "user.update_failed"
             error(tx_error)
+        end
+
+        if tax > 0 then
+            local ok_tax, tax_err = user_set_key(invader_id, user_add, { tax })
+
+            if not ok_tax then
+                tx_error = tax_err or "user.update_failed"
+                error(tx_error)
+            end
         end
     end
 
@@ -100,8 +138,8 @@ local mine_resource = function (row, x, y, user_id, build_level, resource_id, am
 
     if not ok then
         logs:write("error", string.format(
-            "[services/grid/build/factory.lua] Ошибка добычи ресурсов. x: %d, y: %d, user_id: %d, %s: %d, mined: %d, ошибка: %s",
-                x, y, user_id, field, deposit, mined, tostring(tx_error or tx_err)))
+            "[services/grid/build/factory.lua] Ошибка добычи ресурсов. x: %d, y: %d, user_id: %d, %s: %d, mined: %d, tax: %d, ошибка: %s",
+                x, y, user_id, field, deposit, mined, tax, tostring(tx_error or tx_err)))
         return false
     end
 
@@ -114,6 +152,7 @@ local factory = function ()
             cells.x,
             cells.y,
             cells.user_id,
+            cells.invader_id,
             cells.build_type,
             cells.build_level,
             cells.wood,
@@ -124,9 +163,15 @@ local factory = function ()
             users.stone AS user_stone,
             users.iron AS user_iron,
             users.gold AS user_gold,
-            users.limit_resources
+            users.limit_resources,
+            invader.wood AS invader_wood,
+            invader.stone AS invader_stone,
+            invader.iron AS invader_iron,
+            invader.gold AS invader_gold,
+            invader.limit_resources AS invader_limit_resources
         FROM cells
         LEFT JOIN users ON users.id = cells.user_id
+        LEFT JOIN users invader ON invader.id = cells.invader_id
         WHERE cells.build_type IS NOT NULL
             AND cells.build_timer IS NULL
             AND cells.user_id IS NOT NULL
@@ -187,6 +232,13 @@ local factory = function ()
                     if not user_set[user_id] then
                         user_set[user_id] = true
                         users[#users + 1] = user_id
+                    end
+
+                    local invader_id = row.invader_id
+
+                    if type(invader_id) == "number" and not user_set[invader_id] then
+                        user_set[invader_id] = true
+                        users[#users + 1] = invader_id
                     end
                 end
             end

@@ -1,10 +1,98 @@
 -- game/services/grid/cell/buy.lua
+local sqlite = require("db.sqlite.sqlite")
 local logs = require("luhtp.logs")
 local cell_check = require("services.grid.cell.check")
 local cell_price = require("services.grid.cell.price")
 local user_get_key = require("services.user.get_key")
 local user_set_key = require("services.user.set_key")
 local transaction = require("services.transaction")
+
+local neighbor_sql = [[
+    SELECT user_id, invader_id FROM cells
+    WHERE (x = ? AND y = ?) OR (x = ? AND y = ?) OR (x = ? AND y = ?) OR (x = ? AND y = ?);
+]]
+
+local read_neighbors = function (x, y)
+    local stmt, err = sqlite:prepare(neighbor_sql)
+
+    if not stmt then
+        logs:write("error", string.format(
+            "[services/grid/cell/buy.lua] Ошибка подготовки запроса соседей. X: %d, Y: %d, ошибка: %s",
+                x, y, tostring(err)))
+        return nil, "common.prepare_failed"
+    end
+
+    stmt:bind_values(x - 1, y, x + 1, y, x, y - 1, x, y + 1)
+
+    local res = stmt:step()
+
+    if res ~= sqlite.ROW and res ~= sqlite.DONE then
+        logs:write("error", string.format(
+            "[services/grid/cell/buy.lua] Ошибка получения соседних клеток. X: %d, Y: %d, код: %s, ошибка: %s",
+                x, y, tostring(res), tostring(sqlite:errmsg())))
+        return nil, "common.execute_failed"
+    end
+
+    local neighbors = {}
+
+    while res == sqlite.ROW do
+        neighbors[#neighbors + 1] = { stmt:get_value(0), stmt:get_value(1) }
+        res = stmt:step()
+    end
+
+    if res ~= sqlite.DONE then
+        logs:write("error", string.format(
+            "[services/grid/cell/buy.lua] Ошибка чтения соседних клеток. X: %d, Y: %d, код: %s, ошибка: %s",
+                x, y, tostring(res), tostring(sqlite:errmsg())))
+        return nil, "common.execute_failed"
+    end
+
+    return neighbors
+end
+
+local resolve_invader = function (user_id, x, y)
+    local neighbors, err = read_neighbors(x, y)
+
+    if not neighbors then
+        return nil, err
+    end
+
+    local pool = {}
+    local pool_set = {}
+    local has_own = false
+    local has_free = false
+
+    for i = 1, #neighbors do
+        local cell_user_id = neighbors[i][1]
+        local cell_invader_id = neighbors[i][2]
+
+        if cell_user_id == user_id then
+            has_own = true
+
+            if cell_invader_id == nil then
+                has_free = true
+            elseif type(cell_invader_id) == "number"
+                and cell_invader_id ~= user_id
+                and not pool_set[cell_invader_id] then
+                pool_set[cell_invader_id] = true
+                pool[#pool + 1] = cell_invader_id
+            end
+        end
+    end
+
+    if not has_own then
+        logs:write("warning", string.format(
+            "[services/grid/cell/buy.lua] Рядом нет своих клеток. user_id: %d, X: %d, Y: %d",
+                user_id, x, y))
+        return nil, "grid.cell_not_adjacent"
+    end
+
+    if has_free or #pool == 0 then
+        return nil
+    end
+
+    return pool[math.random(#pool)]
+end
 
 local buy = function (user_id, x, y)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 then
@@ -26,6 +114,7 @@ local buy = function (user_id, x, y)
         return nil, "common.y_invalid"
     end
 
+    local invader_id
     local tx_error
     local ok, err = transaction("services/grid/cell/buy.lua", function()
         local occupied, check_err = cell_check(x, y)
@@ -41,18 +130,20 @@ local buy = function (user_id, x, y)
             error(tx_error)
         end
 
-        local current_price, new_price, adjacent = cell_price(user_id, x, y)
+        local current_price, new_price = cell_price(user_id, x, y)
         if not current_price then
             tx_error = new_price or "common.execute_failed"
             error(tx_error)
         end
-        if adjacent < 1 then
-            logs:write("warning",
-                string.format("[services/grid/cell/buy.lua] Рядом нет клеток игрока. user_id: %d, X: %d, Y: %d",
-                    user_id, x, y))
-            tx_error = "grid.cell_not_adjacent"
+
+        local resolved, invader_err = resolve_invader(user_id, x, y)
+
+        if not resolved and invader_err then
+            tx_error = invader_err
             error(tx_error)
         end
+
+        invader_id = resolved
 
         local row, get_err = user_get_key(user_id, "money, energy", true)
         if not row then
@@ -96,10 +187,10 @@ local buy = function (user_id, x, y)
     end
 
     logs:write("info",
-        string.format("[services/grid/cell/buy.lua] Ресурсы за клетку списаны. user_id: %d, X: %d, Y: %d",
-            user_id, x, y))
+        string.format("[services/grid/cell/buy.lua] Ресурсы за клетку списаны. user_id: %d, X: %d, Y: %d, invader_id: %s",
+            user_id, x, y, tostring(invader_id)))
 
-    return true
+    return true, invader_id
 end
 
 return buy

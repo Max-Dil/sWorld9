@@ -25,18 +25,20 @@ local buy = function (result, data, ws)
         return
     end
 
+    local invader_id
     local tx_error
     local tx_callback = function()
-        local ok_buy, buy_err = cell_buy(user_id, x, y)
+        local ok_buy, buy_result = cell_buy(user_id, x, y)
         if not ok_buy then
-            tx_error = buy_err or "grid.cell_buy_failed"
+            tx_error = buy_result or "grid.cell_buy_failed"
             logs:write("error",
                 string.format("[rest/ws/handlers/messages/grid/cell/buy.lua] Покупка клетки не выполнена. user_id: %d, X: %d, Y: %d, ошибка: %s",
-                    user_id, x, y, tostring(buy_err)))
+                    user_id, x, y, tostring(buy_result)))
             error(tx_error)
         end
+        invader_id = buy_result
 
-        local ok_create, create_err = cell_create(x, y, user_id)
+        local ok_create, create_err = cell_create(x, y, user_id, nil, nil, nil, nil, invader_id)
         if not ok_create then
             tx_error = create_err or "grid.cell_create_failed"
             logs:write("error",

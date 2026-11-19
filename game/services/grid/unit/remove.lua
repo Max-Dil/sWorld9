@@ -99,7 +99,7 @@ local remove = function (x, y)
             local unit_space = unit_limit[army_type]
 
             if type(unit_space) == "number" and unit_space > 0 then
-                local freed_space = math.floor(army_count * unit_space)
+                local freed_space = army_count * unit_space
 
                 local ok_military, mil_err = user_set_key(user_id,
                     "military = MAX(military - ?, 0)", freed_space)
@@ -107,7 +107,7 @@ local remove = function (x, y)
                 if not ok_military then
                     tx_error = "Ошибка обновления занятого военного места"
                     logs:write("error",
-                        string.format("[services/grid/unit/remove.lua] Ошибка обновления занятого военного места. user_id: %d, freed_space: %d, ошибка: %s",
+                        string.format("[services/grid/unit/remove.lua] Ошибка обновления занятого военного места. user_id: %d, freed_space: %s, ошибка: %s",
                             user_id, freed_space, tostring(mil_err)))
                     error(tx_error)
                 end

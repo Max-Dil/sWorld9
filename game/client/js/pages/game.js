@@ -287,10 +287,20 @@ document.addEventListener('DOMContentLoaded', async function () {
         };
     }
 
+    function hasUnitAbility(armyType, ability) {
+        const list = states.unit?.ability ? getStateValue(states.unit.ability, armyType) : null;
+        if (!list) return false;
+        for (let i = 0; i < list.length; i++) {
+            if (list[i] === ability) return true;
+        }
+        return false;
+    }
+
     function getCellMenuData(cell) {
         const own = !!cell && cell.user_id === userData.id;
         const data = {
             color: cell?.user_color,
+            invader_color: cell?.invader_color || null,
             own: own,
             can_build: own && cell.build_type == null,
             states: states,
@@ -398,12 +408,19 @@ document.addEventListener('DOMContentLoaded', async function () {
                     if (attacks[i] === pixelX && attacks[i + 1] === pixelY) {
                         selectUnit = null;
                         renderCache.needsRedraw = true;
-                        sendCallbackMessage("grid_unit_attack", function (err) {
+                        sendCallbackMessage("grid_unit_attack", function (err, response) {
                             if (err) {
                                 showNotification(err?.message || i18n.t('unit.attack_failed'), "error");
                                 return;
                             }
-                            showNotification(i18n.t('unit.attack_success'), "success");
+                            const outcome = response?.data;
+                            if (outcome?.cell_removed) {
+                                showNotification(i18n.t('unit.attack_destroyed'), "success");
+                            } else if (outcome?.captured) {
+                                showNotification(i18n.t('unit.attack_captured'), "success");
+                            } else {
+                                showNotification(i18n.t('unit.attack_success'), "success");
+                            }
                             sendMessage("user_get_data");
                         }, { x: sx, y: sy, tx: pixelX, ty: pixelY });
                         return;
@@ -431,6 +448,9 @@ document.addEventListener('DOMContentLoaded', async function () {
                     : null;
                 const moveRange = unitStat && Number(unitStat.move) ? Number(unitStat.move) : 0;
                 const attackRange = unitStat && Number(unitStat.distance) ? Number(unitStat.distance) : 0;
+                const isNuclear = hasUnitAbility(armyType, 'nuclear');
+                const canOccupy = !hasUnitAbility(armyType, 'no_occupation');
+                const canDamageBuildings = Number(unitStat?.build_damage) > 0;
                 const moves = [];
                 const attacks = [];
                 const myId = userData.id;
@@ -443,7 +463,7 @@ document.addEventListener('DOMContentLoaded', async function () {
                         const ty = pixelY + dy;
                         const target = grid[ty]?.[tx];
                         if (!target) continue;
-                        const hasArmy = typeof target.army_type === 'number' && target.army_type > 0
+                        const hasArmy = typeof target.army_type === 'number'
                             && typeof target.army_count === 'number' && target.army_count > 0;
                         if (hasArmy) {
                             if (target.army_id === myId && target.army_type === armyType) moves.push(tx, ty);
@@ -456,9 +476,18 @@ document.addEventListener('DOMContentLoaded', async function () {
                 for (let dy = -attackRange; dy <= attackRange; dy++) {
                     for (let dx = -attackRange; dx <= attackRange; dx++) {
                         if (dx === 0 && dy === 0) continue;
-                        if (dx * dx + dy * dy > attackRange * attackRange) continue;
+                        const distSq = dx * dx + dy * dy;
+                        if (distSq > attackRange * attackRange) continue;
                         const target = grid[pixelY + dy]?.[pixelX + dx];
-                        if (target && target.user_id != null && target.user_id !== myId) {
+                        if (!target
+                            || target.user_id === myId
+                            || target.invader_id === myId
+                            || target.army_id === myId) continue;
+                        const hasEnemyArmy = typeof target.army_type === 'number'
+                            && typeof target.army_count === 'number' && target.army_count > 0;
+                        if (hasEnemyArmy || isNuclear
+                            || (distSq === 1 && canOccupy)
+                            || (canDamageBuildings && typeof target.build_type === 'number')) {
                             attacks.push(pixelX + dx, pixelY + dy);
                         }
                     }
@@ -1078,7 +1107,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 
             if (cell.user_id !== myId && cell.invader_id !== myId) {
                 let defense = 1;
-                if (buildType != null) {
+                if (buildType != null && !(typeof cell.build_timer === 'number' && cell.build_timer > frameTime / 1000)) {
                     const levels = getStateValue(states.build?.defend, buildType);
                     defense = 1 + (getStateValue(levels, (cell.build_level || 1) - 1) || 0);
                 }
@@ -1144,13 +1173,14 @@ document.addEventListener('DOMContentLoaded', async function () {
 
         function flushBatches() {
             flushRects(bgBatch);
-            flushRects(borderBatch);
             drawImages(images_);
 
             if (buildLocks.length) {
                 ctx.fillStyle = 'rgba(3, 2, 0, 0.6)';
                 for (let i = 0; i < buildLocks.length; i += 2) ctx.fillRect(buildLocks[i], buildLocks[i + 1], P, P);
             }
+
+            flushRects(borderBatch);
 
             drawImages(unitImgs);
 
@@ -1243,7 +1273,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             myId = userData.id;
             selection = selectUnit;
             emojiIcons = isPixel ? emojiSprites.low : emojiSprites.high;
-            borderWidth = Math.max(0.35, 1.5 / camera.scale);
+            borderWidth = Math.max(0.7, 3 / camera.scale);
             if (stylesPixelSize !== P) buildTextStyles(P);
 
             const typeIds = states.build?.type_id;

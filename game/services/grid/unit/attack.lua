@@ -2,11 +2,66 @@
 local logs = require("luhtp.logs")
 local delay = require("services.grid.delay")
 local transaction = require("services.transaction")
+local round = require("libs.round")
 local unit_stat = require("states.unit.stat")
+local unit_shell = require("states.unit.shell")
+local unit_ability = require("states.unit.ability")
 local unit_in_range = require("services.grid.unit.range")
 local grid_get_key = require("services.grid.get_key")
 local grid_set_key = require("services.grid.set_key")
-local user_pay_energy = require("services.user.energy")
+local user_pay = require("services.user.pay")
+local user_set_key = require("services.user.set_key")
+local resource_id_type = require("states.resource.id_type")
+local cell_defense = require("services.grid.cell.defense")
+local unit_loss = require("services.grid.unit.loss")
+local unit_remove = require("services.grid.unit.remove")
+local grid_remove = require("services.grid.remove")
+local build_get = require("services.grid.build.get")
+local build_downgrade = require("services.grid.build.downgrade")
+local build_type_id = require("states.build.type_id")
+
+local EPSILON = 1e-6
+
+local has_ability = function (army_type, ability)
+    local abilities = unit_ability[army_type]
+
+    if type(abilities) ~= "table" then
+        return false
+    end
+
+    for i = 1, #abilities do
+        if abilities[i] == ability then
+            return true
+        end
+    end
+
+    return false
+end
+
+local shell_costs = function (army_type, army_count)
+    local shells = unit_shell[army_type]
+    local costs = {}
+
+    if type(shells) ~= "table" then
+        return costs
+    end
+
+    for resource_id, amount in pairs(shells) do
+        local name = resource_id_type[resource_id]
+
+        if type(name) == "string" and type(amount) == "number" and amount > 0 then
+            local total = math.ceil(amount * army_count - EPSILON)
+
+            if total < 1 then
+                total = 1
+            end
+
+            costs[name] = total
+        end
+    end
+
+    return costs
+end
 
 local attack = function (x, y, tx, ty, user_id)
     if type(x) ~= "number" or x % 1 ~= 0 then
@@ -87,7 +142,15 @@ local attack = function (x, y, tx, ty, user_id)
     end
 
     local stat = unit_stat[army_type]
-    local attack_range = stat and stat.distance or 0
+
+    if type(stat) ~= "table" then
+        logs:write("warning", string.format(
+            "[services/grid/unit/attack.lua] Неизвестный тип армии. x: %d, y: %d, army_type: %d",
+                x, y, army_type))
+        return nil, "unit.army_type_unknown"
+    end
+
+    local attack_range = stat.distance or 0
 
     if not unit_in_range(x, y, tx, ty, attack_range) then
         logs:write("warning", string.format(
@@ -96,7 +159,7 @@ local attack = function (x, y, tx, ty, user_id)
         return nil, "unit.attack_range"
     end
 
-    local target, target_err = grid_get_key(tx, ty, "user_id", true)
+    local target, target_err = grid_get_key(tx, ty, "user_id, invader_id, army_id, army_type, army_count", true)
 
     if not target then
         logs:write("warning", string.format(
@@ -106,13 +169,10 @@ local attack = function (x, y, tx, ty, user_id)
     end
 
     local target_user_id = target[1]
-
-    if target_user_id == nil then
-        logs:write("warning", string.format(
-            "[services/grid/unit/attack.lua] Целевая клетка не имеет владельца. user_id: %d, tx: %d, ty: %d",
-                user_id, tx, ty))
-        return nil, "unit.attack_neutral"
-    end
+    local target_invader_id = target[2]
+    local target_army_id = target[3]
+    local target_army_type = target[4]
+    local target_army_count = target[5]
 
     if target_user_id == user_id then
         logs:write("warning", string.format(
@@ -121,24 +181,470 @@ local attack = function (x, y, tx, ty, user_id)
         return nil, "unit.attack_own"
     end
 
+    if target_invader_id == user_id then
+        logs:write("warning", string.format(
+            "[services/grid/unit/attack.lua] Клетка уже захвачена игроком. user_id: %d, tx: %d, ty: %d",
+                user_id, tx, ty))
+        return nil, "unit.attack_invaded"
+    end
+
+    local target_has_army = type(target_army_id) == "number"
+        and type(target_army_type) == "number"
+        and type(target_army_count) == "number"
+        and target_army_count > 0
+
+    if target_has_army and target_army_id == user_id then
+        logs:write("warning", string.format(
+            "[services/grid/unit/attack.lua] На целевой клетке стоит армия игрока. user_id: %d, tx: %d, ty: %d",
+                user_id, tx, ty))
+        return nil, "unit.attack_own"
+    end
+
+    local dx = x - tx
+    local dy = y - ty
+    local dist_sq = dx * dx + dy * dy
+
+    local can_occupy = not has_ability(army_type, "no_occupation")
+    local is_nuclear = has_ability(army_type, "nuclear")
+    local is_capture = not is_nuclear and not target_has_army
+        and can_occupy and dist_sq == 1
+
+    if not is_nuclear and not is_capture and not target_has_army then
+        local has_target = false
+
+        if (stat.build_damage or 0) > 0 then
+            local build = build_get(tx, ty)
+
+            if build then
+                has_target = true
+            end
+        end
+
+        if not has_target then
+            logs:write("warning", string.format(
+                "[services/grid/unit/attack.lua] На клетке нет целей для атаки. user_id: %d, tx: %d, ty: %d",
+                    user_id, tx, ty))
+            return nil, "unit.attack_empty"
+        end
+    end
+
     local unlock_time = delay.next_unlock_time()
+    local outcome = {
+        x = x,
+        y = y,
+        tx = tx,
+        ty = ty,
+        army_type = army_type,
+        target_army_type = target_has_army and target_army_type or nil,
+        target_owner_id = target_user_id,
+        army_owner_id = target_has_army and target_army_id or nil,
+        attack_kind = is_nuclear and "nuclear" or (is_capture and "capture" or "battle")
+    }
 
     local tx_error
 
     local tx_callback = function ()
-        local ok_energy, energy_err = user_pay_energy(user_id, 1)
+        local costs = shell_costs(army_type, army_count)
+        local ok_pay, pay_err = user_pay(user_id, costs, 1)
 
-        if not ok_energy then
-            tx_error = energy_err or "common.not_enough_energy"
+        if not ok_pay then
+            tx_error = pay_err or "common.not_enough_resources"
             logs:write("warning", string.format(
-                "[services/grid/unit/attack.lua] Оплата энергией не выполнена. user_id: %d, x: %d, y: %d, tx: %d, ty: %d, ошибка: %s",
-                    user_id, x, y, tx, ty, tostring(energy_err)))
+                "[services/grid/unit/attack.lua] Оплата атаки не выполнена. user_id: %d, x: %d, y: %d, tx: %d, ty: %d, ошибка: %s",
+                    user_id, x, y, tx, ty, tostring(pay_err)))
             error(tx_error)
         end
 
-        local ok = grid_set_key(x, y, "unit_timer = ?", { unlock_time })
+        if is_nuclear then
+            local build = build_get(tx, ty)
 
-        if not ok then
+            if build and build.build_type == build_type_id.capital then
+                if build.build_level > 1 then
+                    local ok_dw, dw_err = build_downgrade(tx, ty)
+
+                    if not ok_dw then
+                        tx_error = "build.downgrade_failed"
+                        logs:write("error", string.format(
+                            "[services/grid/unit/attack.lua] Ошибка понижения уровня Мерии ядерной атакой. tx: %d, ty: %d, ошибка: %s",
+                                tx, ty, tostring(dw_err)))
+                        error(tx_error)
+                    end
+
+                    outcome.capital_downgraded = true
+                end
+
+                local ok_timer, timer_err = grid_set_key(x, y, "unit_timer = ?", { unlock_time })
+
+                if not ok_timer then
+                    tx_error = "unit.attack_failed"
+                    logs:write("error", string.format(
+                        "[services/grid/unit/attack.lua] Ошибка установки таймера юниту. x: %d, y: %d",
+                            x, y))
+                    error(tx_error)
+                end
+            else
+                local ok_rm, rm_err = grid_remove(tx, ty)
+
+                if not ok_rm then
+                    tx_error = "grid.cell_remove_failed"
+                    logs:write("error", string.format(
+                        "[services/grid/unit/attack.lua] Ошибка уничтожения клетки ядерной атакой. tx: %d, ty: %d, ошибка: %s",
+                            tx, ty, tostring(rm_err)))
+                    error(tx_error)
+                end
+
+                outcome.cell_removed = true
+                outcome.defender_died = target_has_army
+
+                local ok_timer, timer_err = grid_set_key(x, y, "unit_timer = ?", { unlock_time })
+
+                if not ok_timer then
+                    tx_error = "unit.attack_failed"
+                    logs:write("error", string.format(
+                        "[services/grid/unit/attack.lua] Ошибка установки таймера юниту. x: %d, y: %d",
+                            x, y))
+                    error(tx_error)
+                end
+            end
+
+            return
+        end
+
+        if is_capture then
+            local def_value, def_err = cell_defense(tx, ty)
+
+            if not def_value then
+                tx_error = def_err or "grid.cell_not_found"
+                logs:write("error", string.format(
+                    "[services/grid/unit/attack.lua] Не удалось получить защиту клетки. tx: %d, ty: %d, ошибка: %s",
+                        tx, ty, tostring(def_err)))
+                error(tx_error)
+            end
+
+            outcome.defense_damage = def_value
+
+            local hp = stat.hp or 1
+            local new_count = round((army_count * hp - def_value) / hp, 1)
+
+            if new_count <= 0 then
+                local ok_rm, rm_err = unit_remove(x, y)
+
+                if not ok_rm then
+                    tx_error = "unit.remove_failed"
+                    logs:write("error", string.format(
+                        "[services/grid/unit/attack.lua] Ошибка удаления армии при неудачном захвате. x: %d, y: %d, ошибка: %s",
+                            x, y, tostring(rm_err)))
+                    error(tx_error)
+                end
+
+                outcome.attacker_died = true
+                return
+            end
+
+            local losses = army_count - new_count
+
+            if losses > 0 then
+                local ok_loss, loss_err = unit_loss(user_id, army_type, losses)
+
+                if not ok_loss then
+                    tx_error = "unit.loss_failed"
+                    logs:write("error", string.format(
+                        "[services/grid/unit/attack.lua] Ошибка списания потерь при захвате. user_id: %d, army_type: %d, losses: %s, ошибка: %s",
+                            user_id, army_type, tostring(losses), tostring(loss_err)))
+                    error(tx_error)
+                end
+            end
+
+            if target_user_id == nil then
+                local ok_owner, owner_err = grid_set_key(tx, ty, "user_id = ?", { user_id })
+
+                if not ok_owner then
+                    tx_error = owner_err or "grid.update_failed"
+                    logs:write("error", string.format(
+                        "[services/grid/unit/attack.lua] Ошибка назначения владельца нейтральной клетки. tx: %d, ty: %d, ошибка: %s",
+                            tx, ty, tostring(owner_err)))
+                    error(tx_error)
+                end
+
+                local ok_cells, cells_err = user_set_key(user_id, "count_cells = count_cells + 1")
+
+                if not ok_cells then
+                    tx_error = cells_err or "user.update_failed"
+                    logs:write("error", string.format(
+                        "[services/grid/unit/attack.lua] Ошибка обновления счётчика клеток. user_id: %d, ошибка: %s",
+                            user_id, tostring(cells_err)))
+                    error(tx_error)
+                end
+
+                outcome.annexed = true
+            else
+                local ok_invader, invader_err = grid_set_key(tx, ty, "invader_id = ?", { user_id })
+
+                if not ok_invader then
+                    tx_error = invader_err or "grid.update_failed"
+                    logs:write("error", string.format(
+                        "[services/grid/unit/attack.lua] Ошибка захвата клетки. tx: %d, ty: %d, ошибка: %s",
+                            tx, ty, tostring(invader_err)))
+                    error(tx_error)
+                end
+            end
+
+            local ok_move, move_err = grid_set_key(tx, ty,
+                "army_id = ?, army_type = ?, army_count = ?, unit_timer = ?",
+                    { user_id, army_type, new_count, unlock_time })
+
+            if not ok_move then
+                tx_error = move_err or "unit.move_failed"
+                logs:write("error", string.format(
+                    "[services/grid/unit/attack.lua] Ошибка перемещения армии при захвате. tx: %d, ty: %d, ошибка: %s",
+                        tx, ty, tostring(move_err)))
+                error(tx_error)
+            end
+
+            local ok_clear, clear_err = grid_set_key(x, y,
+                "army_id = NULL, army_type = NULL, army_count = NULL, unit_timer = NULL")
+
+            if not ok_clear then
+                tx_error = clear_err or "unit.move_failed"
+                logs:write("error", string.format(
+                    "[services/grid/unit/attack.lua] Ошибка очистки исходной клетки при захвате. x: %d, y: %d, ошибка: %s",
+                        x, y, tostring(clear_err)))
+                error(tx_error)
+            end
+
+            outcome.captured = true
+            outcome.attacker_count = new_count
+            return
+        end
+
+        local build_dmg = stat.build_damage or 0
+
+        if build_dmg > 0 then
+            local build = build_get(tx, ty)
+
+            if build and type(build.build_level) == "number" then
+                local damage_levels = math.floor(build_dmg * army_count)
+
+                if damage_levels > 0 then
+                    if build.build_type == build_type_id.capital then
+                        local downgraded = 0
+
+                        while downgraded < damage_levels and build.build_level > 1 do
+                            local ok_dw, dw_err = build_downgrade(tx, ty)
+
+                            if not ok_dw then
+                                tx_error = "build.downgrade_failed"
+                                logs:write("error", string.format(
+                                    "[services/grid/unit/attack.lua] Ошибка понижения уровня Мерии. tx: %d, ty: %d, ошибка: %s",
+                                        tx, ty, tostring(dw_err)))
+                                error(tx_error)
+                            end
+
+                            build.build_level = build.build_level - 1
+                            downgraded = downgraded + 1
+                        end
+
+                        if downgraded > 0 then
+                            outcome.build_damaged = true
+                        end
+                    else
+                        for _ = 1, damage_levels do
+                            local ok_dw, dw_err = build_downgrade(tx, ty)
+
+                            if not ok_dw then
+                                tx_error = "build.downgrade_failed"
+                                logs:write("error", string.format(
+                                    "[services/grid/unit/attack.lua] Ошибка разрушения здания. tx: %d, ty: %d, ошибка: %s",
+                                        tx, ty, tostring(dw_err)))
+                                error(tx_error)
+                            end
+
+                            outcome.build_damaged = true
+
+                            local still, still_err = build_get(tx, ty)
+
+                            if not still then
+                                if still_err and still_err ~= "build.not_found" then
+                                    tx_error = still_err
+                                    logs:write("error", string.format(
+                                        "[services/grid/unit/attack.lua] Ошибка проверки здания после разрушения. tx: %d, ty: %d, ошибка: %s",
+                                            tx, ty, tostring(still_err)))
+                                    error(tx_error)
+                                end
+
+                                break
+                            end
+                        end
+                    end
+                end
+            end
+        end
+
+        if not target_has_army then
+            local ok_timer, timer_err = grid_set_key(x, y, "unit_timer = ?", { unlock_time })
+
+            if not ok_timer then
+                tx_error = "unit.attack_failed"
+                logs:write("error", string.format(
+                    "[services/grid/unit/attack.lua] Ошибка установки таймера юниту. x: %d, y: %d",
+                        x, y))
+                error(tx_error)
+            end
+
+            return
+        end
+
+        local def_stat = unit_stat[target_army_type]
+
+        if type(def_stat) ~= "table" then
+            tx_error = "unit.army_type_unknown"
+            logs:write("error", string.format(
+                "[services/grid/unit/attack.lua] Неизвестный тип армии защитника. tx: %d, ty: %d, army_type: %s",
+                    tx, ty, tostring(target_army_type)))
+            error(tx_error)
+        end
+
+        local def_hp = def_stat.hp or 1
+        local damage = (stat.damage or 0) * army_count
+        local def_new_count = round((def_hp * target_army_count - damage) / def_hp, 1)
+
+        if def_new_count <= 0 then
+            local ok_rm, rm_err = unit_remove(tx, ty)
+
+            if not ok_rm then
+                tx_error = "unit.remove_failed"
+                logs:write("error", string.format(
+                    "[services/grid/unit/attack.lua] Ошибка удаления армии защитника. tx: %d, ty: %d, ошибка: %s",
+                        tx, ty, tostring(rm_err)))
+                error(tx_error)
+            end
+
+            outcome.defender_died = true
+
+            if has_ability(target_army_type, "nuclear_died") then
+                local ok_cell, cell_err = grid_remove(tx, ty)
+
+                if not ok_cell then
+                    tx_error = "grid.cell_remove_failed"
+                    logs:write("error", string.format(
+                        "[services/grid/unit/attack.lua] Ошибка ядерного взрыва при гибели защитника. tx: %d, ty: %d, ошибка: %s",
+                            tx, ty, tostring(cell_err)))
+                    error(tx_error)
+                end
+
+                outcome.cell_removed = true
+            end
+
+            local ok_timer, timer_err = grid_set_key(x, y, "unit_timer = ?", { unlock_time })
+
+            if not ok_timer then
+                tx_error = "unit.attack_failed"
+                logs:write("error", string.format(
+                    "[services/grid/unit/attack.lua] Ошибка установки таймера юниту. x: %d, y: %d",
+                        x, y))
+                error(tx_error)
+            end
+
+            return
+        end
+
+        local def_losses = target_army_count - def_new_count
+
+        if def_losses > 0 then
+            local ok_loss, loss_err = unit_loss(target_army_id, target_army_type, def_losses)
+
+            if not ok_loss then
+                tx_error = "unit.loss_failed"
+                logs:write("error", string.format(
+                    "[services/grid/unit/attack.lua] Ошибка списания потерь защитника. army_id: %d, army_type: %d, losses: %s, ошибка: %s",
+                        target_army_id, target_army_type, tostring(def_losses), tostring(loss_err)))
+                error(tx_error)
+            end
+        end
+
+        local ok_def, def_err = grid_set_key(tx, ty, "army_count = ?", { def_new_count })
+
+        if not ok_def then
+            tx_error = def_err or "grid.update_failed"
+            logs:write("error", string.format(
+                "[services/grid/unit/attack.lua] Ошибка обновления армии защитника. tx: %d, ty: %d, ошибка: %s",
+                    tx, ty, tostring(def_err)))
+            error(tx_error)
+        end
+
+        outcome.defender_count = def_new_count
+
+        local def_distance = def_stat.distance or 0
+
+        if dist_sq <= def_distance * def_distance then
+            outcome.counter = true
+
+            local counter_damage = (def_stat.damage or 0) * def_new_count
+            local hp = stat.hp or 1
+            local att_new_count = round((hp * army_count - counter_damage) / hp, 1)
+
+            if att_new_count <= 0 then
+                local ok_rm, rm_err = unit_remove(x, y)
+
+                if not ok_rm then
+                    tx_error = "unit.remove_failed"
+                    logs:write("error", string.format(
+                        "[services/grid/unit/attack.lua] Ошибка удаления армии от ответного удара. x: %d, y: %d, ошибка: %s",
+                            x, y, tostring(rm_err)))
+                    error(tx_error)
+                end
+
+                outcome.attacker_died = true
+
+                if has_ability(army_type, "nuclear_died") then
+                    local ok_cell, cell_err = grid_remove(x, y)
+
+                    if not ok_cell then
+                        tx_error = "grid.cell_remove_failed"
+                        logs:write("error", string.format(
+                            "[services/grid/unit/attack.lua] Ошибка ядерного взрыва при гибели атакующего. x: %d, y: %d, ошибка: %s",
+                                x, y, tostring(cell_err)))
+                        error(tx_error)
+                    end
+
+                    outcome.source_cell_removed = true
+                end
+
+                return
+            end
+
+            local att_losses = army_count - att_new_count
+
+            if att_losses > 0 then
+                local ok_loss, loss_err = unit_loss(user_id, army_type, att_losses)
+
+                if not ok_loss then
+                    tx_error = "unit.loss_failed"
+                    logs:write("error", string.format(
+                        "[services/grid/unit/attack.lua] Ошибка списания потерь от ответного удара. user_id: %d, army_type: %d, losses: %s, ошибка: %s",
+                            user_id, army_type, tostring(att_losses), tostring(loss_err)))
+                    error(tx_error)
+                end
+            end
+
+            local ok_att, att_err = grid_set_key(x, y, "army_count = ?, unit_timer = ?",
+                { att_new_count, unlock_time })
+
+            if not ok_att then
+                tx_error = att_err or "grid.update_failed"
+                logs:write("error", string.format(
+                    "[services/grid/unit/attack.lua] Ошибка обновления армии атакующего. x: %d, y: %d, ошибка: %s",
+                        x, y, tostring(att_err)))
+                error(tx_error)
+            end
+
+            outcome.attacker_count = att_new_count
+            return
+        end
+
+        local ok_timer, timer_err = grid_set_key(x, y, "unit_timer = ?", { unlock_time })
+
+        if not ok_timer then
             tx_error = "unit.attack_failed"
             logs:write("error", string.format(
                 "[services/grid/unit/attack.lua] Ошибка установки таймера юниту. x: %d, y: %d",
@@ -156,14 +662,14 @@ local attack = function (x, y, tx, ty, user_id)
             "[services/grid/unit/attack.lua] Ошибка атаки. user_id: %d, x: %d, y: %d, tx: %d, ty: %d, ошибка: %s",
                 user_id, x, y, tx, ty, message))
 
-        return nil, "unit.attack_failed"
+        return nil, message
     end
 
     logs:write("info", string.format(
-        "[services/grid/unit/attack.lua] Атака выполнена (заглушка). user_id: %d, x: %d, y: %d, tx: %d, ty: %d, army_type: %d",
-            user_id, x, y, tx, ty, army_type))
+        "[services/grid/unit/attack.lua] Атака выполнена. user_id: %d, x: %d, y: %d, tx: %d, ty: %d, army_type: %d, вид: %s",
+            user_id, x, y, tx, ty, army_type, outcome.attack_kind))
 
-    return true, army_type
+    return true, outcome
 end
 
 return attack

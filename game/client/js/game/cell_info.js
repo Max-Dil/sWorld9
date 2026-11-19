@@ -48,12 +48,19 @@ let demolishBtn = null;
 let demolishTimerLabel = null;
 let buildTimerSeconds = 0;
 
+function hasInvaderBorder(cell) {
+    return !!cell.invader_color && cell.invader_color !== cell.color;
+}
+
 function cellGlyph(cell) {
     const nodes = [];
     if (cell.build_image) {
         nodes.push(svgElement('image', { href: cell.build_image.src, x: 3, y: 6.5, width: 7, height: 7 }));
     } else {
         nodes.push(svgElement('rect', { x: 3, y: 6.5, width: 7, height: 7, rx: 1.5, fill: cell.color || NEUTRAL_COLOR }));
+    }
+    if (hasInvaderBorder(cell)) {
+        nodes.push(svgElement('rect', { x: 3, y: 6.5, width: 7, height: 7, rx: 1.5, fill: 'none', stroke: cell.invader_color, 'stroke-width': 1.5 }));
     }
     if (cell.unit_image) {
         nodes.push(svgElement('image', { href: cell.unit_image.src, x: 6.5, y: 10, width: 6, height: 6 }));
@@ -77,6 +84,11 @@ function buildTile(cell) {
         const fill = element('div', 'ci-cell-fill');
         fill.style.background = cell.color || NEUTRAL_COLOR;
         tile.appendChild(fill);
+    }
+    if (hasInvaderBorder(cell)) {
+        const border = element('div', 'ci-tile-border');
+        border.style.borderColor = cell.invader_color;
+        tile.appendChild(border);
     }
     if (cell.unit_image) {
         const unit = document.createElement('img');
@@ -397,6 +409,11 @@ function buildNextTile(cell) {
         const fill = element('div', 'ci-cell-fill');
         fill.style.background = cell.color || NEUTRAL_COLOR;
         tile.appendChild(fill);
+    }
+    if (hasInvaderBorder(cell)) {
+        const border = element('div', 'ci-tile-border');
+        border.style.borderColor = cell.invader_color;
+        tile.appendChild(border);
     }
     return tile;
 }

@@ -79,14 +79,14 @@ local remove = function (x, y)
                 local unit_space = unit_limit[army_type]
 
                 if type(unit_space) == "number" and unit_space > 0 then
-                    local freed_space = math.floor(army_count * unit_space)
+                    local freed_space = army_count * unit_space
 
                     local ok_military, mil_err = sqlite:execute("UPDATE users SET military = MAX(military - ?, 0) WHERE id = ?;", freed_space, army_id)
 
                     if ok_military ~= sqlite.DONE then
                         tx_error = "unit.remove_failed"
                         logs:write("error",
-                            string.format("[services/grid/cell/remove.lua] Ошибка обновления занятого военного места. army_id: %d, freed_space: %d, ошибка: %s",
+                            string.format("[services/grid/cell/remove.lua] Ошибка обновления занятого военного места. army_id: %d, freed_space: %s, ошибка: %s",
                                 army_id, freed_space, tostring(mil_err) or tostring(sqlite:errmsg())))
                         error(tx_error)
                     end
