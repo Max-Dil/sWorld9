@@ -2,6 +2,8 @@
 local logs = require("luhtp.logs")
 local delay = require("services.grid.delay")
 local cell_check = require("services.grid.cell.check")
+local build_get = require("services.grid.build.get")
+local build_type_id = require("states.build.type_id")
 local grid_get_key = require("services.grid.get_key")
 local grid_remove = require("services.grid.remove")
 local user_get_key = require("services.user.get_key")
@@ -56,6 +58,24 @@ local destroy = function (user_id, x, y)
             logs:write("warning",
                 string.format("[services/grid/destroy.lua] Клетка не принадлежит игроку. user_id: %d, владелец: %s, X: %d, Y: %d",
                     user_id, tostring(row[1]), x, y))
+            error(tx_error)
+        end
+
+        local build, build_err = build_get(x, y)
+
+        if not build and build_err and build_err ~= "build.not_found" then
+            tx_error = build_err
+            logs:write("error",
+                string.format("[services/grid/destroy.lua] Ошибка проверки здания на клетке. user_id: %d, X: %d, Y: %d, ошибка: %s",
+                    user_id, x, y, tostring(build_err)))
+            error(tx_error)
+        end
+
+        if build and build.build_type == build_type_id.capital then
+            tx_error = "build.capital_protected"
+            logs:write("warning",
+                string.format("[services/grid/destroy.lua] На клетке стоит Мерия, уничтожение клетки запрещено. user_id: %d, X: %d, Y: %d",
+                    user_id, x, y))
             error(tx_error)
         end
 

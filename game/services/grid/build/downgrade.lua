@@ -2,6 +2,7 @@
 local logs = require("luhtp.logs")
 local build_get = require("services.grid.build.get")
 local build_remove = require("services.grid.build.remove")
+local build_type_id = require("states.build.type_id")
 local transaction = require("services.transaction")
 local grid_set_key = require("services.grid.set_key")
 local build_limits = require("services.grid.build.limits")
@@ -26,6 +27,13 @@ local downgrade = function (x, y)
             string.format("[services/grid/build/downgrade.lua] Пытались ухудшить несуществующее здание. X: %d, Y: %d, ошибка: %s",
                 x, y, tostring(get_err)))
         return nil, "build.not_found"
+    end
+
+    if build_data.build_type == build_type_id.capital then
+        logs:write("warning",
+            string.format("[services/grid/build/downgrade.lua] Мэрию нельзя ухудшить. X: %d, Y: %d",
+                x, y))
+        return nil, "build.capital_protected"
     end
 
     if build_data.build_level <= 1 then

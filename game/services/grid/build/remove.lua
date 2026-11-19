@@ -5,6 +5,7 @@ local build_check = require("services.grid.build.check")
 local build_get = require("services.grid.build.get")
 local build_fields = require("services.grid.build.fields")
 local build_limits = require("services.grid.build.limits")
+local build_type_id = require("states.build.type_id")
 local transaction = require("services.transaction")
 local user_set_key = require("services.user.set_key")
 
@@ -45,6 +46,14 @@ local remove = function (x, y)
         local user_id = build_data.user_id
         local build_type = build_data.build_type
         local build_level = build_data.build_level
+
+        if build_type == build_type_id.capital then
+            tx_error = "build.capital_protected"
+            logs:write("warning",
+                string.format("[services/grid/build/remove.lua] Мэрию нельзя удалить. X: %d, Y: %d",
+                    x, y))
+            error(tx_error)
+        end
 
         local stmt, err = sqlite:prepare([[
             UPDATE cells

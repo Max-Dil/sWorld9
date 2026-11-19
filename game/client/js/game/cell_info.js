@@ -344,7 +344,7 @@ function buildActions(cell) {
     addAction(acts, 'cell.info', 'ci-btn-accent');
     if (cell.can_split) addSplitButton(acts, cell);
     if (cell.own && cell.build_name && cell.build_name !== 'capital') addDemolishButton(acts);
-    if (cell.own) addDestroyButton(acts, cell);
+    if (cell.own && cell.build_name !== 'capital') addDestroyButton(acts, cell);
     return acts;
 }
 

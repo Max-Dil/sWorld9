@@ -351,6 +351,7 @@ I18N_LOCALES.ru = {
     "unit.attack_own": "Нельзя атаковать собственную клетку",
     "unit.attack_invaded": "Клетка уже захвачена вами",
     "unit.attack_empty": "На этой клетке нет целей для атаки",
+    "unit.attack_capital": "Мерию нельзя разрушить или понизить атакой",
     "unit.attack_captured": "Клетка захвачена",
     "unit.attack_destroyed": "Клетка уничтожена",
     "unit.split_failed": "Не удалось разделить отряд",

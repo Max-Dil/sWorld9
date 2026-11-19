@@ -228,6 +228,25 @@ local attack = function (x, y, tx, ty, user_id)
         end
     end
 
+    if not is_capture and (is_nuclear or (stat.build_damage or 0) > 0) then
+        local target_build, build_err = build_get(tx, ty)
+
+        if not target_build and build_err and build_err ~= "build.not_found" then
+            logs:write("warning", string.format(
+                "[services/grid/unit/attack.lua] Ошибка проверки здания на целевой клетке. tx: %d, ty: %d, ошибка: %s",
+                    tx, ty, tostring(build_err)))
+            return nil, build_err
+        end
+
+        if target_build and target_build.build_type == build_type_id.capital
+            and (is_nuclear or not target_has_army) then
+            logs:write("warning", string.format(
+                "[services/grid/unit/attack.lua] На клетке стоит Мерия, атака не может её разрушить. user_id: %d, tx: %d, ty: %d",
+                    user_id, tx, ty))
+            return nil, "unit.attack_capital"
+        end
+    end
+
     local unlock_time = delay.next_unlock_time()
     local outcome = {
         x = x,
@@ -259,52 +278,34 @@ local attack = function (x, y, tx, ty, user_id)
             local build = build_get(tx, ty)
 
             if build and build.build_type == build_type_id.capital then
-                if build.build_level > 1 then
-                    local ok_dw, dw_err = build_downgrade(tx, ty)
+                tx_error = "unit.attack_capital"
+                logs:write("warning", string.format(
+                    "[services/grid/unit/attack.lua] На цели обнаружена Мерия, ядерная атака отменена. tx: %d, ty: %d",
+                        tx, ty))
+                error(tx_error)
+            end
 
-                    if not ok_dw then
-                        tx_error = "build.downgrade_failed"
-                        logs:write("error", string.format(
-                            "[services/grid/unit/attack.lua] Ошибка понижения уровня Мерии ядерной атакой. tx: %d, ty: %d, ошибка: %s",
-                                tx, ty, tostring(dw_err)))
-                        error(tx_error)
-                    end
+            local ok_rm, rm_err = grid_remove(tx, ty)
 
-                    outcome.capital_downgraded = true
-                end
+            if not ok_rm then
+                tx_error = "grid.cell_remove_failed"
+                logs:write("error", string.format(
+                    "[services/grid/unit/attack.lua] Ошибка уничтожения клетки ядерной атакой. tx: %d, ty: %d, ошибка: %s",
+                        tx, ty, tostring(rm_err)))
+                error(tx_error)
+            end
 
-                local ok_timer, timer_err = grid_set_key(x, y, "unit_timer = ?", { unlock_time })
+            outcome.cell_removed = true
+            outcome.defender_died = target_has_army
 
-                if not ok_timer then
-                    tx_error = "unit.attack_failed"
-                    logs:write("error", string.format(
-                        "[services/grid/unit/attack.lua] Ошибка установки таймера юниту. x: %d, y: %d",
-                            x, y))
-                    error(tx_error)
-                end
-            else
-                local ok_rm, rm_err = grid_remove(tx, ty)
+            local ok_timer, timer_err = grid_set_key(x, y, "unit_timer = ?", { unlock_time })
 
-                if not ok_rm then
-                    tx_error = "grid.cell_remove_failed"
-                    logs:write("error", string.format(
-                        "[services/grid/unit/attack.lua] Ошибка уничтожения клетки ядерной атакой. tx: %d, ty: %d, ошибка: %s",
-                            tx, ty, tostring(rm_err)))
-                    error(tx_error)
-                end
-
-                outcome.cell_removed = true
-                outcome.defender_died = target_has_army
-
-                local ok_timer, timer_err = grid_set_key(x, y, "unit_timer = ?", { unlock_time })
-
-                if not ok_timer then
-                    tx_error = "unit.attack_failed"
-                    logs:write("error", string.format(
-                        "[services/grid/unit/attack.lua] Ошибка установки таймера юниту. x: %d, y: %d",
-                            x, y))
-                    error(tx_error)
-                end
+            if not ok_timer then
+                tx_error = timer_err or "unit.attack_failed"
+                logs:write("error", string.format(
+                    "[services/grid/unit/attack.lua] Ошибка установки таймера юниту. x: %d, y: %d, ошибка: %s",
+                        x, y, tostring(timer_err)))
+                error(tx_error)
             end
 
             return
@@ -425,55 +426,32 @@ local attack = function (x, y, tx, ty, user_id)
             if build and type(build.build_level) == "number" then
                 local damage_levels = math.floor(build_dmg * army_count)
 
-                if damage_levels > 0 then
-                    if build.build_type == build_type_id.capital then
-                        local downgraded = 0
+                if damage_levels > 0 and build.build_type ~= build_type_id.capital then
+                    for _ = 1, damage_levels do
+                        local ok_dw, dw_err = build_downgrade(tx, ty)
 
-                        while downgraded < damage_levels and build.build_level > 1 do
-                            local ok_dw, dw_err = build_downgrade(tx, ty)
+                        if not ok_dw then
+                            tx_error = "build.downgrade_failed"
+                            logs:write("error", string.format(
+                                "[services/grid/unit/attack.lua] Ошибка разрушения здания. tx: %d, ty: %d, ошибка: %s",
+                                    tx, ty, tostring(dw_err)))
+                            error(tx_error)
+                        end
 
-                            if not ok_dw then
-                                tx_error = "build.downgrade_failed"
+                        outcome.build_damaged = true
+
+                        local still, still_err = build_get(tx, ty)
+
+                        if not still then
+                            if still_err and still_err ~= "build.not_found" then
+                                tx_error = still_err
                                 logs:write("error", string.format(
-                                    "[services/grid/unit/attack.lua] Ошибка понижения уровня Мерии. tx: %d, ty: %d, ошибка: %s",
-                                        tx, ty, tostring(dw_err)))
+                                    "[services/grid/unit/attack.lua] Ошибка проверки здания после разрушения. tx: %d, ty: %d, ошибка: %s",
+                                        tx, ty, tostring(still_err)))
                                 error(tx_error)
                             end
 
-                            build.build_level = build.build_level - 1
-                            downgraded = downgraded + 1
-                        end
-
-                        if downgraded > 0 then
-                            outcome.build_damaged = true
-                        end
-                    else
-                        for _ = 1, damage_levels do
-                            local ok_dw, dw_err = build_downgrade(tx, ty)
-
-                            if not ok_dw then
-                                tx_error = "build.downgrade_failed"
-                                logs:write("error", string.format(
-                                    "[services/grid/unit/attack.lua] Ошибка разрушения здания. tx: %d, ty: %d, ошибка: %s",
-                                        tx, ty, tostring(dw_err)))
-                                error(tx_error)
-                            end
-
-                            outcome.build_damaged = true
-
-                            local still, still_err = build_get(tx, ty)
-
-                            if not still then
-                                if still_err and still_err ~= "build.not_found" then
-                                    tx_error = still_err
-                                    logs:write("error", string.format(
-                                        "[services/grid/unit/attack.lua] Ошибка проверки здания после разрушения. tx: %d, ty: %d, ошибка: %s",
-                                            tx, ty, tostring(still_err)))
-                                    error(tx_error)
-                                end
-
-                                break
-                            end
+                            break
                         end
                     end
                 end
@@ -484,10 +462,10 @@ local attack = function (x, y, tx, ty, user_id)
             local ok_timer, timer_err = grid_set_key(x, y, "unit_timer = ?", { unlock_time })
 
             if not ok_timer then
-                tx_error = "unit.attack_failed"
+                tx_error = timer_err or "unit.attack_failed"
                 logs:write("error", string.format(
-                    "[services/grid/unit/attack.lua] Ошибка установки таймера юниту. x: %d, y: %d",
-                        x, y))
+                    "[services/grid/unit/attack.lua] Ошибка установки таймера юниту. x: %d, y: %d, ошибка: %s",
+                        x, y, tostring(timer_err)))
                 error(tx_error)
             end
 
@@ -522,26 +500,42 @@ local attack = function (x, y, tx, ty, user_id)
             outcome.defender_died = true
 
             if has_ability(target_army_type, "nuclear_died") then
-                local ok_cell, cell_err = grid_remove(tx, ty)
+                local exploded_build, exploded_err = build_get(tx, ty)
 
-                if not ok_cell then
-                    tx_error = "grid.cell_remove_failed"
+                if not exploded_build and exploded_err and exploded_err ~= "build.not_found" then
+                    tx_error = exploded_err
                     logs:write("error", string.format(
-                        "[services/grid/unit/attack.lua] Ошибка ядерного взрыва при гибели защитника. tx: %d, ty: %d, ошибка: %s",
-                            tx, ty, tostring(cell_err)))
+                        "[services/grid/unit/attack.lua] Ошибка проверки здания при ядерном взрыве защитника. tx: %d, ty: %d, ошибка: %s",
+                            tx, ty, tostring(exploded_err)))
                     error(tx_error)
                 end
 
-                outcome.cell_removed = true
+                if exploded_build and exploded_build.build_type == build_type_id.capital then
+                    logs:write("info", string.format(
+                        "[services/grid/unit/attack.lua] Взрыв юнита не уничтожил клетку с Мерией. tx: %d, ty: %d",
+                            tx, ty))
+                else
+                    local ok_cell, cell_err = grid_remove(tx, ty)
+
+                    if not ok_cell then
+                        tx_error = "grid.cell_remove_failed"
+                        logs:write("error", string.format(
+                            "[services/grid/unit/attack.lua] Ошибка ядерного взрыва при гибели защитника. tx: %d, ty: %d, ошибка: %s",
+                                tx, ty, tostring(cell_err)))
+                        error(tx_error)
+                    end
+
+                    outcome.cell_removed = true
+                end
             end
 
             local ok_timer, timer_err = grid_set_key(x, y, "unit_timer = ?", { unlock_time })
 
             if not ok_timer then
-                tx_error = "unit.attack_failed"
+                tx_error = timer_err or "unit.attack_failed"
                 logs:write("error", string.format(
-                    "[services/grid/unit/attack.lua] Ошибка установки таймера юниту. x: %d, y: %d",
-                        x, y))
+                    "[services/grid/unit/attack.lua] Ошибка установки таймера юниту. x: %d, y: %d, ошибка: %s",
+                        x, y, tostring(timer_err)))
                 error(tx_error)
             end
 
@@ -597,17 +591,33 @@ local attack = function (x, y, tx, ty, user_id)
                 outcome.attacker_died = true
 
                 if has_ability(army_type, "nuclear_died") then
-                    local ok_cell, cell_err = grid_remove(x, y)
+                    local exploded_build, exploded_err = build_get(x, y)
 
-                    if not ok_cell then
-                        tx_error = "grid.cell_remove_failed"
+                    if not exploded_build and exploded_err and exploded_err ~= "build.not_found" then
+                        tx_error = exploded_err
                         logs:write("error", string.format(
-                            "[services/grid/unit/attack.lua] Ошибка ядерного взрыва при гибели атакующего. x: %d, y: %d, ошибка: %s",
-                                x, y, tostring(cell_err)))
+                            "[services/grid/unit/attack.lua] Ошибка проверки здания при ядерном взрыве атакующего. x: %d, y: %d, ошибка: %s",
+                                x, y, tostring(exploded_err)))
                         error(tx_error)
                     end
 
-                    outcome.source_cell_removed = true
+                    if exploded_build and exploded_build.build_type == build_type_id.capital then
+                        logs:write("info", string.format(
+                            "[services/grid/unit/attack.lua] Взрыв юнита не уничтожил клетку с Мерией. x: %d, y: %d",
+                                x, y))
+                    else
+                        local ok_cell, cell_err = grid_remove(x, y)
+
+                        if not ok_cell then
+                            tx_error = "grid.cell_remove_failed"
+                            logs:write("error", string.format(
+                                "[services/grid/unit/attack.lua] Ошибка ядерного взрыва при гибели атакующего. x: %d, y: %d, ошибка: %s",
+                                    x, y, tostring(cell_err)))
+                            error(tx_error)
+                        end
+
+                        outcome.source_cell_removed = true
+                    end
                 end
 
                 return
@@ -645,10 +655,10 @@ local attack = function (x, y, tx, ty, user_id)
         local ok_timer, timer_err = grid_set_key(x, y, "unit_timer = ?", { unlock_time })
 
         if not ok_timer then
-            tx_error = "unit.attack_failed"
+            tx_error = timer_err or "unit.attack_failed"
             logs:write("error", string.format(
-                "[services/grid/unit/attack.lua] Ошибка установки таймера юниту. x: %d, y: %d",
-                    x, y))
+                "[services/grid/unit/attack.lua] Ошибка установки таймера юниту. x: %d, y: %d, ошибка: %s",
+                    x, y, tostring(timer_err)))
             error(tx_error)
         end
     end

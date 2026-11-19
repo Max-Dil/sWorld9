@@ -4,7 +4,9 @@ local cell_check = require("services.grid.cell.check")
 local city_check = require("services.grid.city.check")
 local city_remove = require("services.grid.city.remove")
 local build_check = require("services.grid.build.check")
+local build_get = require("services.grid.build.get")
 local build_demolish = require("services.grid.build.demolish")
+local build_type_id = require("states.build.type_id")
 local unit_check = require("services.grid.unit.check")
 local unit_remove = require("services.grid.unit.remove")
 local transaction = require("services.transaction")
@@ -49,6 +51,21 @@ local remove = function (x, y)
         local build_exists = build_check(x, y)
 
         if build_exists then
+            local build_data, build_err = build_get(x, y)
+
+            if not build_data and build_err and build_err ~= "build.not_found" then
+                tx_error = build_err
+                error(tx_error)
+            end
+
+            if build_data and build_data.build_type == build_type_id.capital then
+                tx_error = "grid.cell_remove_failed"
+                logs:write("warning",
+                    string.format("[services/grid/remove.lua] На клетке стоит Мерия, удаление клетки запрещено. X: %d, Y: %d",
+                        x, y))
+                error(tx_error)
+            end
+
             local ok, err = build_demolish(x, y)
 
             if not ok then

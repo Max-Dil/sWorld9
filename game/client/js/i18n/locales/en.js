@@ -351,6 +351,7 @@ I18N_LOCALES.en = {
     "unit.attack_own": "Cannot attack your own cell",
     "unit.attack_invaded": "Cell is already captured by you",
     "unit.attack_empty": "No targets to attack on this cell",
+    "unit.attack_capital": "The city hall cannot be destroyed or downgraded by an attack",
     "unit.attack_captured": "Cell captured",
     "unit.attack_destroyed": "Cell destroyed",
     "unit.split_failed": "Failed to split the unit",

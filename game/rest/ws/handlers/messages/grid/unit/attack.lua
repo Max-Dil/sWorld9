@@ -151,7 +151,6 @@ local attack = function (result, data, ws)
         captured = outcome.captured or false,
         annexed = outcome.annexed or false,
         cell_removed = outcome.cell_removed or false,
-        capital_downgraded = outcome.capital_downgraded or false,
         counter = outcome.counter or false,
         attacker_died = outcome.attacker_died or false,
         defender_died = outcome.defender_died or false,

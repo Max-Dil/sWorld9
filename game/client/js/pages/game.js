@@ -452,6 +452,7 @@ document.addEventListener('DOMContentLoaded', async function () {
                 const isNuclear = hasUnitAbility(armyType, 'nuclear');
                 const canOccupy = !hasUnitAbility(armyType, 'no_occupation');
                 const canDamageBuildings = Number(unitStat?.build_damage) > 0;
+                const capitalTypeId = getStateValue(states.build?.type_id, 'capital');
                 const moves = [];
                 const attacks = [];
                 const myId = userData.id;
@@ -489,6 +490,11 @@ document.addEventListener('DOMContentLoaded', async function () {
                         if (hasEnemyArmy || isNuclear
                             || (distSq === 1 && canOccupy)
                             || (canDamageBuildings && typeof target.build_type === 'number')) {
+                            const isCapital = typeof target.build_type === 'number'
+                                && target.build_type === capitalTypeId;
+                            const canBattle = hasEnemyArmy && !isNuclear;
+                            const canCapture = !isNuclear && canOccupy && distSq === 1 && !hasEnemyArmy;
+                            if (isCapital && !canBattle && !canCapture) continue;
                             attacks.push(pixelX + dx, pixelY + dy);
                         }
                     }
