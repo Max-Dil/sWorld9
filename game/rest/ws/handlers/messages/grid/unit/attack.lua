@@ -17,13 +17,13 @@ local notify_user = function (user_id, sent)
     messages.send(user_id, USER_GET_DATA)
 end
 
-local notify_defender = function (attacker_id, defender_id, attacker_name, tx, ty, unit_name, sent)
+local notify_defender = function (attacker_id, defender_id, attacker_name, tx, ty, unit_name, mailed)
     if type(defender_id) ~= "number" or defender_id % 1 ~= 0
-        or defender_id == attacker_id or sent[defender_id] then
+        or defender_id == attacker_id or mailed[defender_id] then
         return
     end
 
-    sent[defender_id] = true
+    mailed[defender_id] = true
 
     local ok, err = mail_attack_notify(attacker_id, defender_id, attacker_name, tx, ty, unit_name)
 
@@ -139,9 +139,10 @@ local attack = function (result, data, ws)
 
     local attacker_username = type(ws.username) == "string" and ws.username or tostring(user_id)
     local unit_name = attacker_name
+    local mailed = {}
 
-    notify_defender(user_id, outcome.target_owner_id, attacker_username, tx, ty, unit_name, sent)
-    notify_defender(user_id, outcome.army_owner_id, attacker_username, tx, ty, unit_name, sent)
+    notify_defender(user_id, outcome.target_owner_id, attacker_username, tx, ty, unit_name, mailed)
+    notify_defender(user_id, outcome.army_owner_id, attacker_username, tx, ty, unit_name, mailed)
 
     result.data = {
         x = tx,

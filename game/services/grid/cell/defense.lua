@@ -33,7 +33,7 @@ local defense = function (x, y)
 
     if type(build_type) ~= "number"
         or type(build_level) ~= "number" or build_level < 1
-        or type(build_timer) == "number" then
+        or type(build_timer) == "number" and build_timer > os.time() then
         return 1
     end
 
