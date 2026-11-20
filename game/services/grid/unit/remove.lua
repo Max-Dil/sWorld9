@@ -58,7 +58,7 @@ local remove = function (x, y)
 
         local stmt, err = sqlite:prepare([[
             UPDATE cells
-            SET army_id = NULL, army_type = NULL, army_count = NULL
+            SET army_id = NULL, army_type = NULL, army_count = NULL, unit_timer = NULL
             WHERE x = ? AND y = ?;
         ]])
 

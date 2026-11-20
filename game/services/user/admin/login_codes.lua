@@ -71,7 +71,7 @@ local issue = function (admin_id, user_id, username, incognito)
     return code
 end
 
-local consume = function (code)
+local consume = function (code, admin_id)
     if not is_code(code) then
         return nil, "admin.login_code_invalid"
     end
@@ -83,6 +83,13 @@ local consume = function (code)
         logs:write("warning",
             "[services/user/admin/login_codes.lua] Код входа не найден или истёк.")
         return nil, "admin.login_code_invalid"
+    end
+
+    if record.admin_id ~= admin_id then
+        logs:write("warning", string.format(
+            "[services/user/admin/login_codes.lua] Код входа выдан другому администратору. admin_id: %d, владелец кода: %d, user_id: %d",
+                admin_id, record.admin_id, record.user_id))
+        return nil, "admin.access_denied"
     end
 
     codes[code] = nil

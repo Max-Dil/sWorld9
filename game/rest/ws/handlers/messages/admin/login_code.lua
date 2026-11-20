@@ -33,20 +33,12 @@ local login_code = function (result, data, ws)
         return
     end
 
-    local record, consume_err = login_codes.consume(code)
+    local record, consume_err = login_codes.consume(code, ws.user_id)
     if not record then
         logs:write("warning", string.format(
             "[rest/ws/handlers/messages/admin/login_code.lua] Код входа не принят. admin_id: %d, ошибка: %s",
                 ws.user_id, tostring(consume_err)))
         result.error = consume_err
-        return
-    end
-
-    if record.admin_id ~= ws.user_id then
-        logs:write("warning", string.format(
-            "[rest/ws/handlers/messages/admin/login_code.lua] Код входа выдан другому администратору. admin_id: %d, владелец кода: %d, user_id: %d",
-                ws.user_id, record.admin_id, record.user_id))
-        result.error = "admin.access_denied"
         return
     end
 

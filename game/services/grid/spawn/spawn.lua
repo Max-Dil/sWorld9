@@ -41,6 +41,7 @@ local spawn = function (user_id, language)
     end
 
     local tx_error
+    local released
 
     local tx_callback = function ()
         do
@@ -64,7 +65,7 @@ local spawn = function (user_id, language)
         end
 
         do
-            local ok, err = user_reset(user_id)
+            local ok, list, err = user_reset(user_id)
 
             if not ok then
                 tx_error = err or "spawn.reset_failed"
@@ -73,6 +74,8 @@ local spawn = function (user_id, language)
                         user_id, tostring(err)))
                 error(tx_error)
             end
+
+            released = list
         end
 
         local x
@@ -246,10 +249,10 @@ local spawn = function (user_id, language)
     end
 
     logs:write("info",
-        string.format("[services/grid/spawn/spawn.lua] Полный спавн выполнен. user_id: %d, language: %s",
-            user_id, language))
+        string.format("[services/grid/spawn/spawn.lua] Полный спавн выполнен. user_id: %d, language: %s, освобождено клеток: %d",
+            user_id, language, #released))
 
-    return true
+    return true, released
 end
 
 return spawn

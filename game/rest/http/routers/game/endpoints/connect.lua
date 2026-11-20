@@ -199,7 +199,7 @@ local connect = function (req, res, client_data)
                     logs:write("info",
                         string.format("[rest/http/routers/game/endpoints/connect.lua] WS: PING  %s",
                             host))
-                    ws:send(websocket.PING, data)
+                    ws:send(websocket.PONG, data)
                 elseif opcode == websocket.PONG then
                     logs:write("info",
                         string.format("[rest/http/routers/game/endpoints/connect.lua] WS: Received Pong from  %s",

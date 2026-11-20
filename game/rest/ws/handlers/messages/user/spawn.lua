@@ -8,7 +8,7 @@ local messages = require("rest.ws.modules.messages")
 local spawn = function (result, data, ws)
     local user_id = ws.user_id
 
-    local ok, err = spawn_spawn(user_id, data.language)
+    local ok, released, err = spawn_spawn(user_id, data.language)
 
     if not ok then
         logs:write("warning",
@@ -39,14 +39,22 @@ local spawn = function (result, data, ws)
     end
 
     logs:write("info",
-        string.format("[rest/ws/handlers/user/spawn.lua] Игрок заспавнен. user_id: %d, X: %d, Y: %d",
-            user_id, x, y))
+        string.format("[rest/ws/handlers/messages/user/spawn.lua] Игрок заспавнен. user_id: %d, X: %d, Y: %d, освобождено клеток: %d",
+            user_id, x, y, #released))
 
     messages.send_visible("cell_update", grid_get(x, y), x, y)
     messages.send_visible("cell_update", grid_get(x - 1, y), x - 1, y)
     messages.send_visible("cell_update", grid_get(x, y - 1), x, y - 1)
     messages.send_visible("cell_update", grid_get(x + 1, y), x + 1, y)
     messages.send_visible("cell_update", grid_get(x, y + 1), x, y + 1)
+
+    for i = 1, #released do
+        local cell_data = grid_get(released[i].x, released[i].y)
+
+        if cell_data then
+            messages.send_visible("cell_update", cell_data, released[i].x, released[i].y)
+        end
+    end
 
     result.data = { x = x, y = y }
 end

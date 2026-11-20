@@ -6,7 +6,7 @@ local cjson = require("cjson")
 
 local encoded_errors = {}
 
-local MAX_MESSAGE_SIZE = 500
+local MAX_MESSAGE_SIZE = 8192
 local ADMIN_MESSAGE_SIZE = 131072
 
 local encode_error = function (key)

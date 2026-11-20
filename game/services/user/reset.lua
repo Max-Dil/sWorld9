@@ -4,6 +4,43 @@ local logs = require("luhtp.logs")
 local hex_color = require("libs.hex_color")
 local defaults = require("services.user.defaults")
 
+local release_captures = function (user_id)
+    local stmt, err = sqlite:prepare("SELECT x, y FROM cells WHERE invader_id = ?")
+
+    if not stmt then
+        logs:write("error", string.format(
+            "[services/user/reset.lua] Не удалось подготовить запрос захваченных клеток. user_id: %d, ошибка: %s",
+                user_id, tostring(err)))
+        return nil, "common.prepare_failed"
+    end
+
+    stmt:bind_values(user_id)
+
+    local released = {}
+
+    for row in stmt:nrows() do
+        released[#released + 1] = { x = row.x, y = row.y }
+    end
+
+    local res, exec_err = sqlite:execute("UPDATE cells SET invader_id = NULL WHERE invader_id = ?", user_id)
+
+    if not res then
+        logs:write("error", string.format(
+            "[services/user/reset.lua] Не удалось подготовить запрос освобождения клеток. user_id: %d, ошибка: %s",
+                user_id, tostring(exec_err)))
+        return nil, "common.prepare_failed"
+    end
+
+    if res ~= sqlite.DONE then
+        logs:write("error", string.format(
+            "[services/user/reset.lua] Не удалось освободить захваченные клетки. user_id: %d, код: %s, ошибка: %s",
+                user_id, tostring(res), sqlite:errmsg()))
+        return nil, "user.reset_failed"
+    end
+
+    return released
+end
+
 local reset = function (user_id)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 then
         logs:write("warning", string.format(
@@ -13,6 +50,12 @@ local reset = function (user_id)
     end
 
     local color = hex_color()
+
+    local released, release_err = release_captures(user_id)
+
+    if not released then
+        return nil, release_err
+    end
 
     local res, err = sqlite:execute([[
         UPDATE users SET
@@ -47,7 +90,10 @@ local reset = function (user_id)
             count_build_barracks      = ?,
             count_build_tank          = ?,
             count_build_gunner        = ?,
-            count_build_capital       = ?
+            count_build_capital       = ?,
+            captured_territories      = 0,
+            value                     = 0,
+            cell_remove_at            = NULL
         WHERE id = ?;
     ]],
         defaults.creation_cost, color,
@@ -86,10 +132,10 @@ local reset = function (user_id)
     end
 
     logs:write("info", string.format(
-        "[services/user/reset.lua] Данные игрока сброшены. user_id: %d",
-            user_id))
+        "[services/user/reset.lua] Данные игрока сброшены, освобождено клеток: %d. user_id: %d",
+            #released, user_id))
 
-    return true
+    return true, released
 end
 
 return reset

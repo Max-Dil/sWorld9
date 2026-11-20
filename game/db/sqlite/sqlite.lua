@@ -189,6 +189,11 @@ local init = function (self)
         end
     end
 
+    self.optimize = config.get_bool("SQLITE_PRAGMA_OPTIMIZE")
+    if self.optimize == nil then
+        self.optimize = true
+    end
+
     migration(self)
 
     exec(self, "BEGIN;")
@@ -205,6 +210,12 @@ end
 
 local close = function (self)
     pcall(exec, self, "COMMIT;")
+    if self.optimize then
+        local ok, res = pcall(exec, self, "PRAGMA optimize;")
+        logs:write("info",
+            string.format("[db/sqlite/sqlite.lua] sqlite optimize applied, code: %d, ok: %s",
+                tonumber(res) or -1, tostring(ok)))
+    end
     if self.prepared then
         for _, stmt in pairs(self.prepared) do
             stmt:finalize()

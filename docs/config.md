@@ -126,7 +126,7 @@ CHAT_RETENTION_HOURS=24
 | `RELEASE_CLIENT` | `rest/middleware/static.lua` — при `true` статика раздаётся из `client/release` (сборка `client/build.sh`), при отсутствии файла в release берётся из `client` |
 | `MAIN_SERVER_*` | `services/main/request.lua` (адрес main, таймаут HTTP-запросов, дефолт 5000 мс) |
 | `SQLITE_SAVE_TIME` | `db/sqlite/sqlite.lua` — период коммита большой транзакции, секунды |
-| `SQLITE_DB_PATH`, `SQLITE_PRAGMA_*` | `db/sqlite/sqlite.lua` (путь и PRAGMA) |
+| `SQLITE_DB_PATH`, `SQLITE_PRAGMA_*` | `db/sqlite/sqlite.lua` (путь и PRAGMA); `SQLITE_PRAGMA_OPTIMIZE` — выполнить `PRAGMA optimize` при закрытии БД (дефолт true) |
 | `WS_MAX_CONNECTIONS_PER_IP` | `rest/http/routers/game/endpoints/connect.lua` — лимит одновременных WS-подключений с одного IP (дефолт 4) |
 | `MOVE_DELAY_HOURS` | `services/grid/build/lock.lua`, `grid/unit/lock.lua` — длительность блокировки (дефолт 2) |
 | `GRID_SIZE` | `services/grid/spawn/on_create.lua`, `grid/spawn/on_remove.lua` — размер мира в клетках, координаты 0..GRID_SIZE-1 (дефолт 2048) |
@@ -138,5 +138,3 @@ CHAT_RETENTION_HOURS=24
 | `MAIL_RETENTION_DAYS`, `MAIL_COST_PER_CELL`, `MAIL_MIN_PRICE`, `MAIL_SEND_COOLDOWN` | `services/mail/*` — срок жизни сообщений почты (дни), цена за клетку дистанции, минимальная цена, кулдаун отправки (сек) |
 | `CHAT_SEND_COOLDOWN` | `services/chat/send.lua` — кулдаун отправки сообщений чата, секунды (дефолт 2) |
 | `CHAT_RETENTION_HOURS` | `services/chat/cleanup.lua`, `services/chat/get_history.lua` — срок жизни сообщений чата, часы (дефолт 24) |
-
-Примечание: `SQLITE_PRAGMA_OPTIMIZE` в .env.example есть, но кодом не читается.

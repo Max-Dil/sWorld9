@@ -56,7 +56,7 @@ messages.new_client(ws, user_id)
 ```lua
 local handle_message = function (ws, message, host)
     local len = #message
-    if len > 500 then
+    if len > 8192 then
         return encode_error("ws.message_too_large")
     end
 
@@ -69,7 +69,10 @@ local handle_message = function (ws, message, host)
 end
 ```
 
-- Лимит 500 байт на игровое сообщение.
+- Лимит 8 КБ (8192 байт) на игровое сообщение: размер подобран так, что любое
+  сообщение, которое может набрать клиент (письмо с телом и получателем до
+  1000 символов каждый, до 4 байт UTF-8 на символ), доходит до обработчика и
+  получает предметную ошибку вроде `mail.body_invalid`, а не общий лимит.
 - Маршрутизация: `handlers[data.type]`. Нет `type` → `ws.type_not_found`,
   нет обработчика → `ws.handler_not_found`, исключение в обработчике →
   `ws.handler_error` (pcall внутри).
