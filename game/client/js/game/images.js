@@ -1,4 +1,5 @@
 // client/js/game/images.js
+import { showNotification } from '/js/game/notifications.js';
 const images_path = {
     version: "1.0",
     buildings: {

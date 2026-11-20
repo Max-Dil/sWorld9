@@ -13,7 +13,7 @@ local user_create = require("services.user.create")
 local admin_online = require("services.user.admin.online")
 local tick = require("tasks.works.tick")
 
-local max_connections_per_ip = config.get_number("WS_MAX_CONNECTIONS_PER_IP")
+local max_connections_per_ip = config.get_number("WS_MAX_CONNECTIONS_PER_IP") or 4
 local SERVER_ID = config.get_number("SERVER_ID")
 
 local sesssions = {}

@@ -36,8 +36,7 @@ function getBar(name) {
     if (bar === undefined) {
         bar = {
             val: document.getElementById(`stat-${name}-val`),
-            fill: document.getElementById(`stat-${name}-fill`),
-            earn: document.getElementById(`stat-${name}-earn`)
+            fill: document.getElementById(`stat-${name}-fill`)
         };
         bars.set(name, bar);
     }
@@ -97,11 +96,10 @@ function updateMoveTimer() {
 
 function updateBar(name, data) {
     const bar = getBar(name);
-    if (!bar.val && !bar.fill && !bar.earn) return;
+    if (!bar.val && !bar.fill) return;
 
     const max = name === 'energy' ? ENERGY_LIMIT : (data[LIMIT_FIELDS[name]] || 0);
     const current = data[name] || 0;
-    const earn = name === 'money' ? (data.taxes || 0) : (data[`${name}_earn`] || 0);
 
     let pct = 0;
     if (max > 0) {
@@ -121,16 +119,6 @@ function updateBar(name, data) {
         } else if (max > 0 && pct >= 90) {
             bar.fill.classList.add('warn');
         }
-    }
-
-    if (!bar.earn) return;
-
-    if (max > 0 && earn > 0) {
-        bar.earn.style.left = `${pct}%`;
-        bar.earn.style.width = `${Math.min((earn / max) * 100, 100 - pct)}%`;
-        bar.earn.style.display = 'block';
-    } else {
-        bar.earn.style.display = 'none';
     }
 }
 
@@ -172,10 +160,6 @@ export function resetStats(states) {
         if (bar.fill) {
             bar.fill.style.width = '0%';
             bar.fill.classList.remove('warn', 'full');
-        }
-        if (bar.earn) {
-            bar.earn.style.display = 'none';
-            bar.earn.style.width = '0%';
         }
     }
 }

@@ -204,27 +204,27 @@ document.addEventListener('DOMContentLoaded', async function () {
             case 'unit':
                 Particles.createParticles(x, y, undefined, 'yellow', 1, 'bullet', tx, ty);
                 Particles.createParticles(tx, ty, undefined, 'orange', 8);
-                playSound('sounds/unit.mp3', volume);
+                playSound('res/sounds/unit.mp3', volume);
                 break;
             case 'tank':
                 Particles.createParticles(x, y, 10, 'green', 1, 'bullet', tx, ty);
                 Particles.createParticles(tx, ty, undefined, 'orange', 10);
-                playSound('sounds/tank.mp3', volume);
+                playSound('res/sounds/tank.mp3', volume);
                 break;
             case 'artillery':
                 Particles.createParticles(x, y, 10, 'green', 1, 'bullet', tx, ty);
                 Particles.createParticles(tx, ty, undefined, 'red', 20);
-                playSound('sounds/artillery.mp3', volume);
+                playSound('res/sounds/artillery.mp3', volume);
                 break;
             case 'nuclear_artillery':
                 Particles.createParticles(x, y, 15, 'red', 1, 'bullet', tx, ty);
                 Particles.createParticles(tx, ty, undefined, 'red', 30);
-                playSound('sounds/nuclear.mp3', volume);
+                playSound('res/sounds/nuclear.mp3', volume);
                 break;
             default:
                 Particles.createParticles(x, y, undefined, 'yellow', 1, 'bullet', tx, ty);
                 Particles.createParticles(tx, ty, undefined, 'orange', 8);
-                playSound('sounds/unit.mp3', volume);
+                playSound('res/sounds/unit.mp3', volume);
                 break;
         }
     }
@@ -435,7 +435,6 @@ document.addEventListener('DOMContentLoaded', async function () {
                 const armyType = cell.army_type;
                 if (
                     (typeof cell.unit_timer === 'number' && cell.unit_timer > nowSec) ||
-                    cell.unit_sleep > 0 ||
                     typeof armyType !== 'number'
                 ) {
                     selectUnit = null;
@@ -896,7 +895,6 @@ document.addEventListener('DOMContentLoaded', async function () {
         const iconImgs = [];
         const buildLocks = [];
         const unitLocks = [];
-        const bars = [];
         const texts = { city: [], defense: [], unit: [], warning: [], timerBuild: [], timerUnit: [] };
         const TEXT_NAMES = ['defense', 'unit', 'warning', 'timerBuild', 'timerUnit', 'city'];
 
@@ -998,7 +996,6 @@ document.addEventListener('DOMContentLoaded', async function () {
             iconImgs.length = 0;
             buildLocks.length = 0;
             unitLocks.length = 0;
-            bars.length = 0;
             for (let i = 0; i < TEXT_NAMES.length; i++) texts[TEXT_NAMES[i]].length = 0;
         }
 
@@ -1108,13 +1105,6 @@ document.addEventListener('DOMContentLoaded', async function () {
 
             if (!detailed) return;
 
-            if (hasArmy && cell.unit_sleep > 0) {
-                const maxDelay = getStateValue(states.unit?.stat, armyType)?.delay || 1;
-                const barW = P * 0.8;
-                const fillW = barW * (1 - cell.unit_sleep / maxDelay);
-                bars.push(px + (P - barW) / 2, py + P * 0.9, barW, P * 0.1, fillW > 0 ? fillW : 0);
-            }
-
             if (buildType != null) {
                 let depleted = false;
                 if (buildType === depleteIds.logger) depleted = cell.wood <= 0;
@@ -1136,7 +1126,7 @@ document.addEventListener('DOMContentLoaded', async function () {
                 let defense = 1;
                 if (buildType != null && !(typeof cell.build_timer === 'number' && cell.build_timer > frameTime / 1000)) {
                     const levels = getStateValue(states.build?.defend, buildType);
-                    defense = 1 + (getStateValue(levels, (cell.build_level || 1) - 1) || 0);
+                    defense = 1 + (getStateValue(levels, cell.build_level || 1) || 0);
                 }
                 if (defense > 1 || !CFG.HIDE_DEFAULT_DEFENSE) {
                     if (emojiIcons.shield) {
@@ -1217,18 +1207,6 @@ document.addEventListener('DOMContentLoaded', async function () {
             }
 
             drawImages(iconImgs);
-
-            if (bars.length) {
-                ctx.fillStyle = 'rgba(0,0,0,.7)';
-                for (let i = 0; i < bars.length; i += 5) ctx.fillRect(bars[i], bars[i + 1], bars[i + 2], bars[i + 3]);
-                ctx.fillStyle = '#FFD700';
-                for (let i = 0; i < bars.length; i += 5) {
-                    if (bars[i + 4] > 0) ctx.fillRect(bars[i], bars[i + 1], bars[i + 4], bars[i + 3]);
-                }
-                ctx.strokeStyle = 'rgba(255,255,255,.5)';
-                ctx.lineWidth = 1;
-                for (let i = 0; i < bars.length; i += 5) ctx.strokeRect(bars[i], bars[i + 1], bars[i + 2], bars[i + 3]);
-            }
 
             flushRects(selBatch);
 

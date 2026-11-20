@@ -1203,7 +1203,7 @@ function open(x, y, cell) {
     ctrl.addScreen(infoScreen);
     ctrl.open();
 
-    if (timerSeconds > 0 || busyTimerSeconds > 0) timerInterval = setInterval(tickTimer, 1000);
+    if (timerSeconds > 0 || busyTimerSeconds > 0 || buildTimerSeconds > 0) timerInterval = setInterval(tickTimer, 1000);
 }
 
 export const cellInfo = {
