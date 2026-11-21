@@ -3,9 +3,6 @@ local logs = require("luhtp.logs")
 local sqlite = require("db.sqlite.sqlite")
 local online = require("services.user.admin.online")
 
-local DEFAULT_TAX = 20
-local MAX_TAX = 20
-
 local list = function (user_id)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id < 1 then
         logs:write("warning", string.format(
@@ -51,8 +48,8 @@ local list = function (user_id)
             and type(territories) == "number" and territories > 0 then
             local tax = row.tax
 
-            if type(tax) ~= "number" or tax % 1 ~= 0 or tax < 0 or tax > MAX_TAX then
-                tax = DEFAULT_TAX
+            if type(tax) ~= "number" or tax % 1 ~= 0 or tax < 0 or tax > 20 then
+                tax = 20
             end
 
             total = total + territories

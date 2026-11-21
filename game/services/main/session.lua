@@ -3,9 +3,6 @@ local cjson = require("cjson")
 local request = require("services.main.request")
 local logs = require("luhtp.logs")
 
-local MAX_CODE_LENGTH = 64
-local MAX_TOKEN_LENGTH = 43
-
 local decode_body = function (body)
     if type(body) ~= "string" or body == "" then
         return nil, "main.empty_response"
@@ -77,7 +74,7 @@ local exchange_code = function (code)
         return nil, nil, "auth.invalid_code"
     end
 
-    if #code > MAX_CODE_LENGTH then
+    if #code > 64 then
         logs:write("warning", string.format(
             "[services/main/session.lua] Код авторизации слишком большой. размер: %d",
                 #code))
@@ -112,7 +109,7 @@ local exchange_code = function (code)
 
     local token = data.token
 
-    if type(token) ~= "string" or token == "" or #token > MAX_TOKEN_LENGTH then
+    if type(token) ~= "string" or token == "" or #token > 43 then
         logs:write("error", string.format(
             "[services/main/session.lua] Main сервер вернул не валидный токен. тип: %s",
                 type(token)))

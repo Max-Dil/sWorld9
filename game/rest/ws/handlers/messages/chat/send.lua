@@ -1,7 +1,6 @@
 -- game/rest/ws/handlers/messages/chat/send.lua
 local logs = require("luhtp.logs")
 local chat_send = require("services.chat.send")
-local constants = require("services.chat.constants")
 
 local send = function (result, data, ws)
     local user_id = ws.user_id
@@ -22,7 +21,7 @@ local send = function (result, data, ws)
         return
     end
 
-    if #message > constants.MAX_MESSAGE then
+    if #message > 200 then
         logs:write("warning", string.format(
             "[rest/ws/handlers/messages/chat/send.lua] Сообщение слишком длинное. user_id: %d, размер: %d",
                 user_id, #message))

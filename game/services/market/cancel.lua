@@ -9,9 +9,6 @@ local user_set_key = require("services.user.set_key")
 local user_fields = require("services.user.fields")
 local transaction = require("services.transaction")
 
-local ENERGY_COST = 1
-local CANCEL_RATE = 80
-
 local cancel = function (user_id, lot_id)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id < 1 then
         logs:write("warning", string.format(
@@ -74,7 +71,7 @@ local cancel = function (user_id, lot_id)
         end
 
         resource_name = resource_id_type[resource_id]
-        refund = math.floor(amount * CANCEL_RATE / 100)
+        refund = math.floor(amount * 80 / 100)
 
         if refund < 1 then
             refund = 1
@@ -109,7 +106,7 @@ local cancel = function (user_id, lot_id)
             error(tx_error)
         end
 
-        local paid, pay_err = user_pay(user_id, nil, ENERGY_COST)
+        local paid, pay_err = user_pay(user_id, nil, 1)
 
         if not paid then
             tx_error = pay_err or "market.cancel_failed"

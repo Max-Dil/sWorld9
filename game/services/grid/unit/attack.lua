@@ -21,8 +21,6 @@ local build_downgrade = require("services.grid.build.downgrade")
 local build_type_id = require("states.build.type_id")
 local pact_blocked = require("services.pacts.blocked")
 
-local EPSILON = 1e-6
-
 local has_ability = function (army_type, ability)
     local abilities = unit_ability[army_type]
 
@@ -51,7 +49,7 @@ local shell_costs = function (army_type, army_count)
         local name = resource_id_type[resource_id]
 
         if type(name) == "string" and type(amount) == "number" and amount > 0 then
-            local total = math.ceil(amount * army_count - EPSILON)
+            local total = math.ceil(amount * army_count - 1e-6)
 
             if total < 1 then
                 total = 1

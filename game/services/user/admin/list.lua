@@ -2,10 +2,6 @@
 local logs = require("luhtp.logs")
 local online = require("services.user.admin.online")
 
-local DEFAULT_LIMIT = 50
-local MAX_LIMIT = 100
-local MAX_QUERY_LENGTH = 64
-
 local compare_users = function (a, b)
     if a.user_id ~= b.user_id then
         return a.user_id < b.user_id
@@ -21,14 +17,14 @@ local list = function (page, limit, query)
         return nil, "admin.page_invalid"
     end
 
-    if limit ~= nil and (type(limit) ~= "number" or limit % 1 ~= 0 or limit < 1 or limit > MAX_LIMIT) then
+    if limit ~= nil and (type(limit) ~= "number" or limit % 1 ~= 0 or limit < 1 or limit > 100) then
         logs:write("warning", string.format(
             "[services/user/admin/list.lua] Некорректный лимит страницы. limit: %s, тип: %s",
                 tostring(limit), type(limit)))
         return nil, "admin.limit_invalid"
     end
 
-    if query ~= nil and (type(query) ~= "string" or #query > MAX_QUERY_LENGTH) then
+    if query ~= nil and (type(query) ~= "string" or #query > 64) then
         logs:write("warning", string.format(
             "[services/user/admin/list.lua] Некорректная строка поиска. размер: %s, тип: %s",
                 tostring(type(query) == "string" and #query or nil), type(query)))
@@ -36,7 +32,7 @@ local list = function (page, limit, query)
     end
 
     page = page or 1
-    limit = limit or DEFAULT_LIMIT
+    limit = limit or 50
 
     local filter_query, filter_lower
     if query ~= nil and query ~= "" then

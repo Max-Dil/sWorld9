@@ -1,8 +1,6 @@
 -- game/services/user/admin/exec_lua.lua
 local logs = require("luhtp.logs")
 
-local CHUNKNAME = "=admin_script"
-
 local run = function (code, params)
     if type(code) ~= "string" or code == "" then
         logs:write("warning",
@@ -41,7 +39,7 @@ local run = function (code, params)
         print = log_line
     }, { __index = _G })
 
-    local chunk, load_err = loadstring(code, CHUNKNAME)
+    local chunk, load_err = loadstring(code, "=admin_script")
     if not chunk then
         return {
             ok = false,

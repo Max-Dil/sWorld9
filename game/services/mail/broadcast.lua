@@ -3,9 +3,6 @@ local logs = require("luhtp.logs")
 local sqlite = require("db.sqlite.sqlite")
 local system_send = require("services.mail.system_send")
 
-local MAX_SUBJECT = 120
-local MAX_BODY = 4000
-
 local append_filter = function (where, binds, sql, value)
     where[#where + 1] = sql
     binds[#binds + 1] = value
@@ -26,7 +23,7 @@ local broadcast = function (opts)
         return nil, "mail.broadcast_subject_invalid"
     end
 
-    if #subject > MAX_SUBJECT then
+    if #subject > 120 then
         logs:write("warning", string.format(
             "[services/mail/broadcast.lua] Тема рассылки слишком длинная. размер: %d",
                 #subject))
@@ -41,7 +38,7 @@ local broadcast = function (opts)
         return nil, "mail.broadcast_body_invalid"
     end
 
-    if #body > MAX_BODY then
+    if #body > 4000 then
         logs:write("warning", string.format(
             "[services/mail/broadcast.lua] Тело рассылки слишком длинное. размер: %d",
                 #body))

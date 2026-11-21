@@ -4,13 +4,12 @@ local config = require("libs.config")
 local sqlite = require("db.sqlite.sqlite")
 local messages = require("rest.ws.modules.messages")
 local chat_cleanup = require("services.chat.cleanup")
-local constants = require("services.chat.constants")
 
 local get_cooldown = function ()
-    local cooldown = config.get_number("CHAT_SEND_COOLDOWN") or constants.DEFAULT_COOLDOWN
+    local cooldown = config.get_number("CHAT_SEND_COOLDOWN") or 2
 
-    if type(cooldown) ~= "number" or cooldown < 0 or cooldown > constants.MAX_COOLDOWN then
-        cooldown = constants.DEFAULT_COOLDOWN
+    if type(cooldown) ~= "number" or cooldown < 0 or cooldown > 60 then
+        cooldown = 2
     end
 
     return cooldown
@@ -87,13 +86,13 @@ local get_sender = function (user_id)
         end
 
         if type(color) ~= "string" or #color == 0 or #color > 32 then
-            color = constants.DEFAULT_COLOR
+            color = "#FFFFFF"
         end
 
         return username, color
     end
 
-    return nil, constants.DEFAULT_COLOR
+    return nil, "#FFFFFF"
 end
 
 local insert_message = function (user_id, message, msg_type, created_at)
@@ -157,7 +156,7 @@ local send = function (user_id, message, msg_type)
         return nil, "chat.message_invalid"
     end
 
-    if #message > constants.MAX_MESSAGE then
+    if #message > 200 then
         logs:write("warning", string.format(
             "[services/chat/send.lua] Сообщение слишком длинное. user_id: %d, размер: %d",
                 user_id, #message))
@@ -186,7 +185,7 @@ local send = function (user_id, message, msg_type)
 
     push_message(message_id, user_id, sender_name, sender_color, message, msg_type, created_at)
 
-    if message_id % constants.CLEANUP_EVERY == 0 then
+    if message_id % 100 == 0 then
         chat_cleanup()
     end
 

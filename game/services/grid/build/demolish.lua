@@ -9,8 +9,6 @@ local user_fields = require("services.user.fields")
 local user_set_key = require("services.user.set_key")
 local transaction = require("services.transaction")
 
-local REFUND_PERCENT = 0.1
-
 local demolish = function (x, y)
     if type(x) ~= "number" or x % 1 ~= 0 then
         logs:write("warning",
@@ -58,7 +56,7 @@ local demolish = function (x, y)
             if price then
                 for resource_id, resource_price in pairs(price) do
                     local clause = user_fields.add[resource_id]
-                    local amount = math.floor((tonumber(resource_price) or 0) * REFUND_PERCENT)
+                    local amount = math.floor((tonumber(resource_price) or 0) * 0.1)
 
                     if clause and amount > 0 then
                         refund_clause[#refund_clause + 1] = clause
@@ -106,7 +104,7 @@ local demolish = function (x, y)
 
         logs:write("info",
             string.format("[services/grid/build/demolish.lua] Здание снесено с возвратом %d%% стоимости. user_id: %s, build_type: %s, build_level: %s, X: %d, Y: %d",
-                REFUND_PERCENT * 100, tostring(user_id), tostring(build_type), tostring(build_level), x, y))
+                10, tostring(user_id), tostring(build_type), tostring(build_level), x, y))
     end
 
     local ok, err = transaction("services/grid/build/demolish.lua", tx_callback)

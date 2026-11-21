@@ -3,15 +3,11 @@ local httpc = require("httpc")
 local config = require("libs.config")
 local logs = require("luhtp.logs")
 
-local DEFAULT_TIMEOUT_MS = 5000
-local MAX_RESPONSE_BYTES = 1024 * 1024
-local MAX_TOKEN_LENGTH = 43
-
 local get_timeout = function ()
     local timeout_ms = config.get_number("MAIN_SERVER_TIMEOUT_MS")
 
     if not timeout_ms or timeout_ms < 1 then
-        return DEFAULT_TIMEOUT_MS
+        return 5000
     end
 
     return timeout_ms
@@ -84,7 +80,7 @@ local request = function (method, path, token, body, extra_headers)
     local headers
 
     if token ~= nil then
-        if type(token) ~= "string" or token == "" or #token > MAX_TOKEN_LENGTH then
+        if type(token) ~= "string" or token == "" or #token > 43 then
             logs:write("warning", string.format(
                 "[services/main/request.lua] Не валидный токен сессии. тип: %s",
                     type(token)))
@@ -114,7 +110,7 @@ local request = function (method, path, token, body, extra_headers)
         headers = headers,
         body = body,
         timeout_ms = timeout_ms,
-        max_body_bytes = MAX_RESPONSE_BYTES
+        max_body_bytes = 1024 * 1024
     })
 
     if not response then

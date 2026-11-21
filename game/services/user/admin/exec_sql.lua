@@ -2,28 +2,21 @@
 local logs = require("luhtp.logs")
 local sqlite = require("db.sqlite.sqlite")
 
-local BYTE_SPACE = 32
-local BYTE_TAB = 9
-local BYTE_LF = 10
-local BYTE_CR = 13
-local BYTE_DASH = 45
-local BYTE_SLASH = 47
-
 local skip_empty = function (sql, pos)
     local len = #sql
 
     while pos <= len do
         local c = string.byte(sql, pos)
 
-        if c == BYTE_SPACE or c == BYTE_TAB or c == BYTE_LF or c == BYTE_CR then
+        if c == 32 or c == 9 or c == 10 or c == 13 then
             pos = pos + 1
-        elseif c == BYTE_DASH and string.byte(sql, pos + 1) == BYTE_DASH then
+        elseif c == 45 and string.byte(sql, pos + 1) == 45 then
             local nl = string.find(sql, "\n", pos + 2, true)
             if not nl then
                 return len + 1
             end
             pos = nl + 1
-        elseif c == BYTE_SLASH and string.byte(sql, pos + 1) == 42 then
+        elseif c == 47 and string.byte(sql, pos + 1) == 42 then
             local close = string.find(sql, "*/", pos + 2, true)
             if not close then
                 return len + 1

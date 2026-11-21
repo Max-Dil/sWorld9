@@ -7,8 +7,6 @@ local user_set_key = require("services.user.set_key")
 local pact_notify = require("services.mail.pact_notify")
 local insert = require("services.mail.insert")
 
-local ENERGY_LIMIT = 72
-
 local process = function ()
     local now = os.time()
     local expired = 0
@@ -49,7 +47,7 @@ local process = function ()
             else
                 local ok_refund, refund_err = user_set_key(row.sender_id,
                     "energy = CASE WHEN energy + ? > ? THEN ? ELSE energy + ? END",
-                    { 1, ENERGY_LIMIT, ENERGY_LIMIT, 1 })
+                    { 1, 72, 72, 1 })
 
                 if not ok_refund then
                     tx_error = refund_err or "pacts.cleanup_failed"

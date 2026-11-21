@@ -3,17 +3,13 @@ local logs = require("luhtp.logs")
 local config = require("libs.config")
 local uuid = require("libs.uuid")
 
-local CODE_PREFIX = "A"
-local CODE_LENGTH = 37
-local DEFAULT_TTL = 60
-
 local codes = {}
 
 local get_ttl = function ()
     local ttl = config.get_number("ADMIN_LOGIN_CODE_TTL")
 
     if not ttl or ttl < 1 then
-        return DEFAULT_TTL
+        return 60
     end
 
     return ttl
@@ -21,8 +17,8 @@ end
 
 local is_code = function (code)
     return type(code) == "string"
-        and #code == CODE_LENGTH
-        and code:sub(1, 1) == CODE_PREFIX
+        and #code == 37
+        and code:sub(1, 1) == "A"
         and code:match("^A[%w%-]+$") ~= nil
 end
 
@@ -54,7 +50,7 @@ local issue = function (admin_id, user_id, username, incognito)
 
     purge(now)
 
-    local code = CODE_PREFIX .. uuid()
+    local code = "A" .. uuid()
 
     codes[code] = {
         admin_id = admin_id,

@@ -4,8 +4,6 @@ local sqlite = require("db.sqlite.sqlite")
 local transaction = require("services.transaction")
 local user_set_key = require("services.user.set_key")
 
-local ENERGY_LIMIT = 72
-
 local decline = function (user_id, request_id)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id < 1 then
         logs:write("warning", string.format(
@@ -97,7 +95,7 @@ local decline = function (user_id, request_id)
 
         local ok_refund, refund_err = user_set_key(sender_id,
             "energy = CASE WHEN energy + ? > ? THEN ? ELSE energy + ? END",
-            { 1, ENERGY_LIMIT, ENERGY_LIMIT, 1 })
+            { 1, 72, 72, 1 })
 
         if not ok_refund then
             tx_error = refund_err or "pacts.decline_failed"

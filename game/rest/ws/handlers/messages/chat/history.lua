@@ -1,13 +1,12 @@
 -- game/rest/ws/handlers/messages/chat/history.lua
 local logs = require("luhtp.logs")
 local chat_history = require("services.chat.get_history")
-local constants = require("services.chat.constants")
 
 local history = function (result, data, ws)
     local user_id = ws.user_id
     local limit = data.limit
 
-    if limit ~= nil and (type(limit) ~= "number" or limit % 1 ~= 0 or limit < 1 or limit > constants.MAX_LIMIT) then
+    if limit ~= nil and (type(limit) ~= "number" or limit % 1 ~= 0 or limit < 1 or limit > 100) then
         logs:write("warning", string.format(
             "[rest/ws/handlers/messages/chat/history.lua] Некорректный лимит. user_id: %d, limit: %s",
                 user_id, tostring(limit)))

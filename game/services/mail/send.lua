@@ -11,14 +11,11 @@ local insert = require("services.mail.insert")
 local settings = require("services.mail.settings")
 local user_get_key = require("services.user.get_key")
 
-local MAX_BODY = 1000
-local DEFAULT_COOLDOWN = 3
-
 local get_cooldown = function ()
-    local cooldown = config.get_number("MAIL_SEND_COOLDOWN") or DEFAULT_COOLDOWN
+    local cooldown = config.get_number("MAIL_SEND_COOLDOWN") or 3
 
     if type(cooldown) ~= "number" or cooldown < 0 or cooldown > 60 then
-        cooldown = DEFAULT_COOLDOWN
+        cooldown = 3
     end
 
     return cooldown
@@ -83,7 +80,7 @@ local send = function (user_id, recipient, body)
         return nil, "mail.body_invalid"
     end
 
-    if #body > MAX_BODY then
+    if #body > 1000 then
         logs:write("warning", string.format(
             "[services/mail/send.lua] Сообщение слишком длинное. user_id: %d, размер: %d",
                 user_id, #body))

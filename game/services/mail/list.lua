@@ -2,10 +2,6 @@
 local logs = require("luhtp.logs")
 local sqlite = require("db.sqlite.sqlite")
 
-local DEFAULT_LIMIT = 20
-local MAX_LIMIT = 100
-local PREVIEW_LENGTH = 80
-
 local list = function (user_id, page, limit)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 then
         logs:write("warning", string.format(
@@ -20,7 +16,7 @@ local list = function (user_id, page, limit)
         return nil, "mail.page_invalid"
     end
 
-    if limit ~= nil and (type(limit) ~= "number" or limit % 1 ~= 0 or limit < 1 or limit > MAX_LIMIT) then
+    if limit ~= nil and (type(limit) ~= "number" or limit % 1 ~= 0 or limit < 1 or limit > 100) then
         logs:write("warning", string.format(
             "[services/mail/list.lua] Некорректный лимит страницы. limit: %s, тип: %s",
                 tostring(limit), type(limit)))
@@ -28,7 +24,7 @@ local list = function (user_id, page, limit)
     end
 
     page = page or 1
-    limit = limit or DEFAULT_LIMIT
+    limit = limit or 20
 
     local stmt, err = sqlite:prepare([[
         SELECT
@@ -125,8 +121,8 @@ local list = function (user_id, page, limit)
 
             local last_body = row.last_body
 
-            if type(last_body) == "string" and #last_body > PREVIEW_LENGTH then
-                last_body = last_body:sub(1, PREVIEW_LENGTH) .. "…"
+            if type(last_body) == "string" and #last_body > 80 then
+                last_body = last_body:sub(1, 80) .. "…"
             end
 
             n_chats = n_chats + 1

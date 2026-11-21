@@ -2,9 +2,6 @@
 local logs = require("luhtp.logs")
 local sqlite = require("db.sqlite.sqlite")
 
-local MAX_RESULTS = 10
-local MAX_NAME = 64
-
 local search = function (user_id, name)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 then
         logs:write("warning", string.format(
@@ -28,8 +25,8 @@ local search = function (user_id, name)
         return nil, "mail.recipient_invalid"
     end
 
-    if #name > MAX_NAME then
-        name = name:sub(1, MAX_NAME)
+    if #name > 64 then
+        name = name:sub(1, 64)
     end
 
     local stmt, err = sqlite:prepare([[
@@ -47,7 +44,7 @@ local search = function (user_id, name)
         return nil, "mail.search_failed"
     end
 
-    stmt:bind_values("%" .. name .. "%", user_id, MAX_RESULTS)
+    stmt:bind_values("%" .. name .. "%", user_id, 10)
 
     local users = {}
     local total = 0

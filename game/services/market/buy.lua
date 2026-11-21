@@ -9,10 +9,6 @@ local user_set_key = require("services.user.set_key")
 local user_fields = require("services.user.fields")
 local transaction = require("services.transaction")
 
-local MAX_AMOUNT = 1000000000
-local ENERGY_COST = 1
-local COMMISSION = 20
-
 local buy = function (buyer_id, lot_id, amount)
     if type(buyer_id) ~= "number" or buyer_id % 1 ~= 0 or buyer_id < 1 then
         logs:write("warning", string.format(
@@ -28,7 +24,7 @@ local buy = function (buyer_id, lot_id, amount)
         return nil, "market.lot_invalid"
     end
 
-    if type(amount) ~= "number" or amount % 1 ~= 0 or amount < 1 or amount > MAX_AMOUNT then
+    if type(amount) ~= "number" or amount % 1 ~= 0 or amount < 1 or amount > 1000000000 then
         logs:write("warning", string.format(
             "[services/market/buy.lua] Некорректное количество товара. buyer_id: %d, amount: %s",
                 buyer_id, tostring(amount)))
@@ -122,8 +118,8 @@ local buy = function (buyer_id, lot_id, amount)
         end
 
         local total = price * amount
-        local earned = math.floor(total * (100 - COMMISSION) / 100)
-        local paid, pay_err = user_pay(buyer_id, { money = total }, ENERGY_COST)
+        local earned = math.floor(total * 80 / 100)
+        local paid, pay_err = user_pay(buyer_id, { money = total }, 1)
 
         if not paid then
             tx_error = pay_err or "market.buy_failed"

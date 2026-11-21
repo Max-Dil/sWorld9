@@ -2,8 +2,6 @@
 local logs = require("luhtp.logs")
 local sqlite = require("db.sqlite.sqlite")
 
-local MAX_ROWS = 200
-
 local outgoing = function (user_id)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id < 1 then
         logs:write("warning", string.format(
@@ -28,7 +26,7 @@ local outgoing = function (user_id)
         return nil, "pacts.outgoing_failed"
     end
 
-    stmt:bind_values(user_id, os.time(), MAX_ROWS)
+    stmt:bind_values(user_id, os.time(), 200)
 
     local requests = {}
     local total = 0

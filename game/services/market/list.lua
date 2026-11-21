@@ -3,9 +3,6 @@ local logs = require("luhtp.logs")
 local sqlite = require("db.sqlite.sqlite")
 local resource_type_id = require("states.resource.type_id")
 
-local MAX_LIMIT = 200
-local MAX_PRICE = 1000000
-
 local list = function (user_id, resource, max_price)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id < 1 then
         logs:write("warning", string.format(
@@ -23,14 +20,14 @@ local list = function (user_id, resource, max_price)
         return nil, "market.resource_invalid"
     end
 
-    if max_price ~= nil and (type(max_price) ~= "number" or max_price % 1 ~= 0 or max_price < 1 or max_price > MAX_PRICE) then
+    if max_price ~= nil and (type(max_price) ~= "number" or max_price % 1 ~= 0 or max_price < 1 or max_price > 1000000) then
         logs:write("warning", string.format(
             "[services/market/list.lua] Некорректная максимальная цена. user_id: %d, max_price: %s",
                 user_id, tostring(max_price)))
         return nil, "market.price_invalid"
     end
 
-    local price = max_price or MAX_PRICE
+    local price = max_price or 1000000
 
     local stmt, err = sqlite:prepare([[
         SELECT market_lots.id, market_lots.seller_id, market_lots.resource_id,
@@ -51,7 +48,7 @@ local list = function (user_id, resource, max_price)
         return nil, "market.list_failed"
     end
 
-    stmt:bind_values(resource_id, price, MAX_LIMIT)
+    stmt:bind_values(resource_id, price, 200)
 
     local lots = {}
 

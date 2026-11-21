@@ -2,8 +2,6 @@
 local logs = require("luhtp.logs")
 local sqlite = require("db.sqlite.sqlite")
 
-local MAX_ROWS = 200
-
 local active = function (user_id)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id < 1 then
         logs:write("warning", string.format(
@@ -33,7 +31,7 @@ local active = function (user_id)
 
     local now = os.time()
 
-    stmt:bind_values(user_id, user_id, user_id, now, MAX_ROWS)
+    stmt:bind_values(user_id, user_id, user_id, now, 200)
 
     local pacts = {}
     local total = 0

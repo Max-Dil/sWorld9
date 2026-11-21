@@ -7,9 +7,6 @@ local user_set_key = require("services.user.set_key")
 local user_fields = require("services.user.fields")
 local transaction = require("services.transaction")
 
-local MAX_AMOUNT = 1000000000
-local MAX_PRICE = 1000000
-
 local create = function (user_id, resource, amount, price)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id < 1 then
         logs:write("warning", string.format(
@@ -27,14 +24,14 @@ local create = function (user_id, resource, amount, price)
         return nil, "market.resource_invalid"
     end
 
-    if type(amount) ~= "number" or amount % 1 ~= 0 or amount < 1 or amount > MAX_AMOUNT then
+    if type(amount) ~= "number" or amount % 1 ~= 0 or amount < 1 or amount > 1000000000 then
         logs:write("warning", string.format(
             "[services/market/create.lua] Некорректное количество товара. user_id: %d, amount: %s",
                 user_id, tostring(amount)))
         return nil, "market.amount_invalid"
     end
 
-    if type(price) ~= "number" or price % 1 ~= 0 or price < 1 or price > MAX_PRICE then
+    if type(price) ~= "number" or price % 1 ~= 0 or price < 1 or price > 1000000 then
         logs:write("warning", string.format(
             "[services/market/create.lua] Некорректная цена товара. user_id: %d, price: %s",
                 user_id, tostring(price)))

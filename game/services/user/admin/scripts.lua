@@ -3,20 +3,17 @@ local logs = require("luhtp.logs")
 local fs = require("lunet.fs")
 local cjson = require("cjson")
 
-local SCRIPTS_DIR = "scripts"
-local MAX_ID_LENGTH = 64
-
-pcall(os.execute, "mkdir -p " .. SCRIPTS_DIR)
+pcall(os.execute, "mkdir -p scripts")
 
 local is_id = function (id)
     return type(id) == "string"
         and #id > 0
-        and #id <= MAX_ID_LENGTH
+        and #id <= 64
         and id:match("^[%w%-]+$") ~= nil
 end
 
 local path_of = function (id)
-    return SCRIPTS_DIR .. "/" .. id .. ".json"
+    return "scripts/" .. id .. ".json"
 end
 
 local read_json = function (path)
@@ -196,11 +193,11 @@ local entry_name = function (entry)
 end
 
 local list = function (kind)
-    local entries, err = fs.scandir(SCRIPTS_DIR)
+    local entries, err = fs.scandir("scripts")
     if not entries then
         logs:write("error", string.format(
             "[services/user/admin/scripts.lua] Не удалось прочитать папку скриптов. папка: %s, ошибка: %s",
-                SCRIPTS_DIR, tostring(err)))
+                "scripts", tostring(err)))
         return {}, nil
     end
 
@@ -212,7 +209,7 @@ local list = function (kind)
             return
         end
 
-        local record = read_json(SCRIPTS_DIR .. "/" .. name)
+        local record = read_json("scripts/" .. name)
         if record and record.kind == kind and type(record.id) == "string" then
             count = count + 1
             items[count] = {

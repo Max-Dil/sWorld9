@@ -8,8 +8,6 @@ local build_factory = require("states.build.factory")
 local cell_fields = require("services.grid.cell.fields")
 local user_fields = require("services.user.fields")
 
-local DEFAULT_TAX = 20
-
 local row_aliases = {}
 
 for resource_id, column in pairs(cell_fields.columns) do
@@ -87,8 +85,8 @@ local mine_resource = function (row, x, y, user_id, build_level, resource_id, am
     if type(invader_id) == "number" and invader_id ~= user_id then
         local tax_rate = row.vassal_tax
 
-        if type(tax_rate) ~= "number" or tax_rate % 1 ~= 0 or tax_rate < 0 or tax_rate > DEFAULT_TAX then
-            tax_rate = DEFAULT_TAX
+        if type(tax_rate) ~= "number" or tax_rate % 1 ~= 0 or tax_rate < 0 or tax_rate > 20 then
+            tax_rate = 20
         end
 
         tax = math.floor(mined * tax_rate / 100)

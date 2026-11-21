@@ -4,9 +4,6 @@ local config = require("libs.config")
 local logs = require("luhtp.logs")
 local request = require("services.main.request")
 
-local CHUNK_SIZE = 1000
-local MAX_ATTEMPTS = 5
-
 local get_secret = function ()
     local secret = config.get("INTERNAL_SECRET")
 
@@ -45,7 +42,7 @@ local post_batch = function (server_id, players, headers)
         return false, "liders.encode_failed"
     end
 
-    for attempt = 1, MAX_ATTEMPTS do
+    for attempt = 1, 5 do
         local response, err = request("POST", "/internal/liders/report", nil, body, headers)
 
         if response and response.status == 200 then
@@ -88,8 +85,8 @@ local send = function (players, updated_at)
         players[i].updated_at = updated_at
     end
 
-    for from = 1, #players, CHUNK_SIZE do
-        local to = math.min(from + CHUNK_SIZE - 1, #players)
+    for from = 1, #players, 1000 do
+        local to = math.min(from + 1000 - 1, #players)
         local batch = {}
         local count = 0
 

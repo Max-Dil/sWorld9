@@ -8,8 +8,6 @@ local user_get_key = require("services.user.get_key")
 local pact_notify = require("services.mail.pact_notify")
 local insert = require("services.mail.insert")
 
-local ENERGY_COST = 1
-
 local accept = function (user_id, request_id)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id < 1 then
         logs:write("warning", string.format(
@@ -100,7 +98,7 @@ local accept = function (user_id, request_id)
             error(tx_error)
         end
 
-        local paid, pay_err = user_pay(user_id, nil, ENERGY_COST)
+        local paid, pay_err = user_pay(user_id, nil, 1)
 
         if not paid then
             tx_error = pay_err or "pacts.accept_failed"

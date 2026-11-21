@@ -3,9 +3,6 @@ local logs = require("luhtp.logs")
 local config = require("libs.config")
 local sqlite = require("db.sqlite.sqlite")
 
-local DEFAULT_COST_PER_CELL = 0.1
-local DEFAULT_MIN_PRICE = 1
-
 local get_capital = function (user_id)
     local stmt, err = sqlite:prepare(
         "SELECT capital_X, capital_Y FROM users WHERE id = ?")
@@ -72,15 +69,15 @@ local price = function (user_id, target_user_id)
 
     local dist = math.max(math.abs(ax - bx), math.abs(ay - by))
 
-    local cost_per_cell = config.get_number("MAIL_COST_PER_CELL") or DEFAULT_COST_PER_CELL
-    local min_price = config.get_number("MAIL_MIN_PRICE") or DEFAULT_MIN_PRICE
+    local cost_per_cell = config.get_number("MAIL_COST_PER_CELL") or 0.1
+    local min_price = config.get_number("MAIL_MIN_PRICE") or 1
 
     if type(cost_per_cell) ~= "number" or cost_per_cell <= 0 then
-        cost_per_cell = DEFAULT_COST_PER_CELL
+        cost_per_cell = 0.1
     end
 
     if type(min_price) ~= "number" or min_price < 1 or min_price % 1 ~= 0 then
-        min_price = DEFAULT_MIN_PRICE
+        min_price = 1
     end
 
     local cost = math.floor(math.max(min_price, math.ceil(dist * cost_per_cell)))

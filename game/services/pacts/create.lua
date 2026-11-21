@@ -8,9 +8,6 @@ local user_get_key = require("services.user.get_key")
 local pact_notify = require("services.mail.pact_notify")
 local insert = require("services.mail.insert")
 
-local ENERGY_COST = 1
-local REQUEST_TTL = 86400
-
 local DAYS = { [1] = true, [3] = true, [7] = true }
 
 local create = function (user_id, target_id, days)
@@ -119,7 +116,7 @@ local create = function (user_id, target_id, days)
             sender_name = tostring(user_id)
         end
 
-        local paid, pay_err = user_pay(user_id, nil, ENERGY_COST)
+        local paid, pay_err = user_pay(user_id, nil, 1)
 
         if not paid then
             tx_error = pay_err or "pacts.create_failed"
@@ -129,7 +126,7 @@ local create = function (user_id, target_id, days)
         local res = sqlite:execute([[
             INSERT INTO pact_requests (sender_id, target_id, days, status, created_at, expires_at)
             VALUES (?, ?, ?, 'pending', ?, ?)
-        ]], user_id, target_id, days, now, now + REQUEST_TTL)
+        ]], user_id, target_id, days, now, now + 86400)
 
         if res ~= sqlite.DONE then
             tx_error = "pacts.create_failed"
@@ -194,7 +191,7 @@ local create = function (user_id, target_id, days)
         id = request_id,
         target_id = target_id,
         days = days,
-        expires_at = os.time() + REQUEST_TTL
+        expires_at = os.time() + 86400
     }
 end
 

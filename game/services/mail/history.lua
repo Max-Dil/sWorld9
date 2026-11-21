@@ -3,9 +3,6 @@ local logs = require("luhtp.logs")
 local sqlite = require("db.sqlite.sqlite")
 local conversations = require("services.mail.conversations")
 
-local DEFAULT_LIMIT = 20
-local MAX_LIMIT = 100
-
 local get_conversation_meta = function (conversation_id)
     local stmt, err = sqlite:prepare([[
         SELECT kind
@@ -88,7 +85,7 @@ local history = function (user_id, conversation_id, page, limit)
         return nil, "mail.page_invalid"
     end
 
-    if limit ~= nil and (type(limit) ~= "number" or limit % 1 ~= 0 or limit < 1 or limit > MAX_LIMIT) then
+    if limit ~= nil and (type(limit) ~= "number" or limit % 1 ~= 0 or limit < 1 or limit > 100) then
         logs:write("warning", string.format(
             "[services/mail/history.lua] Некорректный лимит страницы. limit: %s, тип: %s",
                 tostring(limit), type(limit)))
@@ -96,7 +93,7 @@ local history = function (user_id, conversation_id, page, limit)
     end
 
     page = page or 1
-    limit = limit or DEFAULT_LIMIT
+    limit = limit or 20
 
     local kind, meta_err = get_conversation_meta(conversation_id)
 

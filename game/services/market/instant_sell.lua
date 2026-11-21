@@ -8,9 +8,6 @@ local user_set_key = require("services.user.set_key")
 local user_fields = require("services.user.fields")
 local transaction = require("services.transaction")
 
-local MAX_AMOUNT = 1000000000
-local ENERGY_COST = 1
-
 local names = { "wood", "stone", "iron", "gold" }
 
 local instant_sell = function (user_id, amounts)
@@ -36,7 +33,7 @@ local instant_sell = function (user_id, amounts)
         local value = amounts[name]
 
         if value ~= nil then
-            if type(value) ~= "number" or value % 1 ~= 0 or value < 0 or value > MAX_AMOUNT then
+            if type(value) ~= "number" or value % 1 ~= 0 or value < 0 or value > 1000000000 then
                 logs:write("warning", string.format(
                     "[services/market/instant_sell.lua] Некорректное количество ресурса. user_id: %d, ресурс: %s, значение: %s",
                         user_id, name, tostring(value)))
@@ -87,7 +84,7 @@ local instant_sell = function (user_id, amounts)
 
     local tx_error
     local tx_callback = function ()
-        local paid, pay_err = user_pay(user_id, need, ENERGY_COST)
+        local paid, pay_err = user_pay(user_id, need, 1)
 
         if not paid then
             tx_error = pay_err or "market.instant_failed"

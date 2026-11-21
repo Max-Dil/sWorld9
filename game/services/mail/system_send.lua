@@ -4,8 +4,6 @@ local conversations = require("services.mail.conversations")
 local insert = require("services.mail.insert")
 local settings = require("services.mail.settings")
 
-local SYSTEM_NAME = "Администрация"
-
 local system_send = function (user_id, kind, subject, body, data)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 then
         logs:write("warning", string.format(
@@ -31,7 +29,7 @@ local system_send = function (user_id, kind, subject, body, data)
     end
 
     local message_id, ins_err = insert.insert_message(
-        conversation_id, nil, SYSTEM_NAME, kind, subject, body, data, settings.expires_at())
+        conversation_id, nil, "Администрация", kind, subject, body, data, settings.expires_at())
 
     if not message_id then
         logs:write("error", string.format(
@@ -52,10 +50,10 @@ local system_send = function (user_id, kind, subject, body, data)
     insert.push_mail_new(user_id, {
         conversation_id = conversation_id,
         kind = "system",
-        peer_name = SYSTEM_NAME,
+        peer_name = "Администрация",
         id = message_id,
         sender_id = nil,
-        from_name = SYSTEM_NAME,
+        from_name = "Администрация",
         message_kind = kind,
         subject = subject,
         body = body,

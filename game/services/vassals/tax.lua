@@ -2,8 +2,6 @@
 local logs = require("luhtp.logs")
 local sqlite = require("db.sqlite.sqlite")
 
-local MAX_TAX = 20
-
 local is_vassal = function (lord_id, vassal_id)
     local stmt, err = sqlite:prepare([[
         SELECT 1
@@ -50,7 +48,7 @@ local tax = function (lord_id, vassal_id, tax_value)
         return nil, "vassals.player_invalid"
     end
 
-    if type(tax_value) ~= "number" or tax_value % 1 ~= 0 or tax_value < 0 or tax_value > MAX_TAX then
+    if type(tax_value) ~= "number" or tax_value % 1 ~= 0 or tax_value < 0 or tax_value > 20 then
         logs:write("warning", string.format(
             "[services/vassals/tax.lua] Некорректный налог. lord_id: %d, vassal_id: %d, tax: %s",
                 lord_id, vassal_id, tostring(tax_value)))
