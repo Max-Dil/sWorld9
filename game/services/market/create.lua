@@ -10,18 +10,6 @@ local transaction = require("services.transaction")
 local MAX_AMOUNT = 1000000000
 local MAX_PRICE = 1000000
 
-local UPSERT_LOT = [[
-    INSERT INTO market_lots (seller_id, resource_id, price, amount, created_at)
-    VALUES (?, ?, ?, ?, ?)
-    ON CONFLICT (seller_id, resource_id, price) DO UPDATE SET amount = amount + excluded.amount
-]]
-
-local SELECT_LOT = [[
-    SELECT id, amount
-    FROM market_lots
-    WHERE seller_id = ? AND resource_id = ? AND price = ?
-]]
-
 local create = function (user_id, resource, amount, price)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id < 1 then
         logs:write("warning", string.format(
@@ -95,7 +83,11 @@ local create = function (user_id, resource, amount, price)
             error(tx_error)
         end
 
-        local res = sqlite:execute(UPSERT_LOT, user_id, resource_id, price, amount, os.time())
+        local res = sqlite:execute([[
+            INSERT INTO market_lots (seller_id, resource_id, price, amount, created_at)
+            VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT (seller_id, resource_id, price) DO UPDATE SET amount = amount + excluded.amount
+        ]], user_id, resource_id, price, amount, os.time())
 
         if res ~= sqlite.DONE then
             tx_error = "market.create_failed"
@@ -105,7 +97,11 @@ local create = function (user_id, resource, amount, price)
             error(tx_error)
         end
 
-        local stmt = sqlite:prepare(SELECT_LOT)
+        local stmt = sqlite:prepare([[
+            SELECT id, amount
+            FROM market_lots
+            WHERE seller_id = ? AND resource_id = ? AND price = ?
+        ]])
 
         if not stmt then
             tx_error = "market.create_failed"

@@ -110,6 +110,8 @@ UNIT_UNLOCK_INTERVAL_SEC=30
 UNIT_UNLOCK_STATE_PATH=data/unit_unlocks.txt
 BUILD_UNLOCK_INTERVAL_SEC=60
 BUILD_UNLOCK_STATE_PATH=data/build_unlocks.txt
+PACTS_CLEANUP_INTERVAL_SEC=60
+PACTS_CLEANUP_STATE_PATH=data/pacts.txt
 
 MAIL_RETENTION_DAYS=7
 MAIL_COST_PER_CELL=0.1
@@ -135,6 +137,8 @@ CHAT_RETENTION_HOURS=24
 | `UNIT_UNLOCK_STATE_PATH` | `tasks/unit_unlocks.lua` — файл таймера задачи: после тика пишется полный интервал, при остановке — остаток до следующего тика, при старте таймер восстанавливается |
 | `BUILD_UNLOCK_INTERVAL_SEC` | `tasks/build_unlocks.lua` — период проверки блокировок зданий, секунды (дефолт 60) |
 | `BUILD_UNLOCK_STATE_PATH` | `tasks/build_unlocks.lua` — файл таймера задачи (аналогично `UNIT_UNLOCK_STATE_PATH`) |
+| `PACTS_CLEANUP_INTERVAL_SEC` | `tasks/pacts.lua` — период очистки истёкших заявок и закончившихся пактов, секунды (дефолт 60) |
+| `PACTS_CLEANUP_STATE_PATH` | `tasks/pacts.lua` — файл таймера задачи (аналогично `UNIT_UNLOCK_STATE_PATH`) |
 | `MAIL_RETENTION_DAYS`, `MAIL_COST_PER_CELL`, `MAIL_MIN_PRICE`, `MAIL_SEND_COOLDOWN` | `services/mail/*` — срок жизни сообщений почты (дни), цена за клетку дистанции, минимальная цена, кулдаун отправки (сек) |
 | `CHAT_SEND_COOLDOWN` | `services/chat/send.lua` — кулдаун отправки сообщений чата, секунды (дефолт 2) |
 | `CHAT_RETENTION_HOURS` | `services/chat/cleanup.lua`, `services/chat/get_history.lua` — срок жизни сообщений чата, часы (дефолт 24) |

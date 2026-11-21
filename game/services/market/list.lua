@@ -6,18 +6,6 @@ local resource_type_id = require("states.resource.type_id")
 local MAX_LIMIT = 200
 local MAX_PRICE = 1000000
 
-local LIST_QUERY = [[
-    SELECT market_lots.id, market_lots.seller_id, market_lots.resource_id,
-        market_lots.price, market_lots.amount, users.username
-    FROM market_lots
-    LEFT JOIN users ON users.id = market_lots.seller_id
-    WHERE market_lots.resource_id = ?
-        AND market_lots.amount > 0
-        AND market_lots.price <= ?
-    ORDER BY market_lots.price ASC, market_lots.id ASC
-    LIMIT ?
-]]
-
 local list = function (user_id, resource, max_price)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id < 1 then
         logs:write("warning", string.format(
@@ -44,7 +32,17 @@ local list = function (user_id, resource, max_price)
 
     local price = max_price or MAX_PRICE
 
-    local stmt, err = sqlite:prepare(LIST_QUERY)
+    local stmt, err = sqlite:prepare([[
+        SELECT market_lots.id, market_lots.seller_id, market_lots.resource_id,
+            market_lots.price, market_lots.amount, users.username
+        FROM market_lots
+        LEFT JOIN users ON users.id = market_lots.seller_id
+        WHERE market_lots.resource_id = ?
+            AND market_lots.amount > 0
+            AND market_lots.price <= ?
+        ORDER BY market_lots.price ASC, market_lots.id ASC
+        LIMIT ?
+    ]])
 
     if not stmt then
         logs:write("error", string.format(

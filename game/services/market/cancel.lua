@@ -12,14 +12,6 @@ local transaction = require("services.transaction")
 local ENERGY_COST = 1
 local CANCEL_RATE = 80
 
-local SELECT_LOT = [[
-    SELECT seller_id, resource_id, price, amount
-    FROM market_lots
-    WHERE id = ?
-]]
-
-local DELETE_LOT = "DELETE FROM market_lots WHERE id = ?"
-
 local cancel = function (user_id, lot_id)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id < 1 then
         logs:write("warning", string.format(
@@ -37,7 +29,11 @@ local cancel = function (user_id, lot_id)
 
     local refund, resource_name, tx_error
     local tx_callback = function ()
-        local stmt = sqlite:prepare(SELECT_LOT)
+        local stmt = sqlite:prepare([[
+            SELECT seller_id, resource_id, price, amount
+            FROM market_lots
+            WHERE id = ?
+        ]])
 
         if not stmt then
             tx_error = "market.cancel_failed"
@@ -120,7 +116,7 @@ local cancel = function (user_id, lot_id)
             error(tx_error)
         end
 
-        local res = sqlite:execute(DELETE_LOT, lot_id)
+        local res = sqlite:execute("DELETE FROM market_lots WHERE id = ?", lot_id)
 
         if res ~= sqlite.DONE or sqlite:changes() ~= 1 then
             tx_error = "market.cancel_failed"

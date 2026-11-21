@@ -19,6 +19,7 @@ local grid_remove = require("services.grid.remove")
 local build_get = require("services.grid.build.get")
 local build_downgrade = require("services.grid.build.downgrade")
 local build_type_id = require("states.build.type_id")
+local pact_blocked = require("services.pacts.blocked")
 
 local EPSILON = 1e-6
 
@@ -198,6 +199,37 @@ local attack = function (x, y, tx, ty, user_id)
             "[services/grid/unit/attack.lua] На целевой клетке стоит армия игрока. user_id: %d, tx: %d, ty: %d",
                 user_id, tx, ty))
         return nil, "unit.attack_own"
+    end
+
+    local pact_parties = { target_user_id, target_invader_id }
+    local pact_seen = { [user_id] = true }
+
+    if target_has_army then
+        pact_parties[#pact_parties + 1] = target_army_id
+    end
+
+    for i = 1, #pact_parties do
+        local party_id = pact_parties[i]
+
+        if type(party_id) == "number" and party_id % 1 == 0 and not pact_seen[party_id] then
+            pact_seen[party_id] = true
+
+            local is_blocked, block_err = pact_blocked(user_id, party_id)
+
+            if not is_blocked and block_err then
+                logs:write("error", string.format(
+                    "[services/grid/unit/attack.lua] Ошибка проверки пакта. user_id: %d, party_id: %d, код: %s",
+                        user_id, party_id, tostring(block_err)))
+                return nil, block_err
+            end
+
+            if is_blocked then
+                logs:write("warning", string.format(
+                    "[services/grid/unit/attack.lua] Атака запрещена пактом о ненападении. user_id: %d, tx: %d, ty: %d, party_id: %d",
+                        user_id, tx, ty, party_id))
+                return nil, "unit.attack_pact"
+            end
+        end
     end
 
     local dx = x - tx

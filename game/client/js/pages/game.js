@@ -27,6 +27,7 @@ import { openMail, onMailNew, refreshBadge } from '/js/game/mail.js';
 import { openLeaders, setLeadersServerId } from '/js/game/liders.js';
 import { openVassals } from '/js/game/vassals.js';
 import { openMarket } from '/js/game/market.js';
+import { openPacts } from '/js/game/pacts.js';
 import { initChat, onChatPush } from '/js/game/chat.js';
 
 replaceNativeDialogs();
@@ -736,6 +737,15 @@ document.addEventListener('DOMContentLoaded', async function () {
     if (vassalsBtn) {
         vassalsBtn.addEventListener('click', function () {
             openVassals();
+            const politicsMenu = document.getElementById('dropdown-politics');
+            if (politicsMenu) politicsMenu.classList.remove('active');
+        });
+    }
+
+    const pactsBtn = document.getElementById('btn-pacts');
+    if (pactsBtn) {
+        pactsBtn.addEventListener('click', function () {
+            openPacts();
             const politicsMenu = document.getElementById('dropdown-politics');
             if (politicsMenu) politicsMenu.classList.remove('active');
         });

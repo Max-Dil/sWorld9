@@ -40,6 +40,13 @@ local market_my = require("rest.ws.handlers.messages.market.my")
 local market_create = require("rest.ws.handlers.messages.market.create")
 local market_cancel = require("rest.ws.handlers.messages.market.cancel")
 local market_buy = require("rest.ws.handlers.messages.market.buy")
+local pact_create = require("rest.ws.handlers.messages.pacts.create")
+local pact_accept = require("rest.ws.handlers.messages.pacts.accept")
+local pact_decline = require("rest.ws.handlers.messages.pacts.decline")
+local pact_incoming = require("rest.ws.handlers.messages.pacts.incoming")
+local pact_outgoing = require("rest.ws.handlers.messages.pacts.outgoing")
+local pact_active = require("rest.ws.handlers.messages.pacts.active")
+local pact_search = require("rest.ws.handlers.messages.pacts.search")
 
 local exports = {}
 
@@ -93,5 +100,13 @@ exports.market_my = market_my
 exports.market_create = market_create
 exports.market_cancel = market_cancel
 exports.market_buy = market_buy
+
+exports.pact_create = pact_create
+exports.pact_accept = pact_accept
+exports.pact_decline = pact_decline
+exports.pact_incoming = pact_incoming
+exports.pact_outgoing = pact_outgoing
+exports.pact_active = pact_active
+exports.pact_search = pact_search
 
 return exports

@@ -3,13 +3,6 @@ local logs = require("luhtp.logs")
 local sqlite = require("db.sqlite.sqlite")
 local resource_type_id = require("states.resource.type_id")
 
-local MY_QUERY = [[
-    SELECT id, resource_id, price, amount
-    FROM market_lots
-    WHERE seller_id = ? AND amount > 0
-    ORDER BY resource_id ASC, price ASC, id ASC
-]]
-
 local my = function (user_id)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id < 1 then
         logs:write("warning", string.format(
@@ -18,7 +11,12 @@ local my = function (user_id)
         return nil, "user.id_invalid"
     end
 
-    local stmt, err = sqlite:prepare(MY_QUERY)
+    local stmt, err = sqlite:prepare([[
+        SELECT id, resource_id, price, amount
+        FROM market_lots
+        WHERE seller_id = ? AND amount > 0
+        ORDER BY resource_id ASC, price ASC, id ASC
+    ]])
 
     if not stmt then
         logs:write("error", string.format(

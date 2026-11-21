@@ -21,26 +21,11 @@ for _, column in pairs(unit_fields.columns) do
     select_columns[#select_columns + 1] = column
 end
 
-local USERS_QUERY = "SELECT "
-    .. table.concat(select_columns, ", ")
-    .. ", (SELECT COUNT(*) FROM cells WHERE cells.invader_id = users.id) AS captured_territories"
-    .. " FROM users"
-
-local UPDATE_QUERY = [[
-    UPDATE users
-    SET captured_territories = ?, value = ?
-    WHERE id = ?
-]]
-
-local BUILDINGS_QUERY = [[
-    SELECT user_id, build_type, build_level, COUNT(*) AS n
-    FROM cells
-    WHERE user_id IS NOT NULL AND build_type IS NOT NULL
-    GROUP BY user_id, build_type, build_level
-]]
-
 local select_users = function ()
-    local stmt, err = sqlite:prepare(USERS_QUERY)
+    local stmt, err = sqlite:prepare("SELECT "
+        .. table.concat(select_columns, ", ")
+        .. ", (SELECT COUNT(*) FROM cells WHERE cells.invader_id = users.id) AS captured_territories"
+        .. " FROM users")
 
     if not stmt then
         logs:write("error", string.format(
@@ -59,7 +44,12 @@ local select_users = function ()
 end
 
 local select_buildings = function ()
-    local stmt, err = sqlite:prepare(BUILDINGS_QUERY)
+    local stmt, err = sqlite:prepare([[
+        SELECT user_id, build_type, build_level, COUNT(*) AS n
+        FROM cells
+        WHERE user_id IS NOT NULL AND build_type IS NOT NULL
+        GROUP BY user_id, build_type, build_level
+    ]])
 
     if not stmt then
         logs:write("error", string.format(
@@ -99,7 +89,11 @@ local update_users = function (rows, buildings)
                 local territories = type(row.captured_territories) == "number" and row.captured_territories or 0
                 local user_value = value(row, buildings[user_id])
 
-                local res = sqlite:execute(UPDATE_QUERY, territories, user_value, user_id)
+                local res = sqlite:execute([[
+                    UPDATE users
+                    SET captured_territories = ?, value = ?
+                    WHERE id = ?
+                ]], territories, user_value, user_id)
 
                 if res ~= sqlite.DONE then
                     error(string.format("user_id: %d, ошибка: %s",

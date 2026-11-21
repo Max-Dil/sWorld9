@@ -13,15 +13,6 @@ local MAX_AMOUNT = 1000000000
 local ENERGY_COST = 1
 local COMMISSION = 20
 
-local SELECT_LOT = [[
-    SELECT seller_id, resource_id, price, amount
-    FROM market_lots
-    WHERE id = ?
-]]
-
-local SUB_LOT = "UPDATE market_lots SET amount = amount - ? WHERE id = ?"
-local DELETE_LOT = "DELETE FROM market_lots WHERE id = ?"
-
 local buy = function (buyer_id, lot_id, amount)
     if type(buyer_id) ~= "number" or buyer_id % 1 ~= 0 or buyer_id < 1 then
         logs:write("warning", string.format(
@@ -46,7 +37,11 @@ local buy = function (buyer_id, lot_id, amount)
 
     local remaining, tx_error
     local tx_callback = function ()
-        local stmt = sqlite:prepare(SELECT_LOT)
+        local stmt = sqlite:prepare([[
+            SELECT seller_id, resource_id, price, amount
+            FROM market_lots
+            WHERE id = ?
+        ]])
 
         if not stmt then
             tx_error = "market.buy_failed"
@@ -135,7 +130,7 @@ local buy = function (buyer_id, lot_id, amount)
             error(tx_error)
         end
 
-        local res = sqlite:execute(SUB_LOT, amount, lot_id)
+        local res = sqlite:execute("UPDATE market_lots SET amount = amount - ? WHERE id = ?", amount, lot_id)
 
         if res ~= sqlite.DONE or sqlite:changes() ~= 1 then
             tx_error = "market.buy_failed"
@@ -148,7 +143,7 @@ local buy = function (buyer_id, lot_id, amount)
         remaining = lot_amount - amount
 
         if remaining == 0 then
-            local deleted = sqlite:execute(DELETE_LOT, lot_id)
+            local deleted = sqlite:execute("DELETE FROM market_lots WHERE id = ?", lot_id)
 
             if deleted ~= sqlite.DONE or sqlite:changes() ~= 1 then
                 tx_error = "market.buy_failed"

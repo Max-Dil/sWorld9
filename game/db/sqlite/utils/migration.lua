@@ -208,6 +208,24 @@ local migration = function (sqlite)
     run("CREATE INDEX IF NOT EXISTS idx_market_lots_resource ON market_lots (resource_id, price, amount);")
     run("CREATE INDEX IF NOT EXISTS idx_market_lots_seller   ON market_lots (seller_id);")
 
+    run([[
+        CREATE TABLE IF NOT EXISTS pact_requests (
+            id              INTEGER PRIMARY KEY AUTOINCREMENT,
+            sender_id       INTEGER NOT NULL,
+            target_id       INTEGER NOT NULL,
+            days            INTEGER NOT NULL,
+            status          TEXT NOT NULL DEFAULT 'pending',
+            created_at      INTEGER NOT NULL,
+            expires_at      INTEGER NOT NULL,
+            accepted_at     INTEGER,
+            pact_expires_at INTEGER
+        );
+    ]])
+    run("CREATE INDEX IF NOT EXISTS idx_pact_requests_sender ON pact_requests (sender_id, id);")
+    run("CREATE INDEX IF NOT EXISTS idx_pact_requests_target ON pact_requests (target_id, id);")
+    run("CREATE INDEX IF NOT EXISTS idx_pact_requests_expires ON pact_requests (expires_at);")
+    run("CREATE INDEX IF NOT EXISTS idx_pact_requests_pact ON pact_requests (pact_expires_at) WHERE pact_expires_at IS NOT NULL;")
+
     return true
 end
 

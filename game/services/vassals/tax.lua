@@ -4,22 +4,14 @@ local sqlite = require("db.sqlite.sqlite")
 
 local MAX_TAX = 20
 
-local VASSAL_CHECK = [[
-    SELECT 1
-    FROM cells
-    WHERE invader_id = ?
-        AND user_id = ?
-    LIMIT 1
-]]
-
-local UPSERT_QUERY = [[
-    INSERT INTO vassal_taxes (lord_id, vassal_id, tax)
-    VALUES (?, ?, ?)
-    ON CONFLICT (lord_id, vassal_id) DO UPDATE SET tax = excluded.tax
-]]
-
 local is_vassal = function (lord_id, vassal_id)
-    local stmt, err = sqlite:prepare(VASSAL_CHECK)
+    local stmt, err = sqlite:prepare([[
+        SELECT 1
+        FROM cells
+        WHERE invader_id = ?
+            AND user_id = ?
+        LIMIT 1
+    ]])
 
     if not stmt then
         logs:write("error", string.format(
@@ -78,7 +70,11 @@ local tax = function (lord_id, vassal_id, tax_value)
         return nil, "vassals.not_vassal"
     end
 
-    local res, err = sqlite:execute(UPSERT_QUERY, lord_id, vassal_id, tax_value)
+    local res, err = sqlite:execute([[
+        INSERT INTO vassal_taxes (lord_id, vassal_id, tax)
+        VALUES (?, ?, ?)
+        ON CONFLICT (lord_id, vassal_id) DO UPDATE SET tax = excluded.tax
+    ]], lord_id, vassal_id, tax_value)
 
     if res ~= sqlite.DONE then
         logs:write("error", string.format(

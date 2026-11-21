@@ -6,23 +6,6 @@ local online = require("services.user.admin.online")
 local DEFAULT_TAX = 20
 local MAX_TAX = 20
 
-local VASSALS_QUERY = [[
-    SELECT
-        cells.user_id AS vassal_id,
-        users.username AS username,
-        COUNT(*) AS territories,
-        vassal_taxes.tax AS tax
-    FROM cells
-    LEFT JOIN users ON users.id = cells.user_id
-    LEFT JOIN vassal_taxes ON vassal_taxes.lord_id = cells.invader_id
-        AND vassal_taxes.vassal_id = cells.user_id
-    WHERE cells.invader_id = ?
-        AND cells.user_id IS NOT NULL
-        AND cells.user_id != ?
-    GROUP BY cells.user_id
-    ORDER BY territories DESC, vassal_id ASC
-]]
-
 local list = function (user_id)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id < 1 then
         logs:write("warning", string.format(
@@ -31,7 +14,22 @@ local list = function (user_id)
         return nil, "user.id_invalid"
     end
 
-    local stmt, err = sqlite:prepare(VASSALS_QUERY)
+    local stmt, err = sqlite:prepare([[
+        SELECT
+            cells.user_id AS vassal_id,
+            users.username AS username,
+            COUNT(*) AS territories,
+            vassal_taxes.tax AS tax
+        FROM cells
+        LEFT JOIN users ON users.id = cells.user_id
+        LEFT JOIN vassal_taxes ON vassal_taxes.lord_id = cells.invader_id
+            AND vassal_taxes.vassal_id = cells.user_id
+        WHERE cells.invader_id = ?
+            AND cells.user_id IS NOT NULL
+            AND cells.user_id != ?
+        GROUP BY cells.user_id
+        ORDER BY territories DESC, vassal_id ASC
+    ]])
 
     if not stmt then
         logs:write("error", string.format(

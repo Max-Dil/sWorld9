@@ -1,0 +1,263 @@
+/* client/css/game/pacts.css */
+.pacts-screen {
+    padding: 12px 16px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 220px;
+}
+
+.pacts-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 6px;
+}
+
+.pacts-tab {
+    min-height: 36px;
+    padding: 0 8px;
+    background: var(--btn-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--r-sm);
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background 150ms ease, color 150ms ease;
+}
+
+.pacts-tab:hover {
+    background: var(--btn-hover);
+    color: var(--text);
+}
+
+.pacts-tab.active {
+    background: rgba(124, 196, 255, 0.15);
+    border-color: rgba(124, 196, 255, 0.35);
+    color: var(--text);
+}
+
+.pacts-tab:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 1px;
+}
+
+.pacts-pane[hidden] {
+    display: none;
+}
+
+.pacts-note {
+    margin: 0;
+    font-size: 11px;
+    color: var(--text-dim);
+}
+
+.pacts-section-head {
+    padding: 2px 0;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+}
+
+.pacts-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.pacts-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    background: var(--btn-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--r-sm);
+}
+
+.pacts-row-info {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.pacts-row-name {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pacts-row-sub {
+    font-size: 11px;
+    color: var(--text-dim);
+    font-variant-numeric: tabular-nums;
+}
+
+.pacts-row-end {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.pacts-row-actions {
+    display: flex;
+    gap: 6px;
+}
+
+.pacts-row-btn {
+    min-height: 32px;
+    padding: 0 10px;
+    font-size: 11px;
+}
+
+.pacts-status {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--tone-success);
+    white-space: nowrap;
+}
+
+.pacts-status-declined {
+    color: var(--tone-danger);
+}
+
+.pacts-days {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+}
+
+.pacts-days-btn {
+    min-height: 36px;
+    background: var(--btn-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--r-sm);
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background 150ms ease, color 150ms ease;
+}
+
+.pacts-days-btn:hover {
+    background: var(--btn-hover);
+    color: var(--text);
+}
+
+.pacts-days-btn.active {
+    background: rgba(124, 196, 255, 0.15);
+    border-color: rgba(124, 196, 255, 0.35);
+    color: var(--text);
+}
+
+.pacts-days-btn:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 1px;
+}
+
+.pacts-toolbar {
+    display: flex;
+    gap: 6px;
+}
+
+.pacts-search {
+    box-sizing: border-box;
+    flex: 1;
+    min-width: 0;
+    height: 38px;
+    padding: 0 10px;
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--r-sm);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12px;
+    color-scheme: dark;
+}
+
+.pacts-search:focus {
+    background: var(--btn-bg);
+}
+
+.pacts-search:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 1px;
+}
+
+.pacts-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 38px;
+    padding: 0 14px;
+    background: var(--btn-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--r-sm);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background 150ms ease;
+}
+
+.pacts-btn:hover:not(:disabled) {
+    background: var(--btn-hover);
+}
+
+.pacts-btn:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 1px;
+}
+
+.pacts-btn:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.pacts-btn-primary {
+    background: rgba(124, 196, 255, 0.15);
+    border-color: rgba(124, 196, 255, 0.35);
+}
+
+.pacts-btn-danger {
+    background: rgba(224, 106, 106, 0.12);
+    border-color: rgba(224, 106, 106, 0.35);
+}
+
+.pacts-empty {
+    margin: 14px 0;
+    font-size: 12px;
+    color: var(--text-dim);
+    text-align: center;
+}
+
+@media (max-width: 400px) {
+    .pacts-tab {
+        font-size: 10px;
+        padding: 0 6px;
+    }
+
+    .pacts-row {
+        padding: 8px 6px;
+    }
+
+    .pacts-row-actions {
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .pacts-row-actions .pacts-btn {
+        width: 100%;
+    }
+}
