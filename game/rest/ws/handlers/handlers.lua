@@ -34,6 +34,12 @@ local chat_send = require("rest.ws.handlers.messages.chat.send")
 local chat_history = require("rest.ws.handlers.messages.chat.history")
 local vassal_list = require("rest.ws.handlers.messages.vassals.list")
 local vassal_tax = require("rest.ws.handlers.messages.vassals.tax")
+local market_instant_sell = require("rest.ws.handlers.messages.market.instant_sell")
+local market_list = require("rest.ws.handlers.messages.market.list")
+local market_my = require("rest.ws.handlers.messages.market.my")
+local market_create = require("rest.ws.handlers.messages.market.create")
+local market_cancel = require("rest.ws.handlers.messages.market.cancel")
+local market_buy = require("rest.ws.handlers.messages.market.buy")
 
 local exports = {}
 
@@ -80,5 +86,12 @@ exports.chat_history = chat_history
 
 exports.vassal_list = vassal_list
 exports.vassal_tax = vassal_tax
+
+exports.market_instant_sell = market_instant_sell
+exports.market_list = market_list
+exports.market_my = market_my
+exports.market_create = market_create
+exports.market_cancel = market_cancel
+exports.market_buy = market_buy
 
 return exports

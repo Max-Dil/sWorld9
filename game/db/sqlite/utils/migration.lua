@@ -194,6 +194,20 @@ local migration = function (sqlite)
         );
     ]])
 
+    run([[
+        CREATE TABLE IF NOT EXISTS market_lots (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            seller_id   INTEGER NOT NULL,
+            resource_id INTEGER NOT NULL,
+            price       INTEGER NOT NULL,
+            amount      INTEGER NOT NULL,
+            created_at  INTEGER NOT NULL,
+            UNIQUE (seller_id, resource_id, price)
+        );
+    ]])
+    run("CREATE INDEX IF NOT EXISTS idx_market_lots_resource ON market_lots (resource_id, price, amount);")
+    run("CREATE INDEX IF NOT EXISTS idx_market_lots_seller   ON market_lots (seller_id);")
+
     return true
 end
 

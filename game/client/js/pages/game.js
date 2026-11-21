@@ -26,6 +26,7 @@ import { getPrice } from '/js/game/prices.js';
 import { openMail, onMailNew, refreshBadge } from '/js/game/mail.js';
 import { openLeaders, setLeadersServerId } from '/js/game/liders.js';
 import { openVassals } from '/js/game/vassals.js';
+import { openMarket } from '/js/game/market.js';
 import { initChat, onChatPush } from '/js/game/chat.js';
 
 replaceNativeDialogs();
@@ -110,6 +111,13 @@ document.addEventListener('DOMContentLoaded', async function () {
                 updateStats(userData, states);
             }
         });
+    }
+
+    async function refreshUserData() {
+        const response = await sendAsyncMessage("user_get_data");
+        userData = response.data;
+        updateStats(userData, states);
+        return userData;
     }
 
     function requestBuildUpgradeAll(item) {
@@ -690,6 +698,19 @@ document.addEventListener('DOMContentLoaded', async function () {
     const settingsBtn = document.getElementById('btn-settings');
     if (settingsBtn) {
         settingsBtn.addEventListener('click', openSettings);
+    }
+
+    const marketBtn = document.getElementById('btn-market');
+    if (marketBtn) {
+        marketBtn.addEventListener('click', function () {
+            openMarket({
+                states: states,
+                getUser: function () { return userData; },
+                refreshUserData: refreshUserData
+            });
+            const moreMenu = document.getElementById('dropdown-more');
+            if (moreMenu) moreMenu.classList.remove('active');
+        });
     }
 
     const exitBtn = document.getElementById('btn-exit');
