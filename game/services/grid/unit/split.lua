@@ -46,7 +46,7 @@ local split = function (x, y, amount, user_id)
         return nil, "common.user_id_invalid"
     end
 
-    local source, source_err = grid_get_key(x, y, "army_id, army_type, army_count, unit_timer", true)
+    local source, source_err = grid_get_key(x, y, "army_id, army_type, army_count, unit_timer, invader_id", true)
 
     if not source then
         logs:write("warning", string.format(
@@ -59,6 +59,7 @@ local split = function (x, y, amount, user_id)
     local army_type = source[2]
     local army_count = source[3]
     local unit_timer = source[4]
+    local source_invader_id = source[5]
 
     if type(army_type) ~= "number" or army_type < 0 or type(army_count) ~= "number" or army_count <= 0 then
         logs:write("warning", string.format(
@@ -107,7 +108,16 @@ local split = function (x, y, amount, user_id)
                 and type(cell_army_count) == "number"
                 and cell_army_count > 0
 
-            if not has_army and (cell_user_id == user_id or cell_invader_id == user_id) then
+            local flag_allowed = type(source_invader_id) == "number"
+                and source_invader_id % 1 == 0
+                and cell_invader_id == source_invader_id
+
+            local mine_allowed = source_invader_id == nil
+                and type(cell_invader_id) == "number"
+                and cell_invader_id % 1 == 0
+                and cell_invader_id == user_id
+
+            if not has_army and ((cell_user_id == user_id and cell_invader_id == nil) or flag_allowed or mine_allowed) then
                 target_x = nx
                 target_y = ny
                 break
@@ -117,8 +127,8 @@ local split = function (x, y, amount, user_id)
 
     if not target_x or not target_y then
         logs:write("warning", string.format(
-            "[services/grid/unit/split.lua] Нет свободной своей клетки для отделения. user_id: %d, x: %d, y: %d",
-                user_id, x, y))
+            "[services/grid/unit/split.lua] Нет свободной своей клетки для отделения. user_id: %d, x: %d, y: %d, флаг: %s",
+                user_id, x, y, tostring(source_invader_id)))
         return nil, "unit.split_no_free_cells"
     end
 

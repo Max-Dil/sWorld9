@@ -209,6 +209,12 @@ document.addEventListener('DOMContentLoaded', async function () {
     }
 
     function spawnAttackEffect(x, y, tx, ty, unitName, volume) {
+        if (unitName && hasUnitAbility(getStateValue(states.unit?.type_id, unitName), 'nuclear')) {
+            Particles.createParticles(x, y, 15, 'red', 1, 'bullet', tx, ty);
+            Particles.createParticles(tx, ty, undefined, 'red', 30);
+            playSound('res/sounds/nuclear.mp3', volume);
+            return;
+        }
         switch (unitName) {
             case 'unit':
                 Particles.createParticles(x, y, undefined, 'yellow', 1, 'bullet', tx, ty);
@@ -224,11 +230,6 @@ document.addEventListener('DOMContentLoaded', async function () {
                 Particles.createParticles(x, y, 10, 'green', 1, 'bullet', tx, ty);
                 Particles.createParticles(tx, ty, undefined, 'red', 20);
                 playSound('res/sounds/artillery.mp3', volume);
-                break;
-            case 'nuclear_artillery':
-                Particles.createParticles(x, y, 15, 'red', 1, 'bullet', tx, ty);
-                Particles.createParticles(tx, ty, undefined, 'red', 30);
-                playSound('res/sounds/nuclear.mp3', volume);
                 break;
             default:
                 Particles.createParticles(x, y, undefined, 'yellow', 1, 'bullet', tx, ty);
@@ -299,7 +300,11 @@ document.addEventListener('DOMContentLoaded', async function () {
     }
 
     function hasUnitAbility(armyType, ability) {
-        const list = states.unit?.ability ? getStateValue(states.unit.ability, armyType) : null;
+        const col = states.unit?.ability;
+        if (!col) return false;
+        const list = col instanceof Map ? col.get(armyType)
+            : Array.isArray(col) ? col[armyType - 1]
+            : col[armyType];
         if (!list) return false;
         for (let i = 0; i < list.length; i++) {
             if (list[i] === ability) return true;
@@ -465,6 +470,7 @@ document.addEventListener('DOMContentLoaded', async function () {
                 const moves = [];
                 const attacks = [];
                 const myId = userData.id;
+                const sourceFlag = typeof cell.invader_id === 'number' ? cell.invader_id : null;
 
                 for (let dy = -moveRange; dy <= moveRange; dy++) {
                     for (let dx = -moveRange; dx <= moveRange; dx++) {
@@ -474,14 +480,24 @@ document.addEventListener('DOMContentLoaded', async function () {
                         const ty = pixelY + dy;
                         const target = grid[ty]?.[tx];
                         if (!target) continue;
+                        const moveAllowed = (target.user_id === myId && !target.invader_id)
+                            || (sourceFlag !== null && target.invader_id === sourceFlag)
+                            || (sourceFlag === null && target.invader_id === myId);
+                        if (!moveAllowed) continue;
                         const hasArmy = typeof target.army_type === 'number'
                             && typeof target.army_count === 'number' && target.army_count > 0;
                         if (hasArmy) {
                             if (target.army_id === myId && target.army_type === armyType) moves.push(tx, ty);
-                        } else if (target.user_id === myId || target.invader_id === myId) {
+                        } else {
                             moves.push(tx, ty);
                         }
                     }
+                }
+
+                const moveSet = new Set();
+
+                for (let i = 0; i < moves.length; i += 2) {
+                    moveSet.add(moves[i] + ':' + moves[i + 1]);
                 }
 
                 for (let dy = -attackRange; dy <= attackRange; dy++) {
@@ -490,26 +506,39 @@ document.addEventListener('DOMContentLoaded', async function () {
                         const distSq = dx * dx + dy * dy;
                         if (distSq > attackRange * attackRange) continue;
                         const target = grid[pixelY + dy]?.[pixelX + dx];
-                        if (!target
-                            || target.user_id === myId
-                            || target.invader_id === myId
-                            || target.army_id === myId) continue;
+                        if (!target) continue;
+                        if (moveSet.has((pixelX + dx) + ':' + (pixelY + dy))) continue;
+                        if (isNuclear) {
+                            if (typeof target.build_type === 'number' && target.build_type === capitalTypeId) continue;
+                            attacks.push(pixelX + dx, pixelY + dy);
+                            continue;
+                        }
+                        if ((target.user_id === myId && !target.invader_id)
+                            || target.army_id === myId
+                            || (sourceFlag !== null
+                                && (target.user_id === sourceFlag
+                                    || target.invader_id === sourceFlag
+                                    || target.army_id === sourceFlag))) continue;
                         const hasEnemyArmy = typeof target.army_type === 'number'
                             && typeof target.army_count === 'number' && target.army_count > 0;
-                        if (hasEnemyArmy || isNuclear
-                            || (distSq === 1 && canOccupy)
-                            || (canDamageBuildings && typeof target.build_type === 'number')) {
-                            const isCapital = typeof target.build_type === 'number'
-                                && target.build_type === capitalTypeId;
-                            const canBattle = hasEnemyArmy && !isNuclear;
-                            const canCapture = !isNuclear && canOccupy && distSq === 1 && !hasEnemyArmy;
-                            if (isCapital && !canBattle && !canCapture) continue;
-                            attacks.push(pixelX + dx, pixelY + dy);
-                        }
+                        const canBattle = hasEnemyArmy;
+                        const canCapture = canOccupy && distSq === 1 && !hasEnemyArmy;
+                        const canSiege = canDamageBuildings && typeof target.build_type === 'number';
+                        const isCapital = typeof target.build_type === 'number'
+                            && target.build_type === capitalTypeId;
+                        if ((!canBattle && !canCapture && !canSiege)
+                            || (isCapital && !canBattle && !canCapture)) continue;
+                        attacks.push(pixelX + dx, pixelY + dy);
                     }
                 }
 
-                selectUnit = { x: pixelX, y: pixelY, range: moveRange, moves, attacks };
+                const attackSet = new Set();
+
+                for (let i = 0; i < attacks.length; i += 2) {
+                    attackSet.add(attacks[i] + ':' + attacks[i + 1]);
+                }
+
+                selectUnit = { x: pixelX, y: pixelY, range: moveRange, moves, attacks, attackSet };
                 renderCache.needsRedraw = true;
                 return;
             }
@@ -900,15 +929,14 @@ document.addEventListener('DOMContentLoaded', async function () {
             COARSE_STEP_FACTOR: 0.58,
             DETAIL_THRESHOLD: 1,
             OUTLINE_RATIO: 0.0234,
-            OUTLINE_SOURCE_MAX: 256,
-            HIDE_DEFAULT_DEFENSE: false
+            OUTLINE_SOURCE_MAX: 256
         };
 
         const SEL_COLORS = {
             attack: 'rgba(255, 0, 0, 0.7)',
             move: 'rgba(0, 0, 255, 0.7)',
             selected: 'rgba(0, 255, 255, 0.8)',
-            own: 'rgba(255, 255, 0, 0.6)'
+            frame: 'rgba(0, 0, 0, 0.85)'
         };
 
         const unitImages = new Map();
@@ -924,6 +952,7 @@ document.addEventListener('DOMContentLoaded', async function () {
         const images_ = [];
         const unitImgs = [];
         const iconImgs = [];
+        const defIcons = [];
         const buildLocks = [];
         const unitLocks = [];
         const texts = { city: [], defense: [], unit: [], warning: [], timerBuild: [], timerUnit: [] };
@@ -1010,7 +1039,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             stylesPixelSize = p;
             textStyles = {
                 city: { font: `${p / 3}px "JetBrains Mono", monospace`, align: 'center', base: 'alphabetic', fill: '#fff' },
-                defense: { font: `${p / 3}px Arial`, align: 'right', base: 'top', fill: '#fff', stroke: 'rgba(0,0,0,.8)', width: 2 },
+                defense: { font: `${p / 4}px Arial`, align: 'right', base: 'top', fill: '#fff', stroke: 'rgba(0,0,0,.8)', width: 2 },
                 unit: { font: `bold ${p / 3}px Arial`, align: 'center', base: 'middle', fill: '#fff', stroke: '#000', width: 2 },
                 warning: { font: `bold ${p / 2}px Arial`, align: 'center', base: 'middle', fill: '#f44' },
                 timerBuild: { font: `bold ${p / 4.5}px "JetBrains Mono", monospace`, align: 'center', base: 'middle', fill: '#ffffff', stroke: '#000', width: 1.5 },
@@ -1025,6 +1054,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             images_.length = 0;
             unitImgs.length = 0;
             iconImgs.length = 0;
+            defIcons.length = 0;
             buildLocks.length = 0;
             unitLocks.length = 0;
             for (let i = 0; i < TEXT_NAMES.length; i++) texts[TEXT_NAMES[i]].length = 0;
@@ -1153,26 +1183,18 @@ document.addEventListener('DOMContentLoaded', async function () {
                 }
             }
 
-            if (cell.user_id !== myId && cell.invader_id !== myId) {
+            if (selection && selection.attackSet.has(x + ':' + y)) {
                 let defense = 1;
                 if (buildType != null && !(typeof cell.build_timer === 'number' && cell.build_timer > frameTime / 1000)) {
                     const levels = getStateValue(states.build?.defend, buildType);
                     defense = 1 + (getStateValue(levels, cell.build_level || 1) || 0);
                 }
-                if (defense > 1 || !CFG.HIDE_DEFAULT_DEFENSE) {
-                    if (emojiIcons.shield) {
-                        const s = P * 0.5;
-                        iconImgs.push(emojiIcons.shield, px + P - s, py, s, s);
-                        texts.defense.push(numStr(defense), px + P - 2, py + 2);
-                    } else {
-                        texts.defense.push('🛡️' + defense, px + P - 2, py + 2);
-                    }
-                }
-            } else if (selection) {
-                const dx = x - selection.x;
-                const dy = y - selection.y;
-                if (dx * dx + dy * dy <= selection.range * selection.range) {
-                    addBorder(selBatch, SEL_COLORS.own, px, py, Math.max(1, 2 / camera.scale));
+                if (emojiIcons.shield) {
+                    const s = P * 0.5;
+                    defIcons.push(emojiIcons.shield, px + P - s, py, s, s);
+                    texts.defense.push(numStr(defense), px + P - 2, py + 2);
+                } else {
+                    texts.defense.push('🛡️' + defense, px + P - 2, py + 2);
                 }
             }
 
@@ -1191,25 +1213,30 @@ document.addEventListener('DOMContentLoaded', async function () {
         function collectSelection(minX, minY, maxX, maxY) {
             if (!selection) return;
             const s = camera.scale;
+            const frame = Math.max(1, 2.5 / s);
 
             const moves = selection.moves;
             if (moves && moves.length) {
-                const width = Math.max(1, 2 / s);
+                const width = Math.min(Math.max(2, 3 / s), P * 0.35);
+                const outer = Math.min(width + frame, P * 0.45);
                 for (let i = 0, len = moves.length; i < len; i += 2) {
                     const x = moves[i];
                     const y = moves[i + 1];
                     if (x < minX || x > maxX || y < minY || y > maxY) continue;
+                    addBorder(selBatch, SEL_COLORS.frame, x * P, y * P, outer);
                     addBorder(selBatch, SEL_COLORS.move, x * P, y * P, width);
                 }
             }
 
             const attacks = selection.attacks;
             if (attacks && attacks.length) {
-                const width = Math.max(1, 3 / s);
+                const width = Math.min(Math.max(2, 4 / s), P * 0.35);
+                const outer = Math.min(width + frame, P * 0.45);
                 for (let i = 0, len = attacks.length; i < len; i += 2) {
                     const x = attacks[i];
                     const y = attacks[i + 1];
                     if (x < minX || x > maxX || y < minY || y > maxY) continue;
+                    addBorder(selBatch, SEL_COLORS.frame, x * P, y * P, outer);
                     addBorder(selBatch, SEL_COLORS.attack, x * P, y * P, width);
                 }
             }
@@ -1240,6 +1267,8 @@ document.addEventListener('DOMContentLoaded', async function () {
             drawImages(iconImgs);
 
             flushRects(selBatch);
+
+            drawImages(defIcons);
 
             for (let n = 0; n < TEXT_NAMES.length; n++) {
                 const name = TEXT_NAMES[n];

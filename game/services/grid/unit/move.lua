@@ -51,7 +51,7 @@ local move = function (x, y, tx, ty, user_id)
         return nil, "unit.move_self"
     end
 
-    local source, source_err = grid_get_key(x, y, "army_id, army_type, army_count, unit_timer", true)
+    local source, source_err = grid_get_key(x, y, "army_id, army_type, army_count, unit_timer, invader_id", true)
 
     if not source then
         logs:write("warning", string.format(
@@ -64,6 +64,7 @@ local move = function (x, y, tx, ty, user_id)
     local army_type = source[2]
     local army_count = source[3]
     local unit_timer = source[4]
+    local source_invader_id = source[5]
 
     if type(army_type) ~= "number" or army_type < 0 or type(army_count) ~= "number" or army_count <= 0 then
         logs:write("warning", string.format(
@@ -115,10 +116,20 @@ local move = function (x, y, tx, ty, user_id)
         and type(target_army_count) == "number"
         and target_army_count > 0
 
-    if target_user_id ~= user_id and target_invader_id ~= user_id then
+    local move_allowed = target_user_id == user_id and target_invader_id == nil
+
+    if not move_allowed and type(source_invader_id) == "number" and source_invader_id % 1 == 0 then
+        move_allowed = target_invader_id == source_invader_id
+    end
+
+    if not move_allowed and source_invader_id == nil then
+        move_allowed = target_invader_id == user_id
+    end
+
+    if not move_allowed then
         logs:write("warning", string.format(
-            "[services/grid/unit/move.lua] Перемещение на чужую клетку запрещено. user_id: %d, tx: %d, ty: %d, owner: %s",
-                user_id, tx, ty, tostring(target_user_id)))
+            "[services/grid/unit/move.lua] Перемещение на чужую клетку запрещено. user_id: %d, tx: %d, ty: %d, owner: %s, invader: %s, флаг: %s",
+                user_id, tx, ty, tostring(target_user_id), tostring(target_invader_id), tostring(source_invader_id)))
         return nil, "unit.move_forbidden"
     end
 

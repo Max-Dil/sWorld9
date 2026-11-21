@@ -62,6 +62,16 @@ local shell_costs = function (army_type, army_count)
     return costs
 end
 
+local damage_count = function (count, hp, damage)
+    local new_count = round((count * hp - damage) / hp, 2)
+
+    if new_count > 0 and count - new_count < 0.01 then
+        new_count = round(count - 0.01, 2)
+    end
+
+    return new_count
+end
+
 local attack = function (x, y, tx, ty, user_id)
     if type(x) ~= "number" or x % 1 ~= 0 then
         logs:write("warning", string.format(
@@ -105,7 +115,7 @@ local attack = function (x, y, tx, ty, user_id)
         return nil, "unit.attack_own"
     end
 
-    local source, source_err = grid_get_key(x, y, "army_id, army_type, army_count, unit_timer", true)
+    local source, source_err = grid_get_key(x, y, "army_id, army_type, army_count, unit_timer, invader_id", true)
 
     if not source then
         logs:write("warning", string.format(
@@ -118,6 +128,7 @@ local attack = function (x, y, tx, ty, user_id)
     local army_type = source[2]
     local army_count = source[3]
     local unit_timer = source[4]
+    local source_invader_id = source[5]
 
     if type(army_type) ~= "number" or army_type < 0 or type(army_count) ~= "number" or army_count <= 0 then
         logs:write("warning", string.format(
@@ -149,6 +160,7 @@ local attack = function (x, y, tx, ty, user_id)
         return nil, "unit.army_type_unknown"
     end
 
+    local is_nuclear = has_ability(army_type, "nuclear")
     local attack_range = stat.distance or 0
 
     if not unit_in_range(x, y, tx, ty, attack_range) then
@@ -173,18 +185,11 @@ local attack = function (x, y, tx, ty, user_id)
     local target_army_type = target[4]
     local target_army_count = target[5]
 
-    if target_user_id == user_id then
+    if not is_nuclear and target_user_id == user_id and target_invader_id == nil then
         logs:write("warning", string.format(
-            "[services/grid/unit/attack.lua] Нельзя атаковать собственную клетку. user_id: %d, tx: %d, ty: %d",
+            "[services/grid/unit/attack.lua] Нельзя атаковать полностью собственную клетку. user_id: %d, tx: %d, ty: %d",
                 user_id, tx, ty))
         return nil, "unit.attack_own"
-    end
-
-    if target_invader_id == user_id then
-        logs:write("warning", string.format(
-            "[services/grid/unit/attack.lua] Клетка уже захвачена игроком. user_id: %d, tx: %d, ty: %d",
-                user_id, tx, ty))
-        return nil, "unit.attack_invaded"
     end
 
     local target_has_army = type(target_army_id) == "number"
@@ -192,7 +197,7 @@ local attack = function (x, y, tx, ty, user_id)
         and type(target_army_count) == "number"
         and target_army_count > 0
 
-    if target_has_army and target_army_id == user_id then
+    if not is_nuclear and target_has_army and target_army_id == user_id then
         logs:write("warning", string.format(
             "[services/grid/unit/attack.lua] На целевой клетке стоит армия игрока. user_id: %d, tx: %d, ty: %d",
                 user_id, tx, ty))
@@ -230,14 +235,38 @@ local attack = function (x, y, tx, ty, user_id)
         end
     end
 
+    if not is_nuclear
+        and type(source_invader_id) == "number" and source_invader_id % 1 == 0 then
+        local flag_parties = { target_user_id, target_invader_id }
+
+        if target_has_army then
+            flag_parties[#flag_parties + 1] = target_army_id
+        end
+
+        for i = 1, #flag_parties do
+            if flag_parties[i] == source_invader_id then
+                logs:write("warning", string.format(
+                    "[services/grid/unit/attack.lua] Атака с клетки под флагом на сторону флага. user_id: %d, tx: %d, ty: %d, flag_id: %d",
+                        user_id, tx, ty, source_invader_id))
+                return nil, "unit.attack_lord"
+            end
+        end
+    end
+
     local dx = x - tx
     local dy = y - ty
     local dist_sq = dx * dx + dy * dy
 
     local can_occupy = not has_ability(army_type, "no_occupation")
-    local is_nuclear = has_ability(army_type, "nuclear")
     local is_capture = not is_nuclear and not target_has_army
         and can_occupy and dist_sq == 1
+
+    if is_capture and target_invader_id == user_id then
+        logs:write("warning", string.format(
+            "[services/grid/unit/attack.lua] Захват клетки, уже захваченной игроком. user_id: %d, tx: %d, ty: %d",
+                user_id, tx, ty))
+        return nil, "unit.attack_invaded"
+    end
 
     if not is_nuclear and not is_capture and not target_has_army then
         local has_target = false
@@ -342,6 +371,12 @@ local attack = function (x, y, tx, ty, user_id)
         end
 
         if is_capture then
+            local credit = user_id
+
+            if type(source_invader_id) == "number" and source_invader_id % 1 == 0 then
+                credit = source_invader_id
+            end
+
             local def_value, def_err = cell_defense(tx, ty)
 
             if not def_value then
@@ -355,7 +390,7 @@ local attack = function (x, y, tx, ty, user_id)
             outcome.defense_damage = def_value
 
             local hp = stat.hp or 1
-            local new_count = round((army_count * hp - def_value) / hp, 1)
+            local new_count = damage_count(army_count, hp, def_value)
 
             if new_count <= 0 then
                 local ok_rm, rm_err = unit_remove(x, y)
@@ -372,7 +407,7 @@ local attack = function (x, y, tx, ty, user_id)
                 return
             end
 
-            local losses = army_count - new_count
+            local losses = round(army_count - new_count, 2)
 
             if losses > 0 then
                 local ok_loss, loss_err = unit_loss(user_id, army_type, losses)
@@ -387,35 +422,45 @@ local attack = function (x, y, tx, ty, user_id)
             end
 
             if target_user_id == nil then
-                local ok_owner, owner_err = grid_set_key(tx, ty, "user_id = ?", { user_id })
+                local ok_owner, owner_err = grid_set_key(tx, ty, "user_id = ?", { credit })
 
                 if not ok_owner then
                     tx_error = owner_err or "grid.update_failed"
                     logs:write("error", string.format(
-                        "[services/grid/unit/attack.lua] Ошибка назначения владельца нейтральной клетки. tx: %d, ty: %d, ошибка: %s",
-                            tx, ty, tostring(owner_err)))
+                        "[services/grid/unit/attack.lua] Ошибка назначения владельца нейтральной клетки. tx: %d, ty: %d, credit: %d, ошибка: %s",
+                            tx, ty, credit, tostring(owner_err)))
                     error(tx_error)
                 end
 
-                local ok_cells, cells_err = user_set_key(user_id, "count_cells = count_cells + 1")
+                local ok_cells, cells_err = user_set_key(credit, "count_cells = count_cells + 1")
 
                 if not ok_cells then
                     tx_error = cells_err or "user.update_failed"
                     logs:write("error", string.format(
-                        "[services/grid/unit/attack.lua] Ошибка обновления счётчика клеток. user_id: %d, ошибка: %s",
-                            user_id, tostring(cells_err)))
+                        "[services/grid/unit/attack.lua] Ошибка обновления счётчика клеток. credit: %d, ошибка: %s",
+                            credit, tostring(cells_err)))
                     error(tx_error)
                 end
 
                 outcome.annexed = true
-            else
-                local ok_invader, invader_err = grid_set_key(tx, ty, "invader_id = ?", { user_id })
+            elseif target_user_id == credit then
+                local ok_invader, invader_err = grid_set_key(tx, ty, "invader_id = NULL")
 
                 if not ok_invader then
                     tx_error = invader_err or "grid.update_failed"
                     logs:write("error", string.format(
-                        "[services/grid/unit/attack.lua] Ошибка захвата клетки. tx: %d, ty: %d, ошибка: %s",
-                            tx, ty, tostring(invader_err)))
+                        "[services/grid/unit/attack.lua] Ошибка возврата клетки владельцу. tx: %d, ty: %d, credit: %d, ошибка: %s",
+                            tx, ty, credit, tostring(invader_err)))
+                    error(tx_error)
+                end
+            else
+                local ok_invader, invader_err = grid_set_key(tx, ty, "invader_id = ?", { credit })
+
+                if not ok_invader then
+                    tx_error = invader_err or "grid.update_failed"
+                    logs:write("error", string.format(
+                        "[services/grid/unit/attack.lua] Ошибка захвата клетки. tx: %d, ty: %d, credit: %d, ошибка: %s",
+                            tx, ty, credit, tostring(invader_err)))
                     error(tx_error)
                 end
             end
@@ -514,7 +559,7 @@ local attack = function (x, y, tx, ty, user_id)
 
         local def_hp = def_stat.hp or 1
         local damage = (stat.damage or 0) * army_count
-        local def_new_count = round((def_hp * target_army_count - damage) / def_hp, 1)
+        local def_new_count = damage_count(target_army_count, def_hp, damage)
 
         if def_new_count <= 0 then
             local ok_rm, rm_err = unit_remove(tx, ty)
@@ -572,7 +617,7 @@ local attack = function (x, y, tx, ty, user_id)
             return
         end
 
-        local def_losses = target_army_count - def_new_count
+        local def_losses = round(target_army_count - def_new_count, 2)
 
         if def_losses > 0 then
             local ok_loss, loss_err = unit_loss(target_army_id, target_army_type, def_losses)
@@ -605,7 +650,7 @@ local attack = function (x, y, tx, ty, user_id)
 
             local counter_damage = (def_stat.damage or 0) * def_new_count
             local hp = stat.hp or 1
-            local att_new_count = round((hp * army_count - counter_damage) / hp, 1)
+            local att_new_count = damage_count(army_count, hp, counter_damage)
 
             if att_new_count <= 0 then
                 local ok_rm, rm_err = unit_remove(x, y)
@@ -653,7 +698,7 @@ local attack = function (x, y, tx, ty, user_id)
                 return
             end
 
-            local att_losses = army_count - att_new_count
+            local att_losses = round(army_count - att_new_count, 2)
 
             if att_losses > 0 then
                 local ok_loss, loss_err = unit_loss(user_id, army_type, att_losses)

@@ -1,0 +1,1 @@
+{"id":"clear-pacts","type":"script","kind":"sql","code":"DELETE FROM pact_requests;","created":1795290389,"description":"удаляет все пакты о ненападении: заявки (pending/declined) и активные пакты (accepted), сама таблица сохраняется","updated":1795290389,"name":"Удалить все пакты"}
