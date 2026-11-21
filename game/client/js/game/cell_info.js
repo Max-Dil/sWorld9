@@ -428,7 +428,8 @@ function buildPriceRows(box, price, have) {
         const owned = Math.floor(have[name] ?? 0);
         const row = element('div', 'ci-row');
         row.appendChild(element('span', 'ci-row-label', resourceLabel(name)));
-        const value = element('span', 'ci-row-value', owned + '/' + need);
+        const value = element('span', 'ci-row-value', need);
+        value.appendChild(element('span', 'ci-have', '/' + owned));
         if (owned < need) {
             value.classList.add('ci-lack');
             lack = true;
@@ -680,7 +681,8 @@ function buildPriceLine(price, have) {
         const res = RESOURCE_ORDER[i];
         const need = price[res];
         if (!need || need <= 0) continue;
-        const span = element('span', undefined, resourceLabel(res) + ' ' + Math.floor(have[res] ?? 0) + '/' + need);
+        const span = element('span', undefined, resourceLabel(res) + ' ' + need);
+        span.appendChild(element('span', 'ci-have', '/' + Math.floor(have[res] ?? 0)));
         if ((have[res] ?? 0) < need) span.classList.add('ci-lack');
         line.appendChild(span);
     }
@@ -778,6 +780,13 @@ function openBuildScreen() {
 }
 
 function unitTypeIdList(unitTypes) {
+    if (Array.isArray(unitTypes)) {
+        const seq = [];
+        for (let i = 0; i < unitTypes.length; i++) {
+            if (unitTypes[i] != null) seq.push(i + 1);
+        }
+        return seq;
+    }
     const ids = unitTypes instanceof Map ? Array.from(unitTypes.keys()) : Object.keys(unitTypes);
     const list = [];
     for (let i = 0; i < ids.length; i++) {
@@ -814,7 +823,8 @@ function updateRecruitItem(item) {
             const res = RESOURCE_ORDER[i];
             const need = price[res];
             if (!need || need <= 0) continue;
-            const span = element('span', undefined, resourceLabel(res) + ' ' + Math.floor(have[res] ?? 0) + '/' + need);
+            const span = element('span', undefined, resourceLabel(res) + ' ' + need);
+            span.appendChild(element('span', 'ci-have', '/' + Math.floor(have[res] ?? 0)));
             if ((have[res] ?? 0) < need) {
                 span.classList.add('ci-lack');
                 lack = true;
@@ -828,7 +838,8 @@ function updateRecruitItem(item) {
     const capacity = user.limit_military ?? 0;
     const noSpace = occupied + needSpace > capacity;
     item.spaceLine.textContent = '';
-    const spaceSpan = element('span', undefined, text('cell.military_space') + ' ' + occupied + '/' + capacity + ' +' + needSpace);
+    const spaceSpan = element('span', undefined, text('cell.military_space') + ' ' + needSpace);
+    spaceSpan.appendChild(element('span', 'ci-have', '/' + Math.max(0, capacity - occupied)));
     if (noSpace) spaceSpan.classList.add('ci-lack');
     item.spaceLine.appendChild(spaceSpan);
     item.btn.textContent = text('cell.recruit_action');

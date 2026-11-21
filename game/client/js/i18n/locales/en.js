@@ -289,7 +289,7 @@ I18N_LOCALES.en = {
     "cell.unit_tank": "Tank",
     "cell.unit_artillery": "Artillery",
     "cell.unit_nuclear_artillery": "Nuclear artillery",
-    "cell.military_space": "Military space",
+    "cell.military_space": "Military",
     "spawn.army_failed": "Failed to create an army on spawn",
     "spawn.capital_failed": "Failed to create a capital",
     "spawn.check_failed": "Failed to check the spawn place",

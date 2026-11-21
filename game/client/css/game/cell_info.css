@@ -94,6 +94,11 @@
     color: var(--tone-success);
 }
 
+.ci-have {
+    color: var(--text-dim);
+    font-weight: 400;
+}
+
 .ci-build-info {
     display: flex;
     flex-direction: column;

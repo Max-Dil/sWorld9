@@ -289,7 +289,7 @@ I18N_LOCALES.ru = {
     "cell.unit_tank": "Танк",
     "cell.unit_artillery": "Артиллерия",
     "cell.unit_nuclear_artillery": "Ядерная артиллерия",
-    "cell.military_space": "Военное место",
+    "cell.military_space": "Военные",
     "spawn.army_failed": "Ошибка создания армии при спавне",
     "spawn.capital_failed": "Ошибка создания столицы",
     "spawn.check_failed": "Ошибка проверки места спавна",
