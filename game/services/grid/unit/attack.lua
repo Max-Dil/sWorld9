@@ -204,6 +204,13 @@ local attack = function (x, y, tx, ty, user_id)
         return nil, "unit.attack_own"
     end
 
+    if target_invader_id == user_id and target_has_army and target_army_id ~= user_id then
+        logs:write("warning", string.format(
+            "[services/grid/unit/attack.lua] Атака юнитов другого игрока на захваченной атакующим территории. user_id: %d, tx: %d, ty: %d, army_id: %d",
+                user_id, tx, ty, target_army_id))
+        return nil, "unit.attack_vassal"
+    end
+
     local pact_parties = { target_user_id, target_invader_id }
     local pact_seen = { [user_id] = true }
 

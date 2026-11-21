@@ -339,6 +339,7 @@ I18N_LOCALES.en = {
     "unit.attack_range": "Target is out of attack range",
     "unit.attack_own": "Cannot attack your own cell",
     "unit.attack_invaded": "Cell is already captured by you, use movement instead",
+    "unit.attack_vassal": "Units of other players cannot be attacked on territories captured by you",
     "unit.attack_empty": "No targets to attack on this cell",
     "unit.attack_capital": "The city hall cannot be destroyed or downgraded by an attack",
     "unit.attack_captured": "Cell captured",

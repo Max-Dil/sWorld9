@@ -508,19 +508,21 @@ document.addEventListener('DOMContentLoaded', async function () {
                         const target = grid[pixelY + dy]?.[pixelX + dx];
                         if (!target) continue;
                         if (moveSet.has((pixelX + dx) + ':' + (pixelY + dy))) continue;
+                        const hasEnemyArmy = typeof target.army_type === 'number'
+                            && typeof target.army_count === 'number' && target.army_count > 0;
                         if (isNuclear) {
                             if (typeof target.build_type === 'number' && target.build_type === capitalTypeId) continue;
+                            if (target.invader_id === myId && target.army_id !== myId) continue;
                             attacks.push(pixelX + dx, pixelY + dy);
                             continue;
                         }
                         if ((target.user_id === myId && !target.invader_id)
                             || target.army_id === myId
+                            || (target.invader_id === myId && hasEnemyArmy)
                             || (sourceFlag !== null
                                 && (target.user_id === sourceFlag
                                     || target.invader_id === sourceFlag
                                     || target.army_id === sourceFlag))) continue;
-                        const hasEnemyArmy = typeof target.army_type === 'number'
-                            && typeof target.army_count === 'number' && target.army_count > 0;
                         const canBattle = hasEnemyArmy;
                         const canCapture = canOccupy && distSq === 1 && !hasEnemyArmy;
                         const canSiege = canDamageBuildings && typeof target.build_type === 'number';
