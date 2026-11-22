@@ -226,6 +226,51 @@ local migration = function (sqlite)
     run("CREATE INDEX IF NOT EXISTS idx_pact_requests_expires ON pact_requests (expires_at);")
     run("CREATE INDEX IF NOT EXISTS idx_pact_requests_pact ON pact_requests (pact_expires_at) WHERE pact_expires_at IS NOT NULL;")
 
+    run([[
+        CREATE TABLE IF NOT EXISTS clans (
+            id                   INTEGER PRIMARY KEY AUTOINCREMENT,
+            name                 TEXT NOT NULL UNIQUE COLLATE NOCASE,
+            leader_id            INTEGER NOT NULL,
+            color                TEXT NOT NULL,
+            bank                 INTEGER NOT NULL DEFAULT 0,
+            chat_conversation_id INTEGER NOT NULL,
+            created_at           INTEGER NOT NULL
+        );
+    ]])
+
+    run([[
+        CREATE TABLE IF NOT EXISTS clan_members (
+            clan_id      INTEGER NOT NULL,
+            user_id      INTEGER NOT NULL,
+            role         TEXT NOT NULL DEFAULT 'member',
+            contribution INTEGER NOT NULL DEFAULT 0,
+            joined_at    INTEGER NOT NULL,
+            PRIMARY KEY (clan_id, user_id)
+        );
+    ]])
+    run("CREATE INDEX IF NOT EXISTS idx_clan_members_user ON clan_members (user_id);")
+
+    run([[
+        CREATE TABLE IF NOT EXISTS clan_quests (
+            clan_id   INTEGER NOT NULL,
+            quest_key TEXT NOT NULL,
+            level     INTEGER NOT NULL DEFAULT 0,
+            progress  REAL NOT NULL DEFAULT 0,
+            PRIMARY KEY (clan_id, quest_key)
+        );
+    ]])
+
+    run([[
+        CREATE TABLE IF NOT EXISTS clan_bans (
+            clan_id   INTEGER NOT NULL,
+            user_id   INTEGER NOT NULL,
+            kicker_id INTEGER NOT NULL,
+            banned_at INTEGER NOT NULL,
+            PRIMARY KEY (clan_id, user_id)
+        );
+    ]])
+    run("CREATE INDEX IF NOT EXISTS idx_clan_bans_user ON clan_bans (user_id);")
+
     return true
 end
 

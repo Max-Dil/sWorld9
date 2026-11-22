@@ -4,6 +4,7 @@ local resource_type_id = require("states.resource.type_id")
 local user_fields = require("services.user.fields")
 local user_get_key = require("services.user.get_key")
 local user_set_key = require("services.user.set_key")
+local progress = require("services.clans.progress")
 
 local resource_ids = {}
 for id in pairs(user_fields.columns) do
@@ -149,6 +150,10 @@ local pay = function (user_id, resources, energy_cost)
     logs:write("info",
         string.format("[services/user/pay.lua] Списание выполнено. user_id: %d, %s",
             user_id, table.concat(paid_parts, ", ")))
+
+    if energy_cost ~= nil then
+        progress.add(user_id, "spend_energy", energy_cost)
+    end
 
     return true
 end

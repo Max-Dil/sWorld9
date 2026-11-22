@@ -33,15 +33,25 @@ local get = function (x, y)
             cells.army_count,
             cells.build_timer,
             cells.unit_timer,
-            COALESCE(cities.city_name || ' (' || owner.username || ')', cities.city_name) AS city_name,
-            owner.color   AS user_color,
-            invader.color AS invader_color,
-            army.color    AS army_color
+            CASE
+                WHEN cities.city_name IS NOT NULL AND owner_clan.id IS NOT NULL THEN
+                    owner_clan.name || char(10) || COALESCE(cities.city_name || ' (' || owner.username || ')', cities.city_name)
+                ELSE COALESCE(cities.city_name || ' (' || owner.username || ')', cities.city_name)
+            END AS city_name,
+            COALESCE(owner_clan.color, owner.color)   AS user_color,
+            COALESCE(invader_clan.color, invader.color) AS invader_color,
+            COALESCE(army_clan.color, army.color)     AS army_color
         FROM cells
         LEFT JOIN users  owner   ON owner.id   = cells.user_id
         LEFT JOIN users  invader ON invader.id = cells.invader_id
         LEFT JOIN users  army    ON army.id    = cells.army_id
         LEFT JOIN cities         ON cities.x = cells.x AND cities.y = cells.y
+        LEFT JOIN clan_members owner_cm ON owner_cm.user_id = cells.user_id AND owner_cm.role != 'ex'
+        LEFT JOIN clans owner_clan ON owner_clan.id = owner_cm.clan_id
+        LEFT JOIN clan_members invader_cm ON invader_cm.user_id = cells.invader_id AND invader_cm.role != 'ex'
+        LEFT JOIN clans invader_clan ON invader_clan.id = invader_cm.clan_id
+        LEFT JOIN clan_members army_cm ON army_cm.user_id = cells.army_id AND army_cm.role != 'ex'
+        LEFT JOIN clans army_clan ON army_clan.id = army_cm.clan_id
         WHERE cells.x = ? AND cells.y = ?;
     ]])
 

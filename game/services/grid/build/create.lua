@@ -9,6 +9,8 @@ local grid_set_key = require("services.grid.set_key")
 local get_key = require("services.user.get_key")
 local set_key = require("services.user.set_key")
 local build_limits = require("services.grid.build.limits")
+local build_type_id = require("states.build.type_id")
+local progress = require("services.clans.progress")
 
 local create = function (x, y, build_type, build_level)
     if type(x) ~= "number" or x % 1 ~= 0 then
@@ -111,6 +113,14 @@ local create = function (x, y, build_type, build_level)
             if not ok_limits then
                 tx_error = limits_err
                 error(tx_error)
+            end
+
+            progress.add(user_id, "build", 1)
+
+            if build_type == build_type_id.barracks
+                or build_type == build_type_id.tank
+                or build_type == build_type_id.gunner then
+                progress.add(user_id, "military_build", 1)
             end
         end
     end

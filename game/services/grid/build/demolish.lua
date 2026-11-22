@@ -8,8 +8,9 @@ local build_price = require("services.grid.build.price")
 local user_fields = require("services.user.fields")
 local user_set_key = require("services.user.set_key")
 local transaction = require("services.transaction")
+local progress = require("services.clans.progress")
 
-local demolish = function (x, y)
+local demolish = function (x, y, actor_id)
     if type(x) ~= "number" or x % 1 ~= 0 then
         logs:write("warning",
             string.format("[services/grid/build/demolish.lua] Позиция x должна быть целым числом. X: %s, Тип: %s",
@@ -101,6 +102,8 @@ local demolish = function (x, y)
                 error(tx_error)
             end
         end
+
+        progress.add(actor_id or user_id, "demolish", 1)
 
         logs:write("info",
             string.format("[services/grid/build/demolish.lua] Здание снесено с возвратом %d%% стоимости. user_id: %s, build_type: %s, build_level: %s, X: %d, Y: %d",

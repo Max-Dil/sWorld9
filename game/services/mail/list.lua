@@ -75,6 +75,30 @@ local list = function (user_id, page, limit)
             return nil, "Администрация"
         end
 
+        if kind == "clan" then
+            local cstmt, cerr = sqlite:prepare([[
+                SELECT name
+                FROM clans
+                WHERE chat_conversation_id = ?
+                LIMIT 1
+            ]])
+
+            if not cstmt then
+                logs:write("error", string.format(
+                    "[services/mail/list.lua] Не удалось подготовить запрос клана. ошибка: %s",
+                        tostring(cerr or sqlite:errmsg())))
+                return nil, nil
+            end
+
+            cstmt:bind_values(conversation_id)
+
+            if cstmt:step() == sqlite.ROW then
+                return nil, cstmt:get_value(0)
+            end
+
+            return nil, nil
+        end
+
         local pstmt, perr = sqlite:prepare([[
             SELECT u.id, u.username
             FROM conversation_members cm
@@ -119,6 +143,27 @@ local list = function (user_id, page, limit)
                 peer_name = nil
             end
 
+            local clan_member = false
+
+            if kind == "clan" then
+                local mstmt, merr = sqlite:prepare([[
+                    SELECT 1
+                    FROM clan_members cm
+                    JOIN clans c2 ON c2.id = cm.clan_id
+                    WHERE c2.chat_conversation_id = ? AND cm.user_id = ? AND cm.role != 'ex'
+                    LIMIT 1
+                ]])
+
+                if not mstmt then
+                    logs:write("error", string.format(
+                        "[services/mail/list.lua] Не удалось подготовить запрос членства в клане. ошибка: %s",
+                            tostring(merr or sqlite:errmsg())))
+                else
+                    mstmt:bind_values(conversation_id, user_id)
+                    clan_member = mstmt:step() == sqlite.ROW
+                end
+            end
+
             local last_body = row.last_body
 
             if type(last_body) == "string" and #last_body > 80 then
@@ -131,6 +176,7 @@ local list = function (user_id, page, limit)
                 kind = kind,
                 peer_id = peer_id,
                 peer_name = peer_name,
+                clan_member = clan_member,
                 last_kind = row.last_kind,
                 last_subject = row.last_subject,
                 last_body = last_body,

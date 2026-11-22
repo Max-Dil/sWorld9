@@ -10,7 +10,7 @@ local unit_limit = require("states.unit.limit")
 local grid_get_key = require("services.grid.get_key")
 local cell_check = require("services.grid.cell.check")
 
-local remove = function (x, y)
+local remove = function (x, y, actor_id)
     if type(x) ~= "number" or x % 1 ~= 0 then
         logs:write("warning",
             string.format("[services/grid/cell/remove.lua] Позиция x должна быть целым числом. X: %s, Тип: %s",
@@ -53,7 +53,7 @@ local remove = function (x, y)
 
         local has_build = build_check(x, y)
         if has_build then
-            local ok_build, build_err = build_demolish(x, y)
+            local ok_build, build_err = build_demolish(x, y, actor_id)
             if not ok_build then
                 tx_error = "build.demolish_failed"
                 logs:write("error",

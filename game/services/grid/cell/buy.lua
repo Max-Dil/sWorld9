@@ -6,6 +6,7 @@ local cell_price = require("services.grid.cell.price")
 local user_get_key = require("services.user.get_key")
 local user_set_key = require("services.user.set_key")
 local transaction = require("services.transaction")
+local progress = require("services.clans.progress")
 
 local neighbor_sql = [[
     SELECT user_id, invader_id FROM cells
@@ -185,6 +186,8 @@ local buy = function (user_id, x, y)
                 user_id, x, y, message))
         return nil, message
     end
+
+    progress.add(user_id, "buy_cells", 1)
 
     logs:write("info",
         string.format("[services/grid/cell/buy.lua] Ресурсы за клетку списаны. user_id: %d, X: %d, Y: %d, invader_id: %s",

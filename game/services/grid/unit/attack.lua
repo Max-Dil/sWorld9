@@ -20,6 +20,8 @@ local build_get = require("services.grid.build.get")
 local build_downgrade = require("services.grid.build.downgrade")
 local build_type_id = require("states.build.type_id")
 local pact_blocked = require("services.pacts.blocked")
+local clan_blocked = require("services.clans.blocked")
+local progress = require("services.clans.progress")
 
 local has_ability = function (army_type, ability)
     local abilities = unit_ability[army_type]
@@ -242,6 +244,65 @@ local attack = function (x, y, tx, ty, user_id)
         end
     end
 
+    local clan_parties = { target_user_id, target_invader_id }
+    local clan_seen = { [user_id] = true }
+
+    if target_has_army then
+        clan_parties[#clan_parties + 1] = target_army_id
+    end
+
+    for i = 1, #clan_parties do
+        local party_id = clan_parties[i]
+
+        if type(party_id) == "number" and party_id % 1 == 0 and not clan_seen[party_id] then
+            clan_seen[party_id] = true
+
+            local is_blocked, block_err = clan_blocked(user_id, party_id)
+
+            if not is_blocked and block_err then
+                logs:write("error", string.format(
+                    "[services/grid/unit/attack.lua] Ошибка проверки клана. user_id: %d, party_id: %d, код: %s",
+                        user_id, party_id, tostring(block_err)))
+                return nil, block_err
+            end
+
+            if is_blocked then
+                logs:write("warning", string.format(
+                    "[services/grid/unit/attack.lua] Атака запрещена: цель из вашего клана. user_id: %d, tx: %d, ty: %d, party_id: %d",
+                        user_id, tx, ty, party_id))
+                return nil, "unit.attack_clan"
+            end
+        end
+    end
+
+    if type(source_invader_id) == "number" and source_invader_id % 1 == 0 then
+        local lord_clan_seen = { [source_invader_id] = true }
+
+        for i = 1, #clan_parties do
+            local party_id = clan_parties[i]
+
+            if type(party_id) == "number" and party_id % 1 == 0 and not lord_clan_seen[party_id] then
+                lord_clan_seen[party_id] = true
+
+                local is_blocked, block_err = clan_blocked(source_invader_id, party_id)
+
+                if not is_blocked and block_err then
+                    logs:write("error", string.format(
+                        "[services/grid/unit/attack.lua] Ошибка проверки клана лорда. user_id: %d, flag_id: %d, party_id: %d, код: %s",
+                            user_id, source_invader_id, party_id, tostring(block_err)))
+                    return nil, block_err
+                end
+
+                if is_blocked then
+                    logs:write("warning", string.format(
+                        "[services/grid/unit/attack.lua] Атака запрещена: цель из клана лорда. user_id: %d, tx: %d, ty: %d, flag_id: %d, party_id: %d",
+                            user_id, tx, ty, source_invader_id, party_id))
+                    return nil, "unit.attack_lord_clan"
+                end
+            end
+        end
+    end
+
     if not is_nuclear
         and type(source_invader_id) == "number" and source_invader_id % 1 == 0 then
         local flag_parties = { target_user_id, target_invader_id }
@@ -351,7 +412,17 @@ local attack = function (x, y, tx, ty, user_id)
                 error(tx_error)
             end
 
-            local ok_rm, rm_err = grid_remove(tx, ty)
+            if target_has_army then
+                local def_stat_nuclear = unit_stat[target_army_type]
+
+                if type(def_stat_nuclear) == "table" then
+                    progress.add(user_id, "damage", target_army_count * (def_stat_nuclear.hp or 1))
+                end
+
+                progress.add(user_id, "destroy_units", target_army_count)
+            end
+
+            local ok_rm, rm_err = grid_remove(tx, ty, user_id)
 
             if not ok_rm then
                 tx_error = "grid.cell_remove_failed"
@@ -396,6 +467,10 @@ local attack = function (x, y, tx, ty, user_id)
 
             outcome.defense_damage = def_value
 
+            if type(target_user_id) == "number" and target_user_id % 1 == 0 then
+                progress.add(target_user_id, "damage", def_value)
+            end
+
             local hp = stat.hp or 1
             local new_count = damage_count(army_count, hp, def_value)
 
@@ -425,6 +500,10 @@ local attack = function (x, y, tx, ty, user_id)
                         "[services/grid/unit/attack.lua] Ошибка списания потерь при захвате. user_id: %d, army_type: %d, losses: %s, ошибка: %s",
                             user_id, army_type, tostring(losses), tostring(loss_err)))
                     error(tx_error)
+                end
+
+                if type(target_user_id) == "number" and target_user_id % 1 == 0 then
+                    progress.add(target_user_id, "destroy_units", losses)
                 end
             end
 
@@ -497,6 +576,8 @@ local attack = function (x, y, tx, ty, user_id)
 
             outcome.captured = true
             outcome.attacker_count = new_count
+
+            progress.add(user_id, "capture", 1)
             return
         end
 
@@ -533,6 +614,7 @@ local attack = function (x, y, tx, ty, user_id)
                                 error(tx_error)
                             end
 
+                            progress.add(user_id, "demolish", 1)
                             break
                         end
                     end
@@ -568,7 +650,11 @@ local attack = function (x, y, tx, ty, user_id)
         local damage = (stat.damage or 0) * army_count
         local def_new_count = damage_count(target_army_count, def_hp, damage)
 
+        progress.add(user_id, "damage", damage)
+
         if def_new_count <= 0 then
+            progress.add(user_id, "destroy_units", target_army_count)
+
             local ok_rm, rm_err = unit_remove(tx, ty)
 
             if not ok_rm then
@@ -597,7 +683,7 @@ local attack = function (x, y, tx, ty, user_id)
                         "[services/grid/unit/attack.lua] Взрыв юнита не уничтожил клетку с Мерией. tx: %d, ty: %d",
                             tx, ty))
                 else
-                    local ok_cell, cell_err = grid_remove(tx, ty)
+                    local ok_cell, cell_err = grid_remove(tx, ty, user_id)
 
                     if not ok_cell then
                         tx_error = "grid.cell_remove_failed"
@@ -636,6 +722,8 @@ local attack = function (x, y, tx, ty, user_id)
                         target_army_id, target_army_type, tostring(def_losses), tostring(loss_err)))
                 error(tx_error)
             end
+
+            progress.add(user_id, "destroy_units", def_losses)
         end
 
         local ok_def, def_err = grid_set_key(tx, ty, "army_count = ?", { def_new_count })
@@ -659,7 +747,11 @@ local attack = function (x, y, tx, ty, user_id)
             local hp = stat.hp or 1
             local att_new_count = damage_count(army_count, hp, counter_damage)
 
+            progress.add(target_army_id, "damage", counter_damage)
+
             if att_new_count <= 0 then
+                progress.add(target_army_id, "destroy_units", army_count)
+
                 local ok_rm, rm_err = unit_remove(x, y)
 
                 if not ok_rm then
@@ -688,7 +780,7 @@ local attack = function (x, y, tx, ty, user_id)
                             "[services/grid/unit/attack.lua] Взрыв юнита не уничтожил клетку с Мерией. x: %d, y: %d",
                                 x, y))
                     else
-                        local ok_cell, cell_err = grid_remove(x, y)
+                        local ok_cell, cell_err = grid_remove(x, y, user_id)
 
                         if not ok_cell then
                             tx_error = "grid.cell_remove_failed"
@@ -717,6 +809,8 @@ local attack = function (x, y, tx, ty, user_id)
                             user_id, army_type, tostring(att_losses), tostring(loss_err)))
                     error(tx_error)
                 end
+
+                progress.add(target_army_id, "destroy_units", att_losses)
             end
 
             local ok_att, att_err = grid_set_key(x, y, "army_count = ?, unit_timer = ?",

@@ -5,6 +5,7 @@ local transaction = require("services.transaction")
 local grid_get_key = require("services.grid.get_key")
 local grid_set_key = require("services.grid.set_key")
 local user_pay_energy = require("services.user.energy")
+local member_clan = require("services.clans.member_clan")
 
 local directions = {
     { 1, 0 },
@@ -92,6 +93,15 @@ local split = function (x, y, amount, user_id)
     local target_x
     local target_y
 
+    local my_clan = member_clan(user_id)
+    local foreign_flag = false
+
+    if my_clan and type(source_invader_id) == "number" and source_invader_id % 1 == 0
+        and source_invader_id ~= user_id then
+        local flag_clan = member_clan(source_invader_id)
+        foreign_flag = flag_clan ~= my_clan
+    end
+
     for i = 1, #directions do
         local nx = x + directions[i][1]
         local ny = y + directions[i][2]
@@ -117,7 +127,27 @@ local split = function (x, y, amount, user_id)
                 and cell_invader_id % 1 == 0
                 and cell_invader_id == user_id
 
-            if not has_army and ((cell_user_id == user_id and cell_invader_id == nil) or flag_allowed or mine_allowed) then
+            local clan_allowed = false
+
+            if not has_army and not foreign_flag and my_clan then
+                if cell_invader_id == nil
+                    and type(cell_user_id) == "number" and cell_user_id % 1 == 0
+                    and cell_user_id ~= user_id then
+                    clan_allowed = member_clan(cell_user_id) == my_clan
+                elseif type(cell_invader_id) == "number" and cell_invader_id % 1 == 0 then
+                    local network_clan
+
+                    if cell_invader_id == user_id then
+                        network_clan = my_clan
+                    else
+                        network_clan = member_clan(cell_invader_id)
+                    end
+
+                    clan_allowed = network_clan == my_clan
+                end
+            end
+
+            if not has_army and ((cell_user_id == user_id and cell_invader_id == nil) or flag_allowed or mine_allowed or clan_allowed) then
                 target_x = nx
                 target_y = ny
                 break

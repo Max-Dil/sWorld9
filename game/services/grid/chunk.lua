@@ -66,12 +66,22 @@ local chunk = function (min_x, max_x, min_y, max_y)
             owner.color AS user_color,
             invader.color AS invader_color,
             army.color AS army_color,
-            COALESCE(cities.city_name || ' (' || owner.username || ')', cities.city_name) AS city_name
+            CASE
+                WHEN cities.city_name IS NOT NULL AND owner_clan.id IS NOT NULL THEN
+                    owner_clan.name || char(10) || COALESCE(cities.city_name || ' (' || owner.username || ')', cities.city_name)
+                ELSE COALESCE(cities.city_name || ' (' || owner.username || ')', cities.city_name)
+            END AS city_name
         FROM cells c
         LEFT JOIN users owner ON owner.id = c.user_id
         LEFT JOIN users invader ON invader.id = c.invader_id
         LEFT JOIN users army ON army.id = c.army_id
         LEFT JOIN cities ON cities.x = c.x AND cities.y = c.y
+        LEFT JOIN clan_members owner_cm ON owner_cm.user_id = c.user_id AND owner_cm.role != 'ex'
+        LEFT JOIN clans owner_clan ON owner_clan.id = owner_cm.clan_id
+        LEFT JOIN clan_members invader_cm ON invader_cm.user_id = c.invader_id AND invader_cm.role != 'ex'
+        LEFT JOIN clans invader_clan ON invader_clan.id = invader_cm.clan_id
+        LEFT JOIN clan_members army_cm ON army_cm.user_id = c.army_id AND army_cm.role != 'ex'
+        LEFT JOIN clans army_clan ON army_clan.id = army_cm.clan_id
         WHERE c.x >= ? AND c.x <= ? AND c.y >= ? AND c.y <= ?
         ORDER BY c.y, c.x;
     ]]

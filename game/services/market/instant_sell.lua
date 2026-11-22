@@ -7,6 +7,7 @@ local user_get_key = require("services.user.get_key")
 local user_set_key = require("services.user.set_key")
 local user_fields = require("services.user.fields")
 local transaction = require("services.transaction")
+local progress = require("services.clans.progress")
 
 local names = { "wood", "stone", "iron", "gold" }
 
@@ -107,6 +108,14 @@ local instant_sell = function (user_id, amounts)
                 user_id, earned, tostring(tx_error or tx_err)))
         return nil, tx_error or "market.instant_failed"
     end
+
+    local pieces = 0
+
+    for _, value in pairs(need) do
+        pieces = pieces + value
+    end
+
+    progress.add(user_id, "instant_sell", pieces)
 
     local parts = {}
     for name, value in pairs(need) do

@@ -27,6 +27,8 @@ let composeBody = null;
 let composePrice = null;
 let composeSend = null;
 let activeConversation = null;
+let activeKind = null;
+let activeClanMember = false;
 let activePeer = null;
 let activePage = 1;
 let totalPages = 1;
@@ -51,12 +53,27 @@ function updateBadge() {
     }
 }
 
+function setEnabled(elm, enabled) {
+    if (elm) elm.disabled = !enabled;
+}
+
+function updateClanInput() {
+    if (activeKind !== 'clan') return;
+    const allowed = activeClanMember;
+    setEnabled(inputEl, allowed);
+    setEnabled(sendBtn, allowed);
+    if (inputEl) inputEl.placeholder = allowed ? t('mail.body') : t('mail.clan_readonly');
+}
+
 function chatPreview(chat) {
     if (chat.last_kind === 'attack') {
         return t('mail.attack_preview', { name: chat.peer_name || '' });
     }
     if (chat.last_kind === 'pact') {
         return t('mail.pact_preview', { name: chat.last_from_name || chat.peer_name || '' });
+    }
+    if (chat.last_kind === 'clan') {
+        return t('mail.clan_preview', { name: chat.last_from_name || '' }) + (chat.last_body ? ': ' + chat.last_body : '');
     }
     if (chat.last_subject) {
         return chat.last_subject + (chat.last_body ? ': ' + chat.last_body : '');
@@ -82,8 +99,11 @@ function renderList(data) {
         row.type = 'button';
 
         const head = el('div', 'mail-chat-head');
-        head.appendChild(el('span', 'mail-chat-name',
+        const nameRow = el('div', 'mail-chat-name-row');
+        nameRow.appendChild(el('span', 'mail-chat-name',
             chat.kind === 'system' ? t('mail.system_name') : (chat.peer_name || t('mail.unknown'))));
+        if (chat.kind === 'clan') nameRow.appendChild(el('span', 'mail-clan-badge', t('mail.clan_badge')));
+        head.appendChild(nameRow);
         if (chat.unread > 0) head.appendChild(el('span', 'mail-unread', String(chat.unread)));
         row.appendChild(head);
 
@@ -166,6 +186,18 @@ function handleMsgsScroll() {
 
 function renderMessage(msg) {
     const wrap = el('div', 'mail-msg');
+
+    if (msg.kind === 'clan') {
+        if (isOwnMessage(msg)) {
+            wrap.classList.add('mail-msg-own');
+        } else {
+            wrap.classList.add('mail-msg-other');
+            wrap.appendChild(el('div', 'mail-msg-sender', msg.from_name || t('mail.unknown')));
+        }
+        wrap.appendChild(el('div', 'mail-msg-body', msg.body || ''));
+        wrap.appendChild(el('div', 'mail-msg-time', formatTime(msg.created_at)));
+        return wrap;
+    }
 
     if (msg.kind === 'attack') {
         let info = null;
@@ -357,6 +389,8 @@ async function loadChatPrice(peerId) {
 
 async function openChat(chat) {
     activeConversation = chat.conversation_id;
+    activeKind = chat.kind || 'direct';
+    activeClanMember = chat.clan_member === true;
     activePeer = chat.peer_id;
     activePage = 1;
     totalPages = 1;
@@ -366,6 +400,7 @@ async function openChat(chat) {
     ctrl.setTitle(chat.kind === 'system' ? t('mail.system_name') : (chat.peer_name || t('mail.unknown')));
     showScreen(chatScreen);
     inputWrap.hidden = chat.kind === 'system';
+    updateClanInput();
     chatPrice.hidden = true;
     msgsEl.replaceChildren();
     msgIds = new Set();
@@ -381,7 +416,9 @@ async function openChat(chat) {
         });
         const data = response.data || {};
         activePeer = data.peer_id != null ? data.peer_id : activePeer;
+        if (typeof data.clan_member === 'boolean') activeClanMember = data.clan_member;
         totalPages = typeof data.pages === 'number' ? data.pages : 1;
+        updateClanInput();
         updateEarlierBtn();
         renderMessages((data.messages || []).slice().reverse());
         updateNewPill();
@@ -444,6 +481,35 @@ function isCooldownError(err) {
 async function sendCurrent() {
     const body = inputEl.value.trim();
     if (!body || cooldownUntil > Date.now()) return;
+    if (activeKind === 'clan') {
+        if (!activeClanMember) {
+            showNotification(t('mail.clan_readonly'), 'error');
+            return;
+        }
+        try {
+            const response = await sendAsyncMessage('clans_chat_send', { message: body });
+            const data = response.data || {};
+            inputEl.value = '';
+            startCooldown();
+            appendMessageNode({
+                id: data.message_id,
+                sender_id: myId,
+                from_name: null,
+                kind: 'clan',
+                subject: null,
+                body: body,
+                data: null,
+                created_at: typeof data.created_at === 'number' ? data.created_at : Math.floor(Date.now() / 1000)
+            });
+            scrollToBottom();
+            updateNewPill();
+            loadList();
+        } catch (err) {
+            if (String(err?.message || '') === t('clans.chat_cooldown')) startCooldown();
+            showNotification(String(err?.message || t('mail.send_failed')), 'error');
+        }
+        return;
+    }
     let recipient = activePeer;
     if (recipient == null) recipient = ctrl.getTitle();
     try {
@@ -579,6 +645,8 @@ function open() {
         onClose: () => {
             stopCooldown();
             activeConversation = null;
+            activeKind = null;
+            activeClanMember = false;
             activePeer = null;
             activePage = 1;
             totalPages = 1;
@@ -728,6 +796,17 @@ export function openMailTo(peerId, peerName) {
     ctrl.setTitle(t('mail.compose'));
     showScreen(composeScreen);
     composeTo.focus({ preventScroll: true });
+}
+
+export function openMailChat(conversationId, peerName) {
+    if (typeof conversationId !== 'number') return;
+    if (!ctrl) open();
+    if (!ctrl) return;
+    openChat({
+        conversation_id: conversationId,
+        kind: 'clan',
+        peer_name: peerName || ''
+    });
 }
 
 export function onMailNew(push) {

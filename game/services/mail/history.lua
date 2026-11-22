@@ -38,6 +38,30 @@ local get_peer = function (conversation_id, kind, user_id)
         return nil, "Администрация"
     end
 
+    if kind == "clan" then
+        local cstmt, cerr = sqlite:prepare([[
+            SELECT name
+            FROM clans
+            WHERE chat_conversation_id = ?
+            LIMIT 1
+        ]])
+
+        if not cstmt then
+            logs:write("error", string.format(
+                "[services/mail/history.lua] Не удалось подготовить запрос клана. ошибка: %s",
+                    tostring(cerr or sqlite:errmsg())))
+            return nil, nil
+        end
+
+        cstmt:bind_values(conversation_id)
+
+        if cstmt:step() == sqlite.ROW then
+            return nil, cstmt:get_value(0)
+        end
+
+        return nil, nil
+    end
+
     local stmt, err = sqlite:prepare([[
         SELECT u.id, u.username
         FROM conversation_members cm
@@ -102,6 +126,27 @@ local history = function (user_id, conversation_id, page, limit)
     end
 
     local peer_id, peer_name = get_peer(conversation_id, kind, user_id)
+
+    local clan_member = false
+
+    if kind == "clan" then
+        local mstmt, merr = sqlite:prepare([[
+            SELECT 1
+            FROM clan_members cm
+            JOIN clans c2 ON c2.id = cm.clan_id
+            WHERE c2.chat_conversation_id = ? AND cm.user_id = ? AND cm.role != 'ex'
+            LIMIT 1
+        ]])
+
+        if not mstmt then
+            logs:write("error", string.format(
+                "[services/mail/history.lua] Не удалось подготовить запрос членства в клане. ошибка: %s",
+                    tostring(merr or sqlite:errmsg())))
+        else
+            mstmt:bind_values(conversation_id, user_id)
+            clan_member = mstmt:step() == sqlite.ROW
+        end
+    end
 
     local count_stmt, cerr = sqlite:prepare(
         "SELECT COUNT(*) FROM messages WHERE conversation_id = ?")
@@ -179,6 +224,7 @@ local history = function (user_id, conversation_id, page, limit)
         conversation_id = conversation_id,
         kind = kind,
         system = kind == "system",
+        clan_member = clan_member,
         peer_id = peer_id,
         peer_name = peer_name,
         total = total,

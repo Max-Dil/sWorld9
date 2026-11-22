@@ -12,7 +12,7 @@ local unit_remove = require("services.grid.unit.remove")
 local transaction = require("services.transaction")
 local logs = require("luhtp.logs")
 
-local remove = function (x, y)
+local remove = function (x, y, actor_id)
     if type(x) ~= "number" or x % 1 ~= 0 then
         logs:write("warning",
             string.format("[services/grid/remove.lua] Позиция x должна быть целым числом. X: %s, Тип: %s",
@@ -66,7 +66,7 @@ local remove = function (x, y)
                 error(tx_error)
             end
 
-            local ok, err = build_demolish(x, y)
+            local ok, err = build_demolish(x, y, actor_id)
 
             if not ok then
                 tx_error = err

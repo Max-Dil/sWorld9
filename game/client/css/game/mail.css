@@ -273,6 +273,12 @@
     width: auto;
 }
 
+.mail-screen .mail-input-wrap .mail-input {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+}
+
 .mail-price {
     flex: none;
     margin: 8px 16px 0;
@@ -420,4 +426,22 @@
     .mail-textarea {
         transition: none;
     }
+}
+.mail-chat-name-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.mail-clan-badge {
+    flex: none;
+    padding: 1px 6px;
+    border-radius: 8px;
+    border: 1px solid rgba(124, 196, 255, 0.45);
+    background: rgba(124, 196, 255, 0.12);
+    color: #7cc4ff;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
 }

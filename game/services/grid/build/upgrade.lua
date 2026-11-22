@@ -6,6 +6,7 @@ local transaction = require("services.transaction")
 local grid_set_key = require("services.grid.set_key")
 local build_limits = require("services.grid.build.limits")
 local build_price = require("services.grid.build.price")
+local progress = require("services.clans.progress")
 
 local upgrade = function (x, y)
     if type(x) ~= "number" or x % 1 ~= 0 then
@@ -97,6 +98,8 @@ local upgrade = function (x, y)
             tx_error = limits_err
             error(tx_error)
         end
+
+        progress.add(user_id, "upgrade", 1)
     end
 
     local ok, err = transaction("services/grid/build/upgrade.lua", tx_callback)

@@ -22,7 +22,62 @@ local get = function (user_id)
     local res = stmt:step()
 
     if res == sqlite.ROW then
-        return stmt:get_named_values()
+        local user = stmt:get_named_values()
+
+        local clan_stmt, clan_err = sqlite:prepare([[
+            SELECT clan_id
+            FROM clan_members
+            WHERE user_id = ? AND role != 'ex'
+            LIMIT 1
+        ]])
+
+        if not clan_stmt then
+            logs:write("error", string.format(
+                "[services/user/get.lua] Не удалось подготовить запрос клана. user_id: %d, ошибка: %s",
+                    user_id, tostring(clan_err or sqlite:errmsg())))
+            return user
+        end
+
+        clan_stmt:bind_values(user_id)
+
+        if clan_stmt:step() ~= sqlite.ROW then
+            return user
+        end
+
+        local clan_id = clan_stmt:get_value(0)
+
+        if type(clan_id) ~= "number" or clan_id % 1 ~= 0 then
+            return user
+        end
+
+        user.clan_id = clan_id
+
+        local ids_stmt, ids_err = sqlite:prepare([[
+            SELECT user_id
+            FROM clan_members
+            WHERE clan_id = ? AND role != 'ex'
+        ]])
+
+        if not ids_stmt then
+            logs:write("error", string.format(
+                "[services/user/get.lua] Не удалось подготовить запрос состава клана. clan_id: %d, ошибка: %s",
+                    clan_id, tostring(ids_err or sqlite:errmsg())))
+            return user
+        end
+
+        ids_stmt:bind_values(clan_id)
+
+        local ids = {}
+
+        for row in ids_stmt:nrows() do
+            if type(row.user_id) == "number" and row.user_id % 1 == 0 then
+                ids[#ids + 1] = row.user_id
+            end
+        end
+
+        user.clan_members = ids
+
+        return user
     elseif res == sqlite.DONE then
         logs:write("warning", string.format(
             "[services/user/get.lua] Данные игрока не найдены. user_id: %d",

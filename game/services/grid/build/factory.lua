@@ -7,6 +7,8 @@ local transaction = require("services.transaction")
 local build_factory = require("states.build.factory")
 local cell_fields = require("services.grid.cell.fields")
 local user_fields = require("services.user.fields")
+local clans_bonus = require("services.clans.bonus")
+local progress = require("services.clans.progress")
 
 local row_aliases = {}
 
@@ -63,7 +65,8 @@ local mine_resource = function (row, x, y, user_id, build_level, resource_id, am
         return false
     end
 
-    local mined = amount
+    local bonus_percent = clans_bonus(row.clan_bank)
+    local mined = math.floor(amount * (100 + bonus_percent) / 100)
 
     if mined > deposit then
         mined = deposit
@@ -136,6 +139,8 @@ local mine_resource = function (row, x, y, user_id, build_level, resource_id, am
                 error(tx_error)
             end
         end
+
+        progress.add(user_id, "mine", mined)
     end
 
     local ok, tx_err = transaction("services/grid/build/factory.lua", tx_callback)
@@ -173,12 +178,16 @@ local factory = function ()
             invader.iron AS invader_iron,
             invader.gold AS invader_gold,
             invader.limit_resources AS invader_limit_resources,
-            vassal_taxes.tax AS vassal_tax
+            vassal_taxes.tax AS vassal_tax,
+            clans.bank AS clan_bank
         FROM cells
         LEFT JOIN users ON users.id = cells.user_id
         LEFT JOIN users invader ON invader.id = cells.invader_id
         LEFT JOIN vassal_taxes ON vassal_taxes.lord_id = cells.invader_id
             AND vassal_taxes.vassal_id = cells.user_id
+        LEFT JOIN clan_members ON clan_members.user_id = cells.user_id
+            AND clan_members.role != 'ex'
+        LEFT JOIN clans ON clans.id = clan_members.clan_id
         WHERE cells.build_type IS NOT NULL
             AND cells.build_timer IS NULL
             AND cells.user_id IS NOT NULL

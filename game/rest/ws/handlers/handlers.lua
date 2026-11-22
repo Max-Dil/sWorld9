@@ -47,6 +47,21 @@ local pact_incoming = require("rest.ws.handlers.messages.pacts.incoming")
 local pact_outgoing = require("rest.ws.handlers.messages.pacts.outgoing")
 local pact_active = require("rest.ws.handlers.messages.pacts.active")
 local pact_search = require("rest.ws.handlers.messages.pacts.search")
+local clans_info = require("rest.ws.handlers.messages.clans.info")
+local clans_list = require("rest.ws.handlers.messages.clans.list")
+local clans_create = require("rest.ws.handlers.messages.clans.create")
+local clans_join = require("rest.ws.handlers.messages.clans.join")
+local clans_leave = require("rest.ws.handlers.messages.clans.leave")
+local clans_kick = require("rest.ws.handlers.messages.clans.kick")
+local clans_promote = require("rest.ws.handlers.messages.clans.promote")
+local clans_demote = require("rest.ws.handlers.messages.clans.demote")
+local clans_bans = require("rest.ws.handlers.messages.clans.bans")
+local clans_unban = require("rest.ws.handlers.messages.clans.unban")
+local clans_transfer = require("rest.ws.handlers.messages.clans.transfer")
+local clans_dissolve = require("rest.ws.handlers.messages.clans.dissolve")
+local clans_deposit = require("rest.ws.handlers.messages.clans.deposit")
+local clans_withdraw = require("rest.ws.handlers.messages.clans.withdraw")
+local clans_chat_send = require("rest.ws.handlers.messages.clans.chat_send")
 
 local exports = {}
 
@@ -108,5 +123,21 @@ exports.pact_incoming = pact_incoming
 exports.pact_outgoing = pact_outgoing
 exports.pact_active = pact_active
 exports.pact_search = pact_search
+
+exports.clans_info = clans_info
+exports.clans_list = clans_list
+exports.clans_create = clans_create
+exports.clans_join = clans_join
+exports.clans_leave = clans_leave
+exports.clans_kick = clans_kick
+exports.clans_promote = clans_promote
+exports.clans_demote = clans_demote
+exports.clans_bans = clans_bans
+exports.clans_unban = clans_unban
+exports.clans_transfer = clans_transfer
+exports.clans_dissolve = clans_dissolve
+exports.clans_deposit = clans_deposit
+exports.clans_withdraw = clans_withdraw
+exports.clans_chat_send = clans_chat_send
 
 return exports

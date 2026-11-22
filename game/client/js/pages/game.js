@@ -28,6 +28,7 @@ import { openLeaders, setLeadersServerId } from '/js/game/liders.js';
 import { openVassals } from '/js/game/vassals.js';
 import { openMarket } from '/js/game/market.js';
 import { openPacts } from '/js/game/pacts.js';
+import { openClans } from '/js/game/clans.js';
 import { initChat, onChatPush } from '/js/game/chat.js';
 
 replaceNativeDialogs();
@@ -267,10 +268,22 @@ document.addEventListener('DOMContentLoaded', async function () {
         return remaining > 0 ? remaining : 0;
     }
 
-    function getSplitNeighborState(n, ownerId) {
+    function splitClanOk(cell) {
+        const myClanIds = Array.isArray(userData.clan_members) ? userData.clan_members : null;
+        if (!myClanIds || myClanIds.length === 0) return false;
+        const sourceFlag = typeof cell?.invader_id === 'number' ? cell.invader_id : null;
+        if (sourceFlag === null || sourceFlag === userData.id) return true;
+        return myClanIds.indexOf(sourceFlag) !== -1;
+    }
+
+    function getSplitNeighborState(n, ownerId, clanOk) {
         if (!n) return { status: 'none', color: null };
         const hasArmy = typeof n.army_type === 'number' && typeof n.army_count === 'number' && n.army_count > 0;
-        const mine = n.user_id === ownerId || n.invader_id === ownerId;
+        const myClanIds = Array.isArray(userData.clan_members) ? userData.clan_members : null;
+        const mine = n.user_id === ownerId || n.invader_id === ownerId
+            || (!!clanOk && !!myClanIds
+                && ((typeof n.user_id === 'number' && myClanIds.indexOf(n.user_id) !== -1)
+                    || (typeof n.invader_id === 'number' && myClanIds.indexOf(n.invader_id) !== -1)));
         const color = n.user_color || n.invader_color || null;
         if (mine && !hasArmy) return { status: 'free', color: color };
         if (mine) return { status: 'busy', color: color };
@@ -279,11 +292,12 @@ document.addEventListener('DOMContentLoaded', async function () {
 
     function getSplitTarget(cell) {
         const ownerId = userData.id;
+        const clanOk = splitClanOk(cell);
         const directions = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]];
         for (let i = 0; i < directions.length; i++) {
             const dx = directions[i][0];
             const dy = directions[i][1];
-            const state = getSplitNeighborState(grid[cell.y + dy]?.[cell.x + dx], ownerId);
+            const state = getSplitNeighborState(grid[cell.y + dy]?.[cell.x + dx], ownerId, clanOk);
             if (state.status === 'free') return { dx: dx, dy: dy };
         }
         return null;
@@ -291,11 +305,12 @@ document.addEventListener('DOMContentLoaded', async function () {
 
     function getSplitNeighbors(cell) {
         const ownerId = userData.id;
+        const clanOk = splitClanOk(cell);
         return {
-            right: getSplitNeighborState(grid[cell.y]?.[cell.x + 1], ownerId),
-            left: getSplitNeighborState(grid[cell.y]?.[cell.x - 1], ownerId),
-            down: getSplitNeighborState(grid[cell.y + 1]?.[cell.x], ownerId),
-            up: getSplitNeighborState(grid[cell.y - 1]?.[cell.x], ownerId)
+            right: getSplitNeighborState(grid[cell.y]?.[cell.x + 1], ownerId, clanOk),
+            left: getSplitNeighborState(grid[cell.y]?.[cell.x - 1], ownerId, clanOk),
+            down: getSplitNeighborState(grid[cell.y + 1]?.[cell.x], ownerId, clanOk),
+            up: getSplitNeighborState(grid[cell.y - 1]?.[cell.x], ownerId, clanOk)
         };
     }
 
@@ -471,6 +486,16 @@ document.addEventListener('DOMContentLoaded', async function () {
                 const attacks = [];
                 const myId = userData.id;
                 const sourceFlag = typeof cell.invader_id === 'number' ? cell.invader_id : null;
+                const myClanIds = Array.isArray(userData.clan_members) ? userData.clan_members : null;
+                const hasClan = !!myClanIds && myClanIds.length > 0;
+                const isOwnClanSide = function (id) {
+                    if (id === myId) return true;
+                    return hasClan && typeof id === 'number' && myClanIds.indexOf(id) !== -1;
+                };
+                const isClanmate = function (id) {
+                    return hasClan && typeof id === 'number' && id !== myId && myClanIds.indexOf(id) !== -1;
+                };
+                const foreignFlag = sourceFlag !== null && !isOwnClanSide(sourceFlag);
 
                 for (let dy = -moveRange; dy <= moveRange; dy++) {
                     for (let dx = -moveRange; dx <= moveRange; dx++) {
@@ -482,7 +507,15 @@ document.addEventListener('DOMContentLoaded', async function () {
                         if (!target) continue;
                         const moveAllowed = (target.user_id === myId && !target.invader_id)
                             || (sourceFlag !== null && target.invader_id === sourceFlag)
-                            || (sourceFlag === null && target.invader_id === myId);
+                            || (sourceFlag === null && target.invader_id === myId)
+                            || (hasClan && !foreignFlag
+                                && ((target.invader_id == null
+                                        && typeof target.user_id === 'number'
+                                        && target.user_id !== myId
+                                        && isOwnClanSide(target.user_id))
+                                    || (typeof target.invader_id === 'number'
+                                        && target.invader_id !== sourceFlag
+                                        && isOwnClanSide(target.invader_id))));
                         if (!moveAllowed) continue;
                         const hasArmy = typeof target.army_type === 'number'
                             && typeof target.army_count === 'number' && target.army_count > 0;
@@ -508,6 +541,10 @@ document.addEventListener('DOMContentLoaded', async function () {
                         const target = grid[pixelY + dy]?.[pixelX + dx];
                         if (!target) continue;
                         if (moveSet.has((pixelX + dx) + ':' + (pixelY + dy))) continue;
+                        if (hasClan
+                            && (isClanmate(target.user_id)
+                                || isClanmate(target.invader_id)
+                                || isClanmate(target.army_id))) continue;
                         const hasEnemyArmy = typeof target.army_type === 'number'
                             && typeof target.army_count === 'number' && target.army_count > 0;
                         if (isNuclear) {
@@ -777,6 +814,19 @@ document.addEventListener('DOMContentLoaded', async function () {
     if (pactsBtn) {
         pactsBtn.addEventListener('click', function () {
             openPacts();
+            const politicsMenu = document.getElementById('dropdown-politics');
+            if (politicsMenu) politicsMenu.classList.remove('active');
+        });
+    }
+
+    const clansBtn = document.getElementById('btn-allians');
+    if (clansBtn) {
+        clansBtn.addEventListener('click', function () {
+            openClans({
+                states: states,
+                getUser: function () { return userData; },
+                refreshUserData: refreshUserData
+            });
             const politicsMenu = document.getElementById('dropdown-politics');
             if (politicsMenu) politicsMenu.classList.remove('active');
         });
@@ -1095,7 +1145,13 @@ document.addEventListener('DOMContentLoaded', async function () {
                         name = sanitizeAndDisplay(String(cell.city_name));
                         cityNames.set(cell.city_name, name);
                     }
-                    texts.city.push(name, px + P / 2, py - P / 4);
+                    const nl = name.indexOf('\n');
+                    if (nl === -1) {
+                        texts.city.push(name, px + P / 2, py - P / 4);
+                    } else {
+                        texts.city.push(name.slice(0, nl), px + P / 2, py - P / 4);
+                        texts.city.push(name.slice(nl + 1), px + P / 2, py - P / 4 + P / 4);
+                    }
                 }
             }
 
