@@ -3,7 +3,7 @@
     position: fixed;
     top: calc(64px + env(safe-area-inset-top, 0px));
     right: calc(16px + env(safe-area-inset-right, 0px));
-    z-index: var(--z-notify);
+    z-index: var(--z-notify, 4000);
     display: flex;
     width: min(340px, calc(100vw - 32px));
     max-height: calc(100dvh - 80px - env(safe-area-inset-top, 0px));

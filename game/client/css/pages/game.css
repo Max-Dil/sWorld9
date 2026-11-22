@@ -31,7 +31,7 @@
     --tone-danger: #e06a6a;
     --panel-hover: #202020;
     --z-panel: 3000;
-    --z-notify: 2000;
+    --z-notify: 4000;
     --z-loading: 9000;
 
     color-scheme: dark;
