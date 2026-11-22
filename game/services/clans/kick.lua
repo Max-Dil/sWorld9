@@ -72,7 +72,7 @@ local kick = function (user_id, target_id)
         end
 
         local target_stmt, target_err = sqlite:prepare([[
-            SELECT role, contribution
+            SELECT role
             FROM clan_members
             WHERE clan_id = ? AND user_id = ? AND role != 'ex'
             LIMIT 1
@@ -97,7 +97,6 @@ local kick = function (user_id, target_id)
         end
 
         local target_role = target_stmt:get_value(0)
-        local contribution = target_stmt:get_value(1)
 
         if target_role == "leader" then
             tx_error = "clans.no_permission"
@@ -143,22 +142,6 @@ local kick = function (user_id, target_id)
         end
 
         purged = ok_purge
-
-        if type(contribution) == "number" and contribution > 0 then
-            local refund_res, refund_err = sqlite:execute([[
-                UPDATE users
-                SET money = money + ?
-                WHERE id = ?
-            ]], contribution, target_id)
-
-            if refund_res ~= sqlite.DONE then
-                tx_error = "clans.kick_failed"
-                logs:write("error", string.format(
-                    "[services/clans/kick.lua] Не удалось вернуть вклад. user_id: %d, target_id: %d, вклад: %s, ошибка: %s",
-                        user_id, target_id, tostring(contribution), tostring(refund_err or sqlite:errmsg())))
-                error(tx_error)
-            end
-        end
 
         local deleted, delete_err = sqlite:execute([[
             DELETE FROM clan_members

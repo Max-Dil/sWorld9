@@ -77,7 +77,7 @@ local dissolve = function (user_id)
         local conversation_id = chat_stmt:get_value(0)
 
         local members_stmt, members_err = sqlite:prepare([[
-            SELECT user_id, contribution, role
+            SELECT user_id, role
             FROM clan_members
             WHERE clan_id = ?
         ]])
@@ -98,9 +98,9 @@ local dissolve = function (user_id)
         for row in members_stmt:nrows() do
             if type(row.user_id) == "number" and row.user_id % 1 == 0 then
                 if row.role == "ex" then
-                    ex_ids[#ex_ids + 1] = { row.user_id, type(row.contribution) == "number" and row.contribution or 0 }
+                    ex_ids[#ex_ids + 1] = row.user_id
                 else
-                    member_ids[#member_ids + 1] = { row.user_id, type(row.contribution) == "number" and row.contribution or 0 }
+                    member_ids[#member_ids + 1] = row.user_id
                 end
             else
                 logs:write("warning", string.format(
@@ -110,7 +110,7 @@ local dissolve = function (user_id)
         end
 
         for i = 1, #member_ids do
-            local ok_purge, purge_err = purge_units(member_ids[i][1], clan_id)
+            local ok_purge, purge_err = purge_units(member_ids[i], clan_id)
 
             if ok_purge == nil then
                 tx_error = purge_err or "clans.purge_failed"
@@ -123,53 +123,15 @@ local dissolve = function (user_id)
 
             logs:write("info", string.format(
                 "[services/clans/dissolve.lua] Юниты участника и совкланов на территориях друг друга удалены. clan_id: %d, user_id: %d, удалено: %d",
-                    clan_id, member_ids[i][1], #ok_purge))
+                    clan_id, member_ids[i], #ok_purge))
         end
 
         for i = 1, #member_ids do
-            local member_id = member_ids[i][1]
-            local contribution = member_ids[i][2]
-
-            if contribution > 0 then
-                local refund_res, refund_err = sqlite:execute([[
-                    UPDATE users
-                    SET money = money + ?
-                    WHERE id = ?
-                ]], contribution, member_id)
-
-                if refund_res ~= sqlite.DONE then
-                    tx_error = "clans.dissolve_failed"
-                    logs:write("error", string.format(
-                        "[services/clans/dissolve.lua] Не удалось вернуть вклад. clan_id: %d, user_id: %d, вклад: %d, ошибка: %s",
-                            clan_id, member_id, contribution, tostring(refund_err or sqlite:errmsg())))
-                    error(tx_error)
-                end
-            end
-
-            pushes[#pushes + 1] = member_id
+            pushes[#pushes + 1] = member_ids[i]
         end
 
         for i = 1, #ex_ids do
-            local ex_id = ex_ids[i][1]
-            local contribution = ex_ids[i][2]
-
-            if contribution > 0 then
-                local refund_res, refund_err = sqlite:execute([[
-                    UPDATE users
-                    SET money = money + ?
-                    WHERE id = ?
-                ]], contribution, ex_id)
-
-                if refund_res ~= sqlite.DONE then
-                    tx_error = "clans.dissolve_failed"
-                    logs:write("error", string.format(
-                        "[services/clans/dissolve.lua] Не удалось вернуть вклад вышедшего. clan_id: %d, user_id: %d, вклад: %d, ошибка: %s",
-                            clan_id, ex_id, contribution, tostring(refund_err or sqlite:errmsg())))
-                    error(tx_error)
-                end
-            end
-
-            pushes[#pushes + 1] = ex_id
+            pushes[#pushes + 1] = ex_ids[i]
         end
 
         local deleted_conv_members, dcm_err = sqlite:execute([[

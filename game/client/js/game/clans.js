@@ -28,7 +28,7 @@ let membersEl = null;
 let questsEl = null;
 let depositInput = null;
 let depositBtn = null;
-let withdrawBtn = null;
+let infoBtn = null;
 let chatBtn = null;
 let leaveBtn = null;
 let dissolveBtn = null;
@@ -232,20 +232,7 @@ function buildDepositRow(deposit) {
     info.appendChild(el('span', 'clans-row-sub', t('clans.deposit_amount', { amount: fmt(deposit.contribution) })));
     row.appendChild(info);
 
-    const withdrawDepositBtn = el('button', 'clans-btn clans-row-btn', t('clans.withdraw_full'));
-    withdrawDepositBtn.type = 'button';
-    appendEnergyCost(withdrawDepositBtn, ENERGY_COST);
-    withdrawDepositBtn.addEventListener('click', function () {
-        withdrawContribution(deposit.clan_id, deposit.contribution, withdrawDepositBtn);
-    });
-    row.appendChild(withdrawDepositBtn);
-
     return row;
-}
-
-async function withdrawContribution(clanId, amount, btn) {
-    const res = await runAction('clans_withdraw', { clan_id: clanId, amount: amount }, btn, true);
-    if (res) showNotification(t('clans.withdraw_ok'), 'success');
 }
 
 function buildMemberRow(member) {
@@ -376,18 +363,37 @@ async function depositCoins() {
     }
 }
 
-async function withdrawCoins() {
-    if (loading) return;
-    const info2 = currentInfo;
-    if (!info2 || !info2.clan) return;
-    const amount = info2.clan.my_contribution;
-    if (!Number.isInteger(amount) || amount < 1) {
-        showNotification(t('clans.withdraw_invalid'), 'error');
-        return;
+function formatMaintenance(total) {
+    const days = Math.floor(total / 86400);
+    const hours = Math.floor((total % 86400) / 3600);
+    const minutes = Math.floor((total % 3600) / 60);
+    const parts = [];
+    if (days > 0) parts.push(days + t('clans.info_d'));
+    if (days > 0 || hours > 0) parts.push(hours + t('clans.info_h'));
+    parts.push(minutes + t('clans.info_m'));
+    return parts.join(' ');
+}
+
+function showClanInfo() {
+    const nextAt = currentInfo && Number.isInteger(currentInfo.next_maintenance_at)
+        ? currentInfo.next_maintenance_at : null;
+    const rows = [];
+
+    if (nextAt) {
+        const remain = nextAt - Math.floor(Date.now() / 1000);
+        const value = remain > 0
+            ? t('clans.info_next_value', { time: formatMaintenance(remain) })
+            : t('clans.info_soon');
+        rows.push({ label: t('clans.info_next_label'), value: value, accent: true });
     }
 
-    const res = await runAction('clans_withdraw', { clan_id: info2.clan.id, amount: amount }, withdrawBtn, true);
-    if (res) showNotification(t('clans.withdraw_ok'), 'success');
+    dialogs.alert({
+        title: t('clans.info_title'),
+        message: t('clans.info_message'),
+        rows: rows,
+        tone: 'info',
+        confirmText: t('clans.info_ok')
+    });
 }
 
 function buildQuestRow(quest) {
@@ -458,6 +464,11 @@ function buildMyClanScreen(info) {
     questsBtn.addEventListener('click', showQuestsScreen);
     actions.appendChild(questsBtn);
 
+    infoBtn = el('button', 'clans-btn', t('clans.info_btn'));
+    infoBtn.type = 'button';
+    infoBtn.addEventListener('click', showClanInfo);
+    actions.appendChild(infoBtn);
+
     chatBtn = el('button', 'clans-btn clans-btn-primary', t('clans.chat_btn'));
     chatBtn.type = 'button';
     chatBtn.addEventListener('click', function () {
@@ -502,15 +513,6 @@ function buildMyClanScreen(info) {
     depositBtn.addEventListener('click', depositCoins);
     depositRow.appendChild(depositBtn);
     depositBlock.appendChild(depositRow);
-
-    const withdrawRow = el('div', 'clans-toolbar');
-    withdrawBtn = el('button', 'clans-btn', t('clans.withdraw_full'));
-    withdrawBtn.type = 'button';
-    appendEnergyCost(withdrawBtn, ENERGY_COST);
-    withdrawBtn.disabled = !(Number.isInteger(clan.my_contribution) && clan.my_contribution > 0);
-    withdrawBtn.addEventListener('click', withdrawCoins);
-    withdrawRow.appendChild(withdrawBtn);
-    depositBlock.appendChild(withdrawRow);
 
     frag.appendChild(depositBlock);
 
@@ -559,6 +561,13 @@ function buildNoClanScreen(info) {
     createRow.appendChild(createBtn);
     frag.appendChild(createRow);
     frag.appendChild(el('p', 'clans-note', t('clans.create_price', { gold: fmt(CREATE_GOLD) })));
+
+    const infoRow = el('div', 'clans-toolbar');
+    infoBtn = el('button', 'clans-btn', t('clans.info_btn'));
+    infoBtn.type = 'button';
+    infoBtn.addEventListener('click', showClanInfo);
+    infoRow.appendChild(infoBtn);
+    frag.appendChild(infoRow);
 
     if (Array.isArray(info.deposits) && info.deposits.length > 0) {
         frag.appendChild(el('div', 'clans-section-head', t('clans.deposits_title')));
@@ -767,7 +776,7 @@ function resetState() {
     questsEl = null;
     depositInput = null;
     depositBtn = null;
-    withdrawBtn = null;
+    infoBtn = null;
     chatBtn = null;
     leaveBtn = null;
     dissolveBtn = null;

@@ -56,6 +56,11 @@ local make_task = function (opts)
         self.interval = interval
         self.state_path = state_path
         self.deadline = now + remaining
+
+        if opts.on_schedule then
+            opts.on_schedule(self.deadline)
+        end
+
         self.running = true
 
         logs:write("info", string.format(
@@ -78,6 +83,10 @@ local make_task = function (opts)
                 self.last_tick = os.time()
                 state.write(state_path, self.last_tick, opts.scope)
                 self.deadline = self.last_tick + interval
+
+                if opts.on_schedule then
+                    opts.on_schedule(self.deadline)
+                end
 
                 luhtp.sleep(interval * 1000)
             end

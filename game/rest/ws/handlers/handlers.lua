@@ -61,7 +61,6 @@ local clans_unban = require("rest.ws.handlers.messages.clans.unban")
 local clans_transfer = require("rest.ws.handlers.messages.clans.transfer")
 local clans_dissolve = require("rest.ws.handlers.messages.clans.dissolve")
 local clans_deposit = require("rest.ws.handlers.messages.clans.deposit")
-local clans_withdraw = require("rest.ws.handlers.messages.clans.withdraw")
 local clans_chat_send = require("rest.ws.handlers.messages.clans.chat_send")
 
 local exports = {}
@@ -139,7 +138,6 @@ exports.clans_unban = clans_unban
 exports.clans_transfer = clans_transfer
 exports.clans_dissolve = clans_dissolve
 exports.clans_deposit = clans_deposit
-exports.clans_withdraw = clans_withdraw
 exports.clans_chat_send = clans_chat_send
 
 return exports

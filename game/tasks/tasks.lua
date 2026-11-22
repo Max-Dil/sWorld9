@@ -6,6 +6,7 @@ local tick = require("tasks.works.tick")
 local stats = require("tasks.works.stats")
 local liders = require("tasks.works.liders")
 local pacts = require("tasks.works.pacts")
+local clan_maintenance = require("tasks.works.clan_maintenance")
 
 local init = function (self)
     self.unit_unlocks = unit_unlocks
@@ -26,8 +27,11 @@ local init = function (self)
     self.pacts = pacts
     self.pacts:init()
 
+    self.clan_maintenance = clan_maintenance
+    self.clan_maintenance:init()
+
     logs:write("info",
-        "[tasks/tasks.lua] Задачи запущены: unit_unlocks, build_unlocks, tick, stats, liders, pacts")
+        "[tasks/tasks.lua] Задачи запущены: unit_unlocks, build_unlocks, tick, stats, liders, pacts, clan_maintenance")
 end
 
 local close = function (self)
@@ -55,8 +59,12 @@ local close = function (self)
         self.pacts:close()
     end
 
+    if self.clan_maintenance then
+        self.clan_maintenance:close()
+    end
+
     logs:write("info",
-        "[tasks/tasks.lua] Задачи остановлены: unit_unlocks, build_unlocks, tick, stats, liders, pacts")
+        "[tasks/tasks.lua] Задачи остановлены: unit_unlocks, build_unlocks, tick, stats, liders, pacts, clan_maintenance")
 end
 
 local exports = {}

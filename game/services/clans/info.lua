@@ -3,6 +3,7 @@ local logs = require("luhtp.logs")
 local sqlite = require("db.sqlite.sqlite")
 local bonus = require("services.clans.bonus")
 local progress = require("services.clans.progress")
+local maintenance = require("services.clans.maintenance")
 
 local info = function (user_id)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id < 1 then
@@ -211,7 +212,8 @@ local info = function (user_id)
         clan = clan,
         members = members,
         quests = quests,
-        deposits = deposits
+        deposits = deposits,
+        next_maintenance_at = maintenance.next()
     }
 end
 
