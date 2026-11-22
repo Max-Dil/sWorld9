@@ -2,6 +2,7 @@
 local logs = require("luhtp.logs")
 local sqlite = require("db.sqlite.sqlite")
 local online = require("services.user.admin.online")
+local user_get_key = require("services.user.get_key")
 
 local list = function (user_id)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id < 1 then
@@ -9,6 +10,22 @@ local list = function (user_id)
             "[services/vassals/list.lua] Некорректный id лорда. user_id: %s",
                 tostring(user_id)))
         return nil, "user.id_invalid"
+    end
+
+    local total, total_err = user_get_key(user_id, "captured_territories")
+
+    if not total then
+        logs:write("error", string.format(
+            "[services/vassals/list.lua] Не удалось получить счётчик захваченных клеток лорда. user_id: %d, ошибка: %s",
+                user_id, tostring(total_err)))
+        return nil, total_err or "vassals.list_failed"
+    end
+
+    if type(total) ~= "number" or total < 0 or total % 1 ~= 0 then
+        logs:write("error", string.format(
+            "[services/vassals/list.lua] Некорректный счётчик захваченных клеток лорда. user_id: %d, captured_territories: %s",
+                user_id, tostring(total)))
+        return nil, "vassals.list_failed"
     end
 
     local stmt, err = sqlite:prepare([[
@@ -38,7 +55,6 @@ local list = function (user_id)
     stmt:bind_values(user_id, user_id)
 
     local vassals = {}
-    local total = 0
 
     for row in stmt:nrows() do
         local vassal_id = row.vassal_id
@@ -52,7 +68,6 @@ local list = function (user_id)
                 tax = 20
             end
 
-            total = total + territories
             vassals[#vassals + 1] = {
                 player_id = vassal_id,
                 username = type(row.username) == "string" and row.username or nil,

@@ -114,6 +114,18 @@ local create = function(x, y, user_id, wood, stone, iron, gold, invader_id)
             error(tx_error)
         end
 
+        if invader_id ~= nil then
+            local ok_captured, captured_err = sqlite:execute("UPDATE users SET captured_territories = captured_territories + 1 WHERE id = ?;", invader_id)
+
+            if ok_captured ~= sqlite.DONE then
+                tx_error = "grid.cell_create_failed"
+                logs:write("error",
+                    string.format("[services/grid/cell/create.lua] Ошибка обновления счётчика захваченных клеток. Invader_ID: %d, User_ID: %d, X: %d, Y: %d, ошибка: %s",
+                            invader_id, user_id, x, y, tostring(captured_err) or tostring(sqlite:errmsg())))
+                error(tx_error)
+            end
+        end
+
         local ok_spawn, spawn_err = spawn_on_create(x, y)
 
         if not ok_spawn then

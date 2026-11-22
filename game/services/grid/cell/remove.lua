@@ -36,7 +36,7 @@ local remove = function (x, y, actor_id)
             error(tx_error)
         end
 
-        local row, err = grid_get_key(x, y, "user_id, army_id, army_type, army_count", true)
+        local row, err = grid_get_key(x, y, "user_id, army_id, army_type, army_count, invader_id", true)
 
         if not row then
             tx_error = "grid.cell_remove_failed"
@@ -50,6 +50,7 @@ local remove = function (x, y, actor_id)
         local army_id = row[2]
         local army_type = row[3]
         local army_count = row[4]
+        local invader_id = row[5]
 
         local has_build = build_check(x, y)
         if has_build then
@@ -102,6 +103,18 @@ local remove = function (x, y, actor_id)
                 logs:write("error",
                     string.format("[services/grid/cell/remove.lua] Ошибка обновления счётчика клеток. user_id: %d, X: %d, Y: %d, ошибка: %s",
                         user_id, x, y, tostring(cells_err) or tostring(sqlite:errmsg())))
+                error(tx_error)
+            end
+        end
+
+        if type(invader_id) == "number" then
+            local ok_captured, captured_err = sqlite:execute("UPDATE users SET captured_territories = MAX(captured_territories - 1, 0) WHERE id = ?;", invader_id)
+
+            if ok_captured ~= sqlite.DONE then
+                tx_error = "grid.cell_remove_failed"
+                logs:write("error",
+                    string.format("[services/grid/cell/remove.lua] Ошибка обновления счётчика захваченных клеток. invader_id: %d, X: %d, Y: %d, ошибка: %s",
+                        invader_id, x, y, tostring(captured_err) or tostring(sqlite:errmsg())))
                 error(tx_error)
             end
         end

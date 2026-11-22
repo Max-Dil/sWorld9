@@ -530,6 +530,18 @@ local attack = function (x, y, tx, ty, user_id)
 
                 outcome.annexed = true
             elseif target_user_id == credit then
+                if type(target_invader_id) == "number" then
+                    local ok_old, old_err = user_set_key(target_invader_id, "captured_territories = MAX(captured_territories - 1, 0)")
+
+                    if not ok_old then
+                        tx_error = old_err or "user.update_failed"
+                        logs:write("error", string.format(
+                            "[services/grid/unit/attack.lua] Ошибка уменьшения счётчика захваченных клеток прежнего захватчика. invader_id: %d, tx: %d, ty: %d, ошибка: %s",
+                                target_invader_id, tx, ty, tostring(old_err)))
+                        error(tx_error)
+                    end
+                end
+
                 local ok_invader, invader_err = grid_set_key(tx, ty, "invader_id = NULL")
 
                 if not ok_invader then
@@ -540,6 +552,28 @@ local attack = function (x, y, tx, ty, user_id)
                     error(tx_error)
                 end
             else
+                if type(target_invader_id) == "number" and target_invader_id ~= credit then
+                    local ok_old, old_err = user_set_key(target_invader_id, "captured_territories = MAX(captured_territories - 1, 0)")
+
+                    if not ok_old then
+                        tx_error = old_err or "user.update_failed"
+                        logs:write("error", string.format(
+                            "[services/grid/unit/attack.lua] Ошибка уменьшения счётчика захваченных клеток прежнего захватчика. invader_id: %d, tx: %d, ty: %d, ошибка: %s",
+                                target_invader_id, tx, ty, tostring(old_err)))
+                        error(tx_error)
+                    end
+                end
+
+                local ok_credit, credit_err = user_set_key(credit, "captured_territories = captured_territories + 1")
+
+                if not ok_credit then
+                    tx_error = credit_err or "user.update_failed"
+                    logs:write("error", string.format(
+                        "[services/grid/unit/attack.lua] Ошибка увеличения счётчика захваченных клеток. credit: %d, tx: %d, ty: %d, ошибка: %s",
+                            credit, tx, ty, tostring(credit_err)))
+                    error(tx_error)
+                end
+
                 local ok_invader, invader_err = grid_set_key(tx, ty, "invader_id = ?", { credit })
 
                 if not ok_invader then

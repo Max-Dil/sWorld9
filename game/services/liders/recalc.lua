@@ -9,6 +9,7 @@ local unit_fields = require("services.grid.unit.fields")
 local select_columns = {
     "id",
     "count_cells",
+    "captured_territories",
     "money",
     "wood",
     "stone",
@@ -24,7 +25,6 @@ end
 local select_users = function ()
     local stmt, err = sqlite:prepare("SELECT "
         .. table.concat(select_columns, ", ")
-        .. ", (SELECT COUNT(*) FROM cells WHERE cells.invader_id = users.id) AS captured_territories"
         .. " FROM users")
 
     if not stmt then
@@ -91,9 +91,9 @@ local update_users = function (rows, buildings)
 
                 local res = sqlite:execute([[
                     UPDATE users
-                    SET captured_territories = ?, value = ?
+                    SET value = ?
                     WHERE id = ?
-                ]], territories, user_value, user_id)
+                ]], user_value, user_id)
 
                 if res ~= sqlite.DONE then
                     error(string.format("user_id: %d, ошибка: %s",
