@@ -4,6 +4,7 @@ local config = require("libs.config")
 local sqlite = require("db.sqlite.sqlite")
 local messages = require("rest.ws.modules.messages")
 local chat_cleanup = require("services.chat.cleanup")
+local profanity = require("libs.profanity")
 
 local get_cooldown = function ()
     local cooldown = config.get_number("CHAT_SEND_COOLDOWN") or 2
@@ -171,6 +172,23 @@ local send = function (user_id, message, msg_type)
         if not ok_cooldown then
             return nil, cooldown_err
         end
+    end
+
+    local filtered, hits = profanity.filter(message)
+
+    if type(filtered) ~= "string" or filtered == "" then
+        logs:write("warning", string.format(
+            "[services/chat/send.lua] Не удалось отфильтровать сообщение. user_id: %d",
+                user_id))
+        return nil, "chat.message_invalid"
+    end
+
+    message = filtered
+
+    if hits > 0 then
+        logs:write("info", string.format(
+            "[services/chat/send.lua] Сработал фильтр мата. user_id: %d, замен: %d",
+                user_id, hits))
     end
 
     local sender_name, sender_color = get_sender(user_id)

@@ -5,6 +5,7 @@ local transaction = require("services.transaction")
 local user_get_key = require("services.user.get_key")
 local insert = require("services.mail.insert")
 local settings = require("services.mail.settings")
+local profanity = require("libs.profanity")
 
 local check_cooldown = function (user_id)
     local stmt, err = sqlite:prepare([[
@@ -72,6 +73,23 @@ local chat_send = function (user_id, message)
             "[services/clans/chat_send.lua] Сообщение пустое или слишком длинное. user_id: %d, размер: %d",
                 user_id, type(body) == "string" and #body or 0))
         return nil, "clans.chat_message_invalid"
+    end
+
+    local filtered, hits = profanity.filter(body)
+
+    if type(filtered) ~= "string" or filtered == "" then
+        logs:write("warning", string.format(
+            "[services/clans/chat_send.lua] Не удалось отфильтровать сообщение. user_id: %d",
+                user_id))
+        return nil, "clans.chat_message_invalid"
+    end
+
+    body = filtered
+
+    if hits > 0 then
+        logs:write("info", string.format(
+            "[services/clans/chat_send.lua] Сработал фильтр мата. user_id: %d, замен: %d",
+                user_id, hits))
     end
 
     local ok_cooldown, cooldown_err = check_cooldown(user_id)

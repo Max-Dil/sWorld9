@@ -10,6 +10,7 @@ local conversations = require("services.mail.conversations")
 local insert = require("services.mail.insert")
 local settings = require("services.mail.settings")
 local user_get_key = require("services.user.get_key")
+local profanity = require("libs.profanity")
 
 local get_cooldown = function ()
     local cooldown = config.get_number("MAIL_SEND_COOLDOWN") or 3
@@ -95,6 +96,23 @@ local send = function (user_id, recipient, body)
         if not ok_cooldown then
             return nil, cooldown_err
         end
+    end
+
+    local filtered, hits = profanity.filter(body)
+
+    if type(filtered) ~= "string" or filtered == "" then
+        logs:write("warning", string.format(
+            "[services/mail/send.lua] Не удалось отфильтровать сообщение. user_id: %d",
+                user_id))
+        return nil, "mail.body_invalid"
+    end
+
+    body = filtered
+
+    if hits > 0 then
+        logs:write("info", string.format(
+            "[services/mail/send.lua] Сработал фильтр мата. user_id: %d, замен: %d",
+                user_id, hits))
     end
 
     local peer_id, peer_name, resolve_err = resolve(user_id, recipient)
