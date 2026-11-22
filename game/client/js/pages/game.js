@@ -332,6 +332,7 @@ document.addEventListener('DOMContentLoaded', async function () {
         const data = {
             color: cell?.user_color,
             invader_color: cell?.invader_color || null,
+            invader_id: typeof cell?.invader_id === 'number' ? cell.invader_id : null,
             own: own,
             can_build: own && cell.build_type == null,
             states: states,

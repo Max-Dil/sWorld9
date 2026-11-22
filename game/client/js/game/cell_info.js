@@ -332,10 +332,41 @@ function addDemolishButton(acts) {
     acts.appendChild(btn);
 }
 
+async function requestRevolt() {
+    if (!ctrl || !cellData || typeof cellData.invader_id !== 'number') return;
+    const confirmed = await dialogs.confirm({
+        title: text('cell.revolt_confirm_title'),
+        message: text('cell.revolt_confirm_message', { x: cellX, y: cellY }),
+        icon: buildTile(cellData),
+        tone: 'danger',
+        confirmText: text('cell.revolt_confirm_action'),
+        cost: 32
+    });
+    if (!confirmed || !ctrl) return;
+    sendCallbackMessage("grid_cell_revolt", function (err) {
+        if (!ctrl) return;
+        if (err) {
+            showNotification(err.message || text('cell.revolt_failed'), "error");
+            return;
+        }
+        showNotification(text('cell.revolt_success'), 'success');
+        close();
+        sendMessage("user_get_data");
+    }, { x: cellX, y: cellY });
+}
+
+function addRevoltButton(acts) {
+    const btn = element('button', 'ci-btn ci-btn-red', text('cell.revolt'));
+    btn.type = 'button';
+    btn.addEventListener('click', requestRevolt);
+    acts.appendChild(btn);
+}
+
 function buildActions(cell) {
     const acts = element('div', 'ci-acts');
     acts.appendChild(element('div', 'ci-label', text('cell.actions')));
     buildTimerSeconds = Number(cell.build_timer) || 0;
+    if (cell.own && typeof cell.invader_id === 'number') addRevoltButton(acts);
     if (cell.can_build) addBuildButton(acts);
     if (cell.can_recruit) addRecruitButton(acts, cell);
     if (cell.own && cell.build_name && cell.build_level_max && cell.build_level < cell.build_level_max) {

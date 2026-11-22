@@ -69,6 +69,9 @@ function chatPreview(chat) {
     if (chat.last_kind === 'attack') {
         return t('mail.attack_preview', { name: chat.peer_name || '' });
     }
+    if (chat.last_kind === 'revolt') {
+        return t('mail.revolt_preview', { name: chat.last_from_name || chat.peer_name || '' });
+    }
     if (chat.last_kind === 'pact') {
         return t('mail.pact_preview', { name: chat.last_from_name || chat.peer_name || '' });
     }
@@ -208,6 +211,21 @@ function renderMessage(msg) {
         const body = info && typeof info.x === 'number' && typeof info.y === 'number'
             ? t('mail.attack_message', { name, x: info.x, y: info.y, unit: info.unit_name || '' })
             : t('mail.attack_short', { name });
+        wrap.classList.add('mail-msg-attack');
+        wrap.appendChild(el('div', 'mail-msg-body', body));
+        wrap.appendChild(el('div', 'mail-msg-time', formatTime(msg.created_at)));
+        return wrap;
+    }
+
+    if (msg.kind === 'revolt') {
+        let info = null;
+        if (msg.data) {
+            try { info = JSON.parse(msg.data); } catch (e) { info = null; }
+        }
+        const name = msg.from_name || '';
+        const body = info && typeof info.x === 'number' && typeof info.y === 'number'
+            ? t('mail.revolt_message', { name, x: info.x, y: info.y })
+            : t('mail.revolt_short', { name });
         wrap.classList.add('mail-msg-attack');
         wrap.appendChild(el('div', 'mail-msg-body', body));
         wrap.appendChild(el('div', 'mail-msg-time', formatTime(msg.created_at)));

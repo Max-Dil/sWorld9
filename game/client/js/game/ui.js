@@ -65,6 +65,8 @@
             if (chat.classList.contains('collapsed')) {
                 chat.classList.remove('collapsed');
                 toggleIcon.textContent = 'v';
+                const msgs = document.getElementById('chat-msgs');
+                if (msgs) msgs.scrollTop = msgs.scrollHeight;
             } else {
                 chat.classList.add('collapsed');
                 toggleIcon.textContent = '^';
