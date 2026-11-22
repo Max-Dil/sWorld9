@@ -3,6 +3,7 @@ local logs = require("luhtp.logs")
 local sqlite = require("db.sqlite.sqlite")
 local transaction = require("services.transaction")
 local purge_units = require("services.clans.purge_units")
+local grid_get = require("services.grid.get")
 local messages = require("rest.ws.modules.messages")
 
 local dissolve = function (user_id)
@@ -15,6 +16,7 @@ local dissolve = function (user_id)
 
     local clan_id
     local pushes = {}
+    local purged_cells = {}
     local tx_error
 
     local tx_callback = function ()
@@ -108,16 +110,20 @@ local dissolve = function (user_id)
         end
 
         for i = 1, #member_ids do
-            local removed, rm_err = purge_units(member_ids[i][1], clan_id)
+            local ok_purge, purge_err = purge_units(member_ids[i][1], clan_id)
 
-            if removed == nil then
-                tx_error = rm_err or "clans.purge_failed"
+            if ok_purge == nil then
+                tx_error = purge_err or "clans.purge_failed"
                 error(tx_error)
             end
 
+            for j = 1, #ok_purge do
+                purged_cells[#purged_cells + 1] = ok_purge[j]
+            end
+
             logs:write("info", string.format(
-                "[services/clans/dissolve.lua] Юниты участника на территориях совкланов удалены. clan_id: %d, user_id: %d, удалено: %d",
-                    clan_id, member_ids[i][1], removed))
+                "[services/clans/dissolve.lua] Юниты участника и совкланов на территориях друг друга удалены. clan_id: %d, user_id: %d, удалено: %d",
+                    clan_id, member_ids[i][1], #ok_purge))
         end
 
         for i = 1, #member_ids do
@@ -252,6 +258,14 @@ local dissolve = function (user_id)
             "[services/clans/dissolve.lua] Роспуск не выполнен. user_id: %d, ошибка: %s",
                 user_id, tostring(tx_error or tx_err)))
         return nil, tx_error or "clans.dissolve_failed"
+    end
+
+    for i = 1, #purged_cells do
+        local cell = grid_get(purged_cells[i].x, purged_cells[i].y)
+
+        if cell then
+            messages.send_visible("cell_update", cell, purged_cells[i].x, purged_cells[i].y)
+        end
     end
 
     for i = 1, #pushes do

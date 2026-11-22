@@ -3,7 +3,10 @@ local logs = require("luhtp.logs")
 local sqlite = require("db.sqlite.sqlite")
 local transaction = require("services.transaction")
 local purge_units = require("services.clans.purge_units")
+local grid_get = require("services.grid.get")
 local messages = require("rest.ws.modules.messages")
+
+local USER_GET_DATA = { type = "user_get_data" }
 
 local kick = function (user_id, target_id)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id < 1 then
@@ -28,7 +31,7 @@ local kick = function (user_id, target_id)
     end
 
     local clan_id
-    local pushes = {}
+    local purged
     local tx_error
 
     local tx_callback = function ()
@@ -132,12 +135,14 @@ local kick = function (user_id, target_id)
 
         local conversation_id = chat_stmt:get_value(0)
 
-        local removed, rm_err = purge_units(target_id, clan_id)
+        local ok_purge, purge_err = purge_units(target_id, clan_id)
 
-        if removed == nil then
-            tx_error = rm_err or "clans.purge_failed"
+        if ok_purge == nil then
+            tx_error = purge_err or "clans.purge_failed"
             error(tx_error)
         end
+
+        purged = ok_purge
 
         if type(contribution) == "number" and contribution > 0 then
             local refund_res, refund_err = sqlite:execute([[
@@ -194,11 +199,9 @@ local kick = function (user_id, target_id)
             error(tx_error)
         end
 
-        pushes[#pushes + 1] = target_id
-
         logs:write("info", string.format(
-            "[services/clans/kick.lua] Юниты исключённого на территориях совкланов удалены. user_id: %d, clan_id: %d, удалено: %d",
-                user_id, clan_id, removed))
+            "[services/clans/kick.lua] Юниты исключённого и совкланов на территориях друг друга удалены. user_id: %d, clan_id: %d, удалено: %d",
+                user_id, clan_id, #purged))
     end
 
     local ok, tx_err = transaction("services/clans/kick.lua", tx_callback)
@@ -210,8 +213,25 @@ local kick = function (user_id, target_id)
         return nil, tx_error or "clans.kick_failed"
     end
 
-    for i = 1, #pushes do
-        messages.send(pushes[i], { type = "user_get_data" })
+    for i = 1, #purged do
+        local cell = grid_get(purged[i].x, purged[i].y)
+
+        if cell then
+            messages.send_visible("cell_update", cell, purged[i].x, purged[i].y)
+        end
+    end
+
+    messages.send(target_id, USER_GET_DATA)
+
+    local notified = { [target_id] = true }
+
+    for i = 1, #purged do
+        local owner = purged[i].army_id
+
+        if type(owner) == "number" and owner % 1 == 0 and not notified[owner] then
+            notified[owner] = true
+            messages.send(owner, USER_GET_DATA)
+        end
     end
 
     logs:write("info", string.format(
