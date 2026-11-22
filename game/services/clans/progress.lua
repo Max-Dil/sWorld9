@@ -17,7 +17,6 @@ local QUEST_ORDER = {
     "buy_cells",
     "unit_military",
     "spend_energy",
-    "deposit",
     "mine",
     "instant_sell",
     "military_build"
@@ -33,7 +32,6 @@ local REQUIREMENTS = {
     buy_cells = 15,
     unit_military = 1000,
     spend_energy = 100,
-    deposit = 10000,
     mine = 20000,
     instant_sell = 5000,
     military_build = 10
@@ -49,7 +47,6 @@ local REWARDS = {
     buy_cells = { wood = 20, stone = 30, iron = 10, gold = 0 },
     unit_military = { wood = 40, stone = 0, iron = 20, gold = 0 },
     spend_energy = { wood = 20, stone = 20, iron = 0, gold = 0 },
-    deposit = { wood = 30, stone = 15, iron = 10, gold = 0 },
     mine = { wood = 40, stone = 20, iron = 10, gold = 0 },
     instant_sell = { wood = 0, stone = 20, iron = 15, gold = 5 },
     military_build = { wood = 0, stone = 0, iron = 40, gold = 10 }
@@ -257,19 +254,32 @@ local add = function (user_id, quest_key, amount)
         ]])
 
         if not clan_stmt then
+            logs:write("error", string.format(
+                "[services/clans/progress.lua] Не удалось подготовить запрос членства. user_id: %d, ошибка: %s",
+                    user_id, tostring(clan_err or sqlite:errmsg())))
             error("clans.progress_prepare_failed")
         end
 
         clan_stmt:bind_values(user_id)
         local clan_res = clan_stmt:step()
 
-        if clan_res ~= sqlite.ROW then
+        if clan_res == sqlite.DONE then
             return
+        end
+
+        if clan_res ~= sqlite.ROW then
+            logs:write("error", string.format(
+                "[services/clans/progress.lua] Ошибка чтения членства. user_id: %d, код: %s",
+                    user_id, tostring(clan_res)))
+            error("clans.progress_execute_failed")
         end
 
         local clan_id = clan_stmt:get_value(0)
 
         if type(clan_id) ~= "number" or clan_id % 1 ~= 0 or clan_id < 1 then
+            logs:write("error", string.format(
+                "[services/clans/progress.lua] Некорректный id клана. user_id: %d, clan_id: %s",
+                    user_id, tostring(clan_id)))
             error("clans.progress_data_invalid")
         end
 
@@ -280,6 +290,9 @@ local add = function (user_id, quest_key, amount)
         ]])
 
         if not quest_stmt then
+            logs:write("error", string.format(
+                "[services/clans/progress.lua] Не удалось подготовить запрос квеста. clan_id: %d, quest_key: %s, ошибка: %s",
+                    clan_id, quest_key, tostring(quest_err or sqlite:errmsg())))
             error("clans.progress_prepare_failed")
         end
 
@@ -291,7 +304,12 @@ local add = function (user_id, quest_key, amount)
                 "[services/clans/progress.lua] Квест клана не найден. clan_id: %d, quest_key: %s",
                     clan_id, quest_key))
             return
-        elseif quest_res ~= sqlite.ROW then
+        end
+
+        if quest_res ~= sqlite.ROW then
+            logs:write("error", string.format(
+                "[services/clans/progress.lua] Ошибка чтения квеста. clan_id: %d, quest_key: %s, код: %s",
+                    clan_id, quest_key, tostring(quest_res)))
             error("clans.progress_execute_failed")
         end
 
@@ -300,6 +318,9 @@ local add = function (user_id, quest_key, amount)
 
         if type(level) ~= "number" or level % 1 ~= 0 or level < 0
             or type(progress) ~= "number" or progress < 0 then
+            logs:write("error", string.format(
+                "[services/clans/progress.lua] Некорректные данные квеста. clan_id: %d, quest_key: %s, level: %s, progress: %s",
+                    clan_id, quest_key, tostring(level), tostring(progress)))
             error("clans.progress_data_invalid")
         end
 
@@ -314,6 +335,9 @@ local add = function (user_id, quest_key, amount)
             ]], new_progress, clan_id, quest_key, level)
 
             if upd_res ~= sqlite.DONE then
+                logs:write("error", string.format(
+                    "[services/clans/progress.lua] Не удалось обновить прогресс. clan_id: %d, quest_key: %s, код: %s, ошибка: %s",
+                        clan_id, quest_key, tostring(upd_res), tostring(upd_err or sqlite:errmsg())))
                 error("clans.progress_execute_failed")
             end
 
@@ -327,6 +351,9 @@ local add = function (user_id, quest_key, amount)
         ]], clan_id, quest_key, level)
 
         if done_res ~= sqlite.DONE or sqlite:changes() ~= 1 then
+            logs:write("error", string.format(
+                "[services/clans/progress.lua] Не удалось повысить уровень квеста. clan_id: %d, quest_key: %s, уровень: %d, код: %s, ошибка: %s",
+                    clan_id, quest_key, level, tostring(done_res), tostring(done_err or sqlite:errmsg())))
             error("clans.progress_execute_failed")
         end
 

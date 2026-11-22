@@ -3,7 +3,6 @@ local logs = require("luhtp.logs")
 local sqlite = require("db.sqlite.sqlite")
 local transaction = require("services.transaction")
 local user_pay = require("services.user.pay")
-local progress = require("services.clans.progress")
 
 local deposit = function (user_id, amount)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id < 1 then
@@ -87,8 +86,6 @@ local deposit = function (user_id, amount)
                     user_id, clan_id, tostring(contrib_res), tostring(contrib_err or sqlite:errmsg())))
             error(tx_error)
         end
-
-        progress.add(user_id, "deposit", amount)
     end
 
     local ok, tx_err = transaction("services/clans/deposit.lua", tx_callback)
