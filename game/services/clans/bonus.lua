@@ -1,9 +1,9 @@
 -- game/services/clans/bonus.lua
 local THRESHOLDS = {
-    { 10000, 5 },
-    { 30000, 10 },
-    { 90000, 15 },
-    { 270000, 20 }
+    { 100000, 5 },
+    { 300000, 10 },
+    { 900000, 15 },
+    { 2700000, 20 }
 }
 
 local bonus = function (bank)
