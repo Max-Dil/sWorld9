@@ -11,6 +11,7 @@ local grid_get_key = require("services.grid.get_key")
 local grid_set_key = require("services.grid.set_key")
 local user_pay = require("services.user.pay")
 local user_set_key = require("services.user.set_key")
+local squads_bump_limit = require("services.user.squads").bump_limit
 local resource_id_type = require("states.resource.id_type")
 local cell_defense = require("services.grid.cell.defense")
 local unit_loss = require("services.grid.unit.loss")
@@ -528,6 +529,16 @@ local attack = function (x, y, tx, ty, user_id)
                     error(tx_error)
                 end
 
+                local ok_limit, limit_err = squads_bump_limit(credit)
+
+                if not ok_limit then
+                    tx_error = limit_err or "user.update_failed"
+                    logs:write("error", string.format(
+                        "[services/grid/unit/attack.lua] Ошибка пересчёта лимита отрядов при аннексии. credit: %d, tx: %d, ty: %d, ошибка: %s",
+                            credit, tx, ty, tostring(limit_err)))
+                    error(tx_error)
+                end
+
                 outcome.annexed = true
             elseif target_user_id == credit then
                 if type(target_invader_id) == "number" then
@@ -538,6 +549,16 @@ local attack = function (x, y, tx, ty, user_id)
                         logs:write("error", string.format(
                             "[services/grid/unit/attack.lua] Ошибка уменьшения счётчика захваченных клеток прежнего захватчика. invader_id: %d, tx: %d, ty: %d, ошибка: %s",
                                 target_invader_id, tx, ty, tostring(old_err)))
+                        error(tx_error)
+                    end
+
+                    local ok_limit, limit_err = squads_bump_limit(target_invader_id)
+
+                    if not ok_limit then
+                        tx_error = limit_err or "user.update_failed"
+                        logs:write("error", string.format(
+                            "[services/grid/unit/attack.lua] Ошибка пересчёта лимита отрядов при возврате клетки. invader_id: %d, tx: %d, ty: %d, ошибка: %s",
+                                target_invader_id, tx, ty, tostring(limit_err)))
                         error(tx_error)
                     end
                 end
@@ -562,6 +583,16 @@ local attack = function (x, y, tx, ty, user_id)
                                 target_invader_id, tx, ty, tostring(old_err)))
                         error(tx_error)
                     end
+
+                    local ok_old_limit, old_limit_err = squads_bump_limit(target_invader_id)
+
+                    if not ok_old_limit then
+                        tx_error = old_limit_err or "user.update_failed"
+                        logs:write("error", string.format(
+                            "[services/grid/unit/attack.lua] Ошибка пересчёта лимита отрядов прежнего захватчика. invader_id: %d, tx: %d, ty: %d, ошибка: %s",
+                                target_invader_id, tx, ty, tostring(old_limit_err)))
+                        error(tx_error)
+                    end
                 end
 
                 local ok_credit, credit_err = user_set_key(credit, "captured_territories = captured_territories + 1")
@@ -571,6 +602,16 @@ local attack = function (x, y, tx, ty, user_id)
                     logs:write("error", string.format(
                         "[services/grid/unit/attack.lua] Ошибка увеличения счётчика захваченных клеток. credit: %d, tx: %d, ty: %d, ошибка: %s",
                             credit, tx, ty, tostring(credit_err)))
+                    error(tx_error)
+                end
+
+                local ok_credit_limit, credit_limit_err = squads_bump_limit(credit)
+
+                if not ok_credit_limit then
+                    tx_error = credit_limit_err or "user.update_failed"
+                    logs:write("error", string.format(
+                        "[services/grid/unit/attack.lua] Ошибка пересчёта лимита отрядов при захвате. credit: %d, tx: %d, ty: %d, ошибка: %s",
+                            credit, tx, ty, tostring(credit_limit_err)))
                     error(tx_error)
                 end
 

@@ -5,6 +5,7 @@ local unit_check = require("services.grid.unit.check")
 local unit_fields = require("services.grid.unit.fields")
 local transaction = require("services.transaction")
 local unit_limit = require("states.unit.limit")
+local squads_sub = require("services.user.squads").sub
 local user_set_key = require("services.user.set_key")
 
 local remove = function (x, y)
@@ -80,6 +81,18 @@ local remove = function (x, y)
                 string.format("[services/grid/unit/remove.lua] Ошибка удаления армии. X: %d, Y: %d, ошибка: %s",
                     x, y, tostring(sqlite:errmsg())))
             error(tx_error)
+        end
+
+        if user_id then
+            local ok_squads, squads_err = squads_sub(user_id)
+
+            if not ok_squads then
+                tx_error = "Ошибка обновления счётчика отрядов"
+                logs:write("error",
+                    string.format("[services/grid/unit/remove.lua] Ошибка уменьшения счётчика отрядов. user_id: %d, X: %d, Y: %d, ошибка: %s",
+                        user_id, x, y, tostring(squads_err)))
+                error(tx_error)
+            end
         end
 
         local count_col = army_type and unit_fields.columns[army_type]

@@ -7,7 +7,8 @@ const LIMIT_FIELDS = {
     stone: 'limit_resources',
     iron: 'limit_resources',
     gold: 'limit_resources',
-    military: 'limit_military'
+    military: 'limit_military',
+    count_squads: 'limit_squads'
 };
 
 const COUNT_IDS = {
@@ -51,7 +52,7 @@ function getStateValues(collection) {
 function getBarNames(states) {
     if (barNames) return barNames;
     const names = getStateValues(states.resource?.id_type);
-    names.push('energy', 'military');
+    names.push('energy', 'military', 'count_squads');
     barNames = names;
     return barNames;
 }

@@ -7,6 +7,8 @@ local build_check = require("services.grid.build.check")
 local build_demolish = require("services.grid.build.demolish")
 local unit_fields = require("services.grid.unit.fields")
 local unit_limit = require("states.unit.limit")
+local squads_sub = require("services.user.squads").sub
+local squads_bump_limit = require("services.user.squads").bump_limit
 local grid_get_key = require("services.grid.get_key")
 local cell_check = require("services.grid.cell.check")
 
@@ -93,6 +95,16 @@ local remove = function (x, y, actor_id)
                     end
                 end
             end
+
+            local ok_squads, squads_err = squads_sub(army_id)
+
+            if not ok_squads then
+                tx_error = "Ошибка обновления счётчика отрядов"
+                logs:write("error",
+                    string.format("[services/grid/cell/remove.lua] Ошибка уменьшения счётчика отрядов. army_id: %d, X: %d, Y: %d, ошибка: %s",
+                        army_id, x, y, tostring(squads_err)))
+                error(tx_error)
+            end
         end
 
         if user_id then
@@ -105,6 +117,16 @@ local remove = function (x, y, actor_id)
                         user_id, x, y, tostring(cells_err) or tostring(sqlite:errmsg())))
                 error(tx_error)
             end
+
+            local ok_limit, limit_err = squads_bump_limit(user_id)
+
+            if not ok_limit then
+                tx_error = "grid.cell_remove_failed"
+                logs:write("error",
+                    string.format("[services/grid/cell/remove.lua] Ошибка пересчёта лимита отрядов. user_id: %d, X: %d, Y: %d, ошибка: %s",
+                        user_id, x, y, tostring(limit_err)))
+                error(tx_error)
+            end
         end
 
         if type(invader_id) == "number" then
@@ -115,6 +137,16 @@ local remove = function (x, y, actor_id)
                 logs:write("error",
                     string.format("[services/grid/cell/remove.lua] Ошибка обновления счётчика захваченных клеток. invader_id: %d, X: %d, Y: %d, ошибка: %s",
                         invader_id, x, y, tostring(captured_err) or tostring(sqlite:errmsg())))
+                error(tx_error)
+            end
+
+            local ok_limit, limit_err = squads_bump_limit(invader_id)
+
+            if not ok_limit then
+                tx_error = "grid.cell_remove_failed"
+                logs:write("error",
+                    string.format("[services/grid/cell/remove.lua] Ошибка пересчёта лимита отрядов захватчика. invader_id: %d, X: %d, Y: %d, ошибка: %s",
+                        invader_id, x, y, tostring(limit_err)))
                 error(tx_error)
             end
         end

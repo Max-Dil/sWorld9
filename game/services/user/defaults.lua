@@ -21,6 +21,9 @@ local defaults = {
     count_cells = 0,
     ideology = 1,
 
+    count_squads = 0,
+    limit_squads = 1,
+
     count_unit = 0,
     count_tank = 0,
     count_artillery = 0,

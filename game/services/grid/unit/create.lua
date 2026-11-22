@@ -8,6 +8,7 @@ local transaction = require("services.transaction")
 local grid_set_key = require("services.grid.set_key")
 local user_get_key = require("services.user.get_key")
 local user_set_key = require("services.user.set_key")
+local squads_check_add = require("services.user.squads").check_add
 
 local create = function (x, y, army_type, army_count, user_id)
     if type(x) ~= "number" or x % 1 ~= 0 then
@@ -88,6 +89,18 @@ local create = function (x, y, army_type, army_count, user_id)
 
     local tx_error
     local tx_callback = function ()
+        if not is_merge then
+            local ok_squads, squads_err = squads_check_add(user_id)
+
+            if not ok_squads then
+                tx_error = squads_err or "unit.squads_limit"
+                logs:write("warning",
+                    string.format("[services/grid/unit/create.lua] Лимит отрядов не позволяет создать новый отряд. user_id: %d, X: %d, Y: %d, ошибка: %s",
+                        user_id, x, y, tostring(squads_err)))
+                error(tx_error)
+            end
+        end
+
         local ok_set, set_err = grid_set_key(x, y, "army_id = ?, army_type = ?, army_count = ?",
             { user_id, army_type, final_count })
 

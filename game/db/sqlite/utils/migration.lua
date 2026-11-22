@@ -47,6 +47,9 @@ local migration = function (sqlite)
             count_cells               INTEGER,
             ideology                  INTEGER, -- номер идеологии
 
+            count_squads              INTEGER NOT NULL DEFAULT 0, -- количество отрядов
+            limit_squads              INTEGER NOT NULL DEFAULT 1, -- лимит отрядов, четверть от клеток, минимум 1
+
             captured_territories      INTEGER NOT NULL DEFAULT 0, -- количество захваченных чужих клеток
             value                     INTEGER NOT NULL DEFAULT 0, -- ценность страны для лидерборда
 

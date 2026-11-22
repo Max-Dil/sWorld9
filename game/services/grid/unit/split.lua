@@ -5,6 +5,7 @@ local transaction = require("services.transaction")
 local grid_get_key = require("services.grid.get_key")
 local grid_set_key = require("services.grid.set_key")
 local user_pay_energy = require("services.user.energy")
+local squads_check_add = require("services.user.squads").check_add
 local member_clan = require("services.clans.member_clan")
 
 local directions = {
@@ -167,6 +168,16 @@ local split = function (x, y, amount, user_id)
     local tx_error
 
     local tx_callback = function ()
+        local ok_squads, squads_err = squads_check_add(user_id)
+
+        if not ok_squads then
+            tx_error = squads_err or "unit.squads_limit"
+            logs:write("warning", string.format(
+                "[services/grid/unit/split.lua] Лимит отрядов не позволяет разделить отряд. user_id: %d, x: %d, y: %d, amount: %d, ошибка: %s",
+                    user_id, x, y, amount, tostring(squads_err)))
+            error(tx_error)
+        end
+
         local ok_energy, energy_err = user_pay_energy(user_id, 1)
 
         if not ok_energy then

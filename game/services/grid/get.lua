@@ -38,9 +38,9 @@ local get = function (x, y)
                     owner_clan.name || char(10) || COALESCE(cities.city_name || ' (' || owner.username || ')', cities.city_name)
                 ELSE COALESCE(cities.city_name || ' (' || owner.username || ')', cities.city_name)
             END AS city_name,
-            COALESCE(owner_clan.color, owner.color)   AS user_color,
-            COALESCE(invader_clan.color, invader.color) AS invader_color,
-            COALESCE(army_clan.color, army.color)     AS army_color
+            owner.color   AS user_color,
+            invader.color AS invader_color,
+            army.color    AS army_color
         FROM cells
         LEFT JOIN users  owner   ON owner.id   = cells.user_id
         LEFT JOIN users  invader ON invader.id = cells.invader_id
