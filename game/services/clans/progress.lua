@@ -4,9 +4,8 @@ local sqlite = require("db.sqlite.sqlite")
 local transaction = require("services.transaction")
 local user_fields = require("services.user.fields")
 local resource_type_id = require("states.resource.type_id")
+local resource_id_type = require("states.resource.id_type")
 local messages = require("rest.ws.modules.messages")
-
-local RESOURCE_NAMES = { "wood", "stone", "iron", "gold" }
 
 local QUEST_ORDER = {
     "damage",
@@ -72,8 +71,8 @@ local quest_row = function (quest_key, level, progress)
     local base_reward = REWARDS[quest_key]
     local rewards = {}
 
-    for i = 1, #RESOURCE_NAMES do
-        local name = RESOURCE_NAMES[i]
+    for resource_id = 0, resource_type_id.gold do
+        local name = resource_id_type[resource_id]
         rewards[name] = math.floor((base_reward[name] or 0) * factor)
     end
 
@@ -104,8 +103,6 @@ local init_quests = function (clan_id)
 
     return true
 end
-
-local RESOURCE_INDEX = { wood = 0, stone = 1, iron = 2, gold = 3 }
 
 local pay_rewards = function (clan_id, quest_key, level, pushes)
     local factor = scale(level)
@@ -168,12 +165,12 @@ local pay_rewards = function (clan_id, quest_key, level, pushes)
             local reward_clauses = {}
             local reward_values = {}
 
-            for r = 1, #RESOURCE_NAMES do
-                local name = RESOURCE_NAMES[r]
+            for resource_id = 0, resource_type_id.gold do
+                local name = resource_id_type[resource_id]
                 local reward = math.floor((base_reward[name] or 0) * factor)
 
                 if reward > 0 then
-                    local have = warehouse_stmt:get_value(RESOURCE_INDEX[name])
+                    local have = warehouse_stmt:get_value(resource_id)
                     local limit = warehouse_stmt:get_value(4)
 
                     if type(have) == "number" and have >= 0
@@ -187,7 +184,7 @@ local pay_rewards = function (clan_id, quest_key, level, pushes)
                                 add_value = space
                             end
 
-                            local clause = resource_type_id[name] and user_fields.add[resource_type_id[name]]
+                            local clause = user_fields.add[resource_id]
 
                             if add_value > 0 and clause then
                                 reward_clauses[#reward_clauses + 1] = clause

@@ -23,11 +23,11 @@ local search = function (result, data, ws)
         return
     end
 
-    result.data = res
+    result.data = { players = res }
 
     logs:write("info", string.format(
         "[rest/ws/handlers/messages/pacts/search.lua] Поиск игроков выполнен. user_id: %d, найдено: %d",
-            user_id, #res.players))
+            user_id, #res))
 end
 
 return search

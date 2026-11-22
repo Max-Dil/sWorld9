@@ -262,9 +262,7 @@ local dissolve = function (user_id)
         "[services/clans/dissolve.lua] Клан распущен. user_id: %d, clan_id: %d",
             user_id, clan_id))
 
-    return {
-        clan_id = clan_id
-    }
+    return clan_id
 end
 
 return dissolve

@@ -27,7 +27,7 @@ local join = function (result, data, ws)
 
     logs:write("info", string.format(
         "[rest/ws/handlers/messages/clans/join.lua] Игрок вступил в клан. user_id: %d, clan_id: %d",
-            user_id, res.clan_id))
+            user_id, res))
 end
 
 return join

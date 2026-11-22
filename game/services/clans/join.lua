@@ -184,9 +184,7 @@ local join = function (user_id, clan_id)
         "[services/clans/join.lua] Игрок вступил в клан. user_id: %d, clan_id: %d",
             user_id, clan_id))
 
-    return {
-        clan_id = clan_id
-    }
+    return clan_id
 end
 
 return join

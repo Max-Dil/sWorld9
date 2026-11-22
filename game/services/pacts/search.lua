@@ -64,9 +64,7 @@ local search = function (user_id, name)
         "[services/pacts/search.lua] Поиск выполнен. user_id: %d, запрос: %s, найдено: %d",
             user_id, name, total))
 
-    return {
-        players = players
-    }
+    return players
 end
 
 return search

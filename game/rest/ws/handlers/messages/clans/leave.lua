@@ -27,7 +27,7 @@ local leave = function (result, _, ws)
 
     logs:write("info", string.format(
         "[rest/ws/handlers/messages/clans/leave.lua] Игрок вышел из клана. user_id: %d, clan_id: %d",
-            user_id, res.clan_id))
+            user_id, res))
 end
 
 return leave

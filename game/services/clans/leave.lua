@@ -124,9 +124,7 @@ local leave = function (user_id)
         "[services/clans/leave.lua] Игрок вышел из клана. user_id: %d, clan_id: %d",
             user_id, clan_id))
 
-    return {
-        clan_id = clan_id
-    }
+    return clan_id
 end
 
 return leave
