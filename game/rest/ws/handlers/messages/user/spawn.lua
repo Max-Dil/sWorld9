@@ -50,12 +50,30 @@ local spawn = function (result, data, ws)
         string.format("[rest/ws/handlers/messages/user/spawn.lua] Игрок заспавнен. user_id: %d, X: %d, Y: %d, освобождено клеток: %d",
             user_id, x, y, #released))
 
-    -- TODO: здесь сделать local cell + if
-    messages.send_visible("cell_update", grid_get(x, y), x, y)
-    messages.send_visible("cell_update", grid_get(x - 1, y), x - 1, y)
-    messages.send_visible("cell_update", grid_get(x, y - 1), x, y - 1)
-    messages.send_visible("cell_update", grid_get(x + 1, y), x + 1, y)
-    messages.send_visible("cell_update", grid_get(x, y + 1), x, y + 1)
+    local cell = grid_get(x, y)
+    if cell then
+        messages.send_visible("cell_update", grid_get(x, y), x, y)
+    end
+
+    cell = grid_get(x - 1, y)
+    if cell then
+        messages.send_visible("cell_update", grid_get(x - 1, y), x - 1, y)
+    end
+
+    cell = grid_get(x, y - 1)
+    if cell then
+        messages.send_visible("cell_update", grid_get(x, y - 1), x, y - 1)
+    end
+
+    cell = grid_get(x + 1, y)
+    if cell then
+        messages.send_visible("cell_update", grid_get(x + 1, y), x + 1, y)
+    end
+
+    cell = grid_get(x, y + 1)
+    if cell then
+        messages.send_visible("cell_update", grid_get(x, y + 1), x, y + 1)
+    end
 
     for i = 1, #released do
         local cell_data = grid_get(released[i].x, released[i].y)

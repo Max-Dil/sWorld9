@@ -35,11 +35,7 @@ local price = function (result, data, ws)
         return
     end
 
-    result.data = {
-        user_id = target_user_id,
-        username = target_name,
-        cost = cost
-    } -- TODO: экономим gc, проверить какие данные реально нужны клиенту
+    result.data = cost
 end
 
 return price

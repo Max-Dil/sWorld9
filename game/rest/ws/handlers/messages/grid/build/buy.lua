@@ -115,8 +115,6 @@ local buy = function (result, data, ws)
     logs:write("info",
         string.format("[rest/ws/handlers/messages/grid/build/buy.lua] Здание построено. user_id: %d, X: %d, Y: %d, build_type: %d",
             user_id, x, y, build_type))
-
-    result.data = { x = x, y = y } -- TODO: экономим gc, проверить нужны ли вообще эти данные на клиенте
 end
 
 return buy

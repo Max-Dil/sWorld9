@@ -191,7 +191,7 @@ async function sellInstant() {
     setEnabled(instantSellBtn, false);
     try {
         const response = await sendAsyncMessage('market_instant_sell', amounts);
-        const earned = response && response.data ? response.data.earned : 0;
+        const earned = response && response.data || 0;
         showNotification(t('market.instant_earned', { count: fmt(earned) }), 'success');
         for (let i = 0; i < RESOURCES.length; i++) {
             const row = instantRows.get(RESOURCES[i].key);

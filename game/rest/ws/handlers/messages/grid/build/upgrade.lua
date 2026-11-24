@@ -134,8 +134,6 @@ local upgrade = function (result, data, ws)
     logs:write("info",
         string.format("[rest/ws/handlers/messages/grid/build/upgrade.lua] Улучшение здания выполнено. user_id: %d, X: %d, Y: %d",
             user_id, x, y))
-
-    result.data = { x = x, y = y } -- TODO: экономим gc, проверить нужны ли вообще эти данные на клиенте
 end
 
 return upgrade

@@ -44,10 +44,9 @@ local send = function (result, data, ws)
     result.data = {
         conversation_id = conversation_id,
         peer_id = peer_id,
-        cost = cost,
         message_id = message_id,
         created_at = created_at
-    } -- TODO: экономим gc, проверить какие данные реально нужны клиенту
+    }
 end
 
 return send

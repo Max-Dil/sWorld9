@@ -51,11 +51,6 @@ local tax = function (result, data, ws)
         return
     end
 
-    result.data = {
-        vassal_id = vassal_id,
-        tax = tax_value
-    } -- TODO: экономия gc, проверить какие данные реально нужны клиенту
-
     logs:write("info", string.format(
         "[rest/ws/handlers/messages/vassals/tax.lua] Налог вассала изменён. user_id: %d, vassal_id: %d, tax: %d",
             user_id, vassal_id, tax_value))

@@ -23,7 +23,7 @@ local search = function (result, data, ws)
         return
     end
 
-    result.data = { players = res } -- TODO: экономим gc, возращаем без создания таблицы
+    result.data = res
 
     logs:write("info", string.format(
         "[rest/ws/handlers/messages/pacts/search.lua] Поиск игроков выполнен. user_id: %d, найдено: %d",

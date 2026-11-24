@@ -397,8 +397,8 @@ async function loadChatPrice(peerId) {
     if (peerId == null) return;
     try {
         const response = await sendAsyncMessage('mail_price', { recipient: peerId });
-        const data = response.data || {};
-        chatPrice.textContent = t('mail.cost_value', { cost: data.cost != null ? data.cost : '—' });
+        const cost = response.data;
+        chatPrice.textContent = t('mail.cost_value', { cost: cost != null ? cost : '—' });
         chatPrice.hidden = false;
     } catch (err) {
         chatPrice.hidden = true;
@@ -564,8 +564,8 @@ async function loadComposePrice(userId) {
     if (userId == null) return;
     try {
         const response = await sendAsyncMessage('mail_price', { recipient: userId });
-        const data = response.data || {};
-        composePrice.textContent = t('mail.cost_value', { cost: data.cost != null ? data.cost : '—' });
+        const cost = response.data;
+        composePrice.textContent = t('mail.cost_value', { cost: cost != null ? cost : '—' });
     } catch (err) {
         composePrice.textContent = '';
     }

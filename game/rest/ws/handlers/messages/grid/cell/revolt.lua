@@ -31,7 +31,11 @@ local handle = function (result, data, ws)
         return
     end
 
-    messages.send_visible("cell_update", grid_get(x, y), x, y) -- TODO: сделать local cell + if
+    local cell = grid_get(x, y)
+
+    if cell then
+        messages.send_visible("cell_update", grid_get(x, y), x, y)
+    end
 
     local revolter_name = type(ws.username) == "string" and ws.username or tostring(user_id)
     local ok_notify, notify_err = mail_revolt_notify(user_id, invader_id, revolter_name, x, y)
@@ -41,8 +45,6 @@ local handle = function (result, data, ws)
             string.format("[rest/ws/handlers/messages/grid/cell/revolt.lua] Не удалось отправить уведомление о восстании. user_id: %d, invader_id: %d, ошибка: %s",
                 user_id, invader_id, tostring(notify_err)))
     end
-
-    result.data = { x = x, y = y } -- TODO: экономим gc, проверить нужны ли вообще эти данные на клиенте
 end
 
 return handle

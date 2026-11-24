@@ -144,19 +144,9 @@ local attack = function (result, data, ws)
     notify_defender(user_id, outcome.army_owner_id, attacker_username, tx, ty, unit_name, mailed)
 
     result.data = {
-        x = tx,
-        y = ty,
-        kind = outcome.attack_kind,
         captured = outcome.captured or false,
-        annexed = outcome.annexed or false,
         cell_removed = outcome.cell_removed or false,
-        counter = outcome.counter or false,
-        attacker_died = outcome.attacker_died or false,
-        defender_died = outcome.defender_died or false,
-        attacker_count = outcome.attacker_count,
-        defender_count = outcome.defender_count,
-        defense_damage = outcome.defense_damage,
-    } -- TODO: экономим gc, проверить что из этого реально нужно клиенту
+    }
 end
 
 return attack

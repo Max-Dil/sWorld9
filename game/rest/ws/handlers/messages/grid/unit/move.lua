@@ -51,10 +51,17 @@ local move = function (result, data, ws)
         string.format("[rest/ws/handlers/messages/grid/unit/move.lua] Перемещение выполнено. user_id: %d, X: %d, Y: %d, TX: %d, TY: %d",
             user_id, x, y, tx, ty))
 
-    messages.send_visible("cell_update", grid_get(x, y), x, y) -- TODO: сделать local cell + if
-    messages.send_visible("cell_update", grid_get(tx, ty), tx, ty) -- TODO: сделать local cell + if
+    local cell = grid_get(x, y)
 
-    result.data = { x = tx, y = ty } -- TODO: экономим gc, проверить нужны ли вообще эти данные на клиенте
+    if cell then
+        messages.send_visible("cell_update", grid_get(x, y), x, y)
+    end
+
+    local target_cell = grid_get(tx, ty)
+
+    if target_cell then
+        messages.send_visible("cell_update", grid_get(tx, ty), tx, ty)
+    end
 end
 
 return move

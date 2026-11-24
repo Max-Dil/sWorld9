@@ -129,7 +129,7 @@ async function runSearch() {
 
     try {
         const response = await sendAsyncMessage('pact_search', { name: name.slice(0, MAX_NAME) });
-        const players = response && response.data && Array.isArray(response.data.players) ? response.data.players : [];
+        const players = response && Array.isArray(response.data) ? response.data : [];
         searchResultsEl.replaceChildren();
 
         if (!players.length) {
