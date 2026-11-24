@@ -1,0 +1,131 @@
+/* client/css/game/quests.css */
+.quests-screen {
+    padding: 12px 16px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 220px;
+}
+
+.quests-section {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.quests-section-head {
+    padding: 2px 0;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+}
+
+.quests-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.quests-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 10px;
+    background: var(--btn-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--r-sm);
+}
+
+.quests-row-daily {
+    border-color: rgba(124, 196, 255, 0.35);
+}
+
+.quests-row-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.quests-row-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.quests-row-level {
+    font-size: 11px;
+    color: var(--text-dim);
+    white-space: nowrap;
+}
+
+.quests-row-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+.quests-bar {
+    height: 6px;
+    border-radius: 3px;
+    background: var(--bar-bg);
+    overflow: hidden;
+}
+
+.quests-bar-fill {
+    height: 100%;
+    background: var(--bar-fill);
+}
+
+.quests-row-daily .quests-bar-fill {
+    background: rgba(124, 196, 255, 0.7);
+}
+
+.quests-btn {
+    min-height: 30px;
+    padding: 0 12px;
+    background: var(--btn-bg);
+    border: 1px solid var(--btn-border);
+    border-radius: var(--r-sm);
+    color: var(--btn-text);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background 150ms ease, color 150ms ease;
+}
+
+.quests-btn:hover {
+    background: var(--btn-hover);
+    color: var(--text);
+}
+
+.quests-btn:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
+.quests-btn-primary {
+    background: rgba(124, 196, 255, 0.15);
+    border-color: rgba(124, 196, 255, 0.35);
+    color: var(--text);
+}
+
+.quests-btn-primary:hover {
+    background: rgba(124, 196, 255, 0.25);
+}
+
+.quests-empty {
+    font-size: 12px;
+    color: var(--text-dim);
+    padding: 8px 0;
+}
+
+.quests-daily-timer {
+    font-size: 11px;
+    color: var(--text-dim);
+}

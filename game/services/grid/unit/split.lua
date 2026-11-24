@@ -7,6 +7,7 @@ local grid_set_key = require("services.grid.set_key")
 local user_pay_energy = require("services.user.energy")
 local squads_check_add = require("services.user.squads").check_add
 local member_clan = require("services.clans.member_clan")
+local quest_progress = require("services.quests.progress")
 
 local directions = {
     { 1, 0 },
@@ -225,6 +226,8 @@ local split = function (x, y, amount, user_id)
     logs:write("info", string.format(
         "[services/grid/unit/split.lua] Отряд разделён. user_id: %d, x: %d, y: %d, tx: %d, ty: %d, amount: %d, army_type: %d",
             user_id, x, y, target_x, target_y, amount, army_type))
+
+    quest_progress.add(user_id, "split_unit", 1)
 
     return true, target_x, target_y
 end

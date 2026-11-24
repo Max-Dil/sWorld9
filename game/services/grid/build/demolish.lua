@@ -9,6 +9,7 @@ local user_fields = require("services.user.fields")
 local user_set_key = require("services.user.set_key")
 local transaction = require("services.transaction")
 local progress = require("services.clans.progress")
+local quest_progress = require("services.quests.progress")
 
 local demolish = function (x, y, actor_id)
     if type(x) ~= "number" or x % 1 ~= 0 then
@@ -104,6 +105,8 @@ local demolish = function (x, y, actor_id)
         end
 
         progress.add(actor_id or user_id, "demolish", 1)
+
+        quest_progress.add(actor_id or user_id, "demolish_any", 1)
 
         logs:write("info",
             string.format("[services/grid/build/demolish.lua] Здание снесено с возвратом %d%% стоимости. user_id: %s, build_type: %s, build_level: %s, X: %d, Y: %d",

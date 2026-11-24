@@ -29,6 +29,7 @@ import { openVassals } from '/js/game/vassals.js';
 import { openMarket } from '/js/game/market.js';
 import { openPacts } from '/js/game/pacts.js';
 import { openClans } from '/js/game/clans.js';
+import { openQuests, onQuestPush } from '/js/game/quests.js';
 import { initChat, onChatPush } from '/js/game/chat.js';
 
 replaceNativeDialogs();
@@ -770,6 +771,15 @@ document.addEventListener('DOMContentLoaded', async function () {
         settingsBtn.addEventListener('click', openSettings);
     }
 
+    const questsBtn = document.getElementById('btn-quests');
+    if (questsBtn) {
+        questsBtn.addEventListener('click', function () {
+            openQuests();
+            const moreMenu = document.getElementById('dropdown-more');
+            if (moreMenu) moreMenu.classList.remove('active');
+        });
+    }
+
     const marketBtn = document.getElementById('btn-market');
     if (marketBtn) {
         marketBtn.addEventListener('click', function () {
@@ -955,6 +965,15 @@ document.addEventListener('DOMContentLoaded', async function () {
 
                 case "chat_system":
                     onChatPush(data.data, true);
+                    break;
+
+                case "quest_completed":
+                    onQuestPush();
+                    showNotification(i18n.t('quests.completed'), "success");
+                    break;
+
+                case "quests_update":
+                    onQuestPush();
                     break;
 
                 default:

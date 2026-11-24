@@ -8,6 +8,7 @@ local user_set_key = require("services.user.set_key")
 local user_fields = require("services.user.fields")
 local transaction = require("services.transaction")
 local progress = require("services.clans.progress")
+local quest_progress = require("services.quests.progress")
 
 local names = { "wood", "stone", "iron", "gold" }
 
@@ -116,6 +117,12 @@ local instant_sell = function (user_id, amounts)
     end
 
     progress.add(user_id, "instant_sell", pieces)
+
+    for name, value in pairs(need) do
+        quest_progress.add(user_id, "instant_sell_" .. name, value)
+    end
+
+    quest_progress.add(user_id, "instant_sell_any", pieces)
 
     local parts = {}
     for name, value in pairs(need) do

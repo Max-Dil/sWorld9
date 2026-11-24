@@ -48,6 +48,12 @@ function setSetting(key, value) {
     current[key] = value;
     persist();
     syncControls();
+
+    if (key === 'graphics' && value === 'pixel') {
+        import('/js/game/websockets.js').then(({ sendAsyncMessage }) => {
+            sendAsyncMessage('quests_pixel', {}).catch(() => { });
+        });
+    }
 }
 
 function syncToggleGroup(group, value, parse) {

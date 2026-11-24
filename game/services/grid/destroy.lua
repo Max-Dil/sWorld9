@@ -10,6 +10,7 @@ local user_get_key = require("services.user.get_key")
 local user_set_key = require("services.user.set_key")
 local user_pay_energy = require("services.user.energy")
 local transaction = require("services.transaction")
+local quest_progress = require("services.quests.progress")
 
 local destroy = function (user_id, x, y)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 then
@@ -141,6 +142,8 @@ local destroy = function (user_id, x, y)
     logs:write("info",
         string.format("[services/grid/destroy.lua] Клетка уничтожена. user_id: %d, X: %d, Y: %d",
             user_id, x, y))
+
+    quest_progress.add(user_id, "destroy_cell", 1)
 
     return true
 end

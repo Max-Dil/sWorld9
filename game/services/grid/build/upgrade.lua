@@ -7,6 +7,9 @@ local grid_set_key = require("services.grid.set_key")
 local build_limits = require("services.grid.build.limits")
 local build_price = require("services.grid.build.price")
 local progress = require("services.clans.progress")
+local quest_progress = require("services.quests.progress")
+local quest_defs = require("states.quests.defs")
+local build_type_id = require("states.build.type_id")
 
 local upgrade = function (x, y)
     if type(x) ~= "number" or x % 1 ~= 0 then
@@ -100,6 +103,18 @@ local upgrade = function (x, y)
         end
 
         progress.add(user_id, "upgrade", 1)
+
+        quest_progress.add(user_id, "upgrade_any", 1)
+
+        if build_type == build_type_id.capital then
+            quest_progress.add(user_id, "upgrade_capital", 1)
+        else
+            local quest_key = quest_defs.upgrade_quest_by_type[build_type]
+
+            if quest_key then
+                quest_progress.add(user_id, quest_key, 1)
+            end
+        end
     end
 
     local ok, err = transaction("services/grid/build/upgrade.lua", tx_callback)

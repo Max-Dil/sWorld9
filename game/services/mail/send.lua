@@ -11,6 +11,7 @@ local insert = require("services.mail.insert")
 local settings = require("services.mail.settings")
 local user_get_key = require("services.user.get_key")
 local profanity = require("libs.profanity")
+local quest_progress = require("services.quests.progress")
 
 local get_cooldown = function ()
     local cooldown = config.get_number("MAIL_SEND_COOLDOWN") or 3
@@ -218,6 +219,8 @@ local send = function (user_id, recipient, body)
     logs:write("info", string.format(
         "[services/mail/send.lua] Сообщение отправлено. user_id: %d, peer_id: %d, conversation_id: %d, cost: %d",
             user_id, peer_id, tx_result.conversation_id, cost))
+
+    quest_progress.add(user_id, "private_message", 1)
 
     return tx_result.conversation_id, peer_id, cost, tx_result.message_id, tx_result.created_at
 end

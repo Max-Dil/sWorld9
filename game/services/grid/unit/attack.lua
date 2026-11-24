@@ -23,6 +23,7 @@ local build_type_id = require("states.build.type_id")
 local pact_blocked = require("services.pacts.blocked")
 local clan_blocked = require("services.clans.blocked")
 local progress = require("services.clans.progress")
+local quest_progress = require("services.quests.progress")
 
 local has_ability = function (army_type, ability)
     local abilities = unit_ability[army_type]
@@ -421,6 +422,7 @@ local attack = function (x, y, tx, ty, user_id)
                 end
 
                 progress.add(user_id, "destroy_units", target_army_count)
+                quest_progress.add_kill(user_id, target_army_type, target_army_count)
             end
 
             local ok_rm, rm_err = grid_remove(tx, ty, user_id)
@@ -432,6 +434,8 @@ local attack = function (x, y, tx, ty, user_id)
                         tx, ty, tostring(rm_err)))
                 error(tx_error)
             end
+
+            quest_progress.add(user_id, "destroy_cell", 1)
 
             outcome.cell_removed = true
             outcome.defender_died = target_has_army
@@ -505,6 +509,7 @@ local attack = function (x, y, tx, ty, user_id)
 
                 if type(target_user_id) == "number" and target_user_id % 1 == 0 then
                     progress.add(target_user_id, "destroy_units", losses)
+                    quest_progress.add_kill(target_user_id, army_type, losses)
                 end
             end
 
@@ -572,6 +577,8 @@ local attack = function (x, y, tx, ty, user_id)
                             tx, ty, credit, tostring(invader_err)))
                     error(tx_error)
                 end
+
+                quest_progress.add(user_id, "revolt_cells", 1)
             else
                 if type(target_invader_id) == "number" and target_invader_id ~= credit then
                     local ok_old, old_err = user_set_key(target_invader_id, "captured_territories = MAX(captured_territories - 1, 0)")
@@ -653,6 +660,11 @@ local attack = function (x, y, tx, ty, user_id)
             outcome.attacker_count = new_count
 
             progress.add(user_id, "capture", 1)
+
+            if target_user_id ~= nil then
+                quest_progress.add(user_id, "capture_cells", 1)
+            end
+
             return
         end
 
@@ -690,6 +702,7 @@ local attack = function (x, y, tx, ty, user_id)
                             end
 
                             progress.add(user_id, "demolish", 1)
+                            quest_progress.add(user_id, "demolish_any", 1)
                             break
                         end
                     end
@@ -729,6 +742,7 @@ local attack = function (x, y, tx, ty, user_id)
 
         if def_new_count <= 0 then
             progress.add(user_id, "destroy_units", target_army_count)
+            quest_progress.add_kill(user_id, target_army_type, target_army_count)
 
             local ok_rm, rm_err = unit_remove(tx, ty)
 
@@ -769,6 +783,7 @@ local attack = function (x, y, tx, ty, user_id)
                     end
 
                     outcome.cell_removed = true
+                    quest_progress.add(user_id, "destroy_cell", 1)
                 end
             end
 
@@ -799,6 +814,7 @@ local attack = function (x, y, tx, ty, user_id)
             end
 
             progress.add(user_id, "destroy_units", def_losses)
+            quest_progress.add_kill(user_id, target_army_type, def_losses)
         end
 
         local ok_def, def_err = grid_set_key(tx, ty, "army_count = ?", { def_new_count })
@@ -826,6 +842,7 @@ local attack = function (x, y, tx, ty, user_id)
 
             if att_new_count <= 0 then
                 progress.add(target_army_id, "destroy_units", army_count)
+                quest_progress.add_kill(target_army_id, army_type, army_count)
 
                 local ok_rm, rm_err = unit_remove(x, y)
 
@@ -886,6 +903,7 @@ local attack = function (x, y, tx, ty, user_id)
                 end
 
                 progress.add(target_army_id, "destroy_units", att_losses)
+                quest_progress.add_kill(target_army_id, army_type, att_losses)
             end
 
             local ok_att, att_err = grid_set_key(x, y, "army_count = ?, unit_timer = ?",

@@ -5,6 +5,7 @@ local sqlite = require("db.sqlite.sqlite")
 local messages = require("rest.ws.modules.messages")
 local chat_cleanup = require("services.chat.cleanup")
 local profanity = require("libs.profanity")
+local quest_progress = require("services.quests.progress")
 
 local get_cooldown = function ()
     local cooldown = config.get_number("CHAT_SEND_COOLDOWN") or 2
@@ -210,6 +211,8 @@ local send = function (user_id, message, msg_type)
     logs:write("info", string.format(
         "[services/chat/send.lua] Сообщение отправлено. user_id: %d, message_id: %d, длина: %d",
             user_id, message_id, #message))
+
+    quest_progress.add(user_id, "global_chat", 1)
 
     return {
         id = message_id,

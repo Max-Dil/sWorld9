@@ -14,6 +14,8 @@ local unit_type_id = require("states.unit.type_id")
 local user_get_key = require("services.user.get_key")
 local user_set_key = require("services.user.set_key")
 local normalize_language = require("libs.language")
+local quest_state = require("services.quests.state")
+local quest_grant = require("services.quests.grant")
 
 local directions = {
     { 1, 0 },
@@ -233,6 +235,30 @@ local spawn = function (user_id, language)
                         user_id, x, y, tostring(err)))
                 error(tx_error)
             end
+        end
+
+        do
+            local ok, err = quest_state.create(user_id, os.time())
+
+            if not ok then
+                tx_error = err or "quests.state_failed"
+                logs:write("error",
+                    string.format("[services/grid/spawn/spawn.lua] Ошибка создания состояния квестов. user_id: %d, ошибка: %s",
+                        user_id, tostring(err)))
+                error(tx_error)
+            end
+
+            local ctx = quest_grant.new_context(user_id)
+
+            if not ctx then
+                tx_error = "quests.fill_failed"
+                logs:write("error",
+                    string.format("[services/grid/spawn/spawn.lua] Ошибка контекста квестов. user_id: %d",
+                        user_id))
+                error(tx_error)
+            end
+
+            quest_grant.fill(user_id, ctx)
         end
     end
 

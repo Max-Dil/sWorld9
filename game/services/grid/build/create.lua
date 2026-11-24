@@ -11,6 +11,8 @@ local set_key = require("services.user.set_key")
 local build_limits = require("services.grid.build.limits")
 local build_type_id = require("states.build.type_id")
 local progress = require("services.clans.progress")
+local quest_progress = require("services.quests.progress")
+local quest_defs = require("states.quests.defs")
 
 local create = function (x, y, build_type, build_level)
     if type(x) ~= "number" or x % 1 ~= 0 then
@@ -116,6 +118,14 @@ local create = function (x, y, build_type, build_level)
             end
 
             progress.add(user_id, "build", 1)
+
+            quest_progress.add(user_id, "build_any", 1)
+
+            local quest_key = quest_defs.build_quest_by_type[build_type]
+
+            if quest_key then
+                quest_progress.add(user_id, quest_key, 1)
+            end
 
             if build_type == build_type_id.barracks
                 or build_type == build_type_id.tank

@@ -7,6 +7,7 @@ local user_pay = require("services.user.pay")
 local user_get_key = require("services.user.get_key")
 local pact_notify = require("services.mail.pact_notify")
 local insert = require("services.mail.insert")
+local quest_progress = require("services.quests.progress")
 
 local accept = function (user_id, request_id)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id < 1 then
@@ -168,6 +169,24 @@ local accept = function (user_id, request_id)
     logs:write("info", string.format(
         "[services/pacts/accept.lua] Пакт заключён. user_id: %d, sender_id: %d, request_id: %d, days: %d, до: %d",
             user_id, sender_id, request_id, days, pact_expires_at))
+
+    local day_key
+
+    if days == 1 then
+        day_key = "pact_1"
+    elseif days == 3 then
+        day_key = "pact_3"
+    elseif days == 7 then
+        day_key = "pact_7"
+    end
+
+    if day_key then
+        quest_progress.add(user_id, day_key, 1)
+        quest_progress.add(sender_id, day_key, 1)
+    end
+
+    quest_progress.add(user_id, "pact_any", 1)
+    quest_progress.add(sender_id, "pact_any", 1)
 
     return {
         id = request_id,

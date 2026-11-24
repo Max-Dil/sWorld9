@@ -6,6 +6,7 @@ local user_get_key = require("services.user.get_key")
 local insert = require("services.mail.insert")
 local settings = require("services.mail.settings")
 local profanity = require("libs.profanity")
+local quest_progress = require("services.quests.progress")
 
 local check_cooldown = function (user_id)
     local stmt, err = sqlite:prepare([[
@@ -235,6 +236,8 @@ local chat_send = function (user_id, message)
     logs:write("info", string.format(
         "[services/clans/chat_send.lua] Сообщение в чат клана отправлено. user_id: %d, conversation_id: %d, message_id: %d, длина: %d",
             user_id, conversation_id, message_id, #body))
+
+    quest_progress.add(user_id, "clan_chat", 1)
 
     return {
         conversation_id = conversation_id,

@@ -6,6 +6,7 @@ local grid_set_key = require("services.grid.set_key")
 local user_pay = require("services.user.pay")
 local user_set_key = require("services.user.set_key")
 local squads_bump_limit = require("services.user.squads").bump_limit
+local quest_progress = require("services.quests.progress")
 
 local REVOLT_ENERGY = 32
 
@@ -112,6 +113,9 @@ local revolt = function (user_id, x, y)
     logs:write("info",
         string.format("[services/grid/cell/revolt.lua] Восстание выполнено. user_id: %d, invader_id: %d, X: %d, Y: %d, энергия: %d",
             user_id, invader_id, x, y, REVOLT_ENERGY))
+
+    quest_progress.add(user_id, "revolt", 1)
+    quest_progress.add(user_id, "revolt_cells", 1)
 
     return true, invader_id
 end

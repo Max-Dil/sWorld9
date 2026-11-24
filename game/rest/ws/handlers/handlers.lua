@@ -62,6 +62,9 @@ local clans_transfer = require("rest.ws.handlers.messages.clans.transfer")
 local clans_dissolve = require("rest.ws.handlers.messages.clans.dissolve")
 local clans_deposit = require("rest.ws.handlers.messages.clans.deposit")
 local clans_chat_send = require("rest.ws.handlers.messages.clans.chat_send")
+local quests_info = require("rest.ws.handlers.messages.quests.info")
+local quests_claim = require("rest.ws.handlers.messages.quests.claim")
+local quests_pixel = require("rest.ws.handlers.messages.quests.pixel")
 
 local exports = {}
 
@@ -139,5 +142,9 @@ exports.clans_transfer = clans_transfer
 exports.clans_dissolve = clans_dissolve
 exports.clans_deposit = clans_deposit
 exports.clans_chat_send = clans_chat_send
+
+exports.quests_info = quests_info
+exports.quests_claim = quests_claim
+exports.quests_pixel = quests_pixel
 
 return exports

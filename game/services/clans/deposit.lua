@@ -3,6 +3,7 @@ local logs = require("luhtp.logs")
 local sqlite = require("db.sqlite.sqlite")
 local transaction = require("services.transaction")
 local user_pay = require("services.user.pay")
+local quest_progress = require("services.quests.progress")
 
 local deposit = function (user_id, amount)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id < 1 then
@@ -130,6 +131,8 @@ local deposit = function (user_id, amount)
     logs:write("info", string.format(
         "[services/clans/deposit.lua] Вклад внесён. user_id: %d, clan_id: %d, amount: %d",
             user_id, clan_id, amount))
+
+    quest_progress.add(user_id, "clan_deposit", amount)
 
     return {
         clan_id = clan_id,

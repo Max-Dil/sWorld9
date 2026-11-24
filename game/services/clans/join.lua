@@ -2,6 +2,7 @@
 local logs = require("luhtp.logs")
 local sqlite = require("db.sqlite.sqlite")
 local transaction = require("services.transaction")
+local quest_progress = require("services.quests.progress")
 
 local join = function (user_id, clan_id)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id < 1 then
@@ -183,6 +184,8 @@ local join = function (user_id, clan_id)
     logs:write("info", string.format(
         "[services/clans/join.lua] Игрок вступил в клан. user_id: %d, clan_id: %d",
             user_id, clan_id))
+
+    quest_progress.add(user_id, "join_clan", 1)
 
     return clan_id
 end

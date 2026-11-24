@@ -274,6 +274,47 @@ local migration = function (sqlite)
     ]])
     run("CREATE INDEX IF NOT EXISTS idx_clan_bans_user ON clan_bans (user_id);")
 
+    run([[
+        CREATE TABLE IF NOT EXISTS user_quest_state (
+            user_id    INTEGER PRIMARY KEY NOT NULL,
+            daily_day  INTEGER NOT NULL DEFAULT 0,
+            created_at INTEGER NOT NULL
+        );
+    ]])
+
+    run([[
+        CREATE TABLE IF NOT EXISTS user_quests (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id    INTEGER NOT NULL,
+            quest_key  TEXT NOT NULL,
+            level      INTEGER NOT NULL,
+            progress   REAL NOT NULL DEFAULT 0,
+            target     INTEGER NOT NULL,
+            done       INTEGER NOT NULL DEFAULT 0,
+            notified   INTEGER NOT NULL DEFAULT 0,
+            is_daily   INTEGER NOT NULL DEFAULT 0,
+            created_at INTEGER NOT NULL
+        );
+    ]])
+    run("CREATE INDEX IF NOT EXISTS idx_user_quests_user ON user_quests (user_id, is_daily);")
+
+    run([[
+        CREATE TABLE IF NOT EXISTS user_quests_used (
+            user_id   INTEGER NOT NULL,
+            quest_key TEXT NOT NULL,
+            level     INTEGER NOT NULL,
+            PRIMARY KEY (user_id, quest_key, level)
+        );
+    ]])
+
+    run([[
+        CREATE TABLE IF NOT EXISTS user_quests_once (
+            user_id   INTEGER NOT NULL,
+            quest_key TEXT NOT NULL,
+            PRIMARY KEY (user_id, quest_key)
+        );
+    ]])
+
     return true
 end
 
