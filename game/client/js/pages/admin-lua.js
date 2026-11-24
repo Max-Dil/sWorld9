@@ -226,7 +226,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 
         sendAsyncMessage('admin_scripts_get', { id })
             .then(response => {
-                const script = response.data?.script;
+                const script = response.data;
                 if (script) applyScript(script);
             })
             .catch(err => {
@@ -237,9 +237,8 @@ document.addEventListener('DOMContentLoaded', async function () {
     async function loadScripts() {
         try {
             const response = await sendAsyncMessage('admin_scripts_list', { kind: 'lua' });
-            const data = response.data || {};
 
-            state.scripts = data.scripts || [];
+            state.scripts = response.data || [];
             renderScripts();
         } catch (err) {
             showNotification(String(err?.message || window.i18n.t('admin.scripts_load_failed')), 'error');

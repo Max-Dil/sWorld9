@@ -24,9 +24,7 @@ local scripts_get = function (result, data, ws)
         return
     end
 
-    result.data = {
-        script = record
-    } -- TODO: экономим gc, лишняя таблица создается
+    result.data = record
 end
 
 return scripts_get

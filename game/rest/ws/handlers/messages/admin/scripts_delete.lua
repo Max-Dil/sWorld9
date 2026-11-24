@@ -34,10 +34,6 @@ local scripts_delete = function (result, data, ws)
         return
     end
 
-    result.data = {
-        id = id
-    } -- TODO: экономим gc, лишняя таблица создается
-
     logs:write("admin", string.format(
         "[admin/scripts_delete] Администратор user_id: %d удалил скрипт. id: %s",
             admin_id, id))

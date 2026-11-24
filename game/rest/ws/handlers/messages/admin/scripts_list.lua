@@ -25,10 +25,7 @@ local scripts_list = function (result, data, ws)
 
     local items = admin_scripts.list(kind)
 
-    result.data = {
-        kind = kind,
-        scripts = items
-    } -- TODO: проверить если kind не нужен то убрать его и экономя gc убрать таблицу
+    result.data = items
 end
 
 return scripts_list
