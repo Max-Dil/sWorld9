@@ -293,7 +293,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     function handlePush(data) {
         switch (data.type) {
             case 'admin_notify':
-                showNotification(String(data.data?.text || window.i18n.t('admin.notify_received')), 'warning');
+                showNotification(String(data.data || window.i18n.t('admin.notify_received')), 'warning');
                 break;
             default:
                 break;

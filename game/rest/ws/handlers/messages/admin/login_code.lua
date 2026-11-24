@@ -71,11 +71,6 @@ local login_code = function (result, data, ws)
     ws.original_user_id = old_user_id
     ws.incognito = record.incognito ~= false
 
-    result.data = {
-        user_id = user_id,
-        username = username
-    } -- TODO: ничего не надо возращать
-
     logs:write("admin", string.format(
         "[admin/login_code] Администратор user_id: %d вошёл на аккаунт игрока user_id: %d, режим: %s",
             old_user_id, user_id, ws.incognito and "инкогнито" or "обычный"))

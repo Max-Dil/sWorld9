@@ -952,7 +952,7 @@ document.addEventListener('DOMContentLoaded', async function () {
                     break;
 
                 case "admin_notify":
-                    showNotification(String(data.data?.text || i18n.t('admin.notify_received')), "warning");
+                    showNotification(String(data.data || i18n.t('admin.notify_received')), "warning");
                     break;
 
                 case "mail_new":

@@ -15,8 +15,6 @@ local pixel = function (result, _, ws)
 
     progress.add(user_id, "pixel_graphics", 1)
 
-    result.data = true
-
     logs:write("info", string.format(
         "[rest/ws/handlers/messages/quests/pixel.lua] Включена пиксельная графика. user_id: %d",
             user_id))
