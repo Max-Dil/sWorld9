@@ -207,7 +207,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 
         try {
             const response = await sendAsyncMessage('admin_login_as', { user_id: user.user_id, incognito: incognitoToggle.checked });
-            const code = response.data?.code;
+            const code = response.data;
             if (!code) {
                 showNotification(window.i18n.t('admin.login_as_failed'), 'error');
                 return;

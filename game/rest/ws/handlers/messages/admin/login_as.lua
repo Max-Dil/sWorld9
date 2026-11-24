@@ -71,11 +71,7 @@ local login_as = function (result, data, ws)
         return
     end
 
-    result.data = {
-        user_id = user_id,
-        username = username,
-        code = code
-    } -- TODO: экономия gc, просто возращаем код без таблицы, админ и так знает и имя и id игрока
+    result.data = code
 
     logs:write("admin", string.format(
         "[admin/login_as] Администратор user_id: %d запросил вход на аккаунт игрока user_id: %d, выдан код входа, режим: %s",
