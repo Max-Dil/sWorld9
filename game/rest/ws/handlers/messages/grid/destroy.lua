@@ -39,7 +39,7 @@ local destroy = function (result, data, ws)
 
     messages.send_visible("cell_remove", { x = x, y = y })
 
-    result.data = { x = x, y = y }
+    result.data = { x = x, y = y } -- TODO: экономим gc, проверить нужны ли вообще эти данные на клиенте
 end
 
 return destroy

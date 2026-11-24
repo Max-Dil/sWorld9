@@ -231,7 +231,7 @@ local history = function (user_id, conversation_id, page, limit)
         pages = pages,
         page = page,
         messages = msgs
-    }
+    } -- TODO: проверить что реально нужно возращать
 end
 
 return history

@@ -205,7 +205,7 @@ local create = function (user_id, name)
     return {
         id = clan_id,
         name = clan_name
-    }
+    } -- TODO: проверить реально ли эти данные нужны клиенту
 end
 
 return create

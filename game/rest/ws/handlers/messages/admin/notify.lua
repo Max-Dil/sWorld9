@@ -46,7 +46,7 @@ local notify = function (result, data, ws)
 
     local sent, send_err = messages.send(user_id, {
         type = "admin_notify",
-        data = { text = text }
+        data = { text = text } -- TODO: экономим gc, лишняя таблица создается
     })
 
     if not sent then
@@ -57,7 +57,7 @@ local notify = function (result, data, ws)
         return
     end
 
-    result.data = { sent = user_id }
+    result.data = { sent = user_id } -- TODO: экономим gc, лишняя таблица создается
 
     logs:write("admin", string.format(
         "[admin/notify] Администратор user_id: %d отправил уведомление игроку user_id: %d, текст: '%s'",

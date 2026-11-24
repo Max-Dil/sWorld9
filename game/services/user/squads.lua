@@ -95,6 +95,7 @@ local bump_limit = function (user_id)
     return true
 end
 
+-- TODO: стиль exports
 return {
     check_add = check_add,
     sub = sub,

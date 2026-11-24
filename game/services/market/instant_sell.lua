@@ -10,7 +10,7 @@ local transaction = require("services.transaction")
 local progress = require("services.clans.progress")
 local quest_progress = require("services.quests.progress")
 
-local names = { "wood", "stone", "iron", "gold" }
+local names = { "wood", "stone", "iron", "gold" } -- TODO: заменить таблицой из states
 
 local instant_sell = function (user_id, amounts)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id < 1 then
@@ -124,6 +124,7 @@ local instant_sell = function (user_id, amounts)
 
     quest_progress.add(user_id, "instant_sell_any", pieces)
 
+    -- TODO: ради логов так нагружать gc не надо
     local parts = {}
     for name, value in pairs(need) do
         parts[#parts + 1] = name .. ": " .. tostring(value)

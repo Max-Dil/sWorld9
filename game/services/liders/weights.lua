@@ -11,5 +11,6 @@ local weights = {
 
     W_ENERGY = 0.5
 }
+-- TODO: перенсти в states
 
 return weights

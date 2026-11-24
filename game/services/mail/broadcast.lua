@@ -133,7 +133,7 @@ local broadcast = function (opts)
         "[admin/broadcast] Выполнена рассылка. получателей: %d, отправлено: %d, тема: '%s'",
             #recipients, sent, subject))
 
-    return true, { sent = sent }
+    return true, { sent = sent } -- TODO: экономим gc, возращаем как одно значение без таблицы
 end
 
 return broadcast

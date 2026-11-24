@@ -104,7 +104,7 @@ local list = function (query)
     return {
         clans = clans,
         total = #clans
-    }
+    } -- TODO: проверить реально ли эти данные нужны клиенту
 end
 
 return list

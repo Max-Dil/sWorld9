@@ -7,6 +7,7 @@ local resource_type_id = require("states.resource.type_id")
 local resource_id_type = require("states.resource.id_type")
 local messages = require("rest.ws.modules.messages")
 
+-- TODO: вынести тут все в states
 local QUEST_ORDER = {
     "damage",
     "destroy_units",

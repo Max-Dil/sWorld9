@@ -3,8 +3,6 @@ local logs = require("luhtp.logs")
 local admin_check = require("services.user.admin.check")
 local exec_sql = require("services.user.admin.exec_sql")
 
-local LOG_SQL_LIMIT = 2000
-
 local sql_run = function (result, data, ws)
     local ok, err = admin_check(ws)
     if not ok then
@@ -38,7 +36,7 @@ local sql_run = function (result, data, ws)
 
     result.data = res
 
-    local log_sql = #code > LOG_SQL_LIMIT and code:sub(1, LOG_SQL_LIMIT) .. "...(обрезано)" or code
+    local log_sql = #code > 2000 and code:sub(1, 2000) .. "...(обрезано)" or code
 
     if res.ok then
         logs:write("admin", string.format(

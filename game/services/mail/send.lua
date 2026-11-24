@@ -128,7 +128,7 @@ local send = function (user_id, recipient, body)
         return nil, cost_err
     end
 
-    local sender_name, name_err = user_get_key(user_id, "username")
+    local sender_name, name_err = user_get_key(user_id, "username") -- TODO: про ошибку забыли
 
     if not sender_name or type(sender_name) ~= "string" then
         sender_name = nil
@@ -187,7 +187,7 @@ local send = function (user_id, recipient, body)
             created_at = os.time(),
             peer_name = peer_name,
             body = body
-        }
+        }  -- TODO: не создавать жту таблицу заранее обьявить нужные переменные
     end
 
     local ok, err = transaction("services/mail/send.lua", tx_callback)

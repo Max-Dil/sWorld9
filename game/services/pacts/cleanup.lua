@@ -186,7 +186,7 @@ local process = function ()
     return {
         expired = expired,
         ended = ended
-    }
+    } -- TODO: проверить что реально нужно возрщаать и нужна ли эта таблица
 end
 
 return process

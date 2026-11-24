@@ -26,7 +26,7 @@ local get = function (user_id)
         return {
             daily_day = stmt:get_value(0),
             created_at = stmt:get_value(1)
-        }
+        } -- TODO: проверить что реально нужно возрщаать и нужна ли эта таблица
     end
 
     if res ~= sqlite.DONE then

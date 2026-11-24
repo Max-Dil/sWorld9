@@ -16,7 +16,7 @@ local outgoing = function (user_id)
         LEFT JOIN users u ON u.id = p.target_id
         WHERE p.sender_id = ? AND p.status IN ('pending', 'declined') AND p.expires_at > ?
         ORDER BY p.created_at DESC
-        LIMIT ?
+        LIMIT 200
     ]])
 
     if not stmt then
@@ -26,7 +26,7 @@ local outgoing = function (user_id)
         return nil, "pacts.outgoing_failed"
     end
 
-    stmt:bind_values(user_id, os.time(), 200)
+    stmt:bind_values(user_id, os.time())
 
     local requests = {}
     local total = 0
@@ -65,7 +65,7 @@ local outgoing = function (user_id)
     return {
         total = total,
         requests = requests
-    }
+    } -- TODO: проверить что реально нужно возрщаать и нужна ли эта таблица
 end
 
 return outgoing

@@ -21,6 +21,7 @@ local select_columns = {
 for _, column in pairs(unit_fields.columns) do
     select_columns[#select_columns + 1] = column
 end
+-- TODO: заранее создать sql запрос чтобы избавиться от таблицы
 
 local select_users = function ()
     local stmt, err = sqlite:prepare("SELECT "

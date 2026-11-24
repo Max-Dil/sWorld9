@@ -52,10 +52,7 @@ local search = function (user_id, name)
     for row in stmt:nrows() do
         if type(row.id) == "number" and type(row.username) == "string" then
             total = total + 1
-            users[total] = {
-                id = row.id,
-                username = row.username
-            }
+            users[total] = row
         end
     end
 

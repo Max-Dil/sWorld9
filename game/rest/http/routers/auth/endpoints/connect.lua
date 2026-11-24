@@ -2,9 +2,6 @@
 local session = require("services.main.session")
 local logs = require("luhtp.logs")
 
-local COOKIE_NAME = "auth_token"
-local COOKIE_MAX_AGE = 86400
-
 local connect = function (req, res)
     local host = req.headers["x-real-ip"] or "unknown"
     local code = req.params.code
@@ -30,8 +27,8 @@ local connect = function (req, res)
             user.id, host))
 
     res:set_header("Set-Cookie", string.format(
-        "%s=%s; Path=/; HttpOnly; SameSite=Strict; Max-Age=%d",
-            COOKIE_NAME, token, COOKIE_MAX_AGE))
+        "auth_token=%s; Path=/; HttpOnly; SameSite=Strict; Max-Age=86400",
+            token))
 
     return res:status(200):json({
         token = token,

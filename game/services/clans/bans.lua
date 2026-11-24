@@ -54,7 +54,7 @@ local bans = function (user_id)
         LEFT JOIN users k ON k.id = cb.kicker_id
         WHERE cb.clan_id = ?
         ORDER BY cb.banned_at DESC
-        LIMIT ?
+        LIMIT 200
     ]])
 
     if not stmt then
@@ -64,18 +64,13 @@ local bans = function (user_id)
         return nil, "clans.bans_failed"
     end
 
-    stmt:bind_values(clan_id, 200)
+    stmt:bind_values(clan_id)
 
     local rows = {}
 
     for row in stmt:nrows() do
         if type(row.user_id) == "number" and row.user_id % 1 == 0 then
-            rows[#rows + 1] = {
-                user_id = row.user_id,
-                username = type(row.username) == "string" and row.username or nil,
-                kicker_name = type(row.kicker_name) == "string" and row.kicker_name or nil,
-                banned_at = type(row.banned_at) == "number" and row.banned_at or 0
-            }
+            rows[#rows + 1] = row
         else
             logs:write("warning", string.format(
                 "[services/clans/bans.lua] Некорректная строка бан-листа. clan_id: %d, user_id: %s",
@@ -87,7 +82,7 @@ local bans = function (user_id)
         clan_id = clan_id,
         bans = rows,
         total = #rows
-    }
+    } -- TODO: экономим gc, проверить что реально надо отдавать и убрать лишнее
 end
 
 return bans

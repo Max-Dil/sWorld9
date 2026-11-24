@@ -12,10 +12,6 @@ local ADMIN_FILES = {
     ["/css/pages/admin.css"] = true
 }
 
-local COOKIE_NAME = "auth_token"
-local BEARER_PREFIX = "Bearer "
-local MAX_TOKEN_LENGTH = 43
-
 local get_cookie_token = function (header)
     if type(header) ~= "string" or header == "" then
         return nil
@@ -24,7 +20,7 @@ local get_cookie_token = function (header)
     for pair in header:gmatch("[^;]+") do
         local name, value = pair:match("^%s*(.-)%s*=%s*(.-)%s*$")
 
-        if name == COOKIE_NAME and value ~= "" then
+        if name == "auth_token" and value ~= "" then
             return value
         end
     end
@@ -36,13 +32,13 @@ local get_token = function (req)
     local header = req.headers.authorization
 
     if header then
-        if string.sub(header, 1, #BEARER_PREFIX) ~= BEARER_PREFIX then
+        if string.sub(header, 1, 7) ~= "Bearer " then
             return nil
         end
 
-        local token = string.sub(header, #BEARER_PREFIX + 1)
+        local token = string.sub(header, 8)
 
-        if token == "" or #token > MAX_TOKEN_LENGTH then
+        if token == "" or #token > 43 then
             return nil
         end
 

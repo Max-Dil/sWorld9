@@ -17,7 +17,7 @@ local pay = function (user_id, rewards)
             UPDATE users
             SET energy = CASE WHEN energy + ? > ? THEN ? ELSE energy + ? END
             WHERE id = ?
-        ]], energy, defs.ENERGY_LIMIT, defs.ENERGY_LIMIT, energy, user_id)
+        ]], energy, defs.ENERGY_LIMIT, defs.ENERGY_LIMIT, energy, user_id) -- TODO: использовать user.set_key
 
         if res ~= sqlite.DONE then
             logs:write("error", string.format(
@@ -27,7 +27,7 @@ local pay = function (user_id, rewards)
         end
     end
 
-    local stmt, err = sqlite:prepare("SELECT wood, stone, iron, gold, limit_resources FROM users WHERE id = ?")
+    local stmt, err = sqlite:prepare("SELECT wood, stone, iron, gold, limit_resources FROM users WHERE id = ?") -- TODO: использовать user.get_key
 
     if not stmt then
         logs:write("error", string.format(
@@ -91,7 +91,7 @@ local pay = function (user_id, rewards)
 
         local res, set_err = sqlite:execute(
             "UPDATE users SET " .. table.concat(clauses, ", ") .. " WHERE id = ?",
-                table.unpack(values, 1, #values))
+                table.unpack(values, 1, #values)) -- TODO: использовать user.set_key
 
         if res ~= sqlite.DONE then
             logs:write("error", string.format(
@@ -243,8 +243,7 @@ local claim = function (user_id, quest_id)
 
     logs:write("info", string.format(
         "[services/quests/claim.lua] Награда за квест получена. user_id: %d, quest_id: %d, quest_key: %s, level: %d, энергия: %d, дерево: %d, камень: %d, железо: %d, золото: %d",
-            user_id, quest_id, quest_key, level, rewards.energy,
-            paid.wood, paid.stone, paid.iron, paid.gold))
+            user_id, quest_id, quest_key, level, rewards.energy, paid.wood, paid.stone, paid.iron, paid.gold))
 
     return {
         quest_key = quest_key,
@@ -256,7 +255,7 @@ local claim = function (user_id, quest_id)
         iron = paid.iron,
         gold = paid.gold,
         special = defs.special_for(quest_key, level)
-    }
+    } -- TODO: проверить что реально нужно возрщаать и нужна ли эта таблица
 end
 
 return claim

@@ -14,8 +14,8 @@ local scripts_get = function (result, data, ws)
     end
 
     local id = data.id
-
     local record, get_err = admin_scripts.get(id)
+
     if not record then
         logs:write("warning", string.format(
             "[rest/ws/handlers/messages/admin/scripts_get.lua] Не удалось получить скрипт. id: %s, ошибка: %s",
@@ -26,7 +26,7 @@ local scripts_get = function (result, data, ws)
 
     result.data = {
         script = record
-    }
+    } -- TODO: экономим gc, лишняя таблица создается
 end
 
 return scripts_get

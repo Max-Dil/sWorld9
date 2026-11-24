@@ -214,7 +214,7 @@ local info = function (user_id)
         quests = quests,
         deposits = deposits,
         next_maintenance_at = maintenance.next()
-    }
+    } -- TODO: проверить реально ли эти данные нужны клиенту
 end
 
 return info

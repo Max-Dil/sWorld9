@@ -4,8 +4,6 @@ local sqlite = require("db.sqlite.sqlite")
 local config = require("libs.config")
 local transaction = require("services.transaction")
 
-local DEFAULT_RATE = 10
-
 local next_time = nil
 
 local rate = function ()
@@ -15,7 +13,7 @@ local rate = function ()
         logs:write("warning", string.format(
             "[services/clans/maintenance.lua] Некорректный процент содержания, используется значение по умолчанию. значение: %s",
                 tostring(config.get("CLAN_MAINTENANCE_RATE_PERCENT"))))
-        return DEFAULT_RATE
+        return 10
     end
 
     return value

@@ -67,7 +67,7 @@ local get_sender = function (user_id)
         FROM users
         WHERE id = ?
         LIMIT 1
-    ]])
+    ]]) -- TODO: использовать user.get_key
 
     if not stmt then
         logs:write("error", string.format(
@@ -135,7 +135,7 @@ local push_message = function (message_id, user_id, sender_name, sender_color, m
             sender_color = sender_color,
             message = message,
             created_at = created_at
-        }
+        } -- TODO: экономим gc, проверить что реально нужно клиенту
     })
 end
 
@@ -221,7 +221,7 @@ local send = function (user_id, message, msg_type)
         sender_color = sender_color,
         message = message,
         created_at = created_at
-    }
+    } -- TODO: экономим gc, проверить что реально нужно клиенту
 end
 
 return send

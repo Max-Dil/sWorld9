@@ -158,7 +158,7 @@ local transfer = function (user_id, target_id)
     return {
         clan_id = clan_id,
         target_id = target_id
-    }
+    } -- TODO: проверить реально ли эти данные нужны клиенту
 end
 
 return transfer

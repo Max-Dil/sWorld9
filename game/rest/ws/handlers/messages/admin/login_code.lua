@@ -74,7 +74,7 @@ local login_code = function (result, data, ws)
     result.data = {
         user_id = user_id,
         username = username
-    }
+    } -- TODO: ничего не надо возращать
 
     logs:write("admin", string.format(
         "[admin/login_code] Администратор user_id: %d вошёл на аккаунт игрока user_id: %d, режим: %s",

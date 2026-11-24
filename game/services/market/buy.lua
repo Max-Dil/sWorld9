@@ -182,7 +182,7 @@ local buy = function (buyer_id, lot_id, amount)
     return {
         id = lot_id,
         remaining = remaining
-    }
+    } -- TODO: проверить что реально нужно возрщаать и нужна ли эта таблица
 end
 
 return buy

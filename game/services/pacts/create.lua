@@ -195,7 +195,7 @@ local create = function (user_id, target_id, days)
         target_id = target_id,
         days = days,
         expires_at = os.time() + 86400
-    }
+    } -- TODO: проверить что реально нужно возрщаать и нужна ли эта таблица
 end
 
 return create

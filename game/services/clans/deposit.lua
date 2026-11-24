@@ -138,7 +138,7 @@ local deposit = function (user_id, amount)
         clan_id = clan_id,
         bank = type(bank) == "number" and bank or nil,
         contribution = type(contribution) == "number" and contribution or nil
-    }
+    } -- TODO: проверить реально ли эти данные нужны клиенту
 end
 
 return deposit

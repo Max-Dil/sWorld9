@@ -193,7 +193,7 @@ local accept = function (user_id, request_id)
         sender_id = sender_id,
         days = days,
         expires_at = pact_expires_at
-    }
+    } -- TODO: проверить что реально нужно возрщаать и нужна ли эта таблица
 end
 
 return accept

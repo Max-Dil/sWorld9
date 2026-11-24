@@ -1036,7 +1036,6 @@ document.addEventListener('DOMContentLoaded', async function () {
         let frameTime = 0;
         let borderWidth = 1;
         let nextTimerUpdate = Infinity;
-        let myId = null;
         let selection = null;
         let isPixel = false;
         let emojiIcons = {};

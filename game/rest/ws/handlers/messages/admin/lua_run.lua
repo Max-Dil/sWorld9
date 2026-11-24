@@ -3,8 +3,6 @@ local logs = require("luhtp.logs")
 local admin_check = require("services.user.admin.check")
 local exec_lua = require("services.user.admin.exec_lua")
 
-local LOG_CODE_LIMIT = 2000
-
 local lua_run = function (result, data, ws)
     local ok, err = admin_check(ws)
     if not ok then
@@ -48,7 +46,7 @@ local lua_run = function (result, data, ws)
 
     result.data = res
 
-    local log_code = #code > LOG_CODE_LIMIT and code:sub(1, LOG_CODE_LIMIT) .. "...(обрезано)" or code
+    local log_code = #code > 2000 and code:sub(1, 2000) .. "...(обрезано)" or code
 
     if res.ok then
         logs:write("admin", string.format(

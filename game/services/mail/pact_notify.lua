@@ -66,7 +66,7 @@ local notify = function (from_id, to_id, from_name, data)
             data = data,
             created_at = os.time()
         }
-    }
+    } -- TODO: проверитьчто реально нужно возращать
 end
 
 return notify

@@ -86,7 +86,7 @@ local list = function (user_id)
         total = total,
         players = #vassals,
         vassals = vassals
-    }
+    } -- TODO: проверить что реально нужно возрщаать и нужна ли эта таблица
 end
 
 return list

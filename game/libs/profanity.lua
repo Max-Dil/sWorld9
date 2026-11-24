@@ -155,7 +155,8 @@ for i = 1, #words_source do
 end
 
 logs:write("info", string_format(
-    "[libs/profanity.lua] Загружено слов в фильтр: %d", word_count))
+    "[libs/profanity.lua] Загружено слов в фильтр: %d",
+        word_count))
 
 local matches = {}
 local chunks = {}

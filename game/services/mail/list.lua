@@ -237,7 +237,7 @@ local list = function (user_id, page, limit)
         page = page,
         unread_total = unread_total,
         chats = paged
-    }
+    } -- TODO: проверитьчто реально нужно возращать
 end
 
 return list

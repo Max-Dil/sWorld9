@@ -69,7 +69,7 @@ local active = function (user_id)
     return {
         total = total,
         pacts = pacts
-    }
+    } -- TODO: проверить что реально нужно возрщаать и нужна ли эта таблица
 end
 
 return active

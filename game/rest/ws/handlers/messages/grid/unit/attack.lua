@@ -157,7 +157,7 @@ local attack = function (result, data, ws)
         attacker_count = outcome.attacker_count,
         defender_count = outcome.defender_count,
         defense_damage = outcome.defense_damage,
-    }
+    } -- TODO: экономим gc, проверить что из этого реально нужно клиенту
 end
 
 return attack

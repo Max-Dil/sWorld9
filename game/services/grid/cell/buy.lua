@@ -8,13 +8,11 @@ local user_set_key = require("services.user.set_key")
 local transaction = require("services.transaction")
 local progress = require("services.clans.progress")
 
-local neighbor_sql = [[
-    SELECT user_id, invader_id FROM cells
-    WHERE (x = ? AND y = ?) OR (x = ? AND y = ?) OR (x = ? AND y = ?) OR (x = ? AND y = ?);
-]]
-
 local read_neighbors = function (x, y)
-    local stmt, err = sqlite:prepare(neighbor_sql)
+    local stmt, err = sqlite:prepare([[
+        SELECT user_id, invader_id FROM cells
+        WHERE (x = ? AND y = ?) OR (x = ? AND y = ?) OR (x = ? AND y = ?) OR (x = ? AND y = ?);
+    ]])
 
     if not stmt then
         logs:write("error", string.format(

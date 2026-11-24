@@ -2,8 +2,6 @@
 local session = require("services.main.session")
 local logs = require("luhtp.logs")
 
-local PREFIX = "Bearer "
-
 local profile = function (req, res)
     local host = req.headers["x-real-ip"] or "unknown"
     local header = req.headers.authorization
@@ -15,14 +13,14 @@ local profile = function (req, res)
         return res:status(401):json({code = "common.not_authorized"})
     end
 
-    if header:sub(1, #PREFIX) ~= PREFIX then
+    if header:sub(1, 7) ~= "Bearer " then
         logs:write("warning", string.format(
             "[game.rest.http.routers.auth.endpoints.profile] Не верный формат заголовка авторизации. Host: %s",
                 host))
         return res:status(401):json({code = "common.not_authorized"})
     end
 
-    local token = header:sub(#PREFIX + 1)
+    local token = header:sub(8)
 
     if token == "" or #token > 43 then
         logs:write("warning", string.format(

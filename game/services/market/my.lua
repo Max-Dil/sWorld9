@@ -55,7 +55,7 @@ local my = function (user_id)
     return {
         total = #lots,
         lots = lots
-    }
+    } -- TODO: проверить что реально нужно возрщаать и нужна ли эта таблица
 end
 
 return my

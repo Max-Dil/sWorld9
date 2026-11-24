@@ -62,7 +62,7 @@ local incoming = function (user_id)
     return {
         total = total,
         requests = requests
-    }
+    } -- TODO: проверить что реально нужно возрщаать и нужна ли эта таблица
 end
 
 return incoming

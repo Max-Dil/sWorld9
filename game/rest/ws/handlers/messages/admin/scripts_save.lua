@@ -116,7 +116,7 @@ local scripts_save = function (result, data, ws)
         id = saved.id,
         updated = saved.updated,
         params = saved.params
-    }
+    }  -- TODO: проверить какие параметры не нужны и убрать их и экономя gc убрать таблицу если остается 1 нужный
 
     logs:write("admin", string.format(
         "[admin/scripts_save] Администратор user_id: %d сохранил %s скрипт. id: %s, название: '%s'",

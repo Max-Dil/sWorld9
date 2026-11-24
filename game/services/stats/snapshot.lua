@@ -7,7 +7,7 @@ local snapshot = function ()
     local stmt, err = sqlite:prepare([[
         SELECT id, count_cells, money, wood, stone, iron, gold, military
         FROM users
-    ]])
+    ]]) -- TODO: использовать user.get_key
 
     if not stmt then
         logs:write("error", string.format(

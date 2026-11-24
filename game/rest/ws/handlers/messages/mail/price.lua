@@ -39,7 +39,7 @@ local price = function (result, data, ws)
         user_id = target_user_id,
         username = target_name,
         cost = cost
-    }
+    } -- TODO: экономим gc, проверить какие данные реально нужны клиенту
 end
 
 return price

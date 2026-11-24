@@ -47,7 +47,7 @@ local read_rows = function (user_id, is_daily)
             and defs.quests[row.quest_key] and type(row.level) == "number"
             and type(row.progress) == "number" and type(row.target) == "number" then
             rows[#rows + 1] = quest_row(row.id, row.quest_key, row.level,
-                row.progress, row.target, row.done, is_daily)
+                row.progress, row.target, row.done, is_daily) -- TODO: переиспользовать row
         else
             logs:write("warning", string.format(
                 "[services/quests/info.lua] Некорректная строка квеста. user_id: %d, id: %s, quest_key: %s",
@@ -150,7 +150,7 @@ local info = function (user_id)
         quests = quests,
         daily = dailies,
         next_daily_at = next_daily_at
-    }
+    } -- TODO: проверить что реально нужно возрщаать и нужна ли эта таблица
 end
 
 return info

@@ -147,7 +147,7 @@ local create = function (user_id, resource, amount, price)
     return {
         id = lot_id,
         amount = lot_amount
-    }
+    } -- TODO: проверить что реально нужно возрщаать и нужна ли эта таблица
 end
 
 return create

@@ -10,7 +10,7 @@ local RESOURCES = {
     resource_type_id.stone,
     resource_type_id.iron,
     resource_type_id.gold
-}
+} -- TODO: сделать обход по states id_type или type_id а не создавать новую таблицу
 
 local cost_value = function (cost)
     if type(cost) ~= "table" then

@@ -28,7 +28,7 @@ local scripts_list = function (result, data, ws)
     result.data = {
         kind = kind,
         scripts = items
-    }
+    } -- TODO: проверить если kind не нужен то убрать его и экономя gc убрать таблицу
 end
 
 return scripts_list

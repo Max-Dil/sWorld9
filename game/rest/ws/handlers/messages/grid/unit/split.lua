@@ -59,7 +59,7 @@ local split = function (result, data, ws)
         messages.send_visible("cell_update", target_cell, tx, ty)
     end
 
-    result.data = { x = tx, y = ty }
+    result.data = { x = tx, y = ty } -- TODO: экономим gc, проверить нужны ли вообще эти данные на клиенте
 end
 
 return split

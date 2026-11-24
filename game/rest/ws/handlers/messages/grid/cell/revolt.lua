@@ -31,7 +31,7 @@ local handle = function (result, data, ws)
         return
     end
 
-    messages.send_visible("cell_update", grid_get(x, y), x, y)
+    messages.send_visible("cell_update", grid_get(x, y), x, y) -- TODO: сделать local cell + if
 
     local revolter_name = type(ws.username) == "string" and ws.username or tostring(user_id)
     local ok_notify, notify_err = mail_revolt_notify(user_id, invader_id, revolter_name, x, y)
@@ -42,7 +42,7 @@ local handle = function (result, data, ws)
                 user_id, invader_id, tostring(notify_err)))
     end
 
-    result.data = { x = x, y = y }
+    result.data = { x = x, y = y } -- TODO: экономим gc, проверить нужны ли вообще эти данные на клиенте
 end
 
 return handle

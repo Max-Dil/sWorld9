@@ -4,7 +4,7 @@ local THRESHOLDS = {
     { 300000, 10 },
     { 900000, 15 },
     { 2700000, 20 }
-}
+} -- TODO: вынести в states
 
 local bonus = function (bank)
     if type(bank) ~= "number" or bank < THRESHOLDS[1][1] then

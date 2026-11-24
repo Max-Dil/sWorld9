@@ -13,6 +13,14 @@ local spawn = function (result, data, ws)
     if not ok then
         logs:write("warning",
             string.format("[rest/ws/handlers/user/spawn.lua] Спавн не выполнен. user_id: %d, ошибка: %s",
+                user_id, tostring(released)))
+        result.error = released
+        return
+    end
+
+    if not released then
+        logs:write("warning",
+            string.format("[rest/ws/handlers/user/spawn.lua] Спавн не выполнен. user_id: %d, ошибка: %s",
                 user_id, tostring(err)))
         result.error = err
         return

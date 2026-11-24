@@ -34,7 +34,7 @@ local kick = function (result, data, ws)
         return
     end
 
-    result.data = { kicked = user_id }
+    result.data = { kicked = user_id } -- TODO: экономия gc, пусть возращает одно значение без таблицы
 
     logs:write("admin", string.format(
         "[admin/kick] Администратор user_id: %d выкинул игрока user_id: %d в main сервис",

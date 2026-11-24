@@ -47,7 +47,7 @@ local send = function (result, data, ws)
         cost = cost,
         message_id = message_id,
         created_at = created_at
-    }
+    } -- TODO: экономим gc, проверить какие данные реально нужны клиенту
 end
 
 return send

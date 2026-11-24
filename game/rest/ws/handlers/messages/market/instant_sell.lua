@@ -32,7 +32,7 @@ local instant_sell = function (result, data, ws)
 
     result.data = {
         earned = earned
-    }
+    } -- TODO: экономим gc, возращаем без создания таблицы
 
     logs:write("info", string.format(
         "[rest/ws/handlers/messages/market/instant_sell.lua] Мгновенная продажа выполнена. user_id: %d, заработок: %d",

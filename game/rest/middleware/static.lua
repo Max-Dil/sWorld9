@@ -15,6 +15,7 @@ else
     logs:write("info", "[rest/middleware/static.lua] RELEASE_CLIENT выключен — статика раздаётся из client")
 end
 
+local dirs = table.new(2, 0)
 local serve_static = function (req, res, next_mw)
     if req.method ~= "GET" then
         return next_mw()
@@ -47,11 +48,13 @@ local serve_static = function (req, res, next_mw)
         return next_mw()
     end
 
-    local dirs = { CLIENT_DIR }
+    table.clear(dirs)
 
     if RELEASE_CLIENT then
-        dirs = { RELEASE_DIR, CLIENT_DIR }
+        dirs[#dirs+1] = RELEASE_DIR
     end
+
+    dirs[#dirs+1] = CLIENT_DIR
 
     local file_path = nil
     local err = nil

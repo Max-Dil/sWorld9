@@ -42,7 +42,7 @@ local build_delta = function (cur, prev)
 end
 
 local report = function ()
-    local stmt, err = sqlite:prepare("SELECT id FROM users")
+    local stmt, err = sqlite:prepare("SELECT id FROM users") -- TODO: использовать user.get_key
 
     if not stmt then
         logs:write("error", string.format(
