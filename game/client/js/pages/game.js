@@ -1033,6 +1033,7 @@ document.addEventListener('DOMContentLoaded', async function () {
         let textStyles = null;
         let stylesPixelSize = -1;
         let P = 0;
+        let myId = 0;
         let frameTime = 0;
         let borderWidth = 1;
         let nextTimerUpdate = Infinity;

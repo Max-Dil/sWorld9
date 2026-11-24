@@ -5,8 +5,7 @@ local transaction = require("services.transaction")
 local purge_units = require("services.clans.purge_units")
 local grid_get = require("services.grid.get")
 local messages = require("rest.ws.modules.messages")
-
-local USER_GET_DATA = { type = "user_get_data" }
+local ws_constants = require("rest.ws.modules.constants")
 
 local leave = function (user_id)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id < 1 then
@@ -142,7 +141,7 @@ local leave = function (user_id)
 
         if type(owner) == "number" and owner % 1 == 0 and not notified[owner] then
             notified[owner] = true
-            messages.send(owner, USER_GET_DATA)
+            messages.send(owner, ws_constants.user_get_data)
         end
     end
 

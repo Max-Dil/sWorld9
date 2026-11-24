@@ -3,6 +3,7 @@ local logs = require("luhtp.logs")
 local sqlite = require("db.sqlite.sqlite")
 local defs = require("states.quests.defs")
 local messages = require("rest.ws.modules.messages")
+local ws_constants = require("rest.ws.modules.constants")
 
 local round2 = function (value)
     return math.floor(value * 100 + 0.5) / 100
@@ -127,7 +128,7 @@ local add = function (user_id, quest_key, amount)
     end
 
     if changed then
-        messages.send(user_id, { type = "quests_update" })
+        messages.send(user_id, ws_constants.quests_update)
     end
 end
 

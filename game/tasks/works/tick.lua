@@ -7,6 +7,7 @@ local delay = require("services.grid.delay")
 local energy_add = require("services.user.energy_add")
 local grid_get = require("services.grid.get")
 local messages = require("rest.ws.modules.messages")
+local ws_constants = require("rest.ws.modules.constants")
 
 local seconds_per_hour = 3600
 
@@ -22,10 +23,8 @@ local send_cell_update = function (x, y)
     messages.send_visible("cell_update", cell, x, y)
 end
 
-local USER_GET_DATA = { type = "user_get_data" }
-
 local send_user_update = function (user_id)
-    messages.send(user_id, USER_GET_DATA)
+    messages.send(user_id, ws_constants.user_get_data)
 end
 
 local process = function ()

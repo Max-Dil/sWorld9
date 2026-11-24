@@ -3,6 +3,7 @@ local logs = require("luhtp.logs")
 local sqlite = require("db.sqlite.sqlite")
 local transaction = require("services.transaction")
 local messages = require("rest.ws.modules.messages")
+local ws_constants = require("rest.ws.modules.constants")
 
 local demote = function (user_id, target_id)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id < 1 then
@@ -125,7 +126,7 @@ local demote = function (user_id, target_id)
         return nil, tx_error or "clans.demote_failed"
     end
 
-    messages.send(target_id, { type = "user_get_data" })
+    messages.send(target_id, ws_constants.user_get_data)
 
     logs:write("info", string.format(
         "[services/clans/demote.lua] Заместитель снят. user_id: %d, target_id: %d, clan_id: %d",

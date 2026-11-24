@@ -5,8 +5,7 @@ local unit_id_type = require("states.unit.id_type")
 local grid_get = require("services.grid.get")
 local mail_attack_notify = require("services.mail.attack_notify")
 local messages = require("rest.ws.modules.messages")
-
-local USER_GET_DATA = { type = "user_get_data" }
+local ws_constants = require("rest.ws.modules.constants")
 
 local notify_user = function (user_id, sent)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 or sent[user_id] then
@@ -14,7 +13,7 @@ local notify_user = function (user_id, sent)
     end
 
     sent[user_id] = true
-    messages.send(user_id, USER_GET_DATA)
+    messages.send(user_id, ws_constants.user_get_data)
 end
 
 local notify_defender = function (attacker_id, defender_id, attacker_name, tx, ty, unit_name, mailed)

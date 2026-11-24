@@ -3,6 +3,7 @@ local logs = require("luhtp.logs")
 local sqlite = require("db.sqlite.sqlite")
 local transaction = require("services.transaction")
 local messages = require("rest.ws.modules.messages")
+local ws_constants = require("rest.ws.modules.constants")
 
 local transfer = function (user_id, target_id)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id < 1 then
@@ -148,7 +149,7 @@ local transfer = function (user_id, target_id)
     end
 
     for i = 1, #pushes do
-        messages.send(pushes[i], { type = "user_get_data" })
+        messages.send(pushes[i], ws_constants.user_get_data)
     end
 
     logs:write("info", string.format(

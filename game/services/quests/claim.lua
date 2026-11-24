@@ -8,6 +8,7 @@ local special = require("services.quests.special")
 local user_fields = require("services.user.fields")
 local grid_get = require("services.grid.get")
 local messages = require("rest.ws.modules.messages")
+local ws_constants = require("rest.ws.modules.constants")
 
 local pay = function (user_id, rewards)
     local energy = rewards.energy
@@ -239,7 +240,7 @@ local claim = function (user_id, quest_id)
         end
     end
 
-    messages.send(user_id, { type = "user_get_data" })
+    messages.send(user_id, ws_constants.user_get_data)
 
     logs:write("info", string.format(
         "[services/quests/claim.lua] Награда за квест получена. user_id: %d, quest_id: %d, quest_key: %s, level: %d, энергия: %d, дерево: %d, камень: %d, железо: %d, золото: %d",

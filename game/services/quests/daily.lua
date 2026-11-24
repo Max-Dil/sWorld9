@@ -5,6 +5,7 @@ local transaction = require("services.transaction")
 local defs = require("states.quests.defs")
 local grant = require("services.quests.grant")
 local messages = require("rest.ws.modules.messages")
+local ws_constants = require("rest.ws.modules.constants")
 
 local day_now = function ()
     return tonumber(os.date("%Y%m%d"))
@@ -122,7 +123,7 @@ local run_user = function (user_id, day)
     end
 
     if granted > 0 then
-        messages.send(user_id, { type = "quests_update" })
+        messages.send(user_id, ws_constants.quests_update)
 
         logs:write("info", string.format(
             "[services/quests/daily.lua] Ежедневные квесты выданы. user_id: %d, день: %d, количество: %d",

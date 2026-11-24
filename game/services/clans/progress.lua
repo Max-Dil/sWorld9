@@ -6,6 +6,7 @@ local user_fields = require("services.user.fields")
 local resource_type_id = require("states.resource.type_id")
 local resource_id_type = require("states.resource.id_type")
 local messages = require("rest.ws.modules.messages")
+local ws_constants = require("rest.ws.modules.constants")
 
 -- TODO: вынести тут все в states
 local QUEST_ORDER = {
@@ -375,7 +376,7 @@ local add = function (user_id, quest_key, amount)
     end
 
     for i = 1, #pushes do
-        messages.send(pushes[i], { type = "user_get_data" })
+        messages.send(pushes[i], ws_constants.user_get_data)
     end
 end
 
