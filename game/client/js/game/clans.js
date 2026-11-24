@@ -176,7 +176,7 @@ async function runSearch() {
     try {
         const payload = query ? { query: query.slice(0, MAX_NAME) } : {};
         const response = await sendAsyncMessage('clans_list', payload);
-        const clans = response && response.data && Array.isArray(response.data.clans) ? response.data.clans : [];
+        const clans = response && Array.isArray(response.data) ? response.data : [];
         clanListEl.replaceChildren();
 
         if (!clans.length) {
@@ -625,7 +625,7 @@ async function loadBans() {
 
     try {
         const response = await sendAsyncMessage('clans_bans');
-        const bans = response && response.data && Array.isArray(response.data.bans) ? response.data.bans : [];
+        const bans = response && Array.isArray(response.data) ? response.data : [];
         bansListEl.replaceChildren();
 
         if (!bans.length) {

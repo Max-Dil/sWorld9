@@ -27,7 +27,7 @@ local create = function (result, data, ws)
 
     logs:write("info", string.format(
         "[rest/ws/handlers/messages/pacts/create.lua] Заявка отправлена. user_id: %d, target_id: %d, заявка: %d",
-            user_id, res.target_id, res.id))
+            user_id, data.target_id, res))
 end
 
 return create

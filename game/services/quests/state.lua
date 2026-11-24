@@ -10,7 +10,7 @@ local get = function (user_id)
         return nil, "user.id_invalid"
     end
 
-    local stmt, err = sqlite:prepare("SELECT daily_day, created_at FROM user_quest_state WHERE user_id = ?")
+    local stmt, err = sqlite:prepare("SELECT daily_day FROM user_quest_state WHERE user_id = ?")
 
     if not stmt then
         logs:write("error", string.format(
@@ -23,10 +23,7 @@ local get = function (user_id)
     local res = stmt:step()
 
     if res == sqlite.ROW then
-        return {
-            daily_day = stmt:get_value(0),
-            created_at = stmt:get_value(1)
-        } -- TODO: проверить что реально нужно возрщаать и нужна ли эта таблица
+        return stmt:get_value(0)
     end
 
     if res ~= sqlite.DONE then

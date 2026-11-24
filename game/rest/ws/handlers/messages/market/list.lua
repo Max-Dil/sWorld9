@@ -27,7 +27,7 @@ local list = function (result, data, ws)
 
     logs:write("info", string.format(
         "[rest/ws/handlers/messages/market/list.lua] Список лотов получен. user_id: %d, ресурс: %s, лотов: %d",
-            user_id, tostring(data.resource), res.total))
+            user_id, tostring(data.resource), #res))
 end
 
 return list

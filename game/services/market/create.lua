@@ -71,7 +71,7 @@ local create = function (user_id, resource, amount, price)
         return nil, "market.lot_too_expensive"
     end
 
-    local lot_id, lot_amount, tx_error
+    local lot_id, tx_error
     local tx_callback = function ()
         local ok_sub, sub_err = user_set_key(user_id, user_fields.sub[resource_id], { amount })
 
@@ -95,7 +95,7 @@ local create = function (user_id, resource, amount, price)
         end
 
         local stmt = sqlite:prepare([[
-            SELECT id, amount
+            SELECT id
             FROM market_lots
             WHERE seller_id = ? AND resource_id = ? AND price = ?
         ]])
@@ -118,11 +118,9 @@ local create = function (user_id, resource, amount, price)
             error(tx_error)
         end
 
-        local values = stmt:get_values()
-        lot_id, lot_amount = values[1], values[2]
+        lot_id = stmt:get_value(0)
 
-        if type(lot_id) ~= "number" or lot_id % 1 ~= 0 or lot_id < 1
-            or type(lot_amount) ~= "number" or lot_amount % 1 ~= 0 or lot_amount < 1 then
+        if type(lot_id) ~= "number" or lot_id % 1 ~= 0 or lot_id < 1 then
             tx_error = "market.create_failed"
             logs:write("error", string.format(
                 "[services/market/create.lua] Некорректные данные лота после сохранения. user_id: %d",
@@ -144,10 +142,7 @@ local create = function (user_id, resource, amount, price)
         "[services/market/create.lua] Товар выставлен. user_id: %d, лот: %d, ресурс: %s, amount: %d, price: %d",
             user_id, lot_id, resource, amount, price))
 
-    return {
-        id = lot_id,
-        amount = lot_amount
-    } -- TODO: проверить что реально нужно возрщаать и нужна ли эта таблица
+    return lot_id
 end
 
 return create

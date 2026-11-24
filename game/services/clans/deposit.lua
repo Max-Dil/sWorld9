@@ -21,8 +21,6 @@ local deposit = function (user_id, amount)
     end
 
     local clan_id
-    local bank
-    local contribution
     local tx_error
 
     local tx_callback = function ()
@@ -98,47 +96,13 @@ local deposit = function (user_id, amount)
         return nil, tx_error or "clans.deposit_failed"
     end
 
-    local clan_stmt, clan_err = sqlite:prepare([[
-        SELECT bank
-        FROM clans
-        WHERE id = ?
-        LIMIT 1
-    ]])
-
-    if clan_stmt then
-        clan_stmt:bind_values(clan_id)
-
-        if clan_stmt:step() == sqlite.ROW then
-            bank = clan_stmt:get_value(0)
-        end
-    end
-
-    local contrib_stmt, contrib_err2 = sqlite:prepare([[
-        SELECT contribution
-        FROM clan_members
-        WHERE clan_id = ? AND user_id = ?
-        LIMIT 1
-    ]])
-
-    if contrib_stmt then
-        contrib_stmt:bind_values(clan_id, user_id)
-
-        if contrib_stmt:step() == sqlite.ROW then
-            contribution = contrib_stmt:get_value(0)
-        end
-    end
-
     logs:write("info", string.format(
         "[services/clans/deposit.lua] Вклад внесён. user_id: %d, clan_id: %d, amount: %d",
             user_id, clan_id, amount))
 
     quest_progress.add(user_id, "clan_deposit", amount)
 
-    return {
-        clan_id = clan_id,
-        bank = type(bank) == "number" and bank or nil,
-        contribution = type(contribution) == "number" and contribution or nil
-    } -- TODO: проверить реально ли эти данные нужны клиенту
+    return true
 end
 
 return deposit

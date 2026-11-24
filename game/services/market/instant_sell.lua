@@ -1,6 +1,7 @@
 -- game/services/market/instant_sell.lua
 local logs = require("luhtp.logs")
 local resource_type_id = require("states.resource.type_id")
+local resource_id_type = require("states.resource.id_type")
 local resource_price = require("states.resource.price")
 local user_pay = require("services.user.pay")
 local user_get_key = require("services.user.get_key")
@@ -9,8 +10,6 @@ local user_fields = require("services.user.fields")
 local transaction = require("services.transaction")
 local progress = require("services.clans.progress")
 local quest_progress = require("services.quests.progress")
-
-local names = { "wood", "stone", "iron", "gold" } -- TODO: заменить таблицой из states
 
 local instant_sell = function (user_id, amounts)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id < 1 then
@@ -30,8 +29,8 @@ local instant_sell = function (user_id, amounts)
     local need = {}
     local total = 0
 
-    for i = 1, #names do
-        local name = names[i]
+    for resource_id = 0, resource_type_id.gold do
+        local name = resource_id_type[resource_id]
         local value = amounts[name]
 
         if value ~= nil then
@@ -124,15 +123,9 @@ local instant_sell = function (user_id, amounts)
 
     quest_progress.add(user_id, "instant_sell_any", pieces)
 
-    -- TODO: ради логов так нагружать gc не надо
-    local parts = {}
-    for name, value in pairs(need) do
-        parts[#parts + 1] = name .. ": " .. tostring(value)
-    end
-
     logs:write("info", string.format(
-        "[services/market/instant_sell.lua] Мгновенная продажа выполнена. user_id: %d, %s, заработок: %d",
-            user_id, table.concat(parts, ", "), earned))
+        "[services/market/instant_sell.lua] Мгновенная продажа выполнена. user_id: %d, wood: %d, stone: %d, iron: %d, gold: %d, заработок: %d",
+            user_id, need.wood or 0, need.stone or 0, need.iron or 0, need.gold or 0, earned))
 
     return earned
 end

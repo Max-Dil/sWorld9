@@ -3,9 +3,13 @@ local logs = require("luhtp.logs")
 local sqlite = require("db.sqlite.sqlite")
 local transaction = require("services.transaction")
 local defs = require("states.quests.defs")
+local resource_type_id = require("states.resource.type_id")
+local resource_id_type = require("states.resource.id_type")
 local grant = require("services.quests.grant")
 local special = require("services.quests.special")
 local user_fields = require("services.user.fields")
+local user_get_key = require("services.user.get_key")
+local user_set_key = require("services.user.set_key")
 local grid_get = require("services.grid.get")
 local messages = require("rest.ws.modules.messages")
 local ws_constants = require("rest.ws.modules.constants")
@@ -14,39 +18,28 @@ local pay = function (user_id, rewards)
     local energy = rewards.energy
 
     if type(energy) == "number" and energy > 0 then
-        local res, err = sqlite:execute([[
-            UPDATE users
-            SET energy = CASE WHEN energy + ? > ? THEN ? ELSE energy + ? END
-            WHERE id = ?
-        ]], energy, defs.ENERGY_LIMIT, defs.ENERGY_LIMIT, energy, user_id) -- TODO: использовать user.set_key
+        local ok_energy, energy_err = user_set_key(user_id,
+            "energy = CASE WHEN energy + ? > ? THEN ? ELSE energy + ? END",
+            { energy, defs.ENERGY_LIMIT, defs.ENERGY_LIMIT, energy })
 
-        if res ~= sqlite.DONE then
+        if not ok_energy then
             logs:write("error", string.format(
                 "[services/quests/claim.lua] Не удалось начислить энергию. user_id: %d, energy: %d, ошибка: %s",
-                    user_id, energy, tostring(err or sqlite:errmsg())))
+                    user_id, energy, tostring(energy_err)))
             return nil, "quests.reward_failed"
         end
     end
 
-    local stmt, err = sqlite:prepare("SELECT wood, stone, iron, gold, limit_resources FROM users WHERE id = ?") -- TODO: использовать user.get_key
+    local row, row_err = user_get_key(user_id, "wood, stone, iron, gold, limit_resources", true)
 
-    if not stmt then
+    if not row then
         logs:write("error", string.format(
-            "[services/quests/claim.lua] Не удалось подготовить запрос склада. user_id: %d, ошибка: %s",
-                user_id, tostring(err or sqlite:errmsg())))
-        return nil, "common.prepare_failed"
+            "[services/quests/claim.lua] Данные игрока не найдены. user_id: %d, ошибка: %s",
+                user_id, tostring(row_err)))
+        return nil, row_err or "common.player_not_found"
     end
 
-    stmt:bind_values(user_id)
-
-    if stmt:step() ~= sqlite.ROW then
-        logs:write("warning", string.format(
-            "[services/quests/claim.lua] Данные игрока не найдены. user_id: %d",
-                user_id))
-        return nil, "common.player_not_found"
-    end
-
-    local limit = stmt:get_value(4)
+    local limit = row[5]
 
     if type(limit) ~= "number" or limit < 0 then
         logs:write("error", string.format(
@@ -59,15 +52,12 @@ local pay = function (user_id, rewards)
     local values = {}
     local paid = { wood = 0, stone = 0, iron = 0, gold = 0 }
 
-    local i = 0
-
-    for resource_id in pairs(defs.resource_names) do
-        i = i + 1
-        local name = defs.resource_names[resource_id]
+    for resource_id = resource_type_id.wood, resource_type_id.gold do
+        local name = resource_id_type[resource_id]
         local reward = rewards[name]
 
         if type(reward) == "number" and reward > 0 then
-            local have = stmt:get_value(i - 1)
+            local have = row[resource_id + 1]
 
             if type(have) == "number" and have >= 0 then
                 local space = limit - have
@@ -88,16 +78,12 @@ local pay = function (user_id, rewards)
     end
 
     if #clauses > 0 then
-        values[#values + 1] = user_id
+        local ok_res, res_err = user_set_key(user_id, table.concat(clauses, ", "), values)
 
-        local res, set_err = sqlite:execute(
-            "UPDATE users SET " .. table.concat(clauses, ", ") .. " WHERE id = ?",
-                table.unpack(values, 1, #values)) -- TODO: использовать user.set_key
-
-        if res ~= sqlite.DONE then
+        if not ok_res then
             logs:write("error", string.format(
                 "[services/quests/claim.lua] Не удалось начислить ресурсы. user_id: %d, ошибка: %s",
-                    user_id, tostring(set_err or sqlite:errmsg())))
+                    user_id, tostring(res_err)))
             return nil, "quests.reward_failed"
         end
     end
@@ -246,17 +232,7 @@ local claim = function (user_id, quest_id)
         "[services/quests/claim.lua] Награда за квест получена. user_id: %d, quest_id: %d, quest_key: %s, level: %d, энергия: %d, дерево: %d, камень: %d, железо: %d, золото: %d",
             user_id, quest_id, quest_key, level, rewards.energy, paid.wood, paid.stone, paid.iron, paid.gold))
 
-    return {
-        quest_key = quest_key,
-        level = level,
-        is_daily = is_daily == 1 and 1 or 0,
-        energy = rewards.energy,
-        wood = paid.wood,
-        stone = paid.stone,
-        iron = paid.iron,
-        gold = paid.gold,
-        special = defs.special_for(quest_key, level)
-    } -- TODO: проверить что реально нужно возрщаать и нужна ли эта таблица
+    return quest_key
 end
 
 return claim

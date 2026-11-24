@@ -172,7 +172,7 @@ async function loadActive() {
 
     try {
         const response = await sendAsyncMessage('pact_active');
-        const pacts = response && response.data && Array.isArray(response.data.pacts) ? response.data.pacts : [];
+        const pacts = response && Array.isArray(response.data) ? response.data : [];
         activeListEl.replaceChildren();
 
         if (!pacts.length) {
@@ -275,20 +275,20 @@ async function loadRequests() {
 
     try {
         const response = await sendAsyncMessage('pact_incoming');
-        incomingData = response && response.data ? response.data : {};
+        incomingData = response && Array.isArray(response.data) ? response.data : [];
     } catch (err) {
         showNotification(String(err && err.message || t('pacts.incoming_failed')), 'error');
     }
 
     try {
         const response = await sendAsyncMessage('pact_outgoing');
-        outgoingData = response && response.data ? response.data : {};
+        outgoingData = response && Array.isArray(response.data) ? response.data : [];
     } catch (err) {
         showNotification(String(err && err.message || t('pacts.outgoing_failed')), 'error');
     }
 
-    const incoming = incomingData && Array.isArray(incomingData.requests) ? incomingData.requests : [];
-    const outgoing = outgoingData && Array.isArray(outgoingData.requests) ? outgoingData.requests : [];
+    const incoming = Array.isArray(incomingData) ? incomingData : [];
+    const outgoing = Array.isArray(outgoingData) ? outgoingData : [];
 
     incomingListEl.replaceChildren();
 

@@ -179,10 +179,7 @@ local buy = function (buyer_id, lot_id, amount)
         "[services/market/buy.lua] Покупка выполнена. buyer_id: %d, lot_id: %d, amount: %d, осталось: %d",
             buyer_id, lot_id, amount, remaining))
 
-    return {
-        id = lot_id,
-        remaining = remaining
-    } -- TODO: проверить что реально нужно возрщаать и нужна ли эта таблица
+    return remaining
 end
 
 return buy

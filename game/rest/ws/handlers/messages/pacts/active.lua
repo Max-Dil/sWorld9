@@ -27,7 +27,7 @@ local active = function (result, _, ws)
 
     logs:write("info", string.format(
         "[rest/ws/handlers/messages/pacts/active.lua] Активные пакты получены. user_id: %d, пактов: %d",
-            user_id, res.total))
+            user_id, #res))
 end
 
 return active

@@ -202,10 +202,7 @@ local create = function (user_id, name)
         "[services/clans/create.lua] Клан создан. user_id: %d, clan_id: %d, name: %s",
             user_id, clan_id, clan_name))
 
-    return {
-        id = clan_id,
-        name = clan_name
-    } -- TODO: проверить реально ли эти данные нужны клиенту
+    return clan_id
 end
 
 return create

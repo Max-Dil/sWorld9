@@ -78,11 +78,7 @@ local bans = function (user_id)
         end
     end
 
-    return {
-        clan_id = clan_id,
-        bans = rows,
-        total = #rows
-    } -- TODO: экономим gc, проверить что реально надо отдавать и убрать лишнее
+    return rows
 end
 
 return bans

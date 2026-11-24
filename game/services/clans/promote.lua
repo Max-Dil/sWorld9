@@ -132,10 +132,7 @@ local promote = function (user_id, target_id)
         "[services/clans/promote.lua] Назначен заместитель. user_id: %d, target_id: %d, clan_id: %d",
             user_id, target_id, clan_id))
 
-    return {
-        clan_id = clan_id,
-        target_id = target_id
-    } -- TODO: проверить реально ли эти данные нужны клиенту
+    return true
 end
 
 return promote

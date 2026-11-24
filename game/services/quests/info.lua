@@ -7,20 +7,16 @@ local grant = require("services.quests.grant")
 local daily = require("services.quests.daily")
 local state = require("services.quests.state")
 
-local quest_row = function (id, quest_key, level, progress, target, done, is_daily)
+local quest_row = function (row, is_daily)
+    local quest_key = row.quest_key
+    local level = row.level
     local rewards = defs.reward(quest_key, level, is_daily == 1)
     rewards.special = defs.special_for(quest_key, level)
 
-    return {
-        id = id,
-        quest_key = quest_key,
-        level = level,
-        progress = progress,
-        target = target,
-        done = done,
-        is_daily = is_daily,
-        rewards = rewards
-    }
+    row.is_daily = is_daily
+    row.rewards = rewards
+
+    return row
 end
 
 local read_rows = function (user_id, is_daily)
@@ -46,8 +42,7 @@ local read_rows = function (user_id, is_daily)
         if type(row.id) == "number" and type(row.quest_key) == "string"
             and defs.quests[row.quest_key] and type(row.level) == "number"
             and type(row.progress) == "number" and type(row.target) == "number" then
-            rows[#rows + 1] = quest_row(row.id, row.quest_key, row.level,
-                row.progress, row.target, row.done, is_daily) -- TODO: переиспользовать row
+            rows[#rows + 1] = quest_row(row, is_daily)
         else
             logs:write("warning", string.format(
                 "[services/quests/info.lua] Некорректная строка квеста. user_id: %d, id: %s, quest_key: %s",
@@ -99,7 +94,7 @@ local info = function (user_id)
 
         local day = daily.day_now()
 
-        if not current or current.daily_day ~= day then
+        if not current or current ~= day then
             local granted, daily_err = daily.run_user(user_id, day)
 
             if not granted then
@@ -150,7 +145,7 @@ local info = function (user_id)
         quests = quests,
         daily = dailies,
         next_daily_at = next_daily_at
-    } -- TODO: проверить что реально нужно возрщаать и нужна ли эта таблица
+    }
 end
 
 return info

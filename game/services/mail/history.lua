@@ -34,36 +34,12 @@ local get_conversation_meta = function (conversation_id)
 end
 
 local get_peer = function (conversation_id, kind, user_id)
-    if kind == "system" then
-        return nil, "Администрация"
-    end
-
-    if kind == "clan" then
-        local cstmt, cerr = sqlite:prepare([[
-            SELECT name
-            FROM clans
-            WHERE chat_conversation_id = ?
-            LIMIT 1
-        ]])
-
-        if not cstmt then
-            logs:write("error", string.format(
-                "[services/mail/history.lua] Не удалось подготовить запрос клана. ошибка: %s",
-                    tostring(cerr or sqlite:errmsg())))
-            return nil, nil
-        end
-
-        cstmt:bind_values(conversation_id)
-
-        if cstmt:step() == sqlite.ROW then
-            return nil, cstmt:get_value(0)
-        end
-
-        return nil, nil
+    if kind ~= "direct" then
+        return nil
     end
 
     local stmt, err = sqlite:prepare([[
-        SELECT u.id, u.username
+        SELECT u.id
         FROM conversation_members cm
         JOIN users u ON u.id = cm.user_id
         WHERE cm.conversation_id = ? AND cm.user_id != ?
@@ -74,17 +50,17 @@ local get_peer = function (conversation_id, kind, user_id)
         logs:write("error", string.format(
             "[services/mail/history.lua] Не удалось подготовить запрос собеседника. ошибка: %s",
                 tostring(err or sqlite:errmsg())))
-        return nil, nil
+        return nil
     end
 
     stmt:bind_values(conversation_id, user_id)
     local res = stmt:step()
 
     if res == sqlite.ROW then
-        return stmt:get_value(0), stmt:get_value(1)
+        return stmt:get_value(0)
     end
 
-    return nil, nil
+    return nil
 end
 
 local history = function (user_id, conversation_id, page, limit)
@@ -125,7 +101,7 @@ local history = function (user_id, conversation_id, page, limit)
         return nil, meta_err
     end
 
-    local peer_id, peer_name = get_peer(conversation_id, kind, user_id)
+    local peer_id = get_peer(conversation_id, kind, user_id)
 
     local clan_member = false
 
@@ -221,17 +197,12 @@ local history = function (user_id, conversation_id, page, limit)
     end
 
     return {
-        conversation_id = conversation_id,
-        kind = kind,
-        system = kind == "system",
         clan_member = clan_member,
         peer_id = peer_id,
-        peer_name = peer_name,
-        total = total,
         pages = pages,
         page = page,
         messages = msgs
-    } -- TODO: проверить что реально нужно возращать
+    }
 end
 
 return history

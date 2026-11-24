@@ -1,5 +1,5 @@
--- game/services/liders/weights.lua
-local weights = {
+-- states/liders/weights.lua
+local exports = {
     W_CELL = 25,
     W_CAPTURED = 10,
 
@@ -11,6 +11,5 @@ local weights = {
 
     W_ENERGY = 0.5
 }
--- TODO: перенсти в states
 
-return weights
+return exports

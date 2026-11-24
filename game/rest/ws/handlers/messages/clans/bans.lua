@@ -27,7 +27,7 @@ local bans = function (result, _, ws)
 
     logs:write("info", string.format(
         "[rest/ws/handlers/messages/clans/bans.lua] Бан-лист получен. user_id: %d, записей: %d",
-            user_id, res.total))
+            user_id, #res))
 end
 
 return bans

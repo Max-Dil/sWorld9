@@ -27,7 +27,7 @@ local cancel = function (result, data, ws)
 
     logs:write("info", string.format(
         "[rest/ws/handlers/messages/market/cancel.lua] Лот отменён. user_id: %d, lot_id: %d, возврат: %d",
-            user_id, res.id, res.refund))
+            user_id, data.lot_id, res))
 end
 
 return cancel

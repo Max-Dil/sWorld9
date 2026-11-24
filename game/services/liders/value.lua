@@ -1,5 +1,5 @@
 -- game/services/liders/value.lua
-local weights = require("services.liders.weights")
+local weights = require("states.liders.weights")
 local prices = require("services.liders.prices")
 local unit_fields = require("services.grid.unit.fields")
 

@@ -26,8 +26,8 @@ local kick = function (result, data, ws)
     result.data = res
 
     logs:write("info", string.format(
-        "[rest/ws/handlers/messages/clans/kick.lua] Игрок выгнан. user_id: %d, target_id: %d, clan_id: %d",
-            user_id, res.target_id, res.clan_id))
+        "[rest/ws/handlers/messages/clans/kick.lua] Игрок выгнан. user_id: %d, target_id: %d",
+            user_id, data.user_id))
 end
 
 return kick

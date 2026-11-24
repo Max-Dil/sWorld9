@@ -144,10 +144,7 @@ local cancel = function (user_id, lot_id)
         "[services/market/cancel.lua] Лот отменён. user_id: %d, lot_id: %d, ресурс: %s, возврат: %d",
             user_id, lot_id, tostring(resource_name), refund))
 
-    return {
-        id = lot_id,
-        refund = refund
-    } -- TODO: проверить что реально нужно возрщаать и нужна ли эта таблица
+    return refund
 end
 
 return cancel

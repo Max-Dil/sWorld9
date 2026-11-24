@@ -119,10 +119,7 @@ local decline = function (user_id, request_id)
         "[services/pacts/decline.lua] Заявка отклонена. user_id: %d, sender_id: %d, request_id: %d",
             user_id, sender_id, request_id))
 
-    return {
-        id = request_id,
-        sender_id = sender_id
-    } -- TODO: проверить что реально нужно возрщаать и нужна ли эта таблица
+    return true
 end
 
 return decline

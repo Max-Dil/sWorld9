@@ -95,9 +95,10 @@ local bump_limit = function (user_id)
     return true
 end
 
--- TODO: стиль exports
-return {
-    check_add = check_add,
-    sub = sub,
-    bump_limit = bump_limit,
-}
+local exports = {}
+
+exports.check_add = check_add
+exports.sub = sub
+exports.bump_limit = bump_limit
+
+return exports

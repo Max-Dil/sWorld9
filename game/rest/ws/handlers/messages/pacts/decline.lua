@@ -27,7 +27,7 @@ local decline = function (result, data, ws)
 
     logs:write("info", string.format(
         "[rest/ws/handlers/messages/pacts/decline.lua] Заявка отклонена. user_id: %d, заявка: %d",
-            user_id, res.id))
+            user_id, data.pact_id))
 end
 
 return decline

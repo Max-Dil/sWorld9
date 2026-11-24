@@ -27,7 +27,7 @@ local my = function (result, _, ws)
 
     logs:write("info", string.format(
         "[rest/ws/handlers/messages/market/my.lua] Свои лоты получены. user_id: %d, лотов: %d",
-            user_id, res.total))
+            user_id, #res))
 end
 
 return my

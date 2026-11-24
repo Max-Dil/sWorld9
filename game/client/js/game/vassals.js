@@ -111,7 +111,7 @@ function buildHead() {
 
 function renderStats(data) {
     const total = data && typeof data.total === 'number' ? data.total : 0;
-    const players = data && typeof data.players === 'number' ? data.players : 0;
+    const players = data && Array.isArray(data.vassals) ? data.vassals.length : 0;
     statsTerritoriesEl.textContent = statsTerritoriesText.replace('{count}', formatNumber(total));
     statsPlayersEl.textContent = statsPlayersText.replace('{count}', formatNumber(players));
 }

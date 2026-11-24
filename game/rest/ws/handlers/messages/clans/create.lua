@@ -27,7 +27,7 @@ local create = function (result, data, ws)
 
     logs:write("info", string.format(
         "[rest/ws/handlers/messages/clans/create.lua] Клан создан. user_id: %d, clan_id: %d",
-            user_id, res.id))
+            user_id, res))
 end
 
 return create

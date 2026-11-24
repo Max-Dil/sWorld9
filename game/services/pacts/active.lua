@@ -66,10 +66,7 @@ local active = function (user_id)
         "[services/pacts/active.lua] Список активных пактов получен. user_id: %d, пактов: %d",
             user_id, total))
 
-    return {
-        total = total,
-        pacts = pacts
-    } -- TODO: проверить что реально нужно возрщаать и нужна ли эта таблица
+    return pacts
 end
 
 return active

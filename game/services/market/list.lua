@@ -75,10 +75,7 @@ local list = function (user_id, resource, max_price)
         end
     end
 
-    return {
-        total = #lots,
-        lots = lots
-    } -- TODO: проверить что реально нужно возрщаать и нужна ли эта таблица
+    return lots
 end
 
 return list

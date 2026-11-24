@@ -27,7 +27,7 @@ local accept = function (result, data, ws)
 
     logs:write("info", string.format(
         "[rest/ws/handlers/messages/pacts/accept.lua] Заявка принята. user_id: %d, заявка: %d",
-            user_id, res.id))
+            user_id, data.pact_id))
 end
 
 return accept

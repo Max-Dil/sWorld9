@@ -116,7 +116,7 @@ local send = function (user_id, recipient, body)
                 user_id, hits))
     end
 
-    local peer_id, peer_name, resolve_err = resolve(user_id, recipient)
+    local peer_id, _, resolve_err = resolve(user_id, recipient)
 
     if not peer_id then
         return nil, resolve_err
@@ -128,14 +128,19 @@ local send = function (user_id, recipient, body)
         return nil, cost_err
     end
 
-    local sender_name, name_err = user_get_key(user_id, "username") -- TODO: про ошибку забыли
+    local sender_name, name_err = user_get_key(user_id, "username")
 
     if not sender_name or type(sender_name) ~= "string" then
+        logs:write("warning", string.format(
+            "[services/mail/send.lua] Не удалось получить имя отправителя. user_id: %d, ошибка: %s",
+                user_id, tostring(name_err)))
         sender_name = nil
     end
 
     local tx_error
-    local tx_result
+    local conversation_id
+    local message_id
+    local created_at
 
     local tx_callback = function ()
         local ok_pay, pay_err = user_pay(user_id, { money = cost })
@@ -148,9 +153,9 @@ local send = function (user_id, recipient, body)
             error(tx_error)
         end
 
-        local conversation_id, conv_err = conversations.get_or_create_direct(user_id, peer_id)
+        local conv_id, conv_err = conversations.get_or_create_direct(user_id, peer_id)
 
-        if not conversation_id then
+        if not conv_id then
             tx_error = conv_err or "mail.send_failed"
             logs:write("error", string.format(
                 "[services/mail/send.lua] Не удалось получить диалог. user_id: %d, peer_id: %d, ошибка: %s",
@@ -158,36 +163,30 @@ local send = function (user_id, recipient, body)
             error(tx_error)
         end
 
-        local message_id, ins_err = insert.insert_message(
-            conversation_id, user_id, sender_name, "message", nil, body, nil, settings.expires_at())
+        local msg_id, ins_err = insert.insert_message(
+            conv_id, user_id, sender_name, "message", nil, body, nil, settings.expires_at())
 
-        if not message_id then
+        if not msg_id then
             tx_error = "mail.send_failed"
             logs:write("error", string.format(
                 "[services/mail/send.lua] Не удалось вставить сообщение. user_id: %d, conversation_id: %d, ошибка: %s",
-                    user_id, conversation_id, tostring(ins_err)))
+                    user_id, conv_id, tostring(ins_err)))
             error(tx_error)
         end
 
-        local ok_unread, unread_err = insert.mark_unread(conversation_id, peer_id)
+        local ok_unread, unread_err = insert.mark_unread(conv_id, peer_id)
 
         if not ok_unread then
             tx_error = "mail.send_failed"
             logs:write("error", string.format(
                 "[services/mail/send.lua] Не удалось пометить непрочитанным. conversation_id: %d, peer_id: %d, ошибка: %s",
-                    conversation_id, peer_id, tostring(unread_err)))
+                    conv_id, peer_id, tostring(unread_err)))
             error(tx_error)
         end
 
-        tx_result = {
-            conversation_id = conversation_id,
-            peer_id = peer_id,
-            cost = cost,
-            message_id = message_id,
-            created_at = os.time(),
-            peer_name = peer_name,
-            body = body
-        }  -- TODO: не создавать жту таблицу заранее обьявить нужные переменные
+        conversation_id = conv_id
+        message_id = msg_id
+        created_at = os.time()
     end
 
     local ok, err = transaction("services/mail/send.lua", tx_callback)
@@ -203,26 +202,26 @@ local send = function (user_id, recipient, body)
     end
 
     insert.push_mail_new(peer_id, {
-        conversation_id = tx_result.conversation_id,
+        conversation_id = conversation_id,
         kind = "direct",
         peer_name = sender_name,
-        id = tx_result.message_id,
+        id = message_id,
         sender_id = user_id,
         from_name = sender_name,
         message_kind = "message",
         subject = nil,
         body = body,
         data = nil,
-        created_at = tx_result.created_at
+        created_at = created_at
     })
 
     logs:write("info", string.format(
         "[services/mail/send.lua] Сообщение отправлено. user_id: %d, peer_id: %d, conversation_id: %d, cost: %d",
-            user_id, peer_id, tx_result.conversation_id, cost))
+            user_id, peer_id, conversation_id, cost))
 
     quest_progress.add(user_id, "private_message", 1)
 
-    return tx_result.conversation_id, peer_id, cost, tx_result.message_id, tx_result.created_at
+    return conversation_id, peer_id, cost, message_id, created_at
 end
 
 return send

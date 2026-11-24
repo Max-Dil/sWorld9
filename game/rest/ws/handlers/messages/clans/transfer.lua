@@ -27,7 +27,7 @@ local transfer = function (result, data, ws)
 
     logs:write("info", string.format(
         "[rest/ws/handlers/messages/clans/transfer.lua] Глава передан. user_id: %d, target_id: %d",
-            user_id, res.target_id))
+            user_id, data.user_id))
 end
 
 return transfer

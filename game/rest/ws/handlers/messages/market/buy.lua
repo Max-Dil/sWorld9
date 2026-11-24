@@ -27,7 +27,7 @@ local buy = function (result, data, ws)
 
     logs:write("info", string.format(
         "[rest/ws/handlers/messages/market/buy.lua] Покупка выполнена. user_id: %d, lot_id: %d, осталось: %d",
-            user_id, res.id, res.remaining))
+            user_id, data.lot_id, res))
 end
 
 return buy

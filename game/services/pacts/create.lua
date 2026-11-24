@@ -190,12 +190,7 @@ local create = function (user_id, target_id, days)
 
     quest_progress.add(user_id, "pact_any", 1)
 
-    return {
-        id = request_id,
-        target_id = target_id,
-        days = days,
-        expires_at = os.time() + 86400
-    } -- TODO: проверить что реально нужно возрщаать и нужна ли эта таблица
+    return request_id
 end
 
 return create

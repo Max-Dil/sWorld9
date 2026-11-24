@@ -37,7 +37,7 @@ local list = function (result, data, ws)
 
     logs:write("info", string.format(
         "[rest/ws/handlers/messages/clans/list.lua] Список кланов получен. user_id: %d, кланов: %d",
-            user_id, res.total))
+            user_id, #res))
 end
 
 return list

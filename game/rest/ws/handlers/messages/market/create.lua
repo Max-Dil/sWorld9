@@ -27,7 +27,7 @@ local create = function (result, data, ws)
 
     logs:write("info", string.format(
         "[rest/ws/handlers/messages/market/create.lua] Товар выставлен. user_id: %d, лот: %d",
-            user_id, res.id))
+            user_id, res))
 end
 
 return create

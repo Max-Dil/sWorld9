@@ -1,16 +1,7 @@
 -- game/services/liders/prices.lua
 local resource_price = require("states.resource.price")
-local resource_type_id = require("states.resource.type_id")
 local build_price = require("states.build.price")
 local unit_price = require("states.unit.price")
-
-local RESOURCES = {
-    resource_type_id.money,
-    resource_type_id.wood,
-    resource_type_id.stone,
-    resource_type_id.iron,
-    resource_type_id.gold
-} -- TODO: сделать обход по states id_type или type_id а не создавать новую таблицу
 
 local cost_value = function (cost)
     if type(cost) ~= "table" then
@@ -19,10 +10,8 @@ local cost_value = function (cost)
 
     local total = 0
 
-    for i = 1, #RESOURCES do
-        local resource_id = RESOURCES[i]
+    for resource_id, price in pairs(resource_price) do
         local amount = cost[resource_id]
-        local price = resource_price[resource_id]
 
         if type(amount) == "number" and amount > 0
             and type(price) == "number" and price > 0 then

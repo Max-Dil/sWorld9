@@ -276,7 +276,7 @@ async function buyLot() {
     setEnabled(lotBuyBtn, false);
     try {
         const response = await sendAsyncMessage('market_buy', { lot_id: activeLot.id, amount: amount });
-        const remaining = response && response.data ? response.data.remaining : 0;
+        const remaining = response && typeof response.data === 'number' ? response.data : 0;
         showNotification(t('market.bought', { count: fmt(amount), cost: fmt(amount * activeLot.price) }), 'success');
         await refreshUser();
         await loadMarket();
@@ -296,7 +296,7 @@ async function cancelLot(lotId, btn) {
     setEnabled(btn, false);
     try {
         const response = await sendAsyncMessage('market_cancel', { lot_id: lotId });
-        const refund = response && response.data ? response.data.refund : 0;
+        const refund = response && typeof response.data === 'number' ? response.data : 0;
         showNotification(t('market.cancelled', { count: fmt(refund) }), 'success');
         activeLot = null;
         await refreshUser();
@@ -480,7 +480,7 @@ async function cancelMyLot(lot, btn) {
     setEnabled(btn, false);
     try {
         const response = await sendAsyncMessage('market_cancel', { lot_id: lot.id });
-        const refund = response && response.data ? response.data.refund : 0;
+        const refund = response && typeof response.data === 'number' ? response.data : 0;
         showNotification(t('market.cancelled', { count: fmt(refund) }), 'success');
         await refreshUser();
         await loadMy();
@@ -518,7 +518,7 @@ async function loadMy() {
 
     try {
         const response = await sendAsyncMessage('market_my');
-        const items = response && response.data && Array.isArray(response.data.lots) ? response.data.lots : [];
+        const items = response && Array.isArray(response.data) ? response.data : [];
         myListEl.replaceChildren();
 
         if (!items.length) {
@@ -645,7 +645,7 @@ async function loadMarket() {
         const maxPrice = parseInputValue(marketFilterInput, MAX_PRICE);
         if (maxPrice > 0) payload.max_price = maxPrice;
         const response = await sendAsyncMessage('market_list', payload);
-        lots = response && response.data && Array.isArray(response.data.lots) ? response.data.lots : [];
+        lots = response && Array.isArray(response.data) ? response.data : [];
         renderMarketList();
     } catch (err) {
         lots = [];

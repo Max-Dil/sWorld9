@@ -6,6 +6,7 @@ local messages = require("rest.ws.modules.messages")
 local chat_cleanup = require("services.chat.cleanup")
 local profanity = require("libs.profanity")
 local quest_progress = require("services.quests.progress")
+local user_get_key = require("services.user.get_key")
 
 local get_cooldown = function ()
     local cooldown = config.get_number("CHAT_SEND_COOLDOWN") or 2
@@ -62,39 +63,27 @@ local check_cooldown = function (user_id, cooldown)
 end
 
 local get_sender = function (user_id)
-    local stmt, err = sqlite:prepare([[
-        SELECT username, color
-        FROM users
-        WHERE id = ?
-        LIMIT 1
-    ]]) -- TODO: использовать user.get_key
+    local row, err = user_get_key(user_id, "username, color", true)
 
-    if not stmt then
+    if not row then
         logs:write("error", string.format(
-            "[services/chat/send.lua] Не удалось подготовить запрос отправителя. user_id: %d, ошибка: %s",
-                user_id, tostring(err or sqlite:errmsg())))
-        return nil, nil
+            "[services/chat/send.lua] Не удалось получить отправителя. user_id: %d, ошибка: %s",
+                user_id, tostring(err)))
+        return nil, "#FFFFFF"
     end
 
-    stmt:bind_values(user_id)
-    local res = stmt:step()
+    local username = row[1]
+    local color = row[2]
 
-    if res == sqlite.ROW then
-        local username = stmt:get_value(0)
-        local color = stmt:get_value(1)
-
-        if type(username) ~= "string" then
-            username = nil
-        end
-
-        if type(color) ~= "string" or #color == 0 or #color > 32 then
-            color = "#FFFFFF"
-        end
-
-        return username, color
+    if type(username) ~= "string" then
+        username = nil
     end
 
-    return nil, "#FFFFFF"
+    if type(color) ~= "string" or #color == 0 or #color > 32 then
+        color = "#FFFFFF"
+    end
+
+    return username, color
 end
 
 local insert_message = function (user_id, message, msg_type, created_at)
@@ -135,7 +124,7 @@ local push_message = function (message_id, user_id, sender_name, sender_color, m
             sender_color = sender_color,
             message = message,
             created_at = created_at
-        } -- TODO: экономим gc, проверить что реально нужно клиенту
+        }
     })
 end
 
@@ -214,14 +203,7 @@ local send = function (user_id, message, msg_type)
 
     quest_progress.add(user_id, "global_chat", 1)
 
-    return {
-        id = message_id,
-        sender_id = user_id,
-        sender_name = sender_name,
-        sender_color = sender_color,
-        message = message,
-        created_at = created_at
-    } -- TODO: экономим gc, проверить что реально нужно клиенту
+    return message_id
 end
 
 return send

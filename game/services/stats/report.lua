@@ -3,6 +3,7 @@ local logs = require("luhtp.logs")
 local sqlite = require("db.sqlite.sqlite")
 local cjson = require("cjson")
 local system_send = require("services.mail.system_send")
+local user_all = require("services.user.all")
 
 local get_last_two = function (user_id)
     local stmt, err = sqlite:prepare([[
@@ -42,21 +43,10 @@ local build_delta = function (cur, prev)
 end
 
 local report = function ()
-    local stmt, err = sqlite:prepare("SELECT id FROM users") -- TODO: использовать user.get_key
+    local user_ids, ids_err = user_all.ids()
 
-    if not stmt then
-        logs:write("error", string.format(
-            "[services/stats/report.lua] Не удалось подготовить запрос игроков. ошибка: %s",
-                tostring(err or sqlite:errmsg())))
-        return nil, "stats.report_failed"
-    end
-
-    local user_ids = {}
-
-    for row in stmt:nrows() do
-        if type(row.id) == "number" and row.id % 1 == 0 then
-            user_ids[#user_ids + 1] = row.id
-        end
+    if not user_ids then
+        return nil, ids_err
     end
 
     local sent = 0

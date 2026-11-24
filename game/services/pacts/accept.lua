@@ -188,12 +188,7 @@ local accept = function (user_id, request_id)
     quest_progress.add(user_id, "pact_any", 1)
     quest_progress.add(sender_id, "pact_any", 1)
 
-    return {
-        id = request_id,
-        sender_id = sender_id,
-        days = days,
-        expires_at = pact_expires_at
-    } -- TODO: проверить что реально нужно возрщаать и нужна ли эта таблица
+    return true
 end
 
 return accept

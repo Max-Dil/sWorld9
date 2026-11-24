@@ -36,7 +36,7 @@ local claim = function (result, data, ws)
 
     logs:write("info", string.format(
         "[rest/ws/handlers/messages/quests/claim.lua] Награда получена. user_id: %d, quest_id: %d, quest_key: %s",
-            user_id, quest_id, res.quest_key))
+            user_id, quest_id, res))
 end
 
 return claim

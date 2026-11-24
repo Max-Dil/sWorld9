@@ -27,7 +27,7 @@ local promote = function (result, data, ws)
 
     logs:write("info", string.format(
         "[rest/ws/handlers/messages/clans/promote.lua] Назначен заместитель. user_id: %d, target_id: %d",
-            user_id, res.target_id))
+            user_id, data.user_id))
 end
 
 return promote

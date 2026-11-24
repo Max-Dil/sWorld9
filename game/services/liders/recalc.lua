@@ -4,29 +4,23 @@ local sqlite = require("db.sqlite.sqlite")
 local transaction = require("services.transaction")
 local value = require("services.liders.value")
 local prices = require("services.liders.prices")
-local unit_fields = require("services.grid.unit.fields")
+local unit_type_id = require("states.unit.type_id")
+local unit_id_type = require("states.unit.id_type")
 
-local select_columns = {
-    "id",
-    "count_cells",
-    "captured_territories",
-    "money",
-    "wood",
-    "stone",
-    "iron",
-    "gold",
-    "energy"
-}
-
-for _, column in pairs(unit_fields.columns) do
-    select_columns[#select_columns + 1] = column
-end
--- TODO: заранее создать sql запрос чтобы избавиться от таблицы
+local select_sql = table.concat({
+    "SELECT id, count_cells, captured_territories, money, wood, stone, iron, gold, energy, count_",
+    unit_id_type[unit_type_id.unit],
+    ", count_",
+    unit_id_type[unit_type_id.tank],
+    ", count_",
+    unit_id_type[unit_type_id.artillery],
+    ", count_",
+    unit_id_type[unit_type_id.nuclear_artillery],
+    " FROM users"
+})
 
 local select_users = function ()
-    local stmt, err = sqlite:prepare("SELECT "
-        .. table.concat(select_columns, ", ")
-        .. " FROM users")
+    local stmt, err = sqlite:prepare(select_sql)
 
     if not stmt then
         logs:write("error", string.format(

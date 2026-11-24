@@ -27,7 +27,7 @@ local incoming = function (result, _, ws)
 
     logs:write("info", string.format(
         "[rest/ws/handlers/messages/pacts/incoming.lua] Входящие заявки получены. user_id: %d, заявок: %d",
-            user_id, res.total))
+            user_id, #res))
 end
 
 return incoming

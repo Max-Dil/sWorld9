@@ -59,10 +59,7 @@ local incoming = function (user_id)
         "[services/pacts/incoming.lua] Список входящих заявок получен. user_id: %d, заявок: %d",
             user_id, total))
 
-    return {
-        total = total,
-        requests = requests
-    } -- TODO: проверить что реально нужно возрщаать и нужна ли эта таблица
+    return requests
 end
 
 return incoming
