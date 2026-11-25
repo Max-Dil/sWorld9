@@ -320,7 +320,7 @@ document.addEventListener('DOMContentLoaded', async function () {
         if (!col) return false;
         const list = col instanceof Map ? col.get(armyType)
             : Array.isArray(col) ? col[armyType - 1]
-            : col[armyType];
+                : col[armyType];
         if (!list) return false;
         for (let i = 0; i < list.length; i++) {
             if (list[i] === ability) return true;
@@ -512,9 +512,9 @@ document.addEventListener('DOMContentLoaded', async function () {
                             || (sourceFlag === null && target.invader_id === myId)
                             || (hasClan && !foreignFlag
                                 && ((target.invader_id == null
-                                        && typeof target.user_id === 'number'
-                                        && target.user_id !== myId
-                                        && isOwnClanSide(target.user_id))
+                                    && typeof target.user_id === 'number'
+                                    && target.user_id !== myId
+                                    && isOwnClanSide(target.user_id))
                                     || (typeof target.invader_id === 'number'
                                         && target.invader_id !== sourceFlag
                                         && isOwnClanSide(target.invader_id))));
@@ -996,51 +996,93 @@ document.addEventListener('DOMContentLoaded', async function () {
 
     const MapRenderer = (function () {
         const CFG = {
-            NEUTRAL_COLOR: '#555',
-            COARSE_THRESHOLD: 1.15,
+            NEUTRAL_COLOR: '#555555',
+            BORDER_COLOR: 'rgba(0, 0, 0, 0.42)',
+            GRID_COLOR: 'rgba(0, 0, 0, 0.12)',
+            GRID_MIN_SCALE: 0.75,
+            DETAIL_THRESHOLD: 1.2,
+            COARSE_THRESHOLD: 2.4,
             COARSE_STEP_FACTOR: 0.58,
-            DETAIL_THRESHOLD: 1,
-            OUTLINE_RATIO: 0.0234,
-            OUTLINE_SOURCE_MAX: 256
+            OUTLINE_RATIO: 0.032,
+            OUTLINE_OUTER_RATIO: 0.018,
+            OUTLINE_SOURCE_MAX: 256,
+            OUTLINE_STEPS: 12,
+            HATCH_PERIOD_DIV: 3
         };
 
         const SEL_COLORS = {
-            attack: 'rgba(255, 0, 0, 0.7)',
-            move: 'rgba(0, 0, 255, 0.7)',
-            selected: 'rgba(0, 255, 255, 0.8)',
+            moveFill: 'rgba(56, 189, 248, 0.22)',
+            moveBorder: 'rgba(56, 189, 248, 0.9)',
+            attackFill: 'rgba(248, 113, 113, 0.26)',
+            attackBorder: 'rgba(239, 68, 68, 0.95)',
+            selected: '#fde047',
             frame: 'rgba(0, 0, 0, 0.85)'
+        };
+
+        const BADGE_COLORS = {
+            city: 'rgba(15, 23, 42, 0.72)',
+            unit: 'rgba(15, 23, 42, 0.72)',
+            timerBuild: 'rgba(15, 23, 42, 0.8)',
+            timerUnit: 'rgba(12, 74, 110, 0.85)',
+            warning: 'rgba(127, 29, 29, 0.85)'
         };
 
         const unitImages = new Map();
         const buildImages = new Map();
         const outlineCache = new WeakMap();
+        const invaderPatterns = new Map();
         const numStrings = [];
         const timeStrings = new Map();
         const cityNames = new Map();
 
+        let cachedMovesRef = null;
+        const moveSet = new Set();
+
         const bgBatch = { map: new Map(), active: [] };
+        const invaderBatch = { map: new Map(), active: [] };
+        const invaderBuildBatch = { map: new Map(), active: [] };
+        const invaderBorderBatch = { map: new Map(), active: [] };
         const borderBatch = { map: new Map(), active: [] };
+        const selFillBatch = { map: new Map(), active: [] };
         const selBatch = { map: new Map(), active: [] };
+        const badgeBatch = { map: new Map(), active: [] };
+
         const images_ = [];
+        const buildConstructImgs = [];
         const unitImgs = [];
         const iconImgs = [];
         const defIcons = [];
-        const buildLocks = [];
         const unitLocks = [];
-        const texts = { city: [], defense: [], unit: [], warning: [], timerBuild: [], timerUnit: [] };
+        const texts = {
+            defense: [],
+            unit: [],
+            warning: [],
+            timerBuild: [],
+            timerUnit: [],
+            city: []
+        };
         const TEXT_NAMES = ['defense', 'unit', 'warning', 'timerBuild', 'timerUnit', 'city'];
 
         let textStyles = null;
         let stylesPixelSize = -1;
+        let hatchZoomBucket = 1;
         let P = 0;
         let myId = 0;
         let frameTime = 0;
         let borderWidth = 1;
+        let tileOverlap = 0;
         let nextTimerUpdate = Infinity;
         let selection = null;
         let isPixel = false;
         let emojiIcons = {};
         let lastRenderAt = 0;
+
+        let gridVisible = false;
+        let gridMinX = 0;
+        let gridMinY = 0;
+        let gridMaxX = 0;
+        let gridMaxY = 0;
+
         const depleteIds = { logger: -1, quarry: -1, metallurgical: -1, gold: -1 };
 
         function numStr(n) {
@@ -1051,7 +1093,9 @@ document.addEventListener('DOMContentLoaded', async function () {
             let s = timeStrings.get(m);
             if (s === undefined) {
                 const h = (m / 60) | 0;
-                s = h > 0 ? i18n.t('game.time_hours_minutes', { h, m: m % 60 }) : i18n.t('game.time_minutes', { m });
+                s = h > 0
+                    ? i18n.t('game.time_hours_minutes', { h, m: m % 60 })
+                    : i18n.t('game.time_minutes', { m });
                 timeStrings.set(m, s);
             }
             return s;
@@ -1074,7 +1118,9 @@ document.addEventListener('DOMContentLoaded', async function () {
                 const color = active[i];
                 const arr = map.get(color);
                 ctx.fillStyle = color;
-                for (let j = 0; j < arr.length; j += 4) ctx.fillRect(arr[j], arr[j + 1], arr[j + 2], arr[j + 3]);
+                for (let j = 0; j < arr.length; j += 4) {
+                    ctx.fillRect(arr[j], arr[j + 1], arr[j + 2], arr[j + 3]);
+                }
             }
         }
 
@@ -1085,17 +1131,115 @@ document.addEventListener('DOMContentLoaded', async function () {
             active.length = 0;
         }
 
-        function addBorder(batch, color, px, py, w) {
-            pushRect(batch, color, px, py, P, w);
-            pushRect(batch, color, px, py + P - w, P, w);
-            pushRect(batch, color, px, py + w, w, P - w * 2);
-            pushRect(batch, color, px + P - w, py + w, w, P - w * 2);
+        function getInvaderPattern(color) {
+            let pat = invaderPatterns.get(color);
+            if (pat !== undefined) return pat;
+            if (invaderPatterns.size > 128) invaderPatterns.clear();
+
+            const period = Math.max(6, P / CFG.HATCH_PERIOD_DIV);
+            const hasMatrix = typeof DOMMatrix !== 'undefined';
+            const size = hasMatrix
+                ? Math.min(256, Math.max(16, Math.round(period * hatchZoomBucket * 2)))
+                : Math.max(8, Math.round(period));
+
+            const tile = document.createElement('canvas');
+            tile.width = size;
+            tile.height = size;
+            const tc = tile.getContext('2d');
+
+            tc.beginPath();
+            tc.moveTo(-size * 0.5, size * 0.5);
+            tc.lineTo(size * 0.5, -size * 0.5);
+            tc.moveTo(-size * 0.5, size * 1.5);
+            tc.lineTo(size * 1.5, -size * 0.5);
+            tc.moveTo(size * 0.5, size * 1.5);
+            tc.lineTo(size * 1.5, size * 0.5);
+
+            tc.strokeStyle = 'rgba(0, 0, 0, 0.55)';
+            tc.lineWidth = Math.max(2, size * 0.16);
+            tc.stroke();
+
+            tc.strokeStyle = color;
+            tc.globalAlpha = 0.85;
+            tc.lineWidth = Math.max(1.2, size * 0.1);
+            tc.stroke();
+
+            pat = ctx.createPattern(tile, 'repeat');
+            if (pat && hasMatrix && pat.setTransform) {
+                const s = period / size;
+                pat.setTransform(new DOMMatrix().scale(s, s));
+            }
+            invaderPatterns.set(color, pat);
+            return pat;
+        }
+
+        function flushInvaderPatterns(batch, alpha) {
+            const map = batch.map;
+            const active = batch.active;
+            if (active.length === 0) return;
+            const prevSmooth = ctx.imageSmoothingEnabled;
+            ctx.imageSmoothingEnabled = true;
+            if (alpha !== 1) ctx.globalAlpha = alpha;
+            for (let i = 0; i < active.length; i++) {
+                const color = active[i];
+                const arr = map.get(color);
+                const pat = getInvaderPattern(color);
+                if (!pat) continue;
+                ctx.fillStyle = pat;
+                for (let j = 0; j < arr.length; j += 4) {
+                    ctx.fillRect(arr[j], arr[j + 1], arr[j + 2], arr[j + 3]);
+                }
+            }
+            if (alpha !== 1) ctx.globalAlpha = 1;
+            ctx.imageSmoothingEnabled = prevSmooth;
+        }
+
+        function addCornerBrackets(batch, color, px, py, w, len) {
+            pushRect(batch, color, px, py, len, w);
+            pushRect(batch, color, px, py, w, len);
+            pushRect(batch, color, px + P - len, py, len, w);
+            pushRect(batch, color, px + P - w, py, w, len);
+            pushRect(batch, color, px, py + P - w, len, w);
+            pushRect(batch, color, px, py + P - len, w, len);
+            pushRect(batch, color, px + P - len, py + P - w, len, w);
+            pushRect(batch, color, px + P - w, py + P - len, w, len);
+        }
+
+        function addZonePerimeter(batch, color, set, x, y, w) {
+            const px = x * P;
+            const py = y * P;
+            if (!set.has((x - 1) + ':' + y)) pushRect(batch, color, px, py, w, P);
+            if (!set.has((x + 1) + ':' + y)) pushRect(batch, color, px + P - w, py, w, P);
+            if (!set.has(x + ':' + (y - 1))) pushRect(batch, color, px, py, P, w);
+            if (!set.has(x + ':' + (y + 1))) pushRect(batch, color, px, py + P - w, P, w);
         }
 
         function drawImages(arr) {
             for (let i = 0; i < arr.length; i += 5) {
                 ctx.drawImage(arr[i], arr[i + 1], arr[i + 2], arr[i + 3], arr[i + 4]);
             }
+        }
+
+        function drawGrid(minX, minY, maxX, maxY) {
+            if (!gridVisible || camera.scale < CFG.GRID_MIN_SCALE) return;
+            ctx.beginPath();
+            ctx.strokeStyle = CFG.GRID_COLOR;
+            ctx.lineWidth = 1 / camera.scale;
+            const x0 = minX * P;
+            const x1 = (maxX + 1) * P;
+            const y0 = minY * P;
+            const y1 = (maxY + 1) * P;
+            for (let x = minX; x <= maxX + 1; x++) {
+                const gx = x * P;
+                ctx.moveTo(gx, y0);
+                ctx.lineTo(gx, y1);
+            }
+            for (let y = minY; y <= maxY + 1; y++) {
+                const gy = y * P;
+                ctx.moveTo(x0, gy);
+                ctx.lineTo(x1, gy);
+            }
+            ctx.stroke();
         }
 
         function lockLabel(timer) {
@@ -1109,74 +1253,253 @@ document.addEventListener('DOMContentLoaded', async function () {
 
         function buildTextStyles(p) {
             stylesPixelSize = p;
+            cityNames.clear();
+            invaderPatterns.clear();
             textStyles = {
-                city: { font: `${p / 3}px "JetBrains Mono", monospace`, align: 'center', base: 'alphabetic', fill: '#fff' },
-                defense: { font: `${p / 4}px Arial`, align: 'right', base: 'top', fill: '#fff', stroke: 'rgba(0,0,0,.8)', width: 2 },
-                unit: { font: `bold ${p / 3}px Arial`, align: 'center', base: 'middle', fill: '#fff', stroke: '#000', width: 2 },
-                warning: { font: `bold ${p / 2}px Arial`, align: 'center', base: 'middle', fill: '#f44' },
-                timerBuild: { font: `bold ${p / 4.5}px "JetBrains Mono", monospace`, align: 'center', base: 'middle', fill: '#ffffff', stroke: '#000', width: 1.5 },
-                timerUnit: { font: `bold ${p / 4.5}px "JetBrains Mono", monospace`, align: 'center', base: 'middle', fill: '#4fc3f7', stroke: '#000', width: 1.5 }
+                city: { font: `600 ${p / 3.2}px "JetBrains Mono", monospace`, align: 'center', base: 'middle', fill: '#f8fafc', stroke: 'rgba(0,0,0,0.85)', width: 2 },
+                defense: { font: `bold ${p / 4}px Arial`, align: 'right', base: 'top', fill: '#fff', stroke: 'rgba(0,0,0,0.85)', width: 2 },
+                unit: { font: `bold ${p / 3.4}px Arial`, align: 'center', base: 'middle', fill: '#fff', stroke: '#000', width: 1.5 },
+                warning: { font: `bold ${p / 3.4}px Arial`, align: 'center', base: 'middle', fill: '#fca5a5' },
+                timerBuild: { font: `bold ${p / 4.5}px "JetBrains Mono", monospace`, align: 'center', base: 'middle', fill: '#ffffff', stroke: '#000', width: 1.2 },
+                timerUnit: { font: `bold ${p / 4.5}px "JetBrains Mono", monospace`, align: 'center', base: 'middle', fill: '#7dd3fc', stroke: '#000', width: 1.2 }
             };
+        }
+
+        function getCityEntry(rawName) {
+            let entry = cityNames.get(rawName);
+            if (entry !== undefined) return entry;
+            if (cityNames.size > 500) cityNames.clear();
+
+            const clean = sanitizeAndDisplay(String(rawName));
+            const nl = clean.indexOf('\n');
+            const lines = nl === -1 ? [clean] : [clean.slice(0, nl), clean.slice(nl + 1)];
+
+            ctx.font = textStyles.city.font;
+            let maxW = 0;
+            for (let i = 0; i < lines.length; i++) {
+                const w = ctx.measureText(lines[i]).width;
+                if (w > maxW) maxW = w;
+            }
+            entry = { lines, maxW };
+            cityNames.set(rawName, entry);
+            return entry;
+        }
+
+        function getOutlinedUnit(unitImg, armyColor) {
+            let cached = outlineCache.get(unitImg);
+            if (!cached) {
+                const w = unitImg.naturalWidth || unitImg.width;
+                const h = unitImg.naturalHeight || unitImg.height;
+                const maxSide = Math.max(w, h);
+                const k = maxSide > CFG.OUTLINE_SOURCE_MAX ? CFG.OUTLINE_SOURCE_MAX / maxSide : 1;
+                const sw = Math.max(1, Math.round(w * k));
+                const sh = Math.max(1, Math.round(h * k));
+
+                const small = document.createElement('canvas');
+                small.width = sw;
+                small.height = sh;
+                small.getContext('2d').drawImage(unitImg, 0, 0, sw, sh);
+
+                const innerPad = Math.max(2, Math.round(Math.max(sw, sh) * CFG.OUTLINE_RATIO));
+                const outerPad = Math.max(1, Math.round(Math.max(sw, sh) * CFG.OUTLINE_OUTER_RATIO));
+                const totalPad = innerPad + outerPad;
+
+                const inner = document.createElement('canvas');
+                inner.width = sw + innerPad * 2;
+                inner.height = sh + innerPad * 2;
+                const ic = inner.getContext('2d');
+                for (let i = 0; i < CFG.OUTLINE_STEPS; i++) {
+                    const a = (i / CFG.OUTLINE_STEPS) * Math.PI * 2;
+                    ic.drawImage(
+                        small,
+                        innerPad + Math.round(Math.cos(a) * innerPad),
+                        innerPad + Math.round(Math.sin(a) * innerPad)
+                    );
+                }
+
+                const outer = document.createElement('canvas');
+                outer.width = sw + totalPad * 2;
+                outer.height = sh + totalPad * 2;
+                const oc = outer.getContext('2d');
+                for (let i = 0; i < 8; i++) {
+                    const a = (i / 8) * Math.PI * 2;
+                    oc.drawImage(
+                        inner,
+                        outerPad + Math.round(Math.cos(a) * outerPad),
+                        outerPad + Math.round(Math.sin(a) * outerPad)
+                    );
+                }
+
+                const darkBase = document.createElement('canvas');
+                darkBase.width = outer.width;
+                darkBase.height = outer.height;
+                const dc = darkBase.getContext('2d');
+                dc.drawImage(outer, 0, 0);
+                dc.globalCompositeOperation = 'source-in';
+                dc.fillStyle = 'rgba(0, 0, 0, 0.85)';
+                dc.fillRect(0, 0, darkBase.width, darkBase.height);
+
+                cached = {
+                    source: small,
+                    inner: inner,
+                    darkBase: darkBase,
+                    outerPad: outerPad,
+                    totalPad: totalPad,
+                    sw: sw,
+                    sh: sh,
+                    colors: new Map()
+                };
+                outlineCache.set(unitImg, cached);
+            }
+
+            let rec = cached.colors.get(armyColor);
+            if (!rec) {
+                if (cached.colors.size > 64) cached.colors.clear();
+
+                const cw = cached.darkBase.width;
+                const ch = cached.darkBase.height;
+
+                const tinted = document.createElement('canvas');
+                tinted.width = cached.inner.width;
+                tinted.height = cached.inner.height;
+                const tc = tinted.getContext('2d');
+                tc.drawImage(cached.inner, 0, 0);
+                tc.globalCompositeOperation = 'source-in';
+                tc.fillStyle = armyColor;
+                tc.fillRect(0, 0, tinted.width, tinted.height);
+
+                const canvas = document.createElement('canvas');
+                canvas.width = cw;
+                canvas.height = ch;
+                const c = canvas.getContext('2d');
+
+                c.fillStyle = 'rgba(0, 0, 0, 0.32)';
+                c.beginPath();
+                c.ellipse(
+                    cw * 0.5,
+                    ch - cached.totalPad - cached.sh * 0.08,
+                    cached.sw * 0.36,
+                    Math.max(1.5, cached.sh * 0.11),
+                    0,
+                    0,
+                    Math.PI * 2
+                );
+                c.fill();
+
+                c.drawImage(cached.darkBase, 0, 0);
+                c.drawImage(tinted, cached.outerPad, cached.outerPad);
+                c.drawImage(cached.source, cached.totalPad, cached.totalPad);
+
+                rec = {
+                    canvas: canvas,
+                    offX: cached.totalPad / cached.sw,
+                    offY: cached.totalPad / cached.sh
+                };
+                cached.colors.set(armyColor, rec);
+            }
+            return rec;
         }
 
         function clearBatches() {
             clearRects(bgBatch);
+            clearRects(invaderBatch);
+            clearRects(invaderBuildBatch);
+            clearRects(invaderBorderBatch);
             clearRects(borderBatch);
+            clearRects(selFillBatch);
             clearRects(selBatch);
+            clearRects(badgeBatch);
+
             images_.length = 0;
+            buildConstructImgs.length = 0;
             unitImgs.length = 0;
             iconImgs.length = 0;
             defIcons.length = 0;
-            buildLocks.length = 0;
             unitLocks.length = 0;
             for (let i = 0; i < TEXT_NAMES.length; i++) texts[TEXT_NAMES[i]].length = 0;
+            gridVisible = false;
         }
 
         function collectCell(cell, x, y, detailed) {
             const px = x * P;
             const py = y * P;
             const userColor = cell.user_color;
+            const tileSize = P + tileOverlap;
 
-            pushRect(bgBatch, userColor || CFG.NEUTRAL_COLOR, px, py, P, P);
+            pushRect(bgBatch, userColor || CFG.NEUTRAL_COLOR, px, py, tileSize, tileSize);
 
-            if (detailed) {
-                const inv = cell.invader_color;
-                if (inv && inv !== userColor) addBorder(borderBatch, inv, px, py, borderWidth);
+            const row = grid[y];
+            const left = row ? row[x - 1] : null;
+            const right = row ? row[x + 1] : null;
+            const up = grid[y - 1] ? grid[y - 1][x] : null;
+            const down = grid[y + 1] ? grid[y + 1][x] : null;
+
+            if (userColor) {
+                const bw = borderWidth;
+                if (!left || left.user_color !== userColor) pushRect(borderBatch, CFG.BORDER_COLOR, px, py, bw, P);
+                if (!right || right.user_color !== userColor) pushRect(borderBatch, CFG.BORDER_COLOR, px + P - bw, py, bw, P);
+                if (!up || up.user_color !== userColor) pushRect(borderBatch, CFG.BORDER_COLOR, px, py, P, bw);
+                if (!down || down.user_color !== userColor) pushRect(borderBatch, CFG.BORDER_COLOR, px, py + P - bw, P, bw);
             }
 
             const buildType = cell.build_type;
+            const buildTime = (detailed && buildType != null && typeof cell.build_timer === 'number')
+                ? lockLabel(cell.build_timer)
+                : '';
+
+            let buildImg = null;
             if (buildType != null) {
                 const level = cell.build_level || 1;
-                let img = null;
                 if (states.build?.id_type) {
                     const key = buildType * 100 + level;
-                    img = buildImages.get(key);
-                    if (img === undefined) {
+                    buildImg = buildImages.get(key);
+                    if (buildImg === undefined) {
                         const name = getStateValue(states.build.id_type, buildType);
-                        img = name ? cellImageSource()[name + level] || null : null;
-                        buildImages.set(key, img);
+                        buildImg = name ? cellImageSource()[name + level] || null : null;
+                        buildImages.set(key, buildImg);
                     }
                 }
-                if (img) images_.push(img, px, py, P, P);
-                if (cell.city_name) {
-                    let name = cityNames.get(cell.city_name);
-                    if (name === undefined) {
-                        if (cityNames.size > 500) cityNames.clear();
-                        name = sanitizeAndDisplay(String(cell.city_name));
-                        cityNames.set(cell.city_name, name);
-                    }
-                    const nl = name.indexOf('\n');
-                    if (nl === -1) {
-                        texts.city.push(name, px + P / 2, py - P / 4);
+                if (buildImg) {
+                    if (buildTime) {
+                        buildConstructImgs.push(buildImg, px, py, P, P);
                     } else {
-                        texts.city.push(name.slice(0, nl), px + P / 2, py - P / 4);
-                        texts.city.push(name.slice(nl + 1), px + P / 2, py - P / 4 + P / 4);
+                        images_.push(buildImg, px, py, P, P);
                     }
                 }
+
+                if (cell.city_name) {
+                    const entry = getCityEntry(cell.city_name);
+                    const lineH = P * 0.34;
+                    const padX = P * 0.14;
+                    const padY = P * 0.06;
+                    const boxW = entry.maxW + padX * 2;
+                    const boxH = entry.lines.length * lineH + padY * 2;
+                    const cx = px + P * 0.5;
+                    const boxY = py - boxH - P * 0.08;
+
+                    pushRect(badgeBatch, BADGE_COLORS.city, cx - boxW * 0.5, boxY, boxW, boxH);
+                    for (let i = 0; i < entry.lines.length; i++) {
+                        texts.city.push(entry.lines[i], cx, boxY + padY + lineH * (i + 0.5));
+                    }
+                }
+            }
+
+            const inv = cell.invader_color;
+            if (inv && inv !== userColor) {
+                pushRect(buildImg ? invaderBuildBatch : invaderBatch, inv, px, py, tileSize, tileSize);
+                const ibw = borderWidth * 1.15;
+                if (!left || left.invader_color !== inv) pushRect(invaderBorderBatch, inv, px, py, ibw, P);
+                if (!right || right.invader_color !== inv) pushRect(invaderBorderBatch, inv, px + P - ibw, py, ibw, P);
+                if (!up || up.invader_color !== inv) pushRect(invaderBorderBatch, inv, px, py, P, ibw);
+                if (!down || down.invader_color !== inv) pushRect(invaderBorderBatch, inv, px, py + P - ibw, P, ibw);
             }
 
             const armyType = cell.army_type;
             const hasArmy = armyType != null && cell.army_count > 0;
+            const unitTime = (detailed && hasArmy && typeof cell.unit_timer === 'number')
+                ? lockLabel(cell.unit_timer)
+                : '';
+
             if (hasArmy) {
                 let unitImg = null;
                 if (states.unit?.id_type) {
@@ -1190,48 +1513,7 @@ document.addEventListener('DOMContentLoaded', async function () {
                 if (unitImg) {
                     const armyColor = cell.army_color;
                     if (detailed && armyColor) {
-                        let cached = outlineCache.get(unitImg);
-                        if (!cached) {
-                            const w = unitImg.naturalWidth || unitImg.width;
-                            const h = unitImg.naturalHeight || unitImg.height;
-                            const maxSide = Math.max(w, h);
-                            const k = maxSide > CFG.OUTLINE_SOURCE_MAX ? CFG.OUTLINE_SOURCE_MAX / maxSide : 1;
-                            const sw = Math.max(1, Math.round(w * k));
-                            const sh = Math.max(1, Math.round(h * k));
-                            const small = document.createElement('canvas');
-                            small.width = sw;
-                            small.height = sh;
-                            small.getContext('2d').drawImage(unitImg, 0, 0, sw, sh);
-                            const padX = Math.max(1, Math.round(sw * CFG.OUTLINE_RATIO));
-                            const padY = Math.max(1, Math.round(sh * CFG.OUTLINE_RATIO));
-                            const mid = document.createElement('canvas');
-                            mid.width = sw + padX * 2;
-                            mid.height = sh;
-                            const mc = mid.getContext('2d');
-                            for (let dx = -padX; dx <= padX; dx++) mc.drawImage(small, dx + padX, 0);
-                            const outline = document.createElement('canvas');
-                            outline.width = sw + padX * 2;
-                            outline.height = sh + padY * 2;
-                            const oc = outline.getContext('2d');
-                            for (let dy = -padY; dy <= padY; dy++) oc.drawImage(mid, 0, dy + padY);
-                            cached = { source: small, outline: outline, padX: padX, padY: padY, sw: sw, sh: sh, colors: new Map() };
-                            outlineCache.set(unitImg, cached);
-                        }
-                        let rec = cached.colors.get(armyColor);
-                        if (!rec) {
-                            const canvas = document.createElement('canvas');
-                            canvas.width = cached.outline.width;
-                            canvas.height = cached.outline.height;
-                            const c = canvas.getContext('2d');
-                            c.drawImage(cached.outline, 0, 0);
-                            c.globalCompositeOperation = 'source-in';
-                            c.fillStyle = armyColor;
-                            c.fillRect(0, 0, canvas.width, canvas.height);
-                            c.globalCompositeOperation = 'source-over';
-                            c.drawImage(cached.source, cached.padX, cached.padY);
-                            rec = { canvas: canvas, offX: cached.padX / cached.sw, offY: cached.padY / cached.sh };
-                            cached.colors.set(armyColor, rec);
-                        }
+                        const rec = getOutlinedUnit(unitImg, armyColor);
                         const offX = rec.offX * P;
                         const offY = rec.offY * P;
                         unitImgs.push(rec.canvas, px - offX, py - offY, P + offX * 2, P + offY * 2);
@@ -1239,12 +1521,21 @@ document.addEventListener('DOMContentLoaded', async function () {
                         unitImgs.push(unitImg, px, py, P, P);
                     }
                 }
-                if (detailed) texts.unit.push(numStr(cell.army_count), px + P / 2, py + P * 0.78);
+
+                if (detailed) {
+                    const countStr = numStr(cell.army_count);
+                    const pillH = P * 0.32;
+                    const pillW = Math.min(P * 0.92, Math.max(P * 0.36, countStr.length * P * 0.19 + P * 0.16));
+                    const pillY = py + P - pillH - P * 0.04;
+                    pushRect(badgeBatch, BADGE_COLORS.unit, px + (P - pillW) * 0.5, pillY, pillW, pillH);
+                    texts.unit.push(countStr, px + P * 0.5, pillY + pillH * 0.52);
+                }
             }
 
             if (!detailed) return;
 
-            if (buildType != null) {
+            const isOwn = cell.user_id == null || cell.user_id === myId;
+            if (buildType != null && isOwn) {
                 let depleted = false;
                 if (buildType === depleteIds.logger) depleted = cell.wood <= 0;
                 else if (buildType === depleteIds.quarry) depleted = cell.stone <= 0;
@@ -1252,11 +1543,14 @@ document.addEventListener('DOMContentLoaded', async function () {
                 else if (buildType === depleteIds.gold) depleted = cell.gold <= 0;
 
                 if (depleted) {
+                    const s = P * 0.34;
+                    const wx = px + P * 0.05;
+                    const wy = py + P * 0.05;
                     if (emojiIcons.error) {
-                        const s = P * 0.6;
-                        iconImgs.push(emojiIcons.error, px + (P - s) / 2, py + (P - s) / 2, s, s);
+                        iconImgs.push(emojiIcons.error, wx, wy, s, s);
                     } else {
-                        texts.warning.push('❗', px + P / 2, py + P / 2);
+                        pushRect(badgeBatch, BADGE_COLORS.warning, wx, wy, s, s);
+                        texts.warning.push('!', wx + s * 0.5, wy + s * 0.52);
                     }
                 }
             }
@@ -1268,86 +1562,116 @@ document.addEventListener('DOMContentLoaded', async function () {
                     defense = 1 + (getStateValue(levels, cell.build_level || 1) || 0);
                 }
                 if (emojiIcons.shield) {
-                    const s = P * 0.5;
-                    defIcons.push(emojiIcons.shield, px + P - s, py, s, s);
+                    const s = P * 0.44;
+                    defIcons.push(emojiIcons.shield, px + P - s - P * 0.02, py + P * 0.02, s, s);
                     texts.defense.push(numStr(defense), px + P - 2, py + 2);
                 } else {
                     texts.defense.push('🛡️' + defense, px + P - 2, py + 2);
                 }
             }
 
-            const buildTime = buildType != null && typeof cell.build_timer === 'number' ? lockLabel(cell.build_timer) : '';
-            const unitTime = hasArmy && typeof cell.unit_timer === 'number' ? lockLabel(cell.unit_timer) : '';
-            if (buildTime) {
-                buildLocks.push(px, py);
-                if (!hasArmy) texts.timerBuild.push(buildTime, px + P / 2, py + P / 2);
+            if (buildTime && !hasArmy) {
+                const bh = P * 0.3;
+                const bw = Math.min(P * 0.92, Math.max(P * 0.44, buildTime.length * P * 0.14 + P * 0.14));
+                const by = py + (P - bh) * 0.5;
+                pushRect(badgeBatch, BADGE_COLORS.timerBuild, px + (P - bw) * 0.5, by, bw, bh);
+                texts.timerBuild.push(buildTime, px + P * 0.5, by + bh * 0.52);
             }
+
             if (unitTime) {
                 unitLocks.push(px, py);
-                texts.timerUnit.push(unitTime, px + P / 2, py + P / 2);
+                const uh = P * 0.28;
+                const uw = Math.min(P * 0.92, Math.max(P * 0.44, unitTime.length * P * 0.14 + P * 0.14));
+                const uy = py + P * 0.34;
+                pushRect(badgeBatch, BADGE_COLORS.timerUnit, px + (P - uw) * 0.5, uy, uw, uh);
+                texts.timerUnit.push(unitTime, px + P * 0.5, uy + uh * 0.52);
             }
         }
 
         function collectSelection(minX, minY, maxX, maxY) {
             if (!selection) return;
             const s = camera.scale;
-            const frame = Math.max(1, 2.5 / s);
+            const frame = Math.max(1, 2 / s);
 
             const moves = selection.moves;
             if (moves && moves.length) {
-                const width = Math.min(Math.max(2, 3 / s), P * 0.35);
-                const outer = Math.min(width + frame, P * 0.45);
+                if (cachedMovesRef !== moves) {
+                    moveSet.clear();
+                    for (let i = 0, len = moves.length; i < len; i += 2) {
+                        moveSet.add(moves[i] + ':' + moves[i + 1]);
+                    }
+                    cachedMovesRef = moves;
+                }
+                const width = Math.min(Math.max(1.8, 2.6 / s), P * 0.22);
+                const outer = Math.min(width + frame, P * 0.3);
                 for (let i = 0, len = moves.length; i < len; i += 2) {
                     const x = moves[i];
                     const y = moves[i + 1];
                     if (x < minX || x > maxX || y < minY || y > maxY) continue;
-                    addBorder(selBatch, SEL_COLORS.frame, x * P, y * P, outer);
-                    addBorder(selBatch, SEL_COLORS.move, x * P, y * P, width);
+                    pushRect(selFillBatch, SEL_COLORS.moveFill, x * P, y * P, P, P);
+                    addZonePerimeter(selBatch, SEL_COLORS.frame, moveSet, x, y, outer);
+                    addZonePerimeter(selBatch, SEL_COLORS.moveBorder, moveSet, x, y, width);
                 }
             }
 
             const attacks = selection.attacks;
             if (attacks && attacks.length) {
-                const width = Math.min(Math.max(2, 4 / s), P * 0.35);
-                const outer = Math.min(width + frame, P * 0.45);
+                const width = Math.min(Math.max(2, 3.2 / s), P * 0.25);
+                const outer = Math.min(width + frame, P * 0.34);
+                const attackSet = selection.attackSet;
                 for (let i = 0, len = attacks.length; i < len; i += 2) {
                     const x = attacks[i];
                     const y = attacks[i + 1];
                     if (x < minX || x > maxX || y < minY || y > maxY) continue;
-                    addBorder(selBatch, SEL_COLORS.frame, x * P, y * P, outer);
-                    addBorder(selBatch, SEL_COLORS.attack, x * P, y * P, width);
+                    pushRect(selFillBatch, SEL_COLORS.attackFill, x * P, y * P, P, P);
+                    addZonePerimeter(selBatch, SEL_COLORS.frame, attackSet, x, y, outer);
+                    addZonePerimeter(selBatch, SEL_COLORS.attackBorder, attackSet, x, y, width);
                 }
             }
 
             if (selection.x >= minX && selection.x <= maxX && selection.y >= minY && selection.y <= maxY) {
-                addBorder(selBatch, SEL_COLORS.selected, selection.x * P, selection.y * P, Math.max(2, 4 / s));
+                const bw = Math.min(Math.max(2, 3.5 / s), P * 0.2);
+                const len = P * 0.34;
+                const px = selection.x * P;
+                const py = selection.y * P;
+                addCornerBrackets(selBatch, SEL_COLORS.frame, px - frame * 0.5, py - frame * 0.5, bw + frame, len + frame);
+                addCornerBrackets(selBatch, SEL_COLORS.selected, px, py, bw, len);
             }
         }
 
         function flushBatches() {
             flushRects(bgBatch);
-            drawImages(images_);
+            drawGrid(gridMinX, gridMinY, gridMaxX, gridMaxY);
+            flushRects(borderBatch);
+            flushRects(selFillBatch);
 
-            if (buildLocks.length) {
-                ctx.fillStyle = 'rgba(3, 2, 0, 0.6)';
-                for (let i = 0; i < buildLocks.length; i += 2) ctx.fillRect(buildLocks[i], buildLocks[i + 1], P, P);
+            flushInvaderPatterns(invaderBatch, 1);
+
+            drawImages(images_);
+            if (buildConstructImgs.length) {
+                ctx.globalAlpha = 0.55;
+                drawImages(buildConstructImgs);
+                ctx.globalAlpha = 1;
             }
 
-            flushRects(borderBatch);
+            flushInvaderPatterns(invaderBuildBatch, 0.5);
+            flushRects(invaderBorderBatch);
 
             drawImages(unitImgs);
 
             if (unitLocks.length) {
-                ctx.fillStyle = 'rgba(0,30,110,.5)';
-                for (let i = 0; i < unitLocks.length; i += 2) ctx.fillRect(unitLocks[i], unitLocks[i + 1], P, P);
+                ctx.fillStyle = 'rgba(14, 116, 144, 0.24)';
+                for (let i = 0; i < unitLocks.length; i += 2) {
+                    ctx.fillRect(unitLocks[i], unitLocks[i + 1], P, P);
+                }
             }
 
-            drawImages(iconImgs);
-
             flushRects(selBatch);
-
+            drawImages(iconImgs);
             drawImages(defIcons);
+            flushRects(badgeBatch);
 
+            const strokeScale = 1 / Math.max(0.6, Math.min(1.8, camera.scale));
             for (let n = 0; n < TEXT_NAMES.length; n++) {
                 const name = TEXT_NAMES[n];
                 const arr = texts[name];
@@ -1358,7 +1682,7 @@ document.addEventListener('DOMContentLoaded', async function () {
                 ctx.textBaseline = st.base;
                 if (st.stroke) {
                     ctx.strokeStyle = st.stroke;
-                    ctx.lineWidth = st.width;
+                    ctx.lineWidth = st.width * strokeScale;
                     ctx.lineJoin = 'round';
                     for (let i = 0; i < arr.length; i += 3) ctx.strokeText(arr[i], arr[i + 1], arr[i + 2]);
                 }
@@ -1377,7 +1701,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 
             if (cellsPerPixel > CFG.COARSE_THRESHOLD) {
                 const step = Math.max(1, Math.floor(cellsPerPixel * CFG.COARSE_STEP_FACTOR));
-                const size = P * step;
+                const size = P * step + tileOverlap;
                 const startX = Math.floor(minX / step) * step;
                 const startY = Math.floor(minY / step) * step;
                 for (let y = startY; y <= maxY; y += step) {
@@ -1385,21 +1709,40 @@ document.addEventListener('DOMContentLoaded', async function () {
                     if (!row) continue;
                     for (let x = startX; x <= maxX; x += step) {
                         const cell = row[x];
-                        if (cell) pushRect(bgBatch, cell.invader_color || cell.user_color || CFG.NEUTRAL_COLOR, x * P, y * P, size, size);
+                        if (cell) {
+                            pushRect(bgBatch, cell.invader_color || cell.user_color || CFG.NEUTRAL_COLOR, x * P, y * P, size, size);
+                        }
                     }
                 }
                 return;
             }
 
             const detailed = cellsPerPixel <= CFG.DETAIL_THRESHOLD;
+            let seenMinX = Infinity, seenMinY = Infinity;
+            let seenMaxX = -Infinity, seenMaxY = -Infinity;
+
             for (let y = minY; y <= maxY; y++) {
                 const row = grid[y];
                 if (!row) continue;
                 for (let x = minX; x <= maxX; x++) {
                     const cell = row[x];
-                    if (cell) collectCell(cell, x, y, detailed);
+                    if (!cell) continue;
+                    if (x < seenMinX) seenMinX = x;
+                    if (x > seenMaxX) seenMaxX = x;
+                    if (y < seenMinY) seenMinY = y;
+                    if (y > seenMaxY) seenMaxY = y;
+                    collectCell(cell, x, y, detailed);
                 }
             }
+
+            if (detailed && seenMinX <= seenMaxX) {
+                gridVisible = true;
+                gridMinX = seenMinX;
+                gridMinY = seenMinY;
+                gridMaxX = seenMaxX;
+                gridMaxY = seenMaxY;
+            }
+
             if (detailed && selection) collectSelection(minX, minY, maxX, maxY);
         }
 
@@ -1416,7 +1759,13 @@ document.addEventListener('DOMContentLoaded', async function () {
             myId = userData.id;
             selection = selectUnit;
             emojiIcons = isPixel ? emojiSprites.low : emojiSprites.high;
-            borderWidth = Math.max(0.7, 3 / camera.scale);
+            borderWidth = Math.max(0.8, 2.2 / camera.scale);
+            tileOverlap = Math.min(0.6 / camera.scale, P * 0.1);
+            const nextBucket = camera.scale <= 1 ? 1 : camera.scale <= 2 ? 2 : camera.scale <= 4 ? 4 : 8;
+            if (nextBucket !== hatchZoomBucket) {
+                hatchZoomBucket = nextBucket;
+                invaderPatterns.clear();
+            }
             if (stylesPixelSize !== P) buildTextStyles(P);
 
             const typeIds = states.build?.type_id;
@@ -1479,6 +1828,7 @@ document.addEventListener('DOMContentLoaded', async function () {
                 if (lastGraphics !== null) {
                     unitImages.clear();
                     buildImages.clear();
+                    invaderPatterns.clear();
                 }
                 lastGraphics = gameSettings.graphics;
                 lastPixelSize = PIXEL_SIZE;
