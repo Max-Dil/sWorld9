@@ -4,16 +4,17 @@ import { audioCacheReady, readAudioBlob, writeAudioBlob } from '/js/game/audio_c
 const SOUND_DIR = 'res/sounds/';
 const SFX_COOLDOWN = 120;
 const STINGER_COOLDOWN = 1200;
-const CROSSFADE_MS = 1000;
-const PANEL_DUCK_IN_MS = 180;
-const PANEL_DUCK_OUT_MS = 700;
-const HOLD_IN_MS = 320;
-const HOLD_MIN_MS = 600;
-const HOLD_OUT_MS = 2000;
-const HOLD_MAX_MS = 4000;
-const HOLD_TOTAL_MAX_MS = 6000;
-const STOP_FADE_MS = 400;
-const VOLUME_FADE_MS = 200;
+const TRACK_FADE_MS = 1200;
+const SCENE_FADE_OUT_MS = 1000;
+const SCENE_FADE_IN_MS = 1400;
+const SCENE_GAP_MS = 220;
+const FADE_PAUSE_BUFFER_MS = 80;
+const RAMP_STEPS = 16;
+const DUCK_IN_MS = 320;
+const DUCK_OUT_MS = 900;
+const STOP_FADE_MS = 800;
+const VOLUME_FADE_MS = 250;
+const ERROR_RETRY_SEC = 3;
 const WAR_DURATION = 180000;
 const RECENT_TRACKS = 2;
 
@@ -52,11 +53,6 @@ const SCENES = {
     quests: { tracks: ['eco_quest', 'dip_banners'], silence: [12, 18] }
 };
 
-const QUIET_SFX = new Set([
-    'sfx_ui_open', 'sfx_ui_close', 'sfx_ui_confirm', 'sfx_cancel', 'sfx_select', 'sfx_tab',
-    'sfx_toggle', 'sfx_refresh', 'sfx_info', 'sfx_progress', 'sfx_msg_in', 'sfx_msg_out'
-]);
-
 const PAGE_NAME = (window.location.pathname.split('/').pop() || 'index.html').replace('.html', '') || 'index';
 const MUSIC_PAGE = PAGE_NAME === 'game';
 const BASE_SCENE = MUSIC_PAGE ? 'field_peace' : null;
@@ -64,26 +60,28 @@ const BASE_SCENE = MUSIC_PAGE ? 'field_peace' : null;
 let ctx = null;
 let sfxGain = null;
 let musicMaster = null;
+let musicGain = null;
 let unlocked = false;
 let musicEnabled = MUSIC_PAGE;
 let sfxEnabled = true;
 let musicVolume = 0.5;
 let sfxVolume = 0.7;
-let holdActive = false;
-let holdTimer = 0;
-let holdDeadline = 0;
-let holdEl = null;
 let warMode = false;
 let warTimer = 0;
 let hiddenPaused = false;
-let ending = false;
-let musicIndex = 0;
+let trackPlaying = false;
+let trackEnding = false;
 let silenceTimer = 0;
+let fadeTimer = 0;
+let stingerStopTimer = 0;
+let musicToken = 0;
 let activeScene = BASE_SCENE;
 
 const sfxBuffers = new Map();
 const sfxLoading = new Map();
 const sfxPlayedAt = new Map();
+const activeStingers = new Set();
+const gainStates = new WeakMap();
 const recentTracks = [];
 const sceneStack = [];
 const duckStack = [];
@@ -97,38 +95,69 @@ function randomBetween(min, max) {
     return min + Math.random() * (max - min);
 }
 
-function createMusicEl() {
-    const el = new Audio();
-    el.preload = 'auto';
-    el.loop = false;
-    el.volume = 1;
-    el._pauseTimer = 0;
-    el.addEventListener('timeupdate', onMusicTime);
-    el.addEventListener('ended', onMusicEnded);
-    el.addEventListener('error', onMusicError);
-    return el;
+const musicEl = new Audio();
+musicEl.preload = 'auto';
+musicEl.loop = false;
+musicEl.volume = 1;
+musicEl._scene = null;
+
+function evalCurve(start, target, u) {
+    const s = 0.5 - 0.5 * Math.cos(Math.PI * u);
+    if (target < start) {
+        const k = 1 - s;
+        return target + (start - target) * k * k;
+    }
+    return start + (target - start) * s * s;
 }
 
-const musicEls = [createMusicEl(), createMusicEl()];
-const musicGains = [null, null];
+function getGainValue(gain, now = ctx ? ctx.currentTime : 0) {
+    if (!gain) return 0;
+    const state = gainStates.get(gain);
+    if (!state) return clamp01(gain.gain.value);
+    if (now >= state.endTime) return state.targetVal;
+    if (now <= state.startTime) return state.startVal;
+    const u = (now - state.startTime) / (state.endTime - state.startTime);
+    return evalCurve(state.startVal, state.targetVal, u);
+}
 
 function setGain(gain, value) {
     if (!gain || !ctx) return;
+    const v = clamp01(value);
     const now = ctx.currentTime;
     gain.gain.cancelScheduledValues(now);
-    gain.gain.setValueAtTime(value, now);
+    gain.gain.setValueAtTime(v, now);
+    gainStates.set(gain, { startVal: v, targetVal: v, startTime: now, endTime: now });
 }
 
 function rampGain(gain, target, duration) {
     if (!gain || !ctx) return;
     const now = ctx.currentTime;
-    gain.gain.cancelScheduledValues(now);
-    gain.gain.setValueAtTime(gain.gain.value, now);
-    gain.gain.linearRampToValueAtTime(target, now + Math.max(0.02, duration / 1000));
+    const end = clamp01(target);
+    const start = getGainValue(gain, now);
+    const dur = Math.max(0.02, duration / 1000);
+
+    if (typeof gain.gain.cancelAndHoldAtTime === 'function') {
+        gain.gain.cancelAndHoldAtTime(now);
+    } else {
+        gain.gain.cancelScheduledValues(now);
+        gain.gain.setValueAtTime(start, now);
+    }
+
+    if (Math.abs(end - start) < 0.0005) {
+        gain.gain.setValueAtTime(end, now);
+        gainStates.set(gain, { startVal: end, targetVal: end, startTime: now, endTime: now });
+        return;
+    }
+
+    for (let i = 1; i <= RAMP_STEPS; i++) {
+        const u = i / RAMP_STEPS;
+        gain.gain.linearRampToValueAtTime(evalCurve(start, end, u), now + dur * u);
+    }
+
+    gainStates.set(gain, { startVal: start, targetVal: end, startTime: now, endTime: now + dur });
 }
 
 function duckFactor() {
-    if (holdActive) return 0;
     return duckStack.length ? duckStack[duckStack.length - 1] : 1;
 }
 
@@ -139,24 +168,6 @@ function masterTarget() {
 
 function updateMusicVolume(duration) {
     rampGain(musicMaster, masterTarget(), duration);
-}
-
-function fadeOutAndPause(index, duration) {
-    const el = musicEls[index];
-    clearTimeout(el._pauseTimer);
-    rampGain(musicGains[index], 0, duration);
-    el._pauseTimer = window.setTimeout(() => {
-        el._pauseTimer = 0;
-        el.pause();
-    }, duration + 30);
-}
-
-function clearHold() {
-    clearTimeout(holdTimer);
-    holdTimer = 0;
-    holdActive = false;
-    holdDeadline = 0;
-    holdEl = null;
 }
 
 function resolveScene() {
@@ -175,128 +186,210 @@ function pickTrack(pool) {
     return source.length ? source[Math.floor(Math.random() * source.length)] : null;
 }
 
-function scheduleNext(seconds) {
+function clearMusicTimers() {
     clearTimeout(silenceTimer);
-    silenceTimer = window.setTimeout(playNextTrack, Math.max(1000, Math.round(seconds * 1000)));
+    silenceTimer = 0;
+    clearTimeout(fadeTimer);
+    fadeTimer = 0;
 }
 
-function playNextTrack() {
-    silenceTimer = 0;
-    if (!unlocked || hiddenPaused || !musicEnabled || musicVolume <= 0) return;
-    if (holdActive) return;
-    if (!ending) {
-        const current = musicEls[musicIndex];
-        if (!current.paused && current.src) return;
+function stopActiveStingers() {
+    clearTimeout(stingerStopTimer);
+    stingerStopTimer = 0;
+    for (const source of activeStingers) {
+        try {
+            source.stop();
+        } catch (err) { }
     }
-    const scene = resolveScene();
-    if (!scene) return;
-    const config = SCENES[scene];
+    activeStingers.clear();
+}
+
+function scheduleNext(seconds, token = musicToken) {
+    clearTimeout(silenceTimer);
+    silenceTimer = window.setTimeout(() => {
+        silenceTimer = 0;
+        if (token !== musicToken) return;
+        playNextTrack(TRACK_FADE_MS);
+    }, Math.max(1000, Math.round(seconds * 1000)));
+}
+
+function fadeOutAndPause(duration, onDone) {
+    clearTimeout(fadeTimer);
+    fadeTimer = 0;
+    const token = musicToken;
+    const current = getGainValue(musicGain);
+    if (musicEl.paused || !ctx || !musicGain || current <= 0.001) {
+        setGain(musicGain, 0);
+        trackPlaying = false;
+        if (!musicEl.paused) musicEl.pause();
+        if (onDone) onDone(token);
+        return;
+    }
+    const fadeMs = Math.max(150, Math.round(duration * current));
+    rampGain(musicGain, 0, fadeMs);
+    fadeTimer = window.setTimeout(() => {
+        fadeTimer = 0;
+        if (token !== musicToken) return;
+        setGain(musicGain, 0);
+        trackPlaying = false;
+        musicEl.pause();
+        if (onDone) onDone(token);
+    }, fadeMs + FADE_PAUSE_BUFFER_MS);
+}
+
+function playNextTrack(fadeInMs = TRACK_FADE_MS) {
+    clearMusicTimers();
+    if (!unlocked || hiddenPaused || !musicEnabled || musicVolume <= 0) return;
+    if (!activeScene) return;
+    const config = SCENES[activeScene];
     if (!config) return;
+
     const name = pickTrack(config.tracks);
     if (!name) return;
 
-    const nextIndex = musicIndex === 0 ? 1 : 0;
-    const el = musicEls[nextIndex];
-    const prevIndex = musicIndex;
-    const prev = musicEls[prevIndex];
-    clearTimeout(el._pauseTimer);
-    el._pauseTimer = 0;
-    ending = false;
-    activeScene = scene;
+    if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => { });
+
+    const token = ++musicToken;
+    trackPlaying = false;
+    trackEnding = false;
+
     recentTracks.push(name);
     if (recentTracks.length > RECENT_TRACKS) recentTracks.shift();
 
-    el.src = SOUND_DIR + name + '.mp3';
-    el.currentTime = 0;
-    setGain(musicGains[nextIndex], 0);
+    musicEl.pause();
+    musicEl.src = SOUND_DIR + name + '.mp3';
+    musicEl._scene = activeScene;
+    musicEl.currentTime = 0;
+    setGain(musicGain, 0);
 
-    const begin = function () {
-        if (el.paused) return;
-        rampGain(musicGains[nextIndex], 1, CROSSFADE_MS);
-        if (prev !== el && !prev.paused) fadeOutAndPause(prevIndex, CROSSFADE_MS);
-        musicIndex = nextIndex;
+    const begin = () => {
+        if (token !== musicToken || hiddenPaused || !musicEnabled || musicVolume <= 0 || !activeScene) {
+            trackPlaying = false;
+            musicEl.pause();
+            return;
+        }
+        trackPlaying = true;
+        rampGain(musicGain, 1, fadeInMs);
     };
 
-    const promise = el.play();
+    const promise = musicEl.play();
     if (promise && typeof promise.then === 'function') {
         promise.then(begin).catch(() => {
-            if (hiddenPaused || !musicEnabled) return;
-            scheduleNext(6);
+            if (token !== musicToken || hiddenPaused || !musicEnabled || !activeScene) return;
+            trackPlaying = false;
+            scheduleNext(ERROR_RETRY_SEC, token);
         });
     } else {
         begin();
     }
 }
 
-function onMusicTime(event) {
-    const el = event.currentTarget;
-    if (el !== musicEls[musicIndex] || ending) return;
-    if (holdActive) return;
-    const duration = el.duration;
+function onMusicTime() {
+    if (trackEnding || !activeScene || musicEl.paused) return;
+    const duration = musicEl.duration;
     if (!Number.isFinite(duration) || duration <= 0) return;
-    if (duration - el.currentTime > CROSSFADE_MS / 1000 + 0.15) return;
-    const config = SCENES[activeScene] || SCENES.field_peace;
-    ending = true;
-    fadeOutAndPause(musicIndex, CROSSFADE_MS);
+    if (duration - musicEl.currentTime > (TRACK_FADE_MS + FADE_PAUSE_BUFFER_MS) / 1000 + 0.15) return;
+
+    const config = SCENES[activeScene];
+    if (!config) return;
+
+    trackEnding = true;
+    fadeOutAndPause(TRACK_FADE_MS, (token) => {
+        if (token !== musicToken) return;
+        scheduleNext(randomBetween(config.silence[0], config.silence[1]), token);
+    });
+}
+
+function onMusicEnded() {
+    trackPlaying = false;
+    if (trackEnding || !activeScene) return;
+    const config = SCENES[activeScene];
+    if (!config) return;
+
+    trackEnding = true;
     scheduleNext(randomBetween(config.silence[0], config.silence[1]));
 }
 
-function onMusicEnded(event) {
-    if (event.currentTarget !== musicEls[musicIndex]) return;
-    if (ending || holdActive) return;
-    const config = SCENES[activeScene] || SCENES.field_peace;
-    ending = true;
-    scheduleNext(randomBetween(config.silence[0], config.silence[1]));
-}
-
-function onMusicError(event) {
-    const el = event.currentTarget;
-    if (el !== musicEls[musicIndex]) return;
-    if (ending || holdActive) return;
-    const config = SCENES[activeScene] || SCENES.field_peace;
-    ending = true;
-    scheduleNext(randomBetween(config.silence[0], config.silence[1]));
+function onMusicError() {
+    trackPlaying = false;
+    if (hiddenPaused || !musicEnabled || !activeScene || !musicEl.src) return;
+    const token = musicToken;
+    clearMusicTimers();
+    trackEnding = false;
+    musicEl.pause();
+    scheduleNext(ERROR_RETRY_SEC, token);
 }
 
 function refreshScene() {
     const scene = resolveScene();
-    if (!scene || scene === activeScene) return;
-    if (!unlocked || !musicEnabled) {
-        activeScene = scene;
-        return;
-    }
-    if (holdActive) {
-        holdEl = null;
-        activeScene = scene;
-        return;
-    }
-    const el = musicEls[musicIndex];
-    if (!el.paused && el.src) {
-        clearTimeout(silenceTimer);
-        ending = true;
-        activeScene = scene;
-        fadeOutAndPause(musicIndex, CROSSFADE_MS);
-        silenceTimer = window.setTimeout(() => {
-            silenceTimer = 0;
-            ending = false;
-            playNextTrack();
-        }, CROSSFADE_MS + 80);
-        return;
-    }
+    if (scene === activeScene) return;
     activeScene = scene;
-    clearTimeout(silenceTimer);
-    silenceTimer = window.setTimeout(playNextTrack, 300);
+    if (!unlocked || !musicEnabled || musicVolume <= 0) return;
+
+    clearMusicTimers();
+    trackEnding = false;
+    musicToken++;
+
+    if (!scene) {
+        fadeOutAndPause(SCENE_FADE_OUT_MS);
+        return;
+    }
+
+    if (!musicEl.paused && musicEl.src) {
+        if (trackPlaying && musicEl._scene === scene) {
+            const remaining = 1 - getGainValue(musicGain);
+            const fadeInMs = Math.max(250, Math.round(SCENE_FADE_IN_MS * remaining));
+            rampGain(musicGain, 1, fadeInMs);
+            return;
+        }
+        fadeOutAndPause(SCENE_FADE_OUT_MS, (token) => {
+            silenceTimer = window.setTimeout(() => {
+                silenceTimer = 0;
+                if (token !== musicToken) return;
+                playNextTrack(SCENE_FADE_IN_MS);
+            }, SCENE_GAP_MS);
+        });
+        return;
+    }
+
+    playNextTrack(SCENE_FADE_IN_MS);
 }
 
 function stopMusic() {
-    clearTimeout(silenceTimer);
-    silenceTimer = 0;
-    ending = false;
-    clearHold();
-    for (let i = 0; i < musicEls.length; i++) {
-        if (musicEls[i].paused) setGain(musicGains[i], 0);
-        else fadeOutAndPause(i, STOP_FADE_MS);
+    clearMusicTimers();
+    clearTimeout(stingerStopTimer);
+    stingerStopTimer = 0;
+    trackEnding = false;
+    musicToken++;
+    if (activeStingers.size) {
+        stingerStopTimer = window.setTimeout(() => {
+            stingerStopTimer = 0;
+            if (!musicEnabled || musicVolume <= 0 || hiddenPaused) {
+                stopActiveStingers();
+            }
+        }, STOP_FADE_MS + FADE_PAUSE_BUFFER_MS);
     }
+    fadeOutAndPause(STOP_FADE_MS);
+}
+
+function startMusic() {
+    clearTimeout(stingerStopTimer);
+    stingerStopTimer = 0;
+    if (!unlocked || hiddenPaused || !musicEnabled || musicVolume <= 0 || !activeScene) return;
+    if (!musicEl.paused && trackPlaying && musicEl.src && musicEl._scene === activeScene && !trackEnding) {
+        clearTimeout(fadeTimer);
+        fadeTimer = 0;
+        musicToken++;
+        rampGain(musicGain, 1, VOLUME_FADE_MS);
+        return;
+    }
+    if (silenceTimer) return;
+    const token = musicToken;
+    silenceTimer = window.setTimeout(() => {
+        silenceTimer = 0;
+        if (token !== musicToken) return;
+        playNextTrack(SCENE_FADE_IN_MS);
+    }, VOLUME_FADE_MS);
 }
 
 async function fetchSfxData(name) {
@@ -324,106 +417,66 @@ function loadSfx(name) {
     sfxLoading.set(name, request);
 }
 
-function startBuffer(name, volume) {
+function startBuffer(name, volume, destination = sfxGain, trackSet = null) {
     const buffer = sfxBuffers.get(name);
     if (!buffer) {
         loadSfx(name);
         return 0;
     }
+    if (ctx.state === 'suspended') ctx.resume().catch(() => { });
     const source = ctx.createBufferSource();
     source.buffer = buffer;
     if (volume === undefined) {
-        source.connect(sfxGain);
+        source.connect(destination);
     } else {
         const gain = ctx.createGain();
         gain.gain.value = clamp01(volume);
         source.connect(gain);
-        gain.connect(sfxGain);
+        gain.connect(destination);
+    }
+    if (trackSet) {
+        trackSet.add(source);
+        source.onended = () => {
+            trackSet.delete(source);
+        };
     }
     source.start();
     return buffer.duration;
 }
 
-function suspendHeldTrack() {
-    holdEl = null;
-    const el = musicEls[musicIndex];
-    if (el.paused || !el.src || ending || el.ended) return;
-    const left = el.duration - el.currentTime;
-    if (Number.isFinite(left) && left <= CROSSFADE_MS / 1000 + 0.3) return;
-    holdEl = el;
-    clearTimeout(el._pauseTimer);
-    el._pauseTimer = window.setTimeout(() => {
-        el._pauseTimer = 0;
-        if (holdActive && holdEl === el) el.pause();
-    }, HOLD_IN_MS + 20);
-}
-
-function resumeHeldTrack(el) {
-    if (!el || !el.paused || el.ended || !el.src) return false;
-    if (hiddenPaused || !musicEnabled || musicVolume <= 0) return false;
-    clearTimeout(el._pauseTimer);
-    el._pauseTimer = 0;
-    const promise = el.play();
-    if (promise && typeof promise.then === 'function') promise.catch(() => {
-        if (!silenceTimer && musicEnabled && !hiddenPaused) scheduleNext(2);
-    });
-    return true;
-}
-
-function endHold() {
-    holdTimer = 0;
-    holdActive = false;
-    holdDeadline = 0;
-    const held = holdEl;
-    holdEl = null;
-    updateMusicVolume(HOLD_OUT_MS);
-    if (!musicEnabled || hiddenPaused) return;
-    if (resumeHeldTrack(held)) return;
-    if (silenceTimer) return;
-    const current = musicEls[musicIndex];
-    if (!current.paused) return;
-    silenceTimer = window.setTimeout(playNextTrack, 700);
-}
-
-function holdMusic(duration) {
-    const now = performance.now();
-    if (!holdActive) {
-        holdActive = true;
-        holdDeadline = now + HOLD_TOTAL_MAX_MS;
-        updateMusicVolume(HOLD_IN_MS);
-        suspendHeldTrack();
-    }
-    const holdUntil = Math.min(holdDeadline, now + Math.max(HOLD_MIN_MS, Math.min(HOLD_MAX_MS, Math.round(duration * 1000))));
-    clearTimeout(holdTimer);
-    holdTimer = window.setTimeout(endHold, Math.max(0, holdUntil - now));
-}
-
-function playBuffer(name, volume, hold) {
+function playBuffer(name, volume, cooldown) {
     if (!sfxEnabled || !unlocked || !ctx) return;
     const now = performance.now();
-    if (now - (sfxPlayedAt.get(name) || 0) < SFX_COOLDOWN) return;
+    if (now - (sfxPlayedAt.get(name) || 0) < cooldown) return;
     sfxPlayedAt.set(name, now);
-    const duration = startBuffer(name, volume);
-    if (!duration || !hold) return;
-    holdMusic(duration);
+    startBuffer(name, volume, sfxGain);
 }
 
 export function playSfx(name) {
-    playBuffer(name, undefined, !QUIET_SFX.has(name));
+    playBuffer(name, undefined, SFX_COOLDOWN);
+}
+
+let combatDuckTimer = 0;
+function duckForCombat(durationMs = 700, level = 0.35) {
+    if (!combatDuckTimer) pushDuck(level);
+    clearTimeout(combatDuckTimer);
+    combatDuckTimer = window.setTimeout(() => {
+        combatDuckTimer = 0;
+        popDuck();
+    }, durationMs);
 }
 
 export function playWorldSound(name, volume) {
-    playBuffer(name, volume, true);
+    if (volume >= 0.5) duckForCombat(700, 0.35);
+    playBuffer(name, volume, SFX_COOLDOWN);
 }
 
 export function playStinger(name) {
-    if (!sfxEnabled || !unlocked || !ctx) return;
+    if (!musicEnabled || musicVolume <= 0 || hiddenPaused || !unlocked || !ctx || !musicMaster) return;
     const now = performance.now();
     if (now - (sfxPlayedAt.get(name) || 0) < STINGER_COOLDOWN) return;
     sfxPlayedAt.set(name, now);
-    const duration = startBuffer(name);
-    if (!duration) return;
-    holdMusic(duration);
+    startBuffer(name, undefined, musicMaster, activeStingers);
 }
 
 export function pushScene(name) {
@@ -441,19 +494,21 @@ export function popScene(name) {
 
 export function pushDuck(level) {
     duckStack.push(clamp01(level));
-    updateMusicVolume(PANEL_DUCK_IN_MS);
+    updateMusicVolume(DUCK_IN_MS);
 }
 
 export function popDuck() {
     if (!duckStack.length) return;
     duckStack.pop();
-    updateMusicVolume(PANEL_DUCK_OUT_MS);
+    updateMusicVolume(DUCK_OUT_MS);
 }
 
 export function setWarMode(enabled) {
+    clearTimeout(warTimer);
+    warTimer = 0;
     if (enabled) {
-        clearTimeout(warTimer);
         warTimer = window.setTimeout(() => {
+            warTimer = 0;
             warMode = false;
             refreshScene();
         }, WAR_DURATION);
@@ -469,16 +524,14 @@ export function applyAudioSettings(options) {
     if (typeof options.sound === 'boolean') sfxEnabled = options.sound;
     if (Number.isFinite(options.musicVolume)) musicVolume = clamp01(options.musicVolume);
     if (Number.isFinite(options.sfxVolume)) sfxVolume = clamp01(options.sfxVolume);
-    if (sfxGain) sfxGain.gain.value = sfxEnabled ? sfxVolume : 0;
+    if (sfxGain) setGain(sfxGain, sfxEnabled ? sfxVolume : 0);
     if (!musicEnabled || musicVolume <= 0) {
+        updateMusicVolume(STOP_FADE_MS);
         stopMusic();
         return;
     }
     updateMusicVolume(VOLUME_FADE_MS);
-    if (!unlocked || hiddenPaused || holdActive || silenceTimer) return;
-    const el = musicEls[musicIndex];
-    if (!el.paused && el.src) return;
-    silenceTimer = window.setTimeout(playNextTrack, VOLUME_FADE_MS);
+    startMusic();
 }
 
 function unlock() {
@@ -491,65 +544,81 @@ function unlock() {
         ctx = null;
         return;
     }
+
     sfxGain = ctx.createGain();
-    sfxGain.gain.value = sfxEnabled ? sfxVolume : 0;
+    setGain(sfxGain, sfxEnabled ? sfxVolume : 0);
     sfxGain.connect(ctx.destination);
+
     musicMaster = ctx.createGain();
-    musicMaster.gain.value = masterTarget();
+    setGain(musicMaster, masterTarget());
     musicMaster.connect(ctx.destination);
-    for (let i = 0; i < musicEls.length; i++) {
-        const gain = ctx.createGain();
-        gain.gain.value = 0;
-        ctx.createMediaElementSource(musicEls[i]).connect(gain);
-        gain.connect(musicMaster);
-        musicGains[i] = gain;
-    }
+
+    musicGain = ctx.createGain();
+    setGain(musicGain, 0);
+    ctx.createMediaElementSource(musicEl).connect(musicGain);
+    musicGain.connect(musicMaster);
+
     if (ctx.state === 'suspended') ctx.resume().catch(() => { });
     unlocked = true;
+
     document.removeEventListener('pointerdown', unlock, true);
     document.removeEventListener('keydown', unlock, true);
     document.removeEventListener('touchstart', unlock, true);
+
     for (let i = 0; i < AUTH_PRELOAD.length; i++) loadSfx(AUTH_PRELOAD[i]);
     if (MUSIC_PAGE) {
         for (let i = 0; i < SFX_PRELOAD.length; i++) loadSfx(SFX_PRELOAD[i]);
         for (let i = 0; i < STINGER_PRELOAD.length; i++) loadSfx(STINGER_PRELOAD[i]);
         for (let i = 0; i < COMBAT_PRELOAD.length; i++) loadSfx(COMBAT_PRELOAD[i]);
     }
-    if (musicEnabled) playNextTrack();
+
+    activeScene = resolveScene();
+    if (musicEnabled && musicVolume > 0 && activeScene) playNextTrack(SCENE_FADE_IN_MS);
 }
 
 function onVisibility() {
     if (!unlocked) return;
     if (document.hidden) {
         hiddenPaused = true;
-        clearTimeout(silenceTimer);
-        silenceTimer = 0;
-        ending = false;
-        clearHold();
-        for (let i = 0; i < musicEls.length; i++) {
-            clearTimeout(musicEls[i]._pauseTimer);
-            musicEls[i]._pauseTimer = 0;
-            setGain(musicGains[i], 0);
-            musicEls[i].pause();
-        }
+        clearMusicTimers();
+        stopActiveStingers();
+        trackPlaying = false;
+        trackEnding = false;
+        musicToken++;
+        setGain(musicMaster, 0);
+        setGain(musicGain, 0);
+        musicEl.pause();
         if (ctx && ctx.state === 'running') ctx.suspend().catch(() => { });
         return;
     }
     hiddenPaused = false;
     if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => { });
     setGain(musicMaster, masterTarget());
-    if (musicEnabled && !silenceTimer) {
-        silenceTimer = window.setTimeout(playNextTrack, 800);
+    activeScene = resolveScene();
+    if (musicEnabled && musicVolume > 0 && activeScene) {
+        const token = ++musicToken;
+        silenceTimer = window.setTimeout(() => {
+            silenceTimer = 0;
+            if (token !== musicToken) return;
+            playNextTrack(SCENE_FADE_IN_MS);
+        }, 800);
     }
 }
+
+musicEl.addEventListener('timeupdate', onMusicTime);
+musicEl.addEventListener('ended', onMusicEnded);
+musicEl.addEventListener('error', onMusicError);
 
 document.addEventListener('pointerdown', unlock, true);
 document.addEventListener('keydown', unlock, true);
 document.addEventListener('touchstart', unlock, true);
 document.addEventListener('visibilitychange', onVisibility);
 window.addEventListener('pagehide', function () {
+    stopActiveStingers();
+    setGain(musicMaster, 0);
     stopMusic();
-    for (let i = 0; i < musicEls.length; i++) musicEls[i].pause();
+    trackPlaying = false;
+    musicEl.pause();
 });
 
 window.sworldAudio = { playSfx, playStinger, setWarMode };

@@ -192,12 +192,15 @@ document.addEventListener('DOMContentLoaded', async function () {
     }
 
     function getVolumeByDistance(attackX, attackY) {
-        const distance = Math.max(1, Math.hypot(
-            attackX * PIXEL_SIZE - camera.x,
-            attackY * PIXEL_SIZE - camera.y
-        ));
-        const normalizedDistance = Math.min(1, 1000 / distance);
-        return Math.max(0.1, 1 - normalizedDistance * normalizedDistance);
+        const screenX = (attackX + 0.5) * PIXEL_SIZE * camera.scale + camera.x;
+        const screenY = (attackY + 0.5) * PIXEL_SIZE * camera.scale + camera.y;
+        const distance = Math.hypot(
+            screenX - canvas.width / 2,
+            screenY - canvas.height / 2
+        );
+        const maxDistance = Math.max(canvas.width, canvas.height) * 1.5;
+        const t = Math.min(1, distance / maxDistance);
+        return Math.max(0.15, 1 - t * t);
     }
 
     function spawnAttackEffect(x, y, tx, ty, unitName, volume) {
@@ -425,7 +428,6 @@ document.addEventListener('DOMContentLoaded', async function () {
                 if (sx === pixelX && sy === pixelY) {
                     selectUnit = null;
                     renderCache.needsRedraw = true;
-                    playSfx('sfx_select');
                     cellInfo.open(sx, sy, getCellMenuData(grid[sy]?.[sx]));
                     return;
                 }
@@ -578,13 +580,13 @@ document.addEventListener('DOMContentLoaded', async function () {
                 }
 
                 selectUnit = { x: pixelX, y: pixelY, range: moveRange, moves, attacks, attackSet };
+                playSfx('sfx_select');
                 renderCache.needsRedraw = true;
                 return;
             }
 
             selectUnit = null;
             renderCache.needsRedraw = true;
-            playSfx('sfx_select');
             cellInfo.open(pixelX, pixelY, getCellMenuData(cell));
             return;
         }
