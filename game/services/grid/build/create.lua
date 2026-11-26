@@ -93,7 +93,7 @@ local create = function (x, y, build_type, build_level)
             local current, get_err = get_key(user_id, count_col)
 
             if not current then
-                tx_error = get_err or "Ошибка получения счётчика зданий"
+                tx_error = get_err or "common.execute_failed"
                 logs:write("error",
                     string.format("[services/grid/build/create.lua] Ошибка получения счётчика зданий. user_id: %d, колонка: %s, ошибка: %s",
                         user_id, count_col, tostring(get_err)))
@@ -103,7 +103,7 @@ local create = function (x, y, build_type, build_level)
             local ok_count, count_err = set_key(user_id, build_fields.set[build_type], current + 1)
 
             if not ok_count then
-                tx_error = count_err or "Ошибка обновления счётчика зданий"
+                tx_error = count_err or "user.update_failed"
                 logs:write("error",
                     string.format("[services/grid/build/create.lua] Ошибка обновления счётчика зданий. user_id: %d, колонка: %s, ошибка: %s",
                         user_id, count_col, tostring(count_err)))
@@ -144,7 +144,7 @@ local create = function (x, y, build_type, build_level)
             string.format("[services/grid/build/create.lua] Ошибка создания здания. Ошибка: %s, X: %d, Y: %d, build_type: %d, build_level: %d",
                 message, x, y, build_type, build_level))
 
-        return nil, "build.create_failed"
+        return nil, tx_error or "build.create_failed"
     end
 
     logs:write("info",

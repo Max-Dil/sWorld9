@@ -3,6 +3,7 @@ import { sendAsyncMessage } from '/js/game/websockets.js';
 import { showNotification } from '/js/game/notifications.js';
 import { createPanel, el, svgEl, t } from '/js/game/panels.js';
 import { openMailTo } from '/js/game/mail.js';
+import { playSfx } from '/js/game/audio.js';
 
 const PANEL_WIDTH = 380;
 const MAX_TAX = 20;
@@ -59,7 +60,8 @@ async function applyTax(select) {
     try {
         await sendAsyncMessage('vassal_tax', { vassal_id: vassalId, tax: tax });
         row.dataset.tax = String(tax);
-        showNotification(t('vassals.tax_saved'), 'success');
+        showNotification(t('vassals.tax_saved'), 'success', { silent: true });
+        playSfx('sfx_toggle');
     } catch (err) {
         select.value = row.dataset.tax || String(MAX_TAX);
         showNotification(String(err?.message || t('vassals.tax_failed')), 'error');
@@ -177,6 +179,7 @@ function open() {
         title: t('vassals.title'),
         subtitle: t('vassals.subtitle'),
         id: 'vassals-title',
+        scene: 'vassals',
         glyph,
         onClose: resetState
     });

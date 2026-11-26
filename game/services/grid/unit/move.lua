@@ -252,7 +252,7 @@ local move = function (x, y, tx, ty, user_id)
             "[services/grid/unit/move.lua] Ошибка перемещения. user_id: %d, x: %d, y: %d, tx: %d, ty: %d, ошибка: %s",
                 user_id, x, y, tx, ty, message))
 
-        return nil, "unit.move_failed"
+        return nil, tx_error or "unit.move_failed"
     end
 
     logs:write("info", string.format(

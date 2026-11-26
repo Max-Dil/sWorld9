@@ -86,7 +86,7 @@ local downgrade = function (x, y)
             string.format("[services/grid/build/downgrade.lua] Ошибка ухудшения здания. Ошибка: %s, X: %d, Y: %d",
                 message, x, y))
 
-        return nil, "build.downgrade_failed"
+        return nil, tx_error or "build.downgrade_failed"
     end
 
     logs:write("info",

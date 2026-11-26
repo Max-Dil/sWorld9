@@ -220,7 +220,7 @@ local split = function (x, y, amount, user_id)
             "[services/grid/unit/split.lua] Ошибка разделения. user_id: %d, x: %d, y: %d, amount: %d, ошибка: %s",
                 user_id, x, y, amount, message))
 
-        return nil, "unit.split_failed"
+        return nil, tx_error or "unit.split_failed"
     end
 
     logs:write("info", string.format(

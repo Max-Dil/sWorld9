@@ -2,6 +2,10 @@
 (function () {
     let activeDropdown = null;
 
+    const sfx = function (name) {
+        if (window.sworldAudio) window.sworldAudio.playSfx(name);
+    };
+
     document.querySelectorAll('.dropdown-toggle').forEach(toggle => {
         const menu = document.getElementById('dropdown-' + toggle.dataset.dropdown);
         if (!menu) return;
@@ -9,6 +13,7 @@
         const handler = function (e) {
             e.preventDefault();
             e.stopPropagation();
+            sfx('sfx_tab');
             if (activeDropdown && activeDropdown !== menu) activeDropdown.classList.remove('active');
             const willBeActive = !menu.classList.contains('active');
             if (willBeActive && toggle.getBoundingClientRect().left + menu.offsetWidth > window.innerWidth - 10) {
@@ -45,6 +50,7 @@
         group.addEventListener('click', function () {
             const section = document.getElementById('sec-' + this.dataset.section);
             if (!section) return;
+            sfx('sfx_tab');
             if (section.classList.contains('open')) {
                 section.classList.remove('open');
                 section.classList.add('closed');
@@ -62,6 +68,7 @@
     const toggleIcon = document.getElementById('chat-toggle-icon');
     if (chatHead) {
         chatHead.addEventListener('click', function () {
+            sfx('sfx_toggle');
             if (chat.classList.contains('collapsed')) {
                 chat.classList.remove('collapsed');
                 toggleIcon.textContent = 'v';

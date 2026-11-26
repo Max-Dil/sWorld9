@@ -102,7 +102,7 @@ local remove = function (x, y, actor_id)
             "[services/grid/remove.lua] Ошибка при удалении клетки. X: %d, Y: %d, ошибка: %s",
                 x, y, message))
 
-        return nil, "grid.cell_remove_failed"
+        return nil, tx_error or "grid.cell_remove_failed"
     end
 
     return true

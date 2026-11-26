@@ -2,6 +2,7 @@
 import { sendAsyncMessage } from '/js/game/websockets.js';
 import { showNotification } from '/js/game/notifications.js';
 import { createPanel, el, appendEnergyCost, svgEl, t } from '/js/game/panels.js';
+import { playSfx, playStinger } from '/js/game/audio.js';
 
 const PANEL_WIDTH = 420;
 const ENERGY_COST = 1;
@@ -87,7 +88,8 @@ async function sendPact(playerId, btn) {
     sending = true;
     try {
         await sendAsyncMessage('pact_create', { target_id: playerId, days: activeDays });
-        showNotification(t('pacts.sent'), 'success');
+        showNotification(t('pacts.sent'), 'success', { silent: true });
+        playSfx('sfx_ui_confirm');
         if (btn && btn.closest('.pacts-row')) btn.closest('.pacts-row').remove();
         if (searchResultsEl && !searchResultsEl.querySelector('.pacts-row')) {
             searchResultsEl.replaceChildren();
@@ -198,7 +200,8 @@ async function acceptRequest(requestId, btn) {
     loading = true;
     try {
         await sendAsyncMessage('pact_accept', { pact_id: requestId });
-        showNotification(t('pacts.accepted'), 'success');
+        showNotification(t('pacts.accepted'), 'success', { silent: true });
+        playStinger('stg_claim');
         await loadRequests();
     } catch (err) {
         showNotification(String(err && err.message || t('pacts.accept_failed')), 'error');
@@ -316,6 +319,7 @@ async function loadRequests() {
 }
 
 function switchTab(tabName) {
+    playSfx('sfx_tab');
     const panes = screenMain.querySelectorAll('[data-role]');
     for (const pane of panes) {
         const role = pane.dataset.role;
@@ -436,6 +440,7 @@ function open() {
         title: t('pacts.title'),
         subtitle: t('pacts.subtitle'),
         id: 'pacts-title',
+        scene: 'pacts',
         glyph,
         onClose: resetState
     });

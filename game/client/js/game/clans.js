@@ -4,6 +4,7 @@ import { showNotification } from '/js/game/notifications.js';
 import { dialogs } from '/js/game/dialogs.js';
 import { openMailChat } from '/js/game/mail.js';
 import { createPanel, el, appendEnergyCost, svgEl, t } from '/js/game/panels.js';
+import { playStinger } from '/js/game/audio.js';
 
 const PANEL_WIDTH = 420;
 const ENERGY_COST = 1;
@@ -220,7 +221,8 @@ async function createClan() {
     const res = await runAction('clans_create', { name: name }, createBtn, true);
     if (res) {
         if (createInput) createInput.value = '';
-        showNotification(t('clans.created_ok'), 'success');
+        showNotification(t('clans.created_ok'), 'success', { silent: true });
+        playStinger('stg_claim');
     }
 }
 
@@ -794,6 +796,7 @@ function open(context) {
         title: t('clans.title'),
         subtitle: t('clans.subtitle'),
         id: 'clans-title',
+        scene: 'clans',
         glyph,
         onClose: resetState
     });

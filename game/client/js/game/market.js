@@ -2,6 +2,7 @@
 import { sendAsyncMessage } from '/js/game/websockets.js';
 import { showNotification } from '/js/game/notifications.js';
 import { appendEnergyCost, createPanel, el, svgEl, t } from '/js/game/panels.js';
+import { playSfx, playStinger } from '/js/game/audio.js';
 
 const PANEL_WIDTH = 420;
 const ENERGY_COST = 1;
@@ -192,7 +193,8 @@ async function sellInstant() {
     try {
         const response = await sendAsyncMessage('market_instant_sell', amounts);
         const earned = response && response.data || 0;
-        showNotification(t('market.instant_earned', { count: fmt(earned) }), 'success');
+        showNotification(t('market.instant_earned', { count: fmt(earned) }), 'success', { silent: true });
+        playStinger('stg_claim');
         for (let i = 0; i < RESOURCES.length; i++) {
             const row = instantRows.get(RESOURCES[i].key);
             if (row) row.input.value = '';
@@ -277,7 +279,8 @@ async function buyLot() {
     try {
         const response = await sendAsyncMessage('market_buy', { lot_id: activeLot.id, amount: amount });
         const remaining = response && typeof response.data === 'number' ? response.data : 0;
-        showNotification(t('market.bought', { count: fmt(amount), cost: fmt(amount * activeLot.price) }), 'success');
+        showNotification(t('market.bought', { count: fmt(amount), cost: fmt(amount * activeLot.price) }), 'success', { silent: true });
+        playStinger('stg_claim');
         await refreshUser();
         await loadMarket();
         if (remaining > 0 && activeLot) {
@@ -310,6 +313,7 @@ async function cancelLot(lotId, btn) {
 
 function showLot(lot) {
     if (!ctrl) return;
+    playSfx('sfx_select');
     activeLot = lot;
     const resource = resourceById(lot.resource_id) || activeResource;
     lotIconEl.replaceChildren(resourceIcon(resource));
@@ -403,7 +407,8 @@ async function submitCreate() {
     setEnabled(createSubmitBtn, false);
     try {
         await sendAsyncMessage('market_create', { resource: activeResource.key, amount: amount, price: price });
-        showNotification(t('market.created'), 'success');
+        showNotification(t('market.created'), 'success', { silent: true });
+        playStinger('stg_claim');
         createAmountInput.value = '';
         createPriceInput.value = '';
         await refreshUser();
@@ -552,6 +557,7 @@ function buildMyScreen() {
 }
 
 function switchResource(resource) {
+    playSfx('sfx_tab');
     activeResource = resource;
     for (let i = 0; i < resourceTabBtns.length; i++) {
         resourceTabBtns[i].btn.classList.toggle('active', resourceTabBtns[i].resource.key === resource.key);
@@ -691,6 +697,7 @@ function buildMarketScreen(parent) {
 }
 
 function switchTab(tabName) {
+    playSfx('sfx_tab');
     const instantPane = screenMain.querySelector('[data-role="instant-pane"]');
     const marketPane = screenMain.querySelector('[data-role="market-pane"]');
     const instantTabBtn = screenMain.querySelector('[data-role="tab-instant"]');
@@ -800,6 +807,7 @@ function open(context) {
         title: t('market.title'),
         subtitle: t('market.subtitle'),
         id: 'market-title',
+        scene: 'market',
         glyph,
         backHandler: goBack,
         onEscape: goBack,

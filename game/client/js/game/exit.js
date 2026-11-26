@@ -2,6 +2,7 @@
 import { dialogs } from '/js/game/dialogs.js';
 import { closeWebSocket, MAIN_URL } from '/js/game/websockets.js';
 import { t as text } from '/js/game/panels.js';
+import { playSfx } from '/js/game/audio.js';
 
 const KEY_TOKEN = 'authToken';
 const KEY_USERNAME = 'username';
@@ -20,6 +21,7 @@ function leaveToMain() {
 }
 
 async function confirmExit() {
+    playSfx('sfx_warning');
     const confirmed = await dialogs.confirm({
         tone: 'danger',
         title: text('game.exit_title'),

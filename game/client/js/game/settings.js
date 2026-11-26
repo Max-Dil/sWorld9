@@ -1,17 +1,35 @@
 // client/js/game/settings.js
 import { createPanel, el, svgEl, t } from '/js/game/panels.js';
+import { applyAudioSettings, playSfx } from '/js/game/audio.js';
 
 const STORAGE_KEY = 'sworld_settings';
 const FPS_VALUES = [30, 60];
 const GRAPHICS_VALUES = ['pixel', 'vector'];
+const VOLUME_STEP = 5;
 
-const defaults = { fps: 60, sound: true, graphics: 'vector' };
+const defaults = {
+    fps: 60,
+    sound: true,
+    music: true,
+    graphics: 'vector',
+    soundVolume: 70,
+    musicVolume: 50
+};
 
 let ctrl = null;
 let panel = null;
 let fpsGroup = null;
-let soundInput = null;
 let graphicsGroup = null;
+let soundInput = null;
+let musicInput = null;
+let soundRange = null;
+let musicRange = null;
+
+function clampVolume(value, fallback) {
+    const number = Number(value);
+    if (!Number.isFinite(number)) return fallback;
+    return Math.min(100, Math.max(0, Math.round(number)));
+}
 
 function load() {
     try {
@@ -21,7 +39,10 @@ function load() {
         const settings = { ...defaults };
         if (parsed.fps === 30 || parsed.fps === 60) settings.fps = parsed.fps;
         if (typeof parsed.sound === 'boolean') settings.sound = parsed.sound;
+        if (typeof parsed.music === 'boolean') settings.music = parsed.music;
         if (parsed.graphics === 'pixel' || parsed.graphics === 'vector') settings.graphics = parsed.graphics;
+        settings.soundVolume = clampVolume(parsed.soundVolume, defaults.soundVolume);
+        settings.musicVolume = clampVolume(parsed.musicVolume, defaults.musicVolume);
         return settings;
     } catch (err) {
         return { ...defaults };
@@ -39,15 +60,28 @@ const current = load();
 export const gameSettings = {
     get fps() { return current.fps; },
     get sound() { return current.sound; },
+    get music() { return current.music; },
     get graphics() { return current.graphics; },
+    get soundVolume() { return current.soundVolume / 100; },
+    get musicVolume() { return current.musicVolume / 100; },
     get fpsInterval() { return 1000 / current.fps; }
 };
+
+function applyAudio() {
+    applyAudioSettings({
+        sound: current.sound,
+        music: current.music,
+        sfxVolume: current.soundVolume / 100,
+        musicVolume: current.musicVolume / 100
+    });
+}
 
 function setSetting(key, value) {
     if (current[key] === value) return;
     current[key] = value;
     persist();
     syncControls();
+    applyAudio();
 
     if (key === 'graphics' && value === 'pixel') {
         import('/js/game/websockets.js').then(({ sendAsyncMessage }) => {
@@ -57,6 +91,7 @@ function setSetting(key, value) {
 }
 
 function syncToggleGroup(group, value, parse) {
+    if (!group) return;
     const buttons = group.children;
     for (let i = 0; i < buttons.length; i++) {
         const active = parse(buttons[i].dataset.value) === value;
@@ -65,11 +100,20 @@ function syncToggleGroup(group, value, parse) {
     }
 }
 
+function syncRange(input, value) {
+    if (!input) return;
+    input.value = String(value);
+    const fill = input.parentElement.firstElementChild.firstElementChild;
+    if (fill) fill.style.width = value + '%';
+}
 function syncControls() {
     if (!panel) return;
     syncToggleGroup(fpsGroup, current.fps, Number);
-    if (soundInput) soundInput.checked = current.sound;
     syncToggleGroup(graphicsGroup, current.graphics, value => value);
+    if (soundInput) soundInput.checked = current.sound;
+    if (musicInput) musicInput.checked = current.music;
+    syncRange(soundRange, current.soundVolume);
+    syncRange(musicRange, current.musicVolume);
 }
 
 function buildToggleGroup(key, values, labels) {
@@ -86,20 +130,54 @@ function buildToggleGroup(key, values, labels) {
     return group;
 }
 
-function buildSwitch() {
+function buildSwitch(key) {
     const label = el('label', 'st-switch');
-    soundInput = document.createElement('input');
-    soundInput.type = 'checkbox';
-    soundInput.setAttribute('aria-label', t('settings.sound'));
-    const slider = el('span', 'st-slider');
-    label.appendChild(soundInput);
-    label.appendChild(slider);
-    soundInput.addEventListener('change', () => setSetting('sound', soundInput.checked));
-    return label;
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.setAttribute('aria-label', t('settings.' + key));
+    label.appendChild(input);
+    label.appendChild(el('span', 'st-slider'));
+    input.addEventListener('change', () => {
+        setSetting(key, input.checked);
+        playSfx('sfx_toggle');
+    });
+    return { label, input };
+}
+
+function buildRange(key) {
+    const wrap = el('div', 'st-volume');
+    const track = el('span', 'st-range-track');
+    track.appendChild(el('span', 'st-range-fill'));
+    const input = document.createElement('input');
+    input.type = 'range';
+    input.className = 'st-range';
+    input.min = '0';
+    input.max = '100';
+    input.step = String(VOLUME_STEP);
+    input.setAttribute('aria-label', t('settings.' + key));
+    wrap.appendChild(track);
+    wrap.appendChild(input);
+    input.addEventListener('input', () => {
+        const value = clampVolume(input.value, defaults[key]);
+        current[key] = value;
+        const fill = track.firstElementChild;
+        if (fill) fill.style.width = value + '%';
+        persist();
+        applyAudio();
+    });
+    input.addEventListener('change', () => playSfx('sfx_toggle'));
+    return { wrap, input };
 }
 
 function buildItem(labelKey, control) {
     const item = el('div', 'st-item');
+    item.appendChild(el('span', 'st-label', t(labelKey)));
+    item.appendChild(control);
+    return item;
+}
+
+function buildStackedItem(labelKey, control) {
+    const item = el('div', 'st-item st-item-stack');
     item.appendChild(el('span', 'st-label', t(labelKey)));
     item.appendChild(control);
     return item;
@@ -126,16 +204,40 @@ function open() {
         onClose: () => {
             ctrl = null;
             panel = null;
+            fpsGroup = null;
+            graphicsGroup = null;
+            soundInput = null;
+            musicInput = null;
+            soundRange = null;
+            musicRange = null;
         }
     });
     panel = ctrl.panel;
 
     const body = el('div', 'st-body');
+
     fpsGroup = buildToggleGroup('fps', FPS_VALUES, ['30', '60']);
     body.appendChild(buildItem('settings.fps', fpsGroup));
-    body.appendChild(buildItem('settings.sound', buildSwitch()));
+
     graphicsGroup = buildToggleGroup('graphics', GRAPHICS_VALUES, [t('settings.graphics_pixel'), t('settings.graphics_vector')]);
     body.appendChild(buildItem('settings.graphics', graphicsGroup));
+
+    const musicSwitch = buildSwitch('music');
+    musicInput = musicSwitch.input;
+    body.appendChild(buildItem('settings.music', musicSwitch.label));
+
+    const musicVolume = buildRange('musicVolume');
+    musicRange = musicVolume.input;
+    body.appendChild(buildStackedItem('settings.music_volume', musicVolume.wrap));
+
+    const soundSwitch = buildSwitch('sound');
+    soundInput = soundSwitch.input;
+    body.appendChild(buildItem('settings.sound', soundSwitch.label));
+
+    const soundVolume = buildRange('soundVolume');
+    soundRange = soundVolume.input;
+    body.appendChild(buildStackedItem('settings.sound_volume', soundVolume.wrap));
+
     panel.appendChild(body);
 
     ctrl.open();
@@ -145,3 +247,5 @@ function open() {
 export function openSettings() {
     open();
 }
+
+applyAudio();

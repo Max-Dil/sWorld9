@@ -2,6 +2,7 @@
 import { MAIN_URL, sendAsyncMessage } from '/js/game/websockets.js';
 import { showNotification } from '/js/game/notifications.js';
 import { createPanel, el, svgEl, t } from '/js/game/panels.js';
+import { playSfx } from '/js/game/audio.js';
 
 const PANEL_WIDTH = 380;
 const MAX_PLACE = 1000000;
@@ -164,6 +165,7 @@ function showFromPlace() {
         showNotification(t('liders.place_invalid'), 'warning');
         return;
     }
+    playSfx('sfx_tab');
     load(place);
 }
 
@@ -225,6 +227,7 @@ function open() {
         title: t('liders.title'),
         subtitle: t('liders.subtitle'),
         id: 'liders-title',
+        scene: 'leaders',
         glyph,
         onClose: resetState
     });

@@ -87,7 +87,7 @@ local remove = function (x, y)
             local ok_squads, squads_err = squads_sub(user_id)
 
             if not ok_squads then
-                tx_error = "Ошибка обновления счётчика отрядов"
+                tx_error = "user.update_failed"
                 logs:write("error",
                     string.format("[services/grid/unit/remove.lua] Ошибка уменьшения счётчика отрядов. user_id: %d, X: %d, Y: %d, ошибка: %s",
                         user_id, x, y, tostring(squads_err)))
@@ -102,7 +102,7 @@ local remove = function (x, y)
                 unit_fields.sub[army_type], army_count)
 
             if not ok then
-                tx_error = "Ошибка обновления счётчика юнитов"
+                tx_error = "user.update_failed"
                 logs:write("error",
                     string.format("[services/grid/unit/remove.lua] Ошибка обновления счётчика юнитов. user_id: %d, колонка: %s, army_count: %f, ошибка: %s",
                         user_id, count_col, army_count, tostring(err)))
@@ -118,7 +118,7 @@ local remove = function (x, y)
                     "military = MAX(military - ?, 0)", freed_space)
 
                 if not ok_military then
-                    tx_error = "Ошибка обновления занятого военного места"
+                    tx_error = "user.update_failed"
                     logs:write("error",
                         string.format("[services/grid/unit/remove.lua] Ошибка обновления занятого военного места. user_id: %d, freed_space: %s, ошибка: %s",
                             user_id, freed_space, tostring(mil_err)))
@@ -137,7 +137,7 @@ local remove = function (x, y)
             string.format("[services/grid/unit/remove.lua] Ошибка удаления армии. Ошибка: %s, X: %d, Y: %d",
                 message, x, y))
 
-        return nil, "unit.remove_failed"
+        return nil, tx_error or "unit.remove_failed"
     end
 
     logs:write("info",

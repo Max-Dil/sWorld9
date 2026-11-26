@@ -2,6 +2,7 @@
 import { sendAsyncMessage } from '/js/game/websockets.js';
 import { showNotification } from '/js/game/notifications.js';
 import { createPanel, el, svgEl, t } from '/js/game/panels.js';
+import { playStinger } from '/js/game/audio.js';
 
 const PANEL_WIDTH = 420;
 
@@ -184,7 +185,8 @@ async function claimQuest(questId) {
         const response = await sendAsyncMessage('quests_claim', { quest_id: questId });
         const result = response && response.data;
         if (result) {
-            showNotification(t('quests.claimed'), 'success');
+            showNotification(t('quests.claimed'), 'success', { silent: true });
+            playStinger('stg_claim');
         }
         await load();
     } catch (err) {
@@ -212,6 +214,7 @@ function open() {
         title: t('quests.title'),
         subtitle: t('quests.subtitle'),
         id: 'quests-title',
+        scene: 'quests',
         glyph,
         onClose: resetState
     });

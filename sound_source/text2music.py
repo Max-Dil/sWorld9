@@ -1050,8 +1050,12 @@ def render_song(song: Dict[str, Any], sr: int = 44100) -> np.ndarray:
     if total_beats <= 0:
         raise ValueError("Пустая композиция: не найдено ни одной секции.")
 
-    tail_sec = max(3.5, master_reverb_decay + 1.5)
-    total_samples = int(math.ceil(total_beats * sec_per_beat * sr)) + int((tail_sec + 0.5) * sr)
+    content_sec = total_beats * sec_per_beat
+    if content_sec < 8.0:
+        tail_sec = max(0.6, master_reverb_decay + 0.4)
+    else:
+        tail_sec = max(3.5, master_reverb_decay + 1.5)
+    total_samples = int(math.ceil(content_sec * sr)) + int((tail_sec + 0.5) * sr)
     master_dry = np.zeros((total_samples, 2), dtype=np.float64)
     reverb_send = np.zeros((total_samples, 2), dtype=np.float64)
 
@@ -1098,6 +1102,22 @@ def render_song(song: Dict[str, Any], sr: int = 44100) -> np.ndarray:
                     pat_seq = [entry["pattern"]]
             else:
                 continue
+
+            if pat_seq is None or isinstance(pat_seq, (str, dict)):
+                pat_seq = [pat_seq]
+
+            def _flatten(seq):
+                out = []
+                for p in seq:
+                    if isinstance(p, (list, tuple)):
+                        out.extend(_flatten(p))
+                    elif isinstance(p, dict):
+                        out.extend(_flatten([p.get("pattern")]))
+                    else:
+                        out.append(p)
+                return out
+
+            pat_seq = _flatten(pat_seq) or [None]
 
             local_beat = 0.0
             seq_idx = 0
@@ -1239,8 +1259,12 @@ def render_song(song: Dict[str, Any], sr: int = 44100) -> np.ndarray:
     else:
         mix = master_dry
 
-    # Тихий уникальный шумовой пол (ламповый/ленточный «воздух»)
-    if noise_floor > 0.0:
+    silence_thr = 10.0 ** (-90.0 / 20.0)
+    loud = np.nonzero(np.abs(mix).max(axis=1) > silence_thr)[0]
+    if loud.size:
+        mix = mix[: min(len(mix), int(loud[-1]) + int(0.02 * sr))]
+
+    if noise_floor > 0.0 and content_sec >= 30.0:
         air = hrng.standard_normal(mix.shape)
         air = biquad_filter(air, sr, 7000.0, q=0.7, ftype="lowpass")
         air = biquad_filter(air, sr, 400.0, q=0.7, ftype="highpass")
@@ -1258,8 +1282,9 @@ def render_song(song: Dict[str, Any], sr: int = 44100) -> np.ndarray:
         mix = mix / max(final_peak, 1e-6) * 0.90
 
     # Плавный fade-out в самом конце хвоста
-    fade_n = min(len(mix), int(0.4 * sr))
-    mix[-fade_n:] *= np.linspace(1.0, 0.0, fade_n)[:, None]
+    fade_n = min(len(mix), int(0.03 * sr))
+    if fade_n > 1:
+        mix[-fade_n:] *= np.linspace(1.0, 0.0, fade_n)[:, None]
     return mix
 
 

@@ -36,7 +36,7 @@ local remove = function (x, y)
     local tx_callback = function ()
         local build_data, get_err = build_get(x, y)
         if not build_data then
-            tx_error = "Ошибка получения данных здания"
+            tx_error = "build.not_found"
             logs:write("error",
                 string.format("[services/grid/build/remove.lua] Ошибка получения данных здания. X: %d, Y: %d, ошибка: %s",
                     x, y, tostring(get_err)))
@@ -88,7 +88,7 @@ local remove = function (x, y)
                 local ok, err = user_set_key(user_id, build_fields.sub[build_type])
 
                 if not ok then
-                    tx_error = "Ошибка обновления счётчика зданий"
+                    tx_error = "user.update_failed"
                     logs:write("error",
                         string.format("[services/grid/build/remove.lua] Ошибка обновления счётчика зданий. user_id: %d, колонка: %s, ошибка: %s",
                             user_id, count_col, tostring(err)))
@@ -116,7 +116,7 @@ local remove = function (x, y)
             string.format("[services/grid/build/remove.lua] Ошибка удаления здания. Ошибка: %s, X: %d, Y: %d",
                 message, x, y))
 
-        return nil, "build.remove_failed"
+        return nil, tx_error or "build.remove_failed"
     end
 
     logs:write("info",

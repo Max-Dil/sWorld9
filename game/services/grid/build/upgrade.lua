@@ -63,7 +63,7 @@ local upgrade = function (x, y)
     local tx_callback = function ()
         local build_data, get_err = build_get(x, y)
         if not build_data then
-            tx_error = "Ошибка получения данных здания"
+            tx_error = "build.not_found"
             logs:write("error",
                 string.format("[services/grid/build/upgrade.lua] Ошибка получения данных здания. X: %d, Y: %d, ошибка: %s",
                     x, y, tostring(get_err)))
@@ -78,7 +78,7 @@ local upgrade = function (x, y)
         local price, price_err = build_price(user_id, build_type, new_level)
 
         if not price then
-            tx_error = "Достигнут максимальный уровень здания"
+            tx_error = "build.max_level"
             logs:write("warning",
                 string.format("[services/grid/build/upgrade.lua] Не удалось получить цену улучшения. X: %d, Y: %d, build_type: %d, build_level: %d, ошибка: %s",
                     x, y, build_type, build_level, tostring(price_err)))
@@ -126,7 +126,7 @@ local upgrade = function (x, y)
             string.format("[services/grid/build/upgrade.lua] Ошибка улучшения здания. Ошибка: %s, X: %d, Y: %d",
                 message, x, y))
 
-        return nil, "build.upgrade_failed"
+        return nil, tx_error or "build.upgrade_failed"
     end
 
     logs:write("info",

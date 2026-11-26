@@ -1,10 +1,12 @@
 // client/js/game/notifications.js
 import { t as text } from '/js/game/panels.js';
+import { playSfx } from '/js/game/audio.js';
 
 const EXIT_DURATION = 160;
 const MAX_VISIBLE = 3;
 const TYPES = new Set(['info', 'success', 'error', 'warning']);
 const DURATIONS = { info: 3200, success: 2800, warning: 4800, error: 6000 };
+const SOUNDS = { info: 'sfx_info', success: 'sfx_success', warning: 'sfx_warning', error: 'sfx_error' };
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 let container = null;
@@ -190,6 +192,7 @@ function showNotification(message, type = 'info', options = {}) {
     container.appendChild(el);
     el.classList.add('notification-entering');
     requestAnimationFrame(() => el.classList.remove('notification-entering'));
+    if (!options.silent) playSfx(SOUNDS[type]);
     if (document.hidden) pauseItem(item);
     else startTimer(item);
     while (active.length > MAX_VISIBLE) {

@@ -2,6 +2,7 @@
 import { sendAsyncMessage } from '/js/game/websockets.js';
 import { showNotification } from '/js/game/notifications.js';
 import { createPanel, el, svgEl, t } from '/js/game/panels.js';
+import { playSfx, playStinger } from '/js/game/audio.js';
 
 const SEND_COOLDOWN_MS = 3000;
 const PAGE_LIMIT = 100;
@@ -55,6 +56,13 @@ function updateBadge() {
 
 function setEnabled(elm, enabled) {
     if (elm) elm.disabled = !enabled;
+}
+
+function playChatSound(kind) {
+    if (kind === 'attack') playStinger('stg_battle_hit');
+    else if (kind === 'revolt') playStinger('stg_revolt');
+    else if (kind === 'pact') playStinger('stg_claim');
+    else if (kind === 'clan') playSfx('sfx_msg_in');
 }
 
 function updateClanInput() {
@@ -416,6 +424,7 @@ async function openChat(chat) {
         try { await myIdRequest; } catch (e) { }
     }
     ctrl.setTitle(chat.kind === 'system' ? t('mail.system_name') : (chat.peer_name || t('mail.unknown')));
+    playChatSound(chat.kind);
     showScreen(chatScreen);
     inputWrap.hidden = chat.kind === 'system';
     updateClanInput();
@@ -521,6 +530,7 @@ async function sendCurrent() {
             });
             scrollToBottom();
             updateNewPill();
+            playSfx('sfx_msg_out');
             loadList();
         } catch (err) {
             if (String(err?.message || '') === t('clans.chat_cooldown')) startCooldown();
@@ -547,6 +557,7 @@ async function sendCurrent() {
         });
         scrollToBottom();
         updateNewPill();
+        playSfx('sfx_msg_out');
         loadList();
     } catch (err) {
         if (isCooldownError(err)) startCooldown();
@@ -657,6 +668,7 @@ function open() {
         width: 360,
         title: t('mail.title'),
         id: 'mail-title',
+        scene: 'mail',
         backHandler: goBack,
         onEscape: handleEscape,
         glyph: envelopeGlyph,
@@ -832,6 +844,7 @@ export function onMailNew(push) {
     if (conversationId == null) return;
 
     const chatOpen = ctrl && !chatScreen.hidden && activeConversation === conversationId;
+    const messageKind = push.message_kind || push.kind || 'message';
 
     if (chatOpen && typeof push.id === 'number') {
         const wasNear = isNearBottom();
@@ -839,7 +852,7 @@ export function onMailNew(push) {
             id: push.id,
             sender_id: push.sender_id,
             from_name: push.from_name,
-            kind: push.message_kind || 'message',
+            kind: messageKind,
             subject: push.subject,
             body: push.body,
             data: push.data,
@@ -847,6 +860,7 @@ export function onMailNew(push) {
         });
         if (wasNear) scrollToBottom();
         updateNewPill();
+        if (typeof push.sender_id === 'number' && push.sender_id !== myId) playChatSound(messageKind);
         sendAsyncMessage('mail_read', { conversation_id: conversationId }).catch(() => { });
         loadList();
         return;
@@ -858,10 +872,12 @@ export function onMailNew(push) {
     }
 
     if (ctrl) {
+        playSfx('sfx_mail_new');
         loadList();
         return;
     }
 
+    playSfx('sfx_mail_new');
     unreadTotal = unreadTotal + 1;
     updateBadge();
 }

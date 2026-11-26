@@ -1,4 +1,6 @@
 // client/js/game/panels.js
+import { playSfx, pushScene, popScene } from '/js/game/audio.js';
+
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const EXIT_DURATION = 180;
 const RESTORE_BASE = 10;
@@ -87,6 +89,7 @@ export function createPanel(options) {
     let previousFocus = null;
     let closing = false;
     let collapsed = false;
+    let scenePushed = false;
     const screens = [];
 
     function focusTarget() {
@@ -123,6 +126,11 @@ export function createPanel(options) {
         if (!overlay || closing) return;
         if (result === undefined && config.closeResult !== undefined) result = config.closeResult;
         closing = true;
+        if (config.scene && scenePushed) {
+            popScene(config.scene);
+            scenePushed = false;
+        }
+        if (!config.quiet) playSfx('sfx_ui_close');
         overlay.classList.add('panel-leaving');
         const finish = () => {
             overlay.removeEventListener('pointerdown', handlePointerDown);
@@ -153,6 +161,10 @@ export function createPanel(options) {
     function collapse() {
         if (!overlay || closing || collapsed) return;
         collapsed = true;
+        if (config.scene && scenePushed) {
+            popScene(config.scene);
+            scenePushed = false;
+        }
         overlay.classList.add('panel-hidden');
         restoreBtn = el('button', 'panel-restore');
         restoreBtn.type = 'button';
@@ -167,6 +179,10 @@ export function createPanel(options) {
     function restore() {
         if (!overlay || !collapsed) return;
         collapsed = false;
+        if (config.scene && !scenePushed) {
+            pushScene(config.scene);
+            scenePushed = true;
+        }
         overlay.classList.remove('panel-hidden');
         document.body.appendChild(overlay);
         const index = minimized.indexOf(restoreBtn);
@@ -178,6 +194,7 @@ export function createPanel(options) {
         restack();
         const target = focusTarget();
         if (target) target.focus({ preventScroll: true });
+        if (config.onRestore) config.onRestore(controller);
     }
 
     function buildGrab() {
@@ -241,6 +258,11 @@ export function createPanel(options) {
             const firstTitle = panel.querySelector('.panel-title');
             if (firstTitle) firstTitle.id = config.id;
         }
+        if (config.scene && !scenePushed) {
+            pushScene(config.scene);
+            scenePushed = true;
+        }
+        if (!config.quiet) playSfx('sfx_ui_open');
         requestAnimationFrame(() => {
             overlay.classList.remove('panel-entering');
             const target = focusTarget();

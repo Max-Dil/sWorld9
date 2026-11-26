@@ -5,12 +5,14 @@ import { sendCallbackMessage, sendMessage } from '/js/game/websockets.js';
 import { getPrice, getStateValue } from '/js/game/prices.js';
 import { buildCellGuide } from '/js/game/cell_guide.js';
 import { appendEnergyCost as addEnergyCost, createPanel, el as element, svgEl as svgElement, t as text } from '/js/game/panels.js';
+import { playSfx, playStinger, pushDuck, popDuck } from '/js/game/audio.js';
 
 const NEUTRAL_COLOR = '#555';
 const RESOURCE_ORDER = ['money', 'wood', 'stone', 'iron', 'gold'];
 const SPLIT_SLOT_DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 
 let ctrl = null;
+let duckActive = false;
 let mainScreen = null;
 let infoScreen = null;
 let buildScreen = null;
@@ -102,7 +104,21 @@ function buildTile(cell) {
 }
 
 function showScreen(screen) {
-    if (ctrl) ctrl.showScreen(screen);
+    if (!ctrl) return;
+    if (screen !== mainScreen) playSfx('sfx_tab');
+    ctrl.showScreen(screen);
+}
+
+function holdDuck() {
+    if (duckActive) return;
+    duckActive = true;
+    pushDuck(0.63);
+}
+
+function releaseDuck() {
+    if (!duckActive) return;
+    duckActive = false;
+    popDuck();
 }
 
 function resetBuildMenus() {
@@ -248,7 +264,8 @@ async function requestDestroy() {
             showNotification(err.message || text('cell.destroy_failed'), "error");
             return;
         }
-        showNotification(text('cell.destroy_success'), 'success');
+        showNotification(text('cell.destroy_success'), 'success', { silent: true });
+        playStinger('stg_cell_lost');
         close();
         sendMessage("user_get_data");
     }, { x: cellX, y: cellY });
@@ -349,7 +366,8 @@ async function requestRevolt() {
             showNotification(err.message || text('cell.revolt_failed'), "error");
             return;
         }
-        showNotification(text('cell.revolt_success'), 'success');
+        showNotification(text('cell.revolt_success'), 'success', { silent: true });
+        playStinger('stg_revolt');
         close();
         sendMessage("user_get_data");
     }, { x: cellX, y: cellY });
@@ -560,7 +578,8 @@ function requestUpgrade() {
             upgradeConfirm.disabled = false;
             return;
         }
-        showNotification(text('cell.upgrade_success'), 'success');
+        showNotification(text('cell.upgrade_success'), 'success', { silent: true });
+        playStinger('stg_levelup');
         close();
         sendMessage("user_get_data");
     }, { x: cellX, y: cellY });
@@ -584,7 +603,8 @@ async function requestDemolish() {
             demolishConfirm.disabled = false;
             return;
         }
-        showNotification(text('cell.demolish_success'), 'success');
+        showNotification(text('cell.demolish_success'), 'success', { silent: true });
+        playSfx('sfx_demolish');
         close();
         sendMessage("user_get_data");
     }, { x: cellX, y: cellY });
@@ -902,7 +922,8 @@ function requestRecruit(unitType, count, btn) {
             btn.disabled = false;
             return;
         }
-        showNotification(text('cell.recruit_success'), 'success');
+        showNotification(text('cell.recruit_success'), 'success', { silent: true });
+        playSfx('sfx_recruit');
         close();
         sendMessage("user_get_data");
     }, { x: cellX, y: cellY, army_type: unitType, army_count: count });
@@ -1135,7 +1156,8 @@ function requestSplit() {
             splitConfirm.disabled = false;
             return;
         }
-        showNotification(text('unit.split_success'), 'success');
+        showNotification(text('unit.split_success'), 'success', { silent: true });
+        playSfx('sfx_split');
         close();
         sendMessage("user_get_data");
     }, { x: cellX, y: cellY, amount: amount });
@@ -1216,9 +1238,12 @@ function open(x, y, cell) {
         width: 380,
         header: false,
         glyph: () => cellGlyph(cellData || {}),
+        onCollapse: () => releaseDuck(),
+        onRestore: () => holdDuck(),
         onClose: () => {
             stopTimer();
             resetBuildMenus();
+            releaseDuck();
             ctrl = null;
             mainScreen = null;
             infoScreen = null;
@@ -1243,6 +1268,7 @@ function open(x, y, cell) {
     ctrl.addScreen(mainScreen);
     infoScreen = buildInfoScreen(data);
     ctrl.addScreen(infoScreen);
+    holdDuck();
     ctrl.open();
 
     if (timerSeconds > 0 || busyTimerSeconds > 0 || buildTimerSeconds > 0) timerInterval = setInterval(tickTimer, 1000);

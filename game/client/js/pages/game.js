@@ -31,11 +31,11 @@ import { openPacts } from '/js/game/pacts.js';
 import { openClans } from '/js/game/clans.js';
 import { openQuests, onQuestPush } from '/js/game/quests.js';
 import { initChat, onChatPush } from '/js/game/chat.js';
+import { playSfx, playStinger, playWorldSound, setWarMode } from '/js/game/audio.js';
 
 replaceNativeDialogs();
 
 document.addEventListener('DOMContentLoaded', async function () {
-    const audioCache = new Map();
     const cellImageSource = () => gameSettings.graphics === 'pixel' ? low32images : images;
 
     const canvas = document.getElementById('game');
@@ -187,18 +187,8 @@ document.addEventListener('DOMContentLoaded', async function () {
         sendCameraUpdate();
     }
 
-    function playSound(soundFile, volume = 0.6) {
-        if (!gameSettings.sound) return;
-        let audio = audioCache.get(soundFile);
-        if (!audio) {
-            audio = new Audio();
-            audio.preload = 'auto';
-            audio.src = soundFile;
-            audioCache.set(soundFile, audio);
-        }
-        audio.volume = Math.max(0, Math.min(volume, 1));
-        audio.currentTime = 0;
-        audio.play().catch(error => console.error('Playback error:', error));
+    function playSound(name, volume = 0.6) {
+        playWorldSound(name, volume);
     }
 
     function getVolumeByDistance(attackX, attackY) {
@@ -214,29 +204,29 @@ document.addEventListener('DOMContentLoaded', async function () {
         if (unitName && hasUnitAbility(getStateValue(states.unit?.type_id, unitName), 'nuclear')) {
             Particles.createParticles(x, y, 15, 'red', 1, 'bullet', tx, ty);
             Particles.createParticles(tx, ty, undefined, 'red', 30);
-            playSound('res/sounds/nuclear.mp3', volume);
+            playSound('nuclear', volume);
             return;
         }
         switch (unitName) {
             case 'unit':
                 Particles.createParticles(x, y, undefined, 'yellow', 1, 'bullet', tx, ty);
                 Particles.createParticles(tx, ty, undefined, 'orange', 8);
-                playSound('res/sounds/unit.mp3', volume);
+                playSound('unit', volume);
                 break;
             case 'tank':
                 Particles.createParticles(x, y, 10, 'green', 1, 'bullet', tx, ty);
                 Particles.createParticles(tx, ty, undefined, 'orange', 10);
-                playSound('res/sounds/tank.mp3', volume);
+                playSound('tank', volume);
                 break;
             case 'artillery':
                 Particles.createParticles(x, y, 10, 'green', 1, 'bullet', tx, ty);
                 Particles.createParticles(tx, ty, undefined, 'red', 20);
-                playSound('res/sounds/artillery.mp3', volume);
+                playSound('artillery', volume);
                 break;
             default:
                 Particles.createParticles(x, y, undefined, 'yellow', 1, 'bullet', tx, ty);
                 Particles.createParticles(tx, ty, undefined, 'orange', 8);
-                playSound('res/sounds/unit.mp3', volume);
+                playSound('unit', volume);
                 break;
         }
     }
@@ -367,7 +357,8 @@ document.addEventListener('DOMContentLoaded', async function () {
         data.build_image = name ? cellImageSource()[name + level] || null : null;
         data.build_next_image = name ? cellImageSource()[name + (level + 1)] || null : null;
         const unitTypes = states.build?.unit ? getStateValue(states.build.unit, cell.build_type) : null;
-        data.can_recruit = !!unitTypes && (unitTypes instanceof Map ? unitTypes.size > 0 : Object.keys(unitTypes).length > 0);
+        data.can_recruit = own && !!unitTypes
+            && (unitTypes instanceof Map ? unitTypes.size > 0 : Object.keys(unitTypes).length > 0);
         return data;
     }
 
@@ -398,7 +389,8 @@ document.addEventListener('DOMContentLoaded', async function () {
                 showNotification(buyErr?.message || i18n.t('grid.buy_error'), "error");
                 return;
             }
-            showNotification(i18n.t('grid.buy_success'), 'success');
+            showNotification(i18n.t('grid.buy_success'), 'success', { silent: true });
+            playStinger('stg_cell_captured');
             sendMessage("user_get_data");
         }, { x: x, y: y });
     }
@@ -433,6 +425,7 @@ document.addEventListener('DOMContentLoaded', async function () {
                 if (sx === pixelX && sy === pixelY) {
                     selectUnit = null;
                     renderCache.needsRedraw = true;
+                    playSfx('sfx_select');
                     cellInfo.open(sx, sy, getCellMenuData(grid[sy]?.[sx]));
                     return;
                 }
@@ -441,6 +434,8 @@ document.addEventListener('DOMContentLoaded', async function () {
                     if (attacks[i] === pixelX && attacks[i + 1] === pixelY) {
                         selectUnit = null;
                         renderCache.needsRedraw = true;
+                        playStinger('stg_attack_send');
+                        setWarMode(true);
                         sendCallbackMessage("grid_unit_attack", function (err, response) {
                             if (err) {
                                 showNotification(err?.message || i18n.t('unit.attack_failed'), "error");
@@ -448,11 +443,14 @@ document.addEventListener('DOMContentLoaded', async function () {
                             }
                             const outcome = response?.data;
                             if (outcome?.cell_removed) {
-                                showNotification(i18n.t('unit.attack_destroyed'), "success");
+                                showNotification(i18n.t('unit.attack_destroyed'), "success", { silent: true });
+                                playStinger('stg_victory');
                             } else if (outcome?.captured) {
-                                showNotification(i18n.t('unit.attack_captured'), "success");
+                                showNotification(i18n.t('unit.attack_captured'), "success", { silent: true });
+                                playStinger('stg_cell_captured');
                             } else {
-                                showNotification(i18n.t('unit.attack_success'), "success");
+                                showNotification(i18n.t('unit.attack_success'), "success", { silent: true });
+                                playStinger('stg_battle_hit');
                             }
                             sendMessage("user_get_data");
                         }, { x: sx, y: sy, tx: pixelX, ty: pixelY });
@@ -586,6 +584,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 
             selectUnit = null;
             renderCache.needsRedraw = true;
+            playSfx('sfx_select');
             cellInfo.open(pixelX, pixelY, getCellMenuData(cell));
             return;
         }
@@ -908,7 +907,13 @@ document.addEventListener('DOMContentLoaded', async function () {
 
                 case "cell_remove": {
                     const removed = data.data;
+                    const removedCell = grid[removed.y]?.[removed.x];
+                    const wasMine = !!removedCell && removedCell.user_id === userData.id;
                     deleteCell(removed.x, removed.y);
+                    if (wasMine) {
+                        setWarMode(true);
+                        playStinger('stg_cell_lost');
+                    }
                     renderCache.needsRedraw = true;
                     break;
                 }
@@ -942,6 +947,14 @@ document.addEventListener('DOMContentLoaded', async function () {
                     const attackData = data.data;
                     const volume = getVolumeByDistance(attackData.tx, attackData.ty);
                     spawnAttackEffect(attackData.x, attackData.y, attackData.tx, attackData.ty, attackData.unit_name, volume);
+                    const targetCell = grid[attackData.ty]?.[attackData.tx];
+                    const isMine = !!targetCell && (targetCell.user_id === userData.id || targetCell.army_id === userData.id);
+                    if (isMine) {
+                        setWarMode(true);
+                        playStinger('stg_damage_taken');
+                    } else if (volume > 0.4) {
+                        playStinger('stg_battle_hit');
+                    }
                     renderCache.needsRedraw = true;
                     break;
                 }
@@ -969,11 +982,13 @@ document.addEventListener('DOMContentLoaded', async function () {
 
                 case "quest_completed":
                     onQuestPush();
-                    showNotification(i18n.t('quests.completed'), "success");
+                    showNotification(i18n.t('quests.completed'), "success", { silent: true });
+                    playStinger('eco_milestone');
                     break;
 
                 case "quests_update":
                     onQuestPush();
+                    playSfx('sfx_progress');
                     break;
 
                 default:

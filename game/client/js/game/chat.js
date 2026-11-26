@@ -1,6 +1,7 @@
 // client/js/game/chat.js
 import { sendAsyncMessage } from '/js/game/websockets.js';
 import { t } from '/js/game/panels.js';
+import { playSfx } from '/js/game/audio.js';
 
 const MAX_MESSAGES = 100;
 const MAX_LENGTH = 200;
@@ -174,6 +175,7 @@ function sendCurrent() {
 
     sendAsyncMessage('chat_send', { message: text }).then(() => {
         inputEl.value = '';
+        playSfx('sfx_msg_out');
     }).catch(err => {
         removeMessageById(pendingId);
         addSystemMessage(String(err?.message || t('chat.send_failed')));
@@ -186,6 +188,7 @@ function onChatPush(data, isSystem) {
 
     const isOwn = !isSystem && data.sender_id === myId;
     if (isOwn) removePendingByText(data.message);
+    else playSfx('sfx_msg_in');
 
     if (items.some(msg => msg.id === data.id)) return;
 

@@ -115,7 +115,7 @@ local create = function (x, y, army_type, army_count, user_id)
         local current, get_err = user_get_key(user_id, count_col)
 
         if not current then
-            tx_error = get_err or "Ошибка получения счётчика юнитов"
+            tx_error = get_err or "common.execute_failed"
             logs:write("error",
                 string.format("[services/grid/unit/create.lua] Ошибка получения счётчика юнитов. user_id: %d, колонка: %s, ошибка: %s",
                     user_id, count_col, tostring(get_err)))
@@ -125,7 +125,7 @@ local create = function (x, y, army_type, army_count, user_id)
         local ok_count, count_err = user_set_key(user_id, unit_fields.set[army_type], current + army_count)
 
         if not ok_count then
-            tx_error = count_err or "Ошибка обновления счётчика юнитов"
+            tx_error = count_err or "user.update_failed"
             logs:write("error",
                 string.format("[services/grid/unit/create.lua] Ошибка обновления счётчика юнитов. user_id: %d, колонка: %s, army_count: %f, ошибка: %s",
                     user_id, count_col, army_count, tostring(count_err)))
@@ -135,7 +135,7 @@ local create = function (x, y, army_type, army_count, user_id)
         local current_military, mil_get_err = user_get_key(user_id, "military")
 
         if not current_military then
-            tx_error = mil_get_err or "Ошибка получения занятого военного места"
+            tx_error = mil_get_err or "common.execute_failed"
             logs:write("error",
                 string.format("[services/grid/unit/create.lua] Ошибка получения занятого военного места. user_id: %d, ошибка: %s",
                     user_id, tostring(mil_get_err)))
@@ -148,7 +148,7 @@ local create = function (x, y, army_type, army_count, user_id)
         local ok_military, mil_set_err = user_set_key(user_id, "military = ?", new_military)
 
         if not ok_military then
-            tx_error = mil_set_err or "Ошибка обновления занятого военного места"
+            tx_error = mil_set_err or "user.update_failed"
             logs:write("error",
                 string.format("[services/grid/unit/create.lua] Ошибка обновления занятого военного места. user_id: %d, new_military: %d, ошибка: %s",
                     user_id, new_military, tostring(mil_set_err)))
@@ -165,7 +165,7 @@ local create = function (x, y, army_type, army_count, user_id)
             string.format("[services/grid/unit/create.lua] Ошибка создания армии. Ошибка: %s, X: %d, Y: %d, army_type: %d, army_count: %f, user_id: %d",
                 message, x, y, army_type, army_count, user_id))
 
-        return nil, "unit.create_failed"
+        return nil, tx_error or "unit.create_failed"
     end
 
     logs:write("info",

@@ -99,7 +99,7 @@ local remove = function (x, y, actor_id)
             local ok_squads, squads_err = squads_sub(army_id)
 
             if not ok_squads then
-                tx_error = "Ошибка обновления счётчика отрядов"
+                tx_error = "user.update_failed"
                 logs:write("error",
                     string.format("[services/grid/cell/remove.lua] Ошибка уменьшения счётчика отрядов. army_id: %d, X: %d, Y: %d, ошибка: %s",
                         army_id, x, y, tostring(squads_err)))

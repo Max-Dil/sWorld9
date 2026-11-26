@@ -193,6 +193,7 @@ function showError(message) {
     sessionContainer.classList.add('hidden');
     errorContainer.classList.remove('hidden');
     errorMessage.textContent = message;
+    if (window.sworldAudio) window.sworldAudio.playSfx('sfx_error');
 }
 
 function showSession(user) {
@@ -302,6 +303,14 @@ document.getElementById('errorHomeLink').addEventListener('click', function (e) 
 
 document.getElementById('retryBtn').addEventListener('click', function () {
     window.location.reload();
+});
+
+document.getElementById('homeLink').addEventListener('pointerenter', function () {
+    if (window.sworldAudio) window.sworldAudio.playSfx('sfx_select');
+});
+
+document.getElementById('menuLink').addEventListener('pointerenter', function () {
+    if (window.sworldAudio) window.sworldAudio.playSfx('sfx_select');
 });
 
 (function init() {
