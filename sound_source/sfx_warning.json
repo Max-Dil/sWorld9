@@ -1,0 +1,65 @@
+{
+  "title": "Warning Alert",
+  "license": "CC0 / Original AI Synth",
+  "seed": 619482,
+  "bpm": 240,
+  "swing": 0.0,
+  "reverb_decay": 0.4,
+  "master_reverb": 0.25,
+  "instruments": {
+    "alert": {
+      "preset": "brass",
+      "volume": 0.8,
+      "pan": 0.0,
+      "reverb": 0.25,
+      "highpass": 180,
+      "cutoff": 2600,
+      "filter_env": 500,
+      "filter_decay": 0.08,
+      "resonance": 1.2,
+      "attack": 0.008,
+      "decay": 0.12,
+      "sustain": 0.15,
+      "release": 0.08,
+      "detune": 4
+    },
+    "bell": {
+      "preset": "bell",
+      "volume": 0.55,
+      "pan": 0.0,
+      "reverb": 0.22,
+      "highpass": 240,
+      "cutoff": 3200,
+      "attack": 0.005,
+      "decay": 0.12,
+      "sustain": 0.1,
+      "release": 0.08
+    }
+  },
+  "patterns": {
+    "alert_pulse": {
+      "length": 2,
+      "notes": [
+        [0.0, ["A4", "Eb5"], 0.45, 0.78],
+        [0.8, ["A4", "Eb5"], 0.65, 0.9]
+      ]
+    },
+    "bell_edge": {
+      "length": 2,
+      "notes": [
+        [0.0, "E5", 0.45, 0.62],
+        [0.8, "F5", 0.65, 0.76]
+      ]
+    }
+  },
+  "arrangement": [
+    {
+      "section": "Warning_Alert",
+      "duration": 2,
+      "tracks": {
+        "alert": "alert_pulse",
+        "bell": "bell_edge"
+      }
+    }
+  ]
+}

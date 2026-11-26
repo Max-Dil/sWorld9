@@ -1,0 +1,56 @@
+{
+  "title": "Primary Confirm / CTA",
+  "license": "CC0 / Original AI Synth",
+  "seed": 648271,
+  "bpm": 240,
+  "swing": 0.0,
+  "reverb_decay": 0.55,
+  "master_reverb": 0.35,
+  "instruments": {
+    "bell": {
+      "preset": "bell",
+      "cutoff": 5200,
+      "decay": 0.25,
+      "sustain": 0.0,
+      "release": 0.18,
+      "pan": 0.0,
+      "reverb": 0.35,
+      "volume": 0.85
+    },
+    "pad": {
+      "preset": "pad",
+      "attack": 0.02,
+      "decay": 0.22,
+      "sustain": 0.0,
+      "release": 0.15,
+      "cutoff": 2200,
+      "highpass": 240,
+      "volume": 0.55
+    }
+  },
+  "patterns": {
+    "bell_confirm": {
+      "length": 2,
+      "notes": [
+        [0.0, "C5", 0.35, 0.85],
+        [0.25, "G5", 0.85, 0.92]
+      ]
+    },
+    "pad_bloom": {
+      "length": 2,
+      "notes": [
+        [0.0, "chord:Cmaj7@4", 0.8, 0.75]
+      ]
+    }
+  },
+  "arrangement": [
+    {
+      "section": "Confirm",
+      "duration": 2,
+      "tracks": {
+        "bell": "bell_confirm",
+        "pad": "pad_bloom"
+      }
+    }
+  ]
+}

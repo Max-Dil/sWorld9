@@ -1,0 +1,61 @@
+{
+  "title": "Claim Coins / Reward SFX",
+  "license": "CC0 / Original AI Synth",
+  "seed": 619482,
+  "bpm": 240,
+  "swing": 0.0,
+  "reverb_decay": 0.4,
+  "master_reverb": 0.28,
+  "instruments": {
+    "coin": {
+      "preset": "bell",
+      "volume": 0.86,
+      "pan": 0.08,
+      "reverb": 0.25,
+      "highpass": 800,
+      "cutoff": 8000,
+      "attack": 0.001,
+      "decay": 0.14,
+      "sustain": 0.0,
+      "release": 0.1
+    },
+    "sparkle": {
+      "preset": "chiptune",
+      "volume": 0.35,
+      "pan": -0.1,
+      "reverb": 0.2,
+      "highpass": 1000,
+      "cutoff": 7500,
+      "attack": 0.001,
+      "decay": 0.08,
+      "sustain": 0.0,
+      "release": 0.06
+    }
+  },
+  "patterns": {
+    "coin_ring": {
+      "length": 2,
+      "notes": [
+        [0.0, "B5", 0.35, 0.82],
+        [0.4, "E6", 0.75, 0.94]
+      ]
+    },
+    "sparkle_sheen": {
+      "length": 2,
+      "notes": [
+        [0.0, "B5", 0.25, 0.62],
+        [0.4, "E6", 0.5, 0.74]
+      ]
+    }
+  },
+  "arrangement": [
+    {
+      "section": "SFX_Claim",
+      "duration": 2,
+      "tracks": {
+        "coin": "coin_ring",
+        "sparkle": "sparkle_sheen"
+      }
+    }
+  ]
+}

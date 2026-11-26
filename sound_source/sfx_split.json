@@ -1,0 +1,79 @@
+{
+  "title": "Split Squad",
+  "license": "CC0 / Original AI Synth",
+  "seed": 619482,
+  "bpm": 240,
+  "swing": 0.0,
+  "reverb_decay": 0.25,
+  "master_reverb": 0.15,
+  "instruments": {
+    "snap": {
+      "preset": "drums",
+      "volume": 0.55,
+      "pan": 0.0,
+      "reverb": 0.08
+    },
+    "left_click": {
+      "preset": "pluck",
+      "volume": 0.82,
+      "pan": -0.65,
+      "highpass": 240,
+      "cutoff": 2800,
+      "filter_env": 1800,
+      "filter_decay": 0.035,
+      "resonance": 1.4,
+      "attack": 0.001,
+      "decay": 0.06,
+      "sustain": 0.0,
+      "release": 0.03,
+      "reverb": 0.12
+    },
+    "right_click": {
+      "preset": "pluck",
+      "volume": 0.82,
+      "pan": 0.65,
+      "highpass": 260,
+      "cutoff": 3100,
+      "filter_env": 2000,
+      "filter_decay": 0.035,
+      "resonance": 1.4,
+      "attack": 0.001,
+      "decay": 0.06,
+      "sustain": 0.0,
+      "release": 0.03,
+      "reverb": 0.12
+    }
+  },
+  "patterns": {
+    "snap_anchor": {
+      "length": 1,
+      "steps_per_beat": 4,
+      "grid": {
+        "rim": "o..."
+      }
+    },
+    "click_left": {
+      "length": 1,
+      "notes": [
+        [0.1, "E5", 0.25, 0.88]
+      ]
+    },
+    "click_right": {
+      "length": 1,
+      "notes": [
+        [0.4, "G5", 0.3, 0.92]
+      ]
+    }
+  },
+  "arrangement": [
+    {
+      "section": "sfx_split",
+      "duration": 1,
+      "tracks": {
+        "snap": "snap_anchor",
+        "left_click": "click_left",
+        "right_click": "click_right"
+      }
+    }
+  ]
+}

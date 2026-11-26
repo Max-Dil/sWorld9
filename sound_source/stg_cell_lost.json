@@ -1,0 +1,163 @@
+{
+  "title": "Lost Ground",
+  "license": "CC0 / Original AI Synth",
+  "seed": 641827,
+  "bpm": 80,
+  "swing": 0.0,
+  "reverb_decay": 2.8,
+  "master_reverb": 0.86,
+  "instruments": {
+    "strings": {
+      "preset": "strings",
+      "volume": 0.76,
+      "pan": -0.2,
+      "cutoff": 2000,
+      "reverb": 0.58,
+      "highpass": 110,
+      "attack": 0.16,
+      "release": 1.4,
+      "chorus": 0.2,
+      "detune": 8
+    },
+    "brass": {
+      "preset": "brass",
+      "volume": 0.68,
+      "pan": 0.18,
+      "cutoff": 1400,
+      "reverb": 0.52,
+      "highpass": 110,
+      "attack": 0.22,
+      "release": 1.1,
+      "detune": 6
+    },
+    "pad": {
+      "preset": "pad",
+      "volume": 0.58,
+      "pan": -0.05,
+      "cutoff": 1100,
+      "reverb": 0.64,
+      "highpass": 180,
+      "attack": 0.4,
+      "release": 1.8,
+      "chorus": 0.28,
+      "width": 0.85
+    },
+    "sub": {
+      "preset": "sub_bass",
+      "volume": 0.82,
+      "pan": 0.0,
+      "cutoff": 240,
+      "reverb": 0.02,
+      "attack": 0.08,
+      "release": 1.1
+    },
+    "drums": {
+      "preset": "drums",
+      "volume": 0.78,
+      "pan": 0.0,
+      "cutoff": 950,
+      "reverb": 0.36
+    }
+  },
+  "patterns": {
+    "strings_retreat": {
+      "length": 8,
+      "notes": [
+        [0.0, "D4", 1.5, 0.78],
+        [1.5, "C#4", 0.5, 0.66],
+        [2.0, "B3", 1.5, 0.74],
+        [3.5, "A3", 0.5, 0.64],
+        [4.0, "G3", 1.5, 0.72],
+        [5.5, "F#3", 0.5, 0.62],
+        [6.0, "E3", 1.5, 0.7],
+        [7.5, "C#3", 0.5, 0.6]
+      ]
+    },
+    "strings_echo": {
+      "length": 8,
+      "notes": [
+        [0.0, ["B2", "F#3", "B3"], 3.5, 0.7]
+      ]
+    },
+    "brass_retreat": {
+      "length": 8,
+      "notes": [
+        [0.5, "F#3", 1.5, 0.62],
+        [2.0, "G3", 1.75, 0.68],
+        [4.0, "E3", 2.0, 0.62],
+        [6.0, "F#3", 1.85, 0.66]
+      ]
+    },
+    "brass_echo": {
+      "length": 8,
+      "notes": [
+        [0.0, "D3", 1.5, 0.58],
+        [1.5, "B2", 2.0, 0.5]
+      ]
+    },
+    "pad_retreat": {
+      "length": 8,
+      "notes": [
+        [0.0, "chord:Bm@3", 2.0, 0.56],
+        [2.0, "chord:Gmaj7/B@3", 2.0, 0.58],
+        [4.0, "chord:Em7@3", 2.0, 0.55],
+        [6.0, ["F#3", "B3", "C#4", "E4"], 2.0, 0.58]
+      ]
+    },
+    "pad_echo": {
+      "length": 8,
+      "notes": [
+        [0.0, ["B2", "F#3", "D4"], 3.5, 0.52]
+      ]
+    },
+    "sub_retreat": {
+      "length": 8,
+      "notes": [
+        [0.0, "B1", 3.85, 0.82],
+        [4.0, "E1", 1.9, 0.78],
+        [6.0, "F#1", 1.9, 0.8]
+      ]
+    },
+    "sub_echo": {
+      "length": 8,
+      "notes": [
+        [0.0, "B1", 3.25, 0.78]
+      ]
+    },
+    "drums_hit": {
+      "length": 8,
+      "steps_per_beat": 4,
+      "grid": {
+        "kick": "6...|....|....|....|....|....|....|....",
+        "tom_low": "x...|....|....|....|....|....|....|...."
+      }
+    }
+  },
+  "arrangement": [
+    {
+      "section": "Retreat",
+      "duration": 8,
+      "tracks": {
+        "strings": "strings_retreat",
+        "brass": "brass_retreat",
+        "pad": "pad_retreat",
+        "sub": "sub_retreat",
+        "drums": "drums_hit"
+      }
+    },
+    {
+      "section": "Hollow Echo",
+      "duration": 8,
+      "tracks": {
+        "strings": "strings_echo",
+        "brass": "brass_echo",
+        "pad": "pad_echo",
+        "sub": "sub_echo",
+        "drums": {
+          "pattern": "drums_hit",
+          "volume": 0.7
+        }
+      }
+    }
+  ]
+}

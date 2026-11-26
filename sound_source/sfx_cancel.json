@@ -1,0 +1,61 @@
+{
+  "title": "Cancel Action",
+  "license": "CC0 / Original AI Synth",
+  "seed": 591842,
+  "bpm": 240,
+  "swing": 0.0,
+  "reverb_decay": 0.25,
+  "master_reverb": 0.15,
+  "instruments": {
+    "wood": {
+      "preset": "pluck",
+      "wave": "triangle",
+      "cutoff": 1600,
+      "filter_env": 450,
+      "filter_decay": 0.02,
+      "resonance": 1.2,
+      "highpass": 160,
+      "attack": 0.002,
+      "decay": 0.07,
+      "sustain": 0.0,
+      "release": 0.04,
+      "chorus": 0.0,
+      "delay_mix": 0.0,
+      "pan": 0.0,
+      "reverb": 0.12,
+      "volume": 0.85
+    },
+    "rim": {
+      "preset": "drums",
+      "pan": 0.0,
+      "reverb": 0.05,
+      "volume": 0.55
+    }
+  },
+  "patterns": {
+    "wood_cancel": {
+      "length": 1,
+      "notes": [
+        [0.0, "G4", 0.25, 0.85],
+        [0.4, "D4", 0.3, 0.72]
+      ]
+    },
+    "rim_cancel": {
+      "length": 1,
+      "steps_per_beat": 5,
+      "grid": {
+        "rim": "7.5.."
+      }
+    }
+  },
+  "arrangement": [
+    {
+      "section": "sfx_cancel",
+      "duration": 1,
+      "tracks": {
+        "wood": "wood_cancel",
+        "rim": "rim_cancel"
+      }
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "title": "Error / Denied",
+  "license": "CC0 / Original AI Synth",
+  "seed": 649273,
+  "bpm": 240,
+  "swing": 0.0,
+  "reverb_decay": 0.28,
+  "master_reverb": 0.15,
+  "instruments": {
+    "buzz": {
+      "preset": "synth_bass",
+      "wave": "saw",
+      "cutoff": 680,
+      "drive": 0.28,
+      "attack": 0.004,
+      "decay": 0.18,
+      "sustain": 0.1,
+      "release": 0.08,
+      "pan": 0.0,
+      "reverb": 0.08,
+      "volume": 0.82
+    },
+    "tone": {
+      "preset": "epiano",
+      "cutoff": 1600,
+      "highpass": 200,
+      "attack": 0.004,
+      "decay": 0.16,
+      "sustain": 0.12,
+      "release": 0.1,
+      "pan": 0.0,
+      "reverb": 0.12,
+      "volume": 0.65
+    }
+  },
+  "patterns": {
+    "error_buzz": {
+      "length": 2,
+      "notes": [
+        [0.0, "Eb3", 0.45, 0.85],
+        [0.5, "Bb2", 0.75, 0.8]
+      ]
+    },
+    "error_tone": {
+      "length": 2,
+      "notes": [
+        [0.0, "Eb4", 0.45, 0.85],
+        [0.5, "Bb3", 0.75, 0.8]
+      ]
+    }
+  },
+  "arrangement": [
+    {
+      "section": "Error",
+      "duration": 2,
+      "tracks": {
+        "buzz": "error_buzz",
+        "tone": "error_tone"
+      }
+    }
+  ]
+}

@@ -1,0 +1,225 @@
+{
+  "title": "Fallen Standard",
+  "license": "CC0 / Original AI Synth",
+  "seed": 641928,
+  "bpm": 75,
+  "swing": 0.0,
+  "reverb_decay": 3.2,
+  "master_reverb": 0.9,
+  "instruments": {
+    "strings": {
+      "preset": "strings",
+      "volume": 0.78,
+      "pan": -0.18,
+      "reverb": 0.65,
+      "highpass": 190,
+      "cutoff": 3100,
+      "attack": 0.36,
+      "decay": 0.6,
+      "sustain": 0.82,
+      "release": 2.8,
+      "chorus": 0.34,
+      "vibrato_rate": 4.6,
+      "vibrato_depth": 0.005
+    },
+    "brass": {
+      "preset": "brass",
+      "volume": 0.68,
+      "pan": 0.2,
+      "reverb": 0.58,
+      "highpass": 120,
+      "cutoff": 1400,
+      "filter_env": 520,
+      "filter_decay": 0.85,
+      "attack": 0.28,
+      "decay": 0.5,
+      "sustain": 0.78,
+      "release": 2.4,
+      "vibrato_rate": 4.2,
+      "vibrato_depth": 0.004
+    },
+    "piano": {
+      "preset": "piano",
+      "volume": 0.66,
+      "pan": 0.1,
+      "reverb": 0.6,
+      "highpass": 200,
+      "cutoff": 3400,
+      "release": 3.0,
+      "delay_mix": 0.16,
+      "delay_beats": 0.75,
+      "delay_feedback": 0.22
+    },
+    "pad": {
+      "preset": "pad",
+      "volume": 0.56,
+      "pan": 0.0,
+      "reverb": 0.68,
+      "highpass": 180,
+      "cutoff": 1200,
+      "attack": 0.65,
+      "sustain": 0.85,
+      "release": 3.2,
+      "chorus": 0.42,
+      "width": 0.85
+    },
+    "sub": {
+      "preset": "sub_bass",
+      "volume": 0.62,
+      "pan": 0.0,
+      "reverb": 0.02,
+      "cutoff": 260,
+      "attack": 0.18,
+      "sustain": 0.84,
+      "release": 2.4
+    },
+    "drums": {
+      "preset": "drums",
+      "volume": 0.66,
+      "pan": 0.0,
+      "reverb": 0.55
+    }
+  },
+  "patterns": {
+    "strings_lament": {
+      "length": 8,
+      "notes": [
+        [0.0, ["D3", "A3", "E4"], 3.9, 0.54],
+        [0.5, "A4", 1.5, 0.74],
+        [2.0, "F4", 1.25, 0.78],
+        [3.25, "E4", 0.75, 0.68],
+        [4.0, ["Bb2", "F3", "D4"], 3.9, 0.52],
+        [4.0, "D4", 1.5, 0.74],
+        [5.5, "A4", 1.5, 0.82],
+        [7.0, "G4", 1.0, 0.7]
+      ]
+    },
+    "strings_sigh": {
+      "length": 8,
+      "notes": [
+        [0.0, ["G3", "Bb3", "D4"], 1.95, 0.54],
+        [0.0, "F4", 1.25, 0.76],
+        [1.25, "G4", 0.75, 0.72],
+        [2.0, ["A3", "D4", "E4"], 1.95, 0.56],
+        [2.0, "A4", 1.25, 0.78],
+        [3.25, "E4", 0.75, 0.66],
+        [4.0, ["D3", "A3", "D4"], 3.8, 0.5],
+        [4.0, "F4", 1.5, 0.66],
+        [5.5, "D4", 2.5, 0.54]
+      ]
+    },
+    "brass_lament": {
+      "length": 8,
+      "notes": [
+        [0.0, "D3", 2.5, 0.74],
+        [2.5, "C3", 1.5, 0.66],
+        [4.0, "Bb2", 2.0, 0.72],
+        [6.0, "A2", 1.0, 0.64],
+        [7.0, "D3", 1.0, 0.68]
+      ]
+    },
+    "brass_sigh": {
+      "length": 8,
+      "notes": [
+        [0.0, "Bb2", 1.5, 0.7],
+        [1.5, "G2", 0.5, 0.62],
+        [2.0, "A2", 2.0, 0.74],
+        [4.0, "A2", 1.0, 0.58],
+        [5.0, "D2", 3.0, 0.52]
+      ]
+    },
+    "piano_sigh": {
+      "length": 8,
+      "notes": [
+        [0.0, "D5", 1.5, 0.62],
+        [1.0, "Bb4", 1.5, 0.56],
+        [2.0, "A4", 1.5, 0.6],
+        [3.0, "G4", 1.25, 0.52],
+        [4.0, "D3", 3.5, 0.42],
+        [4.0, "F4", 1.75, 0.55],
+        [5.0, "E4", 1.5, 0.48],
+        [6.0, "D4", 2.0, 0.44]
+      ]
+    },
+    "pad_lament": {
+      "length": 8,
+      "notes": [
+        [0.0, "chord:Dm9@3", 4.0, 0.66],
+        [4.0, "chord:Bbmaj7@3", 4.0, 0.64]
+      ]
+    },
+    "pad_sigh": {
+      "length": 8,
+      "notes": [
+        [0.0, "chord:Gm7@3", 2.0, 0.64],
+        [2.0, "chord:Asus4@3", 2.0, 0.66],
+        [4.0, "chord:Dm@3", 4.0, 0.54]
+      ]
+    },
+    "sub_lament": {
+      "length": 8,
+      "notes": [
+        [0.0, "D1", 4.0, 0.72],
+        [4.0, "Bb1", 4.0, 0.68]
+      ]
+    },
+    "sub_sigh": {
+      "length": 8,
+      "notes": [
+        [0.0, "G1", 2.0, 0.68],
+        [2.0, "A1", 2.0, 0.7],
+        [4.0, "D1", 4.0, 0.58]
+      ]
+    },
+    "toll_lament": {
+      "length": 8,
+      "steps_per_beat": 4,
+      "grid": {
+        "tom_low": "7...|....|....|....|....|....|....|...."
+      }
+    },
+    "toll_sigh": {
+      "length": 8,
+      "steps_per_beat": 4,
+      "grid": {
+        "tom_low": "6...|....|....|....|....|....|....|...."
+      }
+    },
+    "silence_4": {
+      "length": 4,
+      "notes": []
+    }
+  },
+  "arrangement": [
+    {
+      "section": "Lament",
+      "duration": 8,
+      "tracks": {
+        "strings": "strings_lament",
+        "brass": "brass_lament",
+        "pad": "pad_lament",
+        "sub": "sub_lament",
+        "drums": "toll_lament"
+      }
+    },
+    {
+      "section": "Final Sigh",
+      "duration": 8,
+      "tracks": {
+        "strings": "strings_sigh",
+        "brass": "brass_sigh",
+        "piano": "piano_sigh",
+        "pad": "pad_sigh",
+        "sub": "sub_sigh",
+        "drums": "toll_sigh"
+      }
+    },
+    {
+      "section": "Quiet Fade",
+      "duration": 4,
+      "tracks": {
+        "pad": "silence_4"
+      }
+    }
+  ]
+}

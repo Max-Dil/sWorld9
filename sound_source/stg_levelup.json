@@ -1,0 +1,193 @@
+{
+  "title": "Ascent",
+  "license": "CC0 / Original AI Synth",
+  "seed": 618427,
+  "bpm": 120,
+  "swing": 0.0,
+  "reverb_decay": 2.0,
+  "master_reverb": 0.75,
+  "instruments": {
+    "brass": {
+      "preset": "brass",
+      "volume": 0.76,
+      "pan": 0.14,
+      "cutoff": 3200,
+      "filter_env": 900,
+      "filter_decay": 0.25,
+      "attack": 0.03,
+      "release": 0.55,
+      "highpass": 180,
+      "reverb": 0.45
+    },
+    "strings": {
+      "preset": "strings",
+      "volume": 0.66,
+      "pan": -0.18,
+      "cutoff": 4200,
+      "attack": 0.18,
+      "release": 1.1,
+      "chorus": 0.28,
+      "highpass": 180,
+      "reverb": 0.48
+    },
+    "bells": {
+      "preset": "bell",
+      "volume": 0.68,
+      "pan": 0.24,
+      "cutoff": 7500,
+      "release": 1.4,
+      "highpass": 240,
+      "delay_mix": 0.24,
+      "delay_beats": 0.5,
+      "delay_feedback": 0.3,
+      "reverb": 0.55
+    },
+    "piano": {
+      "preset": "piano",
+      "volume": 0.74,
+      "pan": -0.1,
+      "cutoff": 4800,
+      "release": 0.85,
+      "highpass": 110,
+      "reverb": 0.42
+    },
+    "drums": {
+      "preset": "drums",
+      "volume": 0.78,
+      "pan": 0.0,
+      "reverb": 0.22
+    }
+  },
+  "patterns": {
+    "piano_build": {
+      "length": 6,
+      "notes": [
+        [0.0, "G2", 2.0, 0.74],
+        [0.0, "chord:Gmaj7@3", 1.75, 0.72],
+        [2.0, "G2", 2.0, 0.78],
+        [2.0, "chord:A/G@3", 1.75, 0.76],
+        [4.0, "B2", 2.0, 0.82],
+        [4.0, "chord:Bm7@3", 1.75, 0.82],
+        [5.5, "C#4", 0.5, 0.76]
+      ]
+    },
+    "piano_peak": {
+      "length": 4,
+      "notes": [
+        [0.0, "D2", 3.5, 0.88],
+        [0.0, "chord:Dmaj9@3", 3.5, 0.86],
+        [1.5, ["A4", "E5", "F#5"], 2.0, 0.68]
+      ]
+    },
+    "strings_build": {
+      "length": 6,
+      "notes": [
+        [0.0, "chord:Gmaj7@3", 2.0, 0.62],
+        [0.0, "D4", 2.0, 0.6],
+        [2.0, "chord:A/G@3", 2.0, 0.72],
+        [2.0, "E4", 2.0, 0.7],
+        [4.0, "chord:Bm7@3", 2.0, 0.82],
+        [4.0, "F#4", 1.0, 0.78],
+        [5.0, "A4", 1.0, 0.84]
+      ]
+    },
+    "strings_peak": {
+      "length": 4,
+      "notes": [
+        [0.0, "chord:Dmaj9@4", 3.5, 0.84],
+        [0.0, "D5", 3.5, 0.82]
+      ]
+    },
+    "brass_peak": {
+      "length": 4,
+      "notes": [
+        [0.0, ["D4", "F#4", "A4"], 0.75, 0.88],
+        [0.75, ["E4", "A4", "C#5"], 0.5, 0.82],
+        [1.25, ["F#4", "A4", "D5"], 2.25, 0.9]
+      ]
+    },
+    "bells_build": {
+      "length": 6,
+      "notes": [
+        [0.0, "G4", 0.5, 0.62],
+        [0.5, "B4", 0.5, 0.66],
+        [1.0, "D5", 0.5, 0.7],
+        [1.5, "F#5", 0.5, 0.74],
+        [2.0, "A4", 0.5, 0.7],
+        [2.5, "C#5", 0.5, 0.74],
+        [3.0, "E5", 0.5, 0.78],
+        [3.5, "A5", 0.5, 0.82],
+        [4.0, "B4", 0.5, 0.76],
+        [4.5, "D5", 0.5, 0.8],
+        [5.0, "F#5", 0.25, 0.84],
+        [5.25, "A5", 0.25, 0.86],
+        [5.5, "B5", 0.25, 0.88],
+        [5.75, "C#6", 0.25, 0.9]
+      ]
+    },
+    "bells_peak": {
+      "length": 4,
+      "notes": [
+        [0.0, "D6", 1.5, 0.92],
+        [0.25, "arp:Dmaj9@5:up:0.25", 1.5, 0.78],
+        [2.0, "F#6", 1.5, 0.72],
+        [2.5, "A5", 1.25, 0.64]
+      ]
+    },
+    "bells_tail": {
+      "length": 4,
+      "notes": [
+        [0.0, "E6", 1.0, 0.38],
+        [0.5, "D6", 1.25, 0.3]
+      ]
+    },
+    "drums_build": {
+      "length": 6,
+      "steps_per_beat": 4,
+      "grid": {
+        "tom_mid": "....|....|....|....|..4.|5.67",
+        "shaker":  "....|....|3...|4...|5.4.|6.7."
+      }
+    },
+    "drums_peak": {
+      "length": 4,
+      "steps_per_beat": 4,
+      "grid": {
+        "kick":   "X...|....|....|....",
+        "crash":  "x...|....|....|....",
+        "ride":   "x...|..o.|o...|....",
+        "shaker": "5...|..3.|....|...."
+      }
+    }
+  },
+  "arrangement": [
+    {
+      "section": "Rising Build",
+      "duration": 6,
+      "tracks": {
+        "piano": "piano_build",
+        "strings": "strings_build",
+        "bells": "bells_build",
+        "drums": "drums_build"
+      }
+    },
+    {
+      "section": "Peak Resolve",
+      "duration": 4,
+      "tracks": {
+        "brass": "brass_peak",
+        "strings": "strings_peak",
+        "piano": "piano_peak",
+        "bells": "bells_peak",
+        "drums": "drums_peak"
+      }
+    },
+    {
+      "section": "Clean Tail",
+      "duration": 4,
+      "tracks": {
+        "bells": "bells_tail"
+      }
+    }
+  ]
+}

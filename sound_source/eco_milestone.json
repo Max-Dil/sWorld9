@@ -1,0 +1,186 @@
+{
+  "title": "Small Victories",
+  "license": "CC0 / Original AI Synth",
+  "seed": 418629,
+  "bpm": 120,
+  "swing": 0.0,
+  "reverb_decay": 2.2,
+  "master_reverb": 0.78,
+  "instruments": {
+    "bells": {
+      "preset": "bell",
+      "volume": 0.68,
+      "pan": 0.2,
+      "highpass": 260,
+      "cutoff": 6800,
+      "attack": 0.005,
+      "release": 1.8,
+      "reverb": 0.55,
+      "delay_mix": 0.18,
+      "delay_beats": 0.5,
+      "delay_feedback": 0.28
+    },
+    "strings": {
+      "preset": "strings",
+      "volume": 0.62,
+      "pan": -0.18,
+      "highpass": 180,
+      "cutoff": 4200,
+      "attack": 0.28,
+      "release": 1.9,
+      "chorus": 0.25,
+      "detune": 8,
+      "reverb": 0.5
+    },
+    "flute": {
+      "preset": "flute",
+      "volume": 0.64,
+      "pan": 0.08,
+      "highpass": 240,
+      "cutoff": 5600,
+      "attack": 0.05,
+      "release": 0.45,
+      "vibrato_rate": 5.2,
+      "vibrato_depth": 0.005,
+      "reverb": 0.45
+    },
+    "harp": {
+      "preset": "pluck",
+      "volume": 0.6,
+      "pan": -0.26,
+      "highpass": 200,
+      "cutoff": 5200,
+      "attack": 0.004,
+      "release": 0.9,
+      "chorus": 0.18,
+      "delay_mix": 0.25,
+      "delay_beats": 0.5,
+      "delay_feedback": 0.3,
+      "reverb": 0.38
+    },
+    "drums": {
+      "preset": "drums",
+      "volume": 0.62,
+      "pan": 0.0,
+      "reverb": 0.22
+    }
+  },
+  "patterns": {
+    "harp_ascent": {
+      "length": 8,
+      "notes": [
+        [0.0, "arp:Cadd9@3:up:0.25", 2.0, 0.68],
+        [2.0, "arp:Cadd9@4:up:0.25", 2.0, 0.74],
+        [4.0, "arp:Dsus4@3:up:0.25", 2.0, 0.76],
+        [6.0, "arp:Dadd9@4:up:0.25", 1.75, 0.84]
+      ]
+    },
+    "strings_ascent": {
+      "length": 8,
+      "notes": [
+        [0.0, "chord:Cadd9@3", 4.0, 0.62],
+        [4.0, "chord:Dsus4@3", 2.5, 0.7],
+        [6.5, "chord:Dadd9@3", 1.5, 0.78]
+      ]
+    },
+    "flute_ascent": {
+      "length": 8,
+      "notes": [
+        [0.5, "G4", 0.5, 0.66],
+        [1.0, "A4", 0.5, 0.7],
+        [1.5, "B4", 1.0, 0.75],
+        [2.5, "D5", 1.25, 0.78],
+        [4.5, "D5", 0.5, 0.74],
+        [5.0, "E5", 0.5, 0.78],
+        [5.5, "G5", 1.25, 0.84],
+        [6.75, "F#5", 1.25, 0.82]
+      ]
+    },
+    "bells_ascent": {
+      "length": 8,
+      "notes": [
+        [3.5, "D5", 0.75, 0.58],
+        [5.5, "G5", 0.75, 0.64],
+        [7.0, "A5", 1.0, 0.72]
+      ]
+    },
+    "drums_ascent": {
+      "length": 8,
+      "steps_per_beat": 4,
+      "grid": {
+        "kick":   "o...|....|....|....|o...|....|..3.|....",
+        "shaker": "..3.|4.5.|4.5.|5.6.|5.6.|6.7.|7.8.|8989",
+        "rim":    "....|....|4...|....|....|....|5...|..6."
+      }
+    },
+    "harp_resolve": {
+      "length": 8,
+      "notes": [
+        [0.0, "arp:Gmaj9@3:up:0.25", 1.5, 0.78],
+        [1.5, "arp:Gmaj9@4:up:0.25", 1.5, 0.72],
+        [3.0, "G5", 1.0, 0.62]
+      ]
+    },
+    "strings_resolve": {
+      "length": 8,
+      "notes": [
+        [0.0, "chord:Gmaj9@3", 4.0, 0.8],
+        [0.25, ["B4", "D5", "F#5", "G5"], 3.75, 0.68]
+      ]
+    },
+    "bells_sparkle": {
+      "length": 8,
+      "notes": [
+        [0.0, "G5", 1.25, 0.88],
+        [0.5, "B5", 1.25, 0.84],
+        [1.0, "D6", 1.25, 0.86],
+        [1.5, "F#6", 1.5, 0.82],
+        [2.25, "D6", 1.25, 0.72],
+        [3.0, "G6", 1.25, 0.76]
+      ]
+    },
+    "flute_resolve": {
+      "length": 8,
+      "notes": [
+        [0.0, "G5", 1.5, 0.86],
+        [1.5, "B5", 0.75, 0.78],
+        [2.25, "A5", 0.5, 0.72],
+        [2.75, "G5", 1.25, 0.74]
+      ]
+    },
+    "drums_resolve": {
+      "length": 8,
+      "steps_per_beat": 4,
+      "grid": {
+        "kick":   "7...|....|....|....|....|....|....|....",
+        "crash":  "7...|....|....|....|....|....|....|....",
+        "ride":   "6...|..4.|3...|..2.|....|....|....|....",
+        "shaker": "5.4.|3.2.|1...|....|....|....|....|...."
+      }
+    }
+  },
+  "arrangement": [
+    {
+      "section": "Ascent",
+      "duration": 8,
+      "tracks": {
+        "harp": "harp_ascent",
+        "strings": "strings_ascent",
+        "flute": "flute_ascent",
+        "bells": "bells_ascent",
+        "drums": "drums_ascent"
+      }
+    },
+    {
+      "section": "Sparkle & Tail",
+      "duration": 8,
+      "tracks": {
+        "harp": "harp_resolve",
+        "strings": "strings_resolve",
+        "bells": "bells_sparkle",
+        "flute": "flute_resolve",
+        "drums": "drums_resolve"
+      }
+    }
+  ]
+}

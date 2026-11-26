@@ -1,0 +1,238 @@
+{
+  "title": "Banner Raised",
+  "license": "CC0 / Original AI Synth",
+  "seed": 619483,
+  "bpm": 104,
+  "swing": 0.0,
+  "reverb_decay": 2.6,
+  "master_reverb": 0.85,
+  "instruments": {
+    "brass": {
+      "preset": "brass",
+      "volume": 0.78,
+      "pan": 0.1,
+      "reverb": 0.5,
+      "cutoff": 3400,
+      "filter_env": 850,
+      "filter_decay": 0.35,
+      "highpass": 180,
+      "attack": 0.04,
+      "release": 0.5,
+      "unison": 3,
+      "detune": 7
+    },
+    "strings": {
+      "preset": "strings",
+      "volume": 0.68,
+      "pan": -0.2,
+      "reverb": 0.55,
+      "cutoff": 4800,
+      "highpass": 190,
+      "attack": 0.22,
+      "release": 1.15,
+      "chorus": 0.28,
+      "width": 0.75
+    },
+    "bells": {
+      "preset": "bell",
+      "volume": 0.56,
+      "pan": 0.26,
+      "reverb": 0.6,
+      "cutoff": 6400,
+      "highpass": 320,
+      "release": 1.5,
+      "delay_mix": 0.22,
+      "delay_beats": 0.5,
+      "delay_feedback": 0.28
+    },
+    "sub": {
+      "preset": "sub_bass",
+      "volume": 0.76,
+      "pan": 0.0,
+      "reverb": 0.03,
+      "cutoff": 240,
+      "attack": 0.03,
+      "release": 0.55
+    },
+    "drums": {
+      "preset": "drums",
+      "volume": 0.82,
+      "pan": 0.0,
+      "reverb": 0.28
+    }
+  },
+  "patterns": {
+    "brass_rise": {
+      "length": 8,
+      "notes": [
+        [0.0, "B3", 0.75, 0.74],
+        [0.75, "E4", 1.25, 0.82],
+        [2.0, "F#4", 0.5, 0.76],
+        [2.5, "G4", 0.5, 0.8],
+        [3.0, "B4", 1.0, 0.85],
+        [4.0, "G4", 0.75, 0.82],
+        [4.75, "C5", 1.25, 0.88],
+        [6.0, "A4", 0.75, 0.84],
+        [6.75, "D5", 1.25, 0.92]
+      ]
+    },
+    "brass_peak": {
+      "length": 8,
+      "notes": [
+        [0.0, "G5", 1.5, 0.92],
+        [1.5, "F#5", 0.5, 0.84],
+        [2.0, "D5", 1.0, 0.88],
+        [3.0, "B4", 1.0, 0.84],
+        [4.0, "C5", 0.75, 0.86],
+        [4.75, "G5", 1.25, 0.94],
+        [6.0, "E5", 0.75, 0.88],
+        [6.75, "D5", 0.5, 0.86],
+        [7.25, "A4", 0.75, 0.88]
+      ]
+    },
+    "brass_tail": {
+      "length": 8,
+      "notes": [
+        [0.0, ["G4", "D5"], 3.8, 0.9]
+      ]
+    },
+    "strings_rise": {
+      "length": 8,
+      "notes": [
+        [0.0, "chord:Em9@3", 4.0, 0.7],
+        [4.0, "chord:Cmaj7@3", 2.0, 0.76],
+        [6.0, "chord:Dsus4@3", 1.0, 0.8],
+        [7.0, "chord:Dmaj@3", 1.0, 0.84]
+      ]
+    },
+    "strings_peak": {
+      "length": 8,
+      "notes": [
+        [0.0, ["G3", "D4", "A4", "B4"], 1.5, 0.86],
+        [1.5, ["G3", "D4", "F#4", "B4"], 1.5, 0.84],
+        [3.0, ["E3", "B3", "G4", "D5"], 1.0, 0.8],
+        [4.0, ["C3", "G3", "E4", "B4"], 2.0, 0.84],
+        [6.0, ["D3", "A3", "G4", "D5"], 1.0, 0.86],
+        [7.0, ["D3", "A3", "F#4", "D5"], 1.0, 0.88]
+      ]
+    },
+    "strings_tail": {
+      "length": 8,
+      "notes": [
+        [0.0, ["G3", "B3", "D4", "F#5"], 3.8, 0.86]
+      ]
+    },
+    "bells_peak": {
+      "length": 8,
+      "notes": [
+        [0.0, "G5", 1.0, 0.84],
+        [0.5, "B5", 1.0, 0.72],
+        [1.0, "D6", 1.5, 0.78],
+        [2.5, "F#5", 1.0, 0.68],
+        [3.0, "B5", 1.0, 0.74],
+        [4.0, "C6", 1.0, 0.82],
+        [4.5, "E5", 0.75, 0.68],
+        [5.0, "G5", 1.0, 0.78],
+        [6.0, "A5", 1.0, 0.8],
+        [7.0, "F#5", 0.5, 0.74],
+        [7.5, "A5", 0.5, 0.78]
+      ]
+    },
+    "bells_tail": {
+      "length": 8,
+      "notes": [
+        [0.0, "D5", 1.25, 0.76],
+        [0.5, "F#5", 1.25, 0.74],
+        [1.0, "A5", 1.5, 0.78],
+        [1.5, "B5", 1.5, 0.8],
+        [2.0, "D6", 1.75, 0.82]
+      ]
+    },
+    "sub_rise": {
+      "length": 8,
+      "notes": [
+        [0.0, "E1", 2.0, 0.84],
+        [2.0, "B1", 2.0, 0.78],
+        [4.0, "C2", 2.0, 0.86],
+        [6.0, "D2", 2.0, 0.88]
+      ]
+    },
+    "sub_peak": {
+      "length": 8,
+      "notes": [
+        [0.0, "G1", 2.75, 0.92],
+        [3.0, "E1", 1.0, 0.82],
+        [4.0, "C2", 2.0, 0.88],
+        [6.0, "D2", 2.0, 0.9]
+      ]
+    },
+    "sub_tail": {
+      "length": 8,
+      "notes": [
+        [0.0, "G1", 3.8, 0.9]
+      ]
+    },
+    "drums_rise": {
+      "length": 8,
+      "steps_per_beat": 4,
+      "grid": {
+        "kick":    "x...|....|o...|....|x...|....|x...|....",
+        "tom_mid": "....|....|..o.|o...|....|....|..o.|....",
+        "snare":   "....|....|....|....|....|..34|5667|889X"
+      }
+    },
+    "drums_peak": {
+      "length": 8,
+      "steps_per_beat": 4,
+      "grid": {
+        "crash":   "X...|....|....|....|....|....|....|....",
+        "kick":    "X...|....|..o.|x...|X...|....|x...|..x.",
+        "tom_mid": "....|..o.|....|..o.|....|..o.|....|o...",
+        "snare":   "....|x...|....|..o.|....|x...|..56|789X"
+      }
+    },
+    "drums_tail": {
+      "length": 8,
+      "steps_per_beat": 4,
+      "grid": {
+        "crash":   "X...|....|....|....|....|....|....|....",
+        "kick":    "X...|....|....|....|....|....|....|....",
+        "tom_mid": "o...|....|....|....|....|....|....|...."
+      }
+    }
+  },
+  "arrangement": [
+    {
+      "section": "Fanfare Rise",
+      "duration": 8,
+      "tracks": {
+        "brass": "brass_rise",
+        "strings": "strings_rise",
+        "sub": "sub_rise",
+        "drums": "drums_rise"
+      }
+    },
+    {
+      "section": "Banner Peak",
+      "duration": 8,
+      "tracks": {
+        "brass": "brass_peak",
+        "strings": "strings_peak",
+        "bells": "bells_peak",
+        "sub": "sub_peak",
+        "drums": "drums_peak"
+      }
+    },
+    {
+      "section": "Glorious Tail",
+      "duration": 8,
+      "tracks": {
+        "brass": "brass_tail",
+        "strings": "strings_tail",
+        "bells": "bells_tail",
+        "sub": "sub_tail",
+        "drums": "drums_tail"
+      }
+    }
+  ]
+}

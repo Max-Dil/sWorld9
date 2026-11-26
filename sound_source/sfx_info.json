@@ -1,0 +1,42 @@
+{
+  "title": "Info Notification",
+  "license": "CC0 / Original AI Synth",
+  "seed": 418723,
+  "bpm": 240,
+  "swing": 0.0,
+  "reverb_decay": 0.3,
+  "master_reverb": 0.22,
+  "instruments": {
+    "blip": {
+      "preset": "epiano",
+      "wave": "sine",
+      "attack": 0.005,
+      "decay": 0.12,
+      "sustain": 0.0,
+      "release": 0.06,
+      "cutoff": 2800,
+      "highpass": 180,
+      "pan": 0.0,
+      "reverb": 0.25,
+      "volume": 0.78
+    }
+  },
+  "patterns": {
+    "info_blip": {
+      "length": 1,
+      "notes": [
+        [0.0, "E5", 0.55, 0.76],
+        [0.02, "B5", 0.35, 0.3]
+      ]
+    }
+  },
+  "arrangement": [
+    {
+      "section": "InfoBlip",
+      "duration": 1,
+      "tracks": {
+        "blip": "info_blip"
+      }
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+{
+  "title": "Close Panel",
+  "license": "CC0 / Original AI Synth",
+  "seed": 618429,
+  "bpm": 240,
+  "swing": 0.0,
+  "reverb_decay": 0.3,
+  "master_reverb": 0.2,
+  "instruments": {
+    "whoosh": {
+      "preset": "pad",
+      "volume": 0.68,
+      "pan": 0.0,
+      "reverb": 0.18,
+      "highpass": 260,
+      "attack": 0.02,
+      "decay": 0.14,
+      "sustain": 0.0,
+      "release": 0.06,
+      "cutoff": 1900,
+      "filter_env": 1600,
+      "filter_decay": 0.12,
+      "chorus": 0.15,
+      "detune": 5,
+      "width": 0.35
+    },
+    "tap": {
+      "preset": "drums",
+      "volume": 0.45,
+      "pan": 0.0,
+      "reverb": 0.05
+    }
+  },
+  "patterns": {
+    "whoosh_close": {
+      "length": 1,
+      "notes": [
+        [0.0, "G5", 0.36, 0.75],
+        [0.22, "C5", 0.48, 0.45]
+      ]
+    },
+    "tap_close": {
+      "length": 1,
+      "steps_per_beat": 4,
+      "grid": {
+        "rim": "3...",
+        "shaker": "42.."
+      }
+    }
+  },
+  "arrangement": [
+    {
+      "section": "sfx_ui_close",
+      "duration": 1,
+      "tracks": {
+        "whoosh": "whoosh_close",
+        "tap": "tap_close"
+      }
+    }
+  ]
+}

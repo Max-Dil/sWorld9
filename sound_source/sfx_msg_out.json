@@ -1,0 +1,55 @@
+{
+  "title": "Send Chat / Mail Message",
+  "license": "CC0 / Original AI Synth",
+  "seed": 629417,
+  "bpm": 240,
+  "swing": 0.0,
+  "reverb_decay": 0.22,
+  "master_reverb": 0.16,
+  "instruments": {
+    "swoosh": {
+      "preset": "flute",
+      "volume": 0.72,
+      "pan": 0.0,
+      "reverb": 0.2,
+      "highpass": 400,
+      "cutoff": 3400,
+      "attack": 0.01,
+      "decay": 0.09,
+      "sustain": 0.0,
+      "release": 0.04
+    },
+    "air": {
+      "preset": "drums",
+      "volume": 0.4,
+      "pan": 0.0,
+      "reverb": 0.15
+    }
+  },
+  "patterns": {
+    "swoosh_up": {
+      "length": 1,
+      "notes": [
+        [0.0, "C5", 0.2, 0.68],
+        [0.18, "G5", 0.35, 0.78]
+      ]
+    },
+    "air_puff": {
+      "length": 1,
+      "steps_per_beat": 4,
+      "grid": {
+        "shaker": "o..."
+      }
+    }
+  },
+  "arrangement": [
+    {
+      "section": "SFX_Msg_Out",
+      "duration": 1,
+      "tracks": {
+        "swoosh": "swoosh_up",
+        "air": "air_puff"
+      }
+    }
+  ]
+}

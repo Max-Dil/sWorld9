@@ -1,0 +1,40 @@
+{
+  "title": "Subtle UI Hover Tick",
+  "license": "CC0 / Original AI Synth",
+  "seed": 618403,
+  "bpm": 240,
+  "swing": 0.0,
+  "reverb_decay": 0.1,
+  "master_reverb": 0.05,
+  "instruments": {
+    "microtick": {
+      "preset": "pluck",
+      "wave": "sine",
+      "cutoff": 2200,
+      "attack": 0.001,
+      "decay": 0.025,
+      "sustain": 0.0,
+      "release": 0.015,
+      "pan": 0.0,
+      "reverb": 0.04,
+      "volume": 0.42
+    }
+  },
+  "patterns": {
+    "hover_tick": {
+      "length": 1,
+      "notes": [
+        [0.0, "E5", 0.12, 0.5]
+      ]
+    }
+  },
+  "arrangement": [
+    {
+      "section": "HoverTick",
+      "duration": 1,
+      "tracks": {
+        "microtick": "hover_tick"
+      }
+    }
+  ]
+}

@@ -1,0 +1,145 @@
+{
+  "title": "Reward Chime",
+  "license": "CC0 / Original AI Synth",
+  "seed": 618427,
+  "bpm": 120,
+  "swing": 0.0,
+  "reverb_decay": 1.8,
+  "master_reverb": 0.7,
+  "instruments": {
+    "bells": {
+      "preset": "bell",
+      "volume": 0.72,
+      "pan": -0.15,
+      "reverb": 0.5,
+      "highpass": 240,
+      "cutoff": 6800,
+      "attack": 0.005,
+      "release": 1.35,
+      "chorus": 0.18,
+      "delay_mix": 0.16,
+      "delay_beats": 0.5,
+      "delay_feedback": 0.25
+    },
+    "chip": {
+      "preset": "chiptune",
+      "volume": 0.42,
+      "pan": 0.22,
+      "cutoff": 4500,
+      "highpass": 320,
+      "reverb": 0.35,
+      "attack": 0.004,
+      "release": 0.28,
+      "pulse_width": 0.25,
+      "delay_mix": 0.25,
+      "delay_beats": 0.5,
+      "delay_feedback": 0.3
+    },
+    "pad": {
+      "preset": "pad",
+      "volume": 0.35,
+      "pan": 0.0,
+      "cutoff": 2000,
+      "highpass": 220,
+      "reverb": 0.58,
+      "attack": 0.22,
+      "release": 1.6,
+      "chorus": 0.35,
+      "detune": 8
+    }
+  },
+  "patterns": {
+    "bells_burst": {
+      "length": 6,
+      "notes": [
+        [0.0, "F4", 0.5, 0.72],
+        [0.25, "A4", 0.5, 0.76],
+        [0.5, "D5", 0.75, 0.82],
+        [1.0, "F5", 0.75, 0.84],
+        [1.5, "A5", 0.5, 0.8],
+        [2.0, "G4", 0.5, 0.75],
+        [2.25, "Bb4", 0.5, 0.78],
+        [2.5, "D5", 0.75, 0.84],
+        [3.0, "E5", 0.5, 0.86],
+        [3.5, "G5", 0.5, 0.88],
+        [4.0, ["F4", "A4", "C5"], 0.75, 0.82],
+        [4.5, "E5", 0.5, 0.85],
+        [4.75, "G5", 0.5, 0.88],
+        [5.0, "A5", 0.5, 0.9],
+        [5.5, "C6", 0.5, 0.86]
+      ]
+    },
+    "chip_burst": {
+      "length": 6,
+      "notes": [
+        [0.25, "D5", 0.25, 0.58],
+        [0.5, "F5", 0.25, 0.64],
+        [0.75, "A5", 0.25, 0.68],
+        [1.25, "D6", 0.35, 0.62],
+        [1.75, "A5", 0.25, 0.56],
+        [2.25, "E5", 0.25, 0.6],
+        [2.5, "G5", 0.25, 0.66],
+        [2.75, "Bb5", 0.25, 0.7],
+        [3.25, "D6", 0.25, 0.72],
+        [3.75, "E6", 0.25, 0.68],
+        [4.0, "arp:Fmaj9@4:up:0.25", 1.25, 0.68],
+        [5.25, "A5", 0.25, 0.72],
+        [5.5, "C6", 0.25, 0.76],
+        [5.75, "E6", 0.25, 0.74]
+      ]
+    },
+    "pad_burst": {
+      "length": 6,
+      "notes": [
+        [0.0, "chord:Bbmaj7@3", 2.0, 0.62],
+        [2.0, "chord:C9@3", 2.0, 0.68],
+        [4.0, "chord:Fmaj9@3", 2.0, 0.74]
+      ]
+    },
+    "bells_shimmer": {
+      "length": 6,
+      "notes": [
+        [0.0, ["F4", "A4", "C5", "E5", "G5"], 2.0, 0.88],
+        [0.5, "F6", 1.5, 0.56],
+        [2.0, "C6", 1.25, 0.36]
+      ]
+    },
+    "chip_shimmer": {
+      "length": 6,
+      "notes": [
+        [0.0, "F6", 0.35, 0.72],
+        [0.35, "E6", 0.25, 0.58],
+        [0.6, "C6", 0.25, 0.54],
+        [0.85, "G5", 0.3, 0.48],
+        [1.25, "A5", 0.25, 0.44],
+        [1.5, "C6", 0.5, 0.42]
+      ]
+    },
+    "pad_shimmer": {
+      "length": 6,
+      "notes": [
+        [0.0, ["F3", "C4", "E4", "G4", "A4"], 2.25, 0.78]
+      ]
+    }
+  },
+  "arrangement": [
+    {
+      "section": "Chime Burst",
+      "duration": 6,
+      "tracks": {
+        "bells": "bells_burst",
+        "chip": "chip_burst",
+        "pad": "pad_burst"
+      }
+    },
+    {
+      "section": "Golden Shimmer",
+      "duration": 6,
+      "tracks": {
+        "bells": "bells_shimmer",
+        "chip": "chip_shimmer",
+        "pad": "pad_shimmer"
+      }
+    }
+  ]
+}

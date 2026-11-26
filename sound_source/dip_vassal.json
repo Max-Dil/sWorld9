@@ -1,0 +1,310 @@
+{
+  "title": "Kneel and Rise",
+  "license": "CC0 / Original AI Synth",
+  "seed": 648219,
+  "bpm": 76,
+  "swing": 0.05,
+  "reverb_decay": 2.7,
+  "master_reverb": 0.85,
+  "instruments": {
+    "organ": {
+      "preset": "organ",
+      "volume": 0.62,
+      "pan": -0.18,
+      "highpass": 180,
+      "cutoff": 1800,
+      "attack": 0.08,
+      "release": 0.65,
+      "reverb": 0.55
+    },
+    "lute": {
+      "preset": "guitar",
+      "volume": 0.64,
+      "pan": 0.24,
+      "highpass": 210,
+      "cutoff": 3400,
+      "attack": 0.015,
+      "release": 0.45,
+      "reverb": 0.42
+    },
+    "flute": {
+      "preset": "flute",
+      "volume": 0.68,
+      "pan": 0.12,
+      "highpass": 200,
+      "vibrato_rate": 4.2,
+      "vibrato_depth": 0.006,
+      "attack": 0.09,
+      "release": 0.5,
+      "reverb": 0.52
+    },
+    "strings": {
+      "preset": "strings",
+      "volume": 0.66,
+      "pan": -0.25,
+      "highpass": 180,
+      "cutoff": 2200,
+      "attack": 0.35,
+      "release": 0.8,
+      "reverb": 0.55
+    },
+    "sub": {
+      "preset": "sub_bass",
+      "volume": 0.78,
+      "pan": 0.0,
+      "cutoff": 340,
+      "attack": 0.04,
+      "release": 0.4,
+      "reverb": 0.03
+    },
+    "drums": {
+      "preset": "drums",
+      "volume": 0.72,
+      "pan": 0.0,
+      "reverb": 0.16
+    }
+  },
+  "patterns": {
+    "organ_drone": {
+      "length": 16,
+      "notes": [
+        [0.0, "chord:Gm9@3", 4.0, 0.68],
+        [4.0, "chord:C/G@3", 4.0, 0.66],
+        [8.0, "chord:Fmaj7@3", 4.0, 0.65],
+        [12.0, "chord:Dm7@3", 4.0, 0.67]
+      ]
+    },
+    "organ_ambition": {
+      "length": 16,
+      "notes": [
+        [0.0, "chord:Bbmaj7@3", 4.0, 0.7],
+        [4.0, "chord:Am7@3", 4.0, 0.72],
+        [8.0, "chord:Gm5@3", 4.0, 0.74],
+        [12.0, "chord:C/G@3", 4.0, 0.7]
+      ]
+    },
+    "lute_sparse": {
+      "length": 16,
+      "notes": [
+        [0.5, "G4", 1.5, 0.68],
+        [2.5, "D4", 1.5, 0.62],
+        [4.5, "E4", 1.5, 0.66],
+        [6.5, "G4", 1.5, 0.64],
+        [8.5, "A4", 1.5, 0.68],
+        [10.5, "F4", 1.5, 0.62],
+        [12.5, "A4", 1.5, 0.66],
+        [14.5, "D4", 1.5, 0.6]
+      ]
+    },
+    "lute_accompaniment": {
+      "length": 16,
+      "notes": [
+        [0.0, "G3", 1.0, 0.7],
+        [1.5, "Bb3", 1.0, 0.68],
+        [2.5, "D4", 1.5, 0.74],
+        [4.0, "G3", 1.0, 0.68],
+        [5.5, "E4", 1.0, 0.72],
+        [6.5, "C4", 1.5, 0.7],
+        [8.0, "F3", 1.0, 0.7],
+        [9.5, "A3", 1.0, 0.68],
+        [10.5, "C4", 1.5, 0.74],
+        [12.0, "D3", 1.0, 0.72],
+        [13.5, "F3", 1.0, 0.68],
+        [14.5, "A3", 1.5, 0.72]
+      ]
+    },
+    "lute_intricate_arp": {
+      "length": 16,
+      "notes": [
+        [0.0, "arp:Bbmaj7@4:updown:0.25", 4.0, 0.74],
+        [4.0, "arp:Am7@4:up:0.25", 4.0, 0.76],
+        [8.0, "arp:Gm5@4:updown:0.25", 4.0, 0.78],
+        [12.0, "arp:C/G@4:down:0.25", 4.0, 0.74]
+      ]
+    },
+    "strings_low": {
+      "length": 16,
+      "notes": [
+        [0.0, "G2", 4.0, 0.72],
+        [0.0, "D3", 4.0, 0.64],
+        [4.0, "G2", 4.0, 0.74],
+        [4.0, "E3", 4.0, 0.66],
+        [8.0, "F2", 4.0, 0.72],
+        [8.0, "C3", 4.0, 0.65],
+        [12.0, "D2", 4.0, 0.75],
+        [12.0, "A2", 4.0, 0.66]
+      ]
+    },
+    "strings_ambition": {
+      "length": 16,
+      "notes": [
+        [0.0, "Bb2", 4.0, 0.76],
+        [0.0, "F3", 4.0, 0.68],
+        [4.0, "A2", 4.0, 0.78],
+        [4.0, "E3", 4.0, 0.7],
+        [8.0, "G2", 4.0, 0.8],
+        [8.0, "D3", 4.0, 0.72],
+        [12.0, "G2", 4.0, 0.76],
+        [12.0, "C3", 4.0, 0.7]
+      ]
+    },
+    "strings_full": {
+      "length": 16,
+      "notes": [
+        [0.0, "G2", 4.0, 0.82],
+        [0.0, "D3", 4.0, 0.74],
+        [0.0, "Bb3", 4.0, 0.7],
+        [4.0, "G2", 4.0, 0.84],
+        [4.0, "E3", 4.0, 0.76],
+        [4.0, "C4", 4.0, 0.72],
+        [8.0, "F2", 4.0, 0.82],
+        [8.0, "C3", 4.0, 0.74],
+        [8.0, "A3", 4.0, 0.7],
+        [12.0, "D2", 4.0, 0.85],
+        [12.0, "A2", 4.0, 0.76],
+        [12.0, "F3", 4.0, 0.72]
+      ]
+    },
+    "sub_line": {
+      "length": 16,
+      "notes": [
+        [0.0, "G1", 4.0, 0.86],
+        [4.0, "G1", 4.0, 0.84],
+        [8.0, "F1", 4.0, 0.85],
+        [12.0, "D1", 4.0, 0.88]
+      ]
+    },
+    "sub_ambition": {
+      "length": 16,
+      "notes": [
+        [0.0, "Bb1", 4.0, 0.86],
+        [4.0, "A1", 4.0, 0.86],
+        [8.0, "G1", 4.0, 0.88],
+        [12.0, "C2", 4.0, 0.84]
+      ]
+    },
+    "flute_oaths": {
+      "length": 32,
+      "notes": [
+        [1.0, "D5", 2.0, 0.76],
+        [3.0, "Bb4", 1.5, 0.72],
+        [4.5, "C5", 1.5, 0.75],
+        [6.0, "A4", 2.0, 0.7],
+        [9.0, "F5", 2.0, 0.8],
+        [11.0, "E5", 1.0, 0.76],
+        [12.0, "D5", 2.5, 0.78],
+        [14.5, "A4", 1.5, 0.68],
+        [17.0, "G5", 2.0, 0.82],
+        [19.0, "F5", 1.5, 0.78],
+        [20.5, "E5", 1.5, 0.76],
+        [22.0, "C5", 2.0, 0.74],
+        [25.0, "D5", 1.5, 0.78],
+        [26.5, "C5", 1.0, 0.74],
+        [27.5, "Bb4", 1.5, 0.72],
+        [29.0, "A4", 3.0, 0.68]
+      ]
+    },
+    "flute_crown": {
+      "length": 32,
+      "notes": [
+        [0.5, "G5", 1.5, 0.84],
+        [2.0, "A5", 1.5, 0.86],
+        [3.5, "F5", 2.0, 0.8],
+        [5.5, "E5", 2.5, 0.76],
+        [8.5, "A5", 2.0, 0.86],
+        [10.5, "G5", 1.0, 0.82],
+        [11.5, "F5", 1.5, 0.78],
+        [13.0, "D5", 3.0, 0.74],
+        [16.5, "Bb5", 2.0, 0.88],
+        [18.5, "A5", 1.5, 0.84],
+        [20.0, "G5", 1.5, 0.8],
+        [21.5, "E5", 2.5, 0.76],
+        [24.5, "F5", 1.5, 0.82],
+        [26.0, "E5", 1.0, 0.78],
+        [27.0, "D5", 2.0, 0.76],
+        [29.0, "G4", 3.0, 0.72]
+      ]
+    },
+    "frame_main": {
+      "length": 4,
+      "steps_per_beat": 4,
+      "grid": {
+        "tom_low": "x...|..o.|x...|..o.",
+        "rim":     "....|o...|....|o...",
+        "shaker":  "o.o.|o.o.|o.o.|o.o."
+      }
+    },
+    "frame_fill": {
+      "length": 4,
+      "steps_per_beat": 4,
+      "grid": {
+        "tom_low": "x...|..o.|x.o.|o.oo",
+        "rim":     "....|o...|..o.|.o.x",
+        "shaker":  "o.o.|o.o.|o.o.|o..."
+      }
+    }
+  },
+  "arrangement": [
+    {
+      "section": "Intro",
+      "duration": 16,
+      "tracks": {
+        "organ": "organ_drone",
+        "lute": "lute_sparse"
+      }
+    },
+    {
+      "section": "Fealty A",
+      "duration": 32,
+      "tracks": {
+        "organ": "organ_drone",
+        "lute": "lute_accompaniment",
+        "strings": "strings_low",
+        "sub": "sub_line",
+        "drums": ["frame_main", "frame_main", "frame_main", "frame_fill"]
+      }
+    },
+    {
+      "section": "Hall of Oaths",
+      "duration": 32,
+      "tracks": {
+        "organ": "organ_drone",
+        "lute": "lute_accompaniment",
+        "strings": "strings_low",
+        "sub": "sub_line",
+        "flute": "flute_oaths",
+        "drums": ["frame_main", "frame_main", "frame_main", "frame_fill"]
+      }
+    },
+    {
+      "section": "Quiet Ambition Bridge",
+      "duration": 32,
+      "tracks": {
+        "organ": "organ_ambition",
+        "strings": "strings_ambition",
+        "lute": "lute_intricate_arp",
+        "sub": "sub_ambition"
+      }
+    },
+    {
+      "section": "Crown & Tribute",
+      "duration": 32,
+      "tracks": {
+        "organ": "organ_drone",
+        "strings": "strings_full",
+        "lute": "lute_accompaniment",
+        "sub": "sub_line",
+        "flute": "flute_crown",
+        "drums": ["frame_main", "frame_main", "frame_main", "frame_fill"]
+      }
+    },
+    {
+      "section": "Loop Outro",
+      "duration": 16,
+      "tracks": {
+        "organ": {"pattern": "organ_drone", "volume": 0.56},
+        "lute": {"pattern": "lute_sparse", "volume": 0.54}
+      }
+    }
+  ]
+}
