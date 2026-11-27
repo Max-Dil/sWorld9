@@ -137,7 +137,7 @@ local history = function (user_id, conversation_id, page, limit)
         if ai_meta then
             ai_meta.context_limit = states_ai_limit.context
 
-            local snapshot = ai_userdata.snapshot(user_id)
+            local snapshot = ai_userdata(user_id)
 
             if snapshot then
                 local built = ai_prompt.build(conversation_id, user_id, ai_meta.include_userdata, snapshot)

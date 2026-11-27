@@ -1354,10 +1354,25 @@ export function onAiDone(push) {
         scrollToBottom();
         updateNewPill();
     }
-    if (aiHeader && activeAi && typeof push.spent === 'number') {
-        activeAi.spent = push.spent;
-        if (typeof push.context_bytes === 'number') activeAi.context_bytes = push.context_bytes;
-        aiHeader.update(activeAi);
+    if (aiHeader && activeAi) {
+        let headerChanged = false;
+        if (typeof push.spent === 'number') {
+            activeAi.spent = push.spent;
+            headerChanged = true;
+        }
+        if (typeof push.context_bytes === 'number') {
+            activeAi.context_bytes = push.context_bytes;
+            headerChanged = true;
+        }
+        if (typeof push.usage_bytes === 'number') {
+            activeAi.usage_bytes = push.usage_bytes;
+            headerChanged = true;
+        }
+        if (typeof push.usage_limit === 'number') {
+            activeAi.usage_limit = push.usage_limit;
+            headerChanged = true;
+        }
+        if (headerChanged) aiHeader.update(activeAi);
     }
     loadList();
 }

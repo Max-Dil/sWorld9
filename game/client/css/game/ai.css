@@ -107,10 +107,6 @@
     background: rgba(224, 106, 106, 0.22);
 }
 
-.ai-model-list {
-    padding-top: 0;
-}
-
 .ai-model-row {
     display: block;
     width: 100%;

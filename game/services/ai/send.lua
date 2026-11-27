@@ -71,7 +71,7 @@ local send = function (user_id, conversation_id, body)
         username = nil
     end
 
-    local snapshot, snap_err = userdata_mod.snapshot(user_id)
+    local snapshot, snap_err = userdata_mod(user_id)
 
     if not snapshot then
         return nil, snap_err

@@ -232,7 +232,34 @@ local finalize = function (user_id, conversation_id, model_id, req, body_text, a
                 user_id, conversation_id, model_id, tostring(status), req.input_bytes, acc_len, req.fee + byte_fee))
     end
 
-    local spent_row = conversation.get_row(user_id, conversation_id)
+    local ai_row = conversation.get_row(user_id, conversation_id)
+    local push_context = context_bytes
+    local push_usage_bytes = nil
+    local push_usage_limit = nil
+
+    if ai_row then
+        local fresh_snapshot = userdata_mod(user_id)
+
+        if fresh_snapshot then
+            local rebuilt, rebuild_err = prompt.build(conversation_id, user_id, ai_row.include_userdata == 1, fresh_snapshot)
+
+            if rebuilt then
+                push_context = rebuilt.bytes
+            else
+                logs:write("warning", string.format(
+                    "[services/ai/generate.lua] Не удалось пересчитать контекст для пуша. user_id: %d, conversation_id: %d, код: %s",
+                        user_id, conversation_id, tostring(rebuild_err)))
+            end
+        end
+
+        local usage_row = usage.get(user_id)
+
+        if usage_row then
+            local is_premium = user_get_key(user_id, "is_premium") == 1
+            push_usage_bytes = usage_row.bytes
+            push_usage_limit = usage.limit_for(is_premium)
+        end
+    end
 
     push_messages.send(user_id, {
         type = "ai_done",
@@ -243,8 +270,10 @@ local finalize = function (user_id, conversation_id, model_id, req, body_text, a
             message_id = message_id,
             body = status == "done" and #body_text > 0 and body_text or nil,
             model_id = model_id,
-            context_bytes = context_bytes,
-            spent = spent_row and spent_row.spent or nil,
+            context_bytes = push_context,
+            spent = ai_row and ai_row.spent or nil,
+            usage_bytes = push_usage_bytes,
+            usage_limit = push_usage_limit,
             after_message_id = after_message_id,
             error = loop_error,
             created_at = created_at
@@ -349,7 +378,7 @@ local run = function (user_id, conversation_id, model_id, after_message_id)
         return nil, "ai.busy"
     end
 
-    local snapshot, snap_err = userdata_mod.snapshot(user_id)
+    local snapshot, snap_err = userdata_mod(user_id)
 
     if not snapshot then
         return nil, snap_err
