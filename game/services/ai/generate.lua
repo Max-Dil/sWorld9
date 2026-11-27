@@ -17,13 +17,24 @@ local mail_insert = require("services.mail.insert")
 local push_messages = require("rest.ws.modules.messages")
 local states_provider = require("states.ai.provider")
 local states_models = require("states.ai.models")
+local states_limit = require("states.ai.limit")
 
 local AI_EXPIRES_AT = 4102444800
 local LIMIT_BODY = "Your daily AI context limit is exhausted. Upgrade to premium to continue chatting today."
+local LIMIT_BODY_IP = "The daily AI limit for your network is exhausted. Please try again tomorrow."
 
-local insert_limit_message = function (user_id, conversation_id, model_id)
+local insert_limit_message = function (user_id, conversation_id, model_id, limit_type)
     local model_name = states_models[model_id] or "AI"
-    local ok_data, data_json = pcall(cjson.encode, { limit = true, model_id = model_id })
+    local is_ip = limit_type == "ip"
+    local body = is_ip and LIMIT_BODY_IP or LIMIT_BODY
+
+    local data = { limit = true, model_id = model_id }
+
+    if is_ip then
+        data.limit_type = "ip"
+    end
+
+    local ok_data, data_json = pcall(cjson.encode, data)
 
     if not ok_data then
         data_json = nil
@@ -69,19 +80,19 @@ local insert_limit_message = function (user_id, conversation_id, model_id)
         from_name = model_name,
         message_kind = "ai",
         subject = nil,
-        body = LIMIT_BODY,
+        body = body,
         data = data_json,
         created_at = created_at
     })
 
     logs:write("info", string.format(
-        "[services/ai/generate.lua] Дневной лимит ИИ исчерпан. user_id: %d, conversation_id: %d",
-            user_id, conversation_id))
+        "[services/ai/generate.lua] Дневной лимит ИИ исчерпан. user_id: %d, conversation_id: %d, тип: %s",
+            user_id, conversation_id, is_ip and "ip" or "user"))
 
     return message_id, created_at
 end
 
-local check_daily_limit = function (user_id, conversation_id, model_id)
+local check_daily_limit = function (user_id, conversation_id, model_id, ip)
     local usage_row, usage_err = usage.get(user_id)
 
     if not usage_row then
@@ -91,19 +102,36 @@ local check_daily_limit = function (user_id, conversation_id, model_id)
     local is_premium = user_get_key(user_id, "is_premium") == 1
     local limit = usage.limit_for(is_premium)
 
-    if usage_row.bytes < limit then
-        return false
+    if usage_row.bytes >= limit then
+        local message_id, created_at = insert_limit_message(user_id, conversation_id, model_id)
+
+        return true, {
+            message_id = message_id,
+            created_at = created_at
+        }
     end
 
-    local message_id, created_at = insert_limit_message(user_id, conversation_id, model_id)
+    if usage.is_valid_ip(ip) then
+        local ip_bytes, ip_err = usage.get_ip(ip)
 
-    return true, {
-        message_id = message_id,
-        created_at = created_at
-    }
+        if not ip_bytes then
+            return nil, ip_err
+        end
+
+        if ip_bytes >= states_limit.daily_ip then
+            local message_id, created_at = insert_limit_message(user_id, conversation_id, model_id, "ip")
+
+            return true, {
+                message_id = message_id,
+                created_at = created_at
+            }
+        end
+    end
+
+    return false
 end
 
-local charge_request_fee = function (user_id, model_id, input_bytes)
+local charge_request_fee = function (user_id, model_id, input_bytes, ip)
     local limit_money = user_get_key(user_id, "limit_money")
 
     if type(limit_money) ~= "number" then
@@ -128,6 +156,14 @@ local charge_request_fee = function (user_id, model_id, input_bytes)
     end
 
     usage.add(user_id, input_bytes, fee, 1)
+
+    if usage.is_valid_ip(ip) then
+        usage.add_ip(ip, input_bytes)
+    else
+        logs:write("warning", string.format(
+            "[services/ai/generate.lua] Не удалось определить ip для учёта лимита. user_id: %d, ip: %s",
+                user_id, tostring(ip)))
+    end
 
     logs:write("info", string.format(
         "[services/ai/generate.lua] Списана плата за запрос. user_id: %d, model_id: %d, fee: %d, вход: %d байт",
@@ -338,7 +374,7 @@ local poll_and_finalize = function (user_id, conversation_id, model_id, req, pro
     finalize(user_id, conversation_id, model_id, req, body_text, acc_len, status, loop_error, http_status, context_bytes, after_message_id)
 end
 
-local run = function (user_id, conversation_id, model_id, after_message_id)
+local run = function (user_id, conversation_id, model_id, after_message_id, ip)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 or type(conversation_id) ~= "number" or conversation_id % 1 ~= 0 then
         logs:write("warning", string.format(
             "[services/ai/generate.lua] Некорректные id. user_id: %s, conversation_id: %s",
@@ -406,7 +442,7 @@ local run = function (user_id, conversation_id, model_id, after_message_id)
         return nil, "ai.busy"
     end
 
-    local fee, fee_err = charge_request_fee(user_id, model_id, built.bytes)
+    local fee, fee_err = charge_request_fee(user_id, model_id, built.bytes, ip)
 
     if not fee then
         active.finish(user_id)

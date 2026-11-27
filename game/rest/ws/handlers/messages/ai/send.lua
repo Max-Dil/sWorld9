@@ -23,7 +23,7 @@ local send = function (result, data, ws)
         return
     end
 
-    local response, err = ai_send(user_id, conversation_id, message)
+    local response, err = ai_send(user_id, conversation_id, message, ws.host)
 
     if not response then
         logs:write("warning", string.format(

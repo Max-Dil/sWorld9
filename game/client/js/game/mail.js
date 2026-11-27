@@ -91,6 +91,18 @@ function updateClanInput() {
     if (inputEl) inputEl.placeholder = allowed ? t('mail.body') : t('mail.clan_readonly');
 }
 
+function aiErrorText(code) {
+    const base = t('ai.error');
+    if (typeof code !== 'string' || code === '') return base;
+    let detail = t(code);
+    if (detail === code) {
+        if (code.slice(0, 3) === 'ai.' || /^[a-z]+\.[a-z_]+$/.test(code)) return base;
+        detail = code;
+    }
+    if (detail.length > 160) detail = detail.slice(0, 157) + '…';
+    return base + ': ' + detail;
+}
+
 function chatPreview(chat) {
     if (chat.last_kind === 'attack') {
         return t('mail.attack_preview', { name: chat.peer_name || '' });
@@ -278,7 +290,7 @@ function renderMessage(msg) {
         }
         const bodyEl = el('div', 'mail-msg-body');
         if (info && info.limit) {
-            bodyEl.textContent = t('ai.limit_reached');
+            bodyEl.textContent = t(info.limit_type === 'ip' ? 'ai.limit_reached_ip' : 'ai.limit_reached');
         } else {
             bodyEl.appendChild(renderFormattedBody(msg.body || ''));
         }
@@ -768,7 +780,7 @@ async function commitEdit(text) {
         if (activeKind === 'ai') {
             removeMessagesAfter(id);
             if (typeof data === 'string') startStream(data);
-            if (data && data.error) showNotification(t('ai.error'), 'error');
+            if (data && data.error) showNotification(aiErrorText(data.error), 'error');
         }
     } catch (err) {
         showNotification(String(err?.message || t('mail.edit_failed')), 'error');
@@ -892,7 +904,7 @@ async function sendCurrent() {
                     aiHeader.update(activeAi);
                 }
             } else if (data.error) {
-                showNotification(t('ai.error'), 'error');
+                showNotification(aiErrorText(data.error), 'error');
             }
         } catch (err) {
             showNotification(String(err?.message || t('ai.send_failed')), 'error');
@@ -1346,9 +1358,9 @@ export function onAiDone(push) {
             created_at: typeof push.created_at === 'number' ? push.created_at : Math.floor(Date.now() / 1000)
         });
     } else if (push.status === 'error' && activeConversation === push.conversation_id) {
-        showNotification(t('ai.error'), 'error');
+        showNotification(aiErrorText(push.error), 'error');
     } else if (push.status === 'timeout' && activeConversation === push.conversation_id) {
-        showNotification(t('ai.error'), 'error');
+        showNotification(aiErrorText(push.error), 'error');
     }
     if (msgsEl) {
         scrollToBottom();

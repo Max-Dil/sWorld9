@@ -160,7 +160,7 @@ local parse_openai = function (data)
     if type(data.error) == "table" then
         local message = data.error.message
         if type(message) ~= "string" or message == "" then
-            message = "provider_error"
+            message = "ai.provider_error"
         end
         return nil, message
     end
@@ -184,7 +184,7 @@ local parse_anthropic = function (data)
     if data.type == "error" then
         local message = data.error and data.error.message
         if type(message) ~= "string" or message == "" then
-            message = "provider_error"
+            message = "ai.provider_error"
         end
         return nil, message
     end

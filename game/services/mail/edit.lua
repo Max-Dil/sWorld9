@@ -112,7 +112,7 @@ local push_recipients = function (conversation_id, kind, except_user_id)
     return recipients
 end
 
-local edit = function (user_id, message_id, body)
+local edit = function (user_id, message_id, body, ip)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 or type(message_id) ~= "number" or message_id % 1 ~= 0 then
         logs:write("warning", string.format(
             "[services/mail/edit.lua] Некорректные параметры. user_id: %s, message_id: %s",
@@ -143,7 +143,7 @@ local edit = function (user_id, message_id, body)
     local kind = get_kind(message.conversation_id)
 
     if kind == "ai" then
-        return ai_edit(user_id, message.conversation_id, message_id, body)
+        return ai_edit(user_id, message.conversation_id, message_id, body, ip)
     end
 
     if message.kind ~= "message" and message.kind ~= "clan" then

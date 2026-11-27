@@ -1945,23 +1945,45 @@ document.addEventListener('DOMContentLoaded', async function () {
             if (statusEl) statusEl.textContent = text;
         };
 
+        const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+        const retryAsync = async function (run, status) {
+            for (;;) {
+                try {
+                    return await run();
+                } catch (err) {
+                    console.error(err);
+                    updateStatus(status + ' · ' + i18n.t('game.loading_retry'));
+                    await delay(3000);
+                }
+            }
+        };
+
         updateStatus(i18n.t('game.loading_images'));
-        await loadAllImages();
+        await retryAsync(loadAllImages, i18n.t('game.loading_images'));
         emojiSprites = createEmojiSprites(PIXEL_SIZE);
 
         updateStatus(i18n.t('game.loading_particles'));
         Particles.init(PIXEL_SIZE);
 
         updateStatus(i18n.t('game.loading_user'));
-        userData = (await sendAsyncMessage("user_get_data")).data;
+        userData = await retryAsync(async function () {
+            const response = await sendAsyncMessage("user_get_data");
+            if (!response || !response.data) throw new Error('user_get_data_empty');
+            return response.data;
+        }, i18n.t('game.loading_user'));
         setUserPremium(userData && userData.is_premium);
         console.log(userData);
 
         updateStatus(i18n.t('game.loading_chat'));
-        await initChat();
+        await retryAsync(initChat, i18n.t('game.loading_chat'));
 
         updateStatus(i18n.t('game.loading_game'));
-        states = (await sendAsyncMessage("default_states")).data;
+        states = await retryAsync(async function () {
+            const response = await sendAsyncMessage("default_states");
+            if (!response || !response.data) throw new Error('default_states_empty');
+            return response.data;
+        }, i18n.t('game.loading_game'));
         initAiStates(states.ai);
         console.log(states);
         updateStats(userData, states);
@@ -1970,16 +1992,16 @@ document.addEventListener('DOMContentLoaded', async function () {
         let capitalY = userData ? userData.capital_Y : undefined;
         if (typeof capitalX !== 'number' || typeof capitalY !== 'number') {
             updateStatus(i18n.t('game.loading_spawn'));
-            const spawnResponse = await sendAsyncMessage("user_spawn", { language: i18n.lang });
-            if (
-                spawnResponse && spawnResponse.data &&
-                typeof spawnResponse.data.x === 'number' && typeof spawnResponse.data.y === 'number'
-            ) {
-                capitalX = spawnResponse.data.x;
-                capitalY = spawnResponse.data.y;
-            } else {
-                console.error("Failed to spawn user:", spawnResponse);
-            }
+            const spawnResponse = await retryAsync(async function () {
+                const response = await sendAsyncMessage("user_spawn", { language: i18n.lang });
+                if (!response || !response.data ||
+                    typeof response.data.x !== 'number' || typeof response.data.y !== 'number') {
+                    throw new Error('user_spawn_invalid');
+                }
+                return response;
+            }, i18n.t('game.loading_spawn'));
+            capitalX = spawnResponse.data.x;
+            capitalY = spawnResponse.data.y;
         }
 
         updateStatus(i18n.t('game.loading_capital'));

@@ -9,12 +9,19 @@ local states_limit = require("states.ai.limit")
 local user_get_key = require("services.user.get_key")
 local mail_insert = require("services.mail.insert")
 
-local send = function (user_id, conversation_id, body)
+local send = function (user_id, conversation_id, body, ip)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 or type(conversation_id) ~= "number" or conversation_id % 1 ~= 0 then
         logs:write("warning", string.format(
             "[services/ai/send.lua] Некорректные id. user_id: %s, conversation_id: %s",
                 tostring(user_id), tostring(conversation_id)))
         return nil, "ai.conversation_invalid"
+    end
+
+    if type(ip) ~= "string" or ip == "" then
+        logs:write("warning", string.format(
+            "[services/ai/send.lua] Некорректный ip. user_id: %d, ip: %s",
+                user_id, tostring(ip)))
+        ip = nil
     end
 
     if type(body) ~= "string" or body == "" then
@@ -43,7 +50,7 @@ local send = function (user_id, conversation_id, body)
         return nil, model_err
     end
 
-    local blocked, blocked_data = generate.check_daily_limit(user_id, conversation_id, ai_row.model_id)
+    local blocked, blocked_data = generate.check_daily_limit(user_id, conversation_id, ai_row.model_id, ip)
 
     if blocked == nil then
         return nil, blocked_data
@@ -106,7 +113,7 @@ local send = function (user_id, conversation_id, body)
         return nil, tx_error or "ai.send_failed"
     end
 
-    local started, gen_err = generate.run(user_id, conversation_id, ai_row.model_id)
+    local started, gen_err = generate.run(user_id, conversation_id, ai_row.model_id, nil, ip)
 
     if not started then
         logs:write("error", string.format(

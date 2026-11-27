@@ -21,13 +21,12 @@ local energy_add = function ()
         SELECT
             users.id,
             users.energy,
-            cells.build_level
+            cells.build_level,
+            cells.build_timer
         FROM users
         LEFT JOIN cells ON cells.x = users.capital_X AND cells.y = users.capital_Y
         WHERE users.capital_X IS NOT NULL
             AND users.capital_Y IS NOT NULL
-            AND users.energy < ?
-            AND cells.build_timer IS NULL
     ]])
 
     if not stmt then
@@ -36,8 +35,6 @@ local energy_add = function ()
                 tostring(err or sqlite:errmsg())))
         return nil, "common.prepare_failed"
     end
-
-    stmt:bind_values(energy_limit)
 
     local rows = {}
 
@@ -57,37 +54,49 @@ local energy_add = function ()
             logs:write("warning", string.format(
                 "[services/user/energy_add.lua] Некорректный id игрока. user_id: %s, тип: %s",
                     tostring(user_id), type(user_id)))
-        elseif type(energy) ~= "number" or energy < 0 or energy % 1 ~= 0 then
-            logs:write("warning", string.format(
-                "[services/user/energy_add.lua] Некорректное значение энергии. user_id: %s, energy: %s",
-                    tostring(user_id), tostring(energy)))
-        elseif type(build_level) ~= "number" or build_level % 1 ~= 0
-            or build_level < 1 or build_level > max_capital_level then
-            logs:write("warning", string.format(
-                "[services/user/energy_add.lua] Некорректный уровень Мэрии. user_id: %s, build_level: %s",
-                    tostring(user_id), tostring(build_level)))
-        elseif type(amounts[build_level]) ~= "number" or amounts[build_level] < 1 then
-            logs:write("warning", string.format(
-                "[services/user/energy_add.lua] Нет значения энергии для уровня Мэрии. user_id: %s, build_level: %d",
-                    user_id, build_level))
         else
-            local amount = amounts[build_level]
-            local updated, set_err = user_set_key(user_id,
-                "energy = CASE WHEN energy + ? > ? THEN ? ELSE energy + ? END",
-                { amount, energy_limit, energy_limit, amount })
+            local paid, paid_err = user_set_key(user_id, "money = money + 1")
 
-            if not updated then
+            if not paid then
                 logs:write("error", string.format(
-                    "[services/user/energy_add.lua] Не удалось начислить энергию. user_id: %d, amount: %d, код: %s",
-                        user_id, amount, tostring(set_err)))
-            else
-                users[#users + 1] = user_id
+                    "[services/user/energy_add.lua] Не удалось начислить монету. user_id: %d, код: %s",
+                        user_id, tostring(paid_err)))
             end
+
+            if row.build_timer == nil then
+                if type(energy) ~= "number" or energy < 0 or energy % 1 ~= 0 then
+                    logs:write("warning", string.format(
+                        "[services/user/energy_add.lua] Некорректное значение энергии. user_id: %s, energy: %s",
+                            tostring(user_id), tostring(energy)))
+                elseif type(build_level) ~= "number" or build_level % 1 ~= 0
+                    or build_level < 1 or build_level > max_capital_level then
+                    logs:write("warning", string.format(
+                        "[services/user/energy_add.lua] Некорректный уровень Мэрии. user_id: %s, build_level: %s",
+                            tostring(user_id), tostring(build_level)))
+                elseif type(amounts[build_level]) ~= "number" or amounts[build_level] < 1 then
+                    logs:write("warning", string.format(
+                        "[services/user/energy_add.lua] Нет значения энергии для уровня Мэрии. user_id: %s, build_level: %d",
+                            user_id, build_level))
+                elseif energy < energy_limit then
+                    local amount = amounts[build_level]
+                    local updated, set_err = user_set_key(user_id,
+                        "energy = CASE WHEN energy + ? > ? THEN ? ELSE energy + ? END",
+                        { amount, energy_limit, energy_limit, amount })
+
+                    if not updated then
+                        logs:write("error", string.format(
+                            "[services/user/energy_add.lua] Не удалось начислить энергию. user_id: %d, amount: %d, код: %s",
+                                user_id, amount, tostring(set_err)))
+                    end
+                end
+            end
+
+            users[#users + 1] = user_id
         end
     end
 
     logs:write("info", string.format(
-        "[services/user/energy_add.lua] Начисление энергии завершено. игроков: %d, лимит: %d",
+        "[services/user/energy_add.lua] Начисление энергии и монет завершено. игроков: %d, лимит энергии: %d",
             #users, energy_limit))
 
     return users

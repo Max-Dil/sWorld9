@@ -42,13 +42,20 @@ local load_message = function (conversation_id, message_id)
     end
 end
 
-local edit = function (user_id, conversation_id, message_id, body)
+local edit = function (user_id, conversation_id, message_id, body, ip)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 or type(conversation_id) ~= "number" or conversation_id % 1 ~= 0
         or type(message_id) ~= "number" or message_id % 1 ~= 0 then
         logs:write("warning", string.format(
             "[services/ai/edit.lua] Некорректные id. user_id: %s, conversation_id: %s, message_id: %s",
                 tostring(user_id), tostring(conversation_id), tostring(message_id)))
         return nil, "ai.edit_failed"
+    end
+
+    if type(ip) ~= "string" or ip == "" then
+        logs:write("warning", string.format(
+            "[services/ai/edit.lua] Некорректный ip. user_id: %d, ip: %s",
+                user_id, tostring(ip)))
+        ip = nil
     end
 
     if type(body) ~= "string" or body == "" then
@@ -150,7 +157,7 @@ local edit = function (user_id, conversation_id, message_id, body)
         }
     })
 
-    local started, gen_err = generate.run(user_id, conversation_id, ai_row.model_id, message_id)
+    local started, gen_err = generate.run(user_id, conversation_id, ai_row.model_id, message_id, ip)
 
     if not started then
         logs:write("error", string.format(

@@ -298,6 +298,15 @@ local migration = function (sqlite)
     ]])
 
     run([[
+        CREATE TABLE IF NOT EXISTS ai_usage_ip (
+            ip    TEXT    NOT NULL,
+            day   INTEGER NOT NULL,
+            bytes INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (ip, day)
+        );
+    ]])
+
+    run([[
         CREATE TABLE IF NOT EXISTS user_quest_state (
             user_id    INTEGER PRIMARY KEY NOT NULL,
             daily_day  INTEGER NOT NULL DEFAULT 0,

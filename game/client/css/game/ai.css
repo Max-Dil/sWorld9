@@ -127,6 +127,31 @@
     background: rgba(255, 255, 255, 0.07);
 }
 
+.ai-info-row {
+    text-align: center;
+    font-weight: 700;
+    color: var(--text-muted);
+}
+
+.ai-info {
+    margin-bottom: 8px;
+    padding: 10px 12px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: var(--r-sm);
+}
+
+.ai-info-line {
+    margin: 0 0 6px;
+    font-size: 11px;
+    line-height: 1.45;
+    color: var(--text-muted);
+}
+
+.ai-info-line:last-child {
+    margin-bottom: 0;
+}
+
 .ai-model-row-active {
     border-color: rgba(124, 196, 255, 0.45);
 }

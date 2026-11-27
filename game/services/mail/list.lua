@@ -1,6 +1,7 @@
 -- game/services/mail/list.lua
 local logs = require("luhtp.logs")
 local sqlite = require("db.sqlite.sqlite")
+local utf8 = require("libs.utf8")
 
 local list = function (user_id, page, limit)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 then
@@ -194,7 +195,7 @@ local list = function (user_id, page, limit)
             local last_body = row.last_body
 
             if type(last_body) == "string" and #last_body > 80 then
-                last_body = last_body:sub(1, 80) .. "…"
+                last_body = utf8.cut(last_body, 80) .. "…"
             end
 
             n_chats = n_chats + 1

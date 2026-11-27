@@ -82,6 +82,33 @@ function formatNumber(value) {
     return String(value);
 }
 
+function limitText(value) {
+    return typeof value === 'number' && Number.isFinite(value) ? formatNumber(value) : '—';
+}
+
+function buildAiInfo() {
+    const limit = aiStates && aiStates.limit ? aiStates.limit : {};
+    const wrap = el('div', 'ai-info');
+    const lines = [
+        t('ai.info_how'),
+        t('ai.info_limits', {
+            daily: limitText(limit.daily),
+            premium: limitText(limit.daily_premium),
+            ip: limitText(limit.daily_ip)
+        }),
+        t('ai.info_context', {
+            context: limitText(limit.context),
+            message: limitText(limit.max_message)
+        }),
+        t('ai.info_data'),
+        t('ai.info_advisor')
+    ];
+    for (let i = 0; i < lines.length; i++) {
+        wrap.appendChild(el('p', 'ai-info-line', lines[i]));
+    }
+    return wrap;
+}
+
 function modelPriceLine(modelId) {
     const price = priceMap()[modelId];
     if (!price) return '';
@@ -128,6 +155,15 @@ export function openModelPicker(ctrl, listScreen, showScreen, currentModelId, on
     ensurePickerScreen(ctrl);
     pickerListEl.replaceChildren();
     const frag = document.createDocumentFragment();
+    const infoBtn = el('button', 'ai-model-row ai-info-row', t('ai.info_btn'));
+    infoBtn.type = 'button';
+    const infoBlock = buildAiInfo();
+    infoBlock.hidden = true;
+    infoBtn.addEventListener('click', () => {
+        infoBlock.hidden = !infoBlock.hidden;
+    });
+    frag.appendChild(infoBtn);
+    frag.appendChild(infoBlock);
     const ids = modelIdList();
     if (ids.length === 0) {
         frag.appendChild(el('p', 'mail-empty', t('ai.no_models')));

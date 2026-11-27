@@ -31,7 +31,7 @@ local edit = function (result, data, ws)
         return
     end
 
-    local response, err = mail_edit(user_id, message_id, body)
+    local response, err = mail_edit(user_id, message_id, body, ws.host)
 
     if not response then
         logs:write("warning", string.format(

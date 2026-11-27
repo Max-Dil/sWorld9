@@ -32,6 +32,7 @@ var BIG_ZERO = HAS_BIG ? BigInt(0) : 0;
 
 var textEncoder = new TextEncoder();
 var textDecoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+var textDecoderLoose = new TextDecoder('utf-8');
 
 function eof() { return new Error('luaser: unexpected end of data'); }
 
@@ -268,7 +269,7 @@ function create(options) {
 
     function slowStr(start, n) {
         try { return textDecoder.decode(u8.subarray(start, start + n)); }
-        catch (e) { return u8.slice(start, start + n); }
+        catch (e) { return textDecoderLoose.decode(u8.subarray(start, start + n)); }
     }
 
     function readStr(n) {
