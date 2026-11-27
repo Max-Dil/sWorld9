@@ -1,6 +1,24 @@
 -- game/db/sqlite/utils/migration.lua
 local logs = require("luhtp.logs")
 
+local has_column = function (sqlite, table_name, column)
+    local stmt = sqlite:prepare("PRAGMA table_info(" .. table_name .. ")")
+
+    if not stmt then
+        return false
+    end
+
+    local found = false
+
+    for row in stmt:nrows() do
+        if row.name == column then
+            found = true
+        end
+    end
+
+    return found
+end
+
 local migration = function (sqlite)
     local run = function (sql)
         local res, err = sqlite:execute(sql)
@@ -346,6 +364,45 @@ local migration = function (sqlite)
             PRIMARY KEY (user_id, quest_key)
         );
     ]])
+
+    if not has_column(sqlite, "users", "is_bot") then
+        run("ALTER TABLE users ADD COLUMN is_bot INTEGER NOT NULL DEFAULT 0;")
+    end
+
+    run([[
+        CREATE TABLE IF NOT EXISTS bots (
+            id             INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id        INTEGER NOT NULL UNIQUE,
+            enabled        INTEGER NOT NULL DEFAULT 1,
+            model_slug     TEXT NOT NULL,
+            model_provider TEXT,
+            thinking       TEXT NOT NULL DEFAULT '',
+            notes          TEXT NOT NULL DEFAULT '',
+            last_turn      TEXT,
+            last_tick_at   INTEGER,
+            last_status    TEXT,
+            last_error     TEXT,
+            chat_seen_id   INTEGER NOT NULL DEFAULT 0,
+            created_at     INTEGER NOT NULL
+        );
+    ]])
+
+    if not has_column(sqlite, "bots", "thinking") then
+        run("ALTER TABLE bots ADD COLUMN thinking TEXT NOT NULL DEFAULT '';")
+    end
+
+    run([[
+        CREATE TABLE IF NOT EXISTS bot_logs (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            bot_id     INTEGER NOT NULL,
+            tick_at    INTEGER NOT NULL,
+            stage      INTEGER NOT NULL,
+            level      TEXT NOT NULL,
+            text       TEXT NOT NULL,
+            created_at INTEGER NOT NULL
+        );
+    ]])
+    run("CREATE INDEX IF NOT EXISTS idx_bot_logs_bot ON bot_logs (bot_id, id);")
 
     return true
 end

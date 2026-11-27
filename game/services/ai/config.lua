@@ -77,8 +77,28 @@ local get = function (name)
     return list[name]
 end
 
+local all = function ()
+    if next(list) == nil then
+        list = build()
+    end
+
+    return list
+end
+
+local first = function ()
+    local providers = all()
+
+    if providers[1] then
+        return providers[1].name
+    end
+
+    return nil
+end
+
 local exports = {}
 
 exports.get = get
+exports.all = all
+exports.first = first
 
 return exports

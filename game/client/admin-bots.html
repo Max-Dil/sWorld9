@@ -1,0 +1,189 @@
+<!-- client/admin-bots.html -->
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-i18n="admin.bots.title">sWorld - AI-боты</title>
+    <link rel="icon" type="image/x-icon" href="res/images/favicon.ico">
+    <link rel="stylesheet" href="css/fonts.css">
+    <link rel="stylesheet" href="css/pages/admin.css">
+    <link rel="stylesheet" href="css/pages/admin-bots.css">
+    <link rel="stylesheet" href="css/game/notifications.css">
+</head>
+
+<body>
+    <aside class="sidebar">
+        <div class="brand">
+            <span class="brand-name">SWORLD</span>
+            <span class="brand-badge" data-i18n="admin.panel">ADMIN</span>
+        </div>
+
+        <nav class="nav">
+            <a class="nav-item" href="admin.html">
+                <span data-i18n="admin.nav_users">Активные пользователи</span>
+            </a>
+            <a class="nav-item active" href="admin-bots.html">
+                <span data-i18n="admin.bots.nav">AI-боты</span>
+                <span id="navBotsCount" class="nav-count">0</span>
+            </a>
+            <a class="nav-item" href="admin-lua.html">
+                <span data-i18n="admin.nav_lua">Lua-скрипты</span>
+            </a>
+            <a class="nav-item" href="admin-sql.html">
+                <span data-i18n="admin.nav_sql">SQL-скрипты</span>
+            </a>
+            <a class="nav-item" href="game.html">
+                <span data-i18n="admin.nav_game">Перейти к игре</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <p data-i18n="admin.service">game сервис</p>
+            <p><span data-i18n="admin.logged_as">вы вошли как</span> <span id="adminName">—</span></p>
+            <p data-i18n="admin.log_note">все действия пишутся в admin.log</p>
+        </div>
+    </aside>
+
+    <main class="admin-main">
+        <div class="page-head">
+            <div class="page-head-text">
+                <h1 data-i18n="admin.bots.title">AI-боты</h1>
+                <p class="page-sub"><span data-i18n="admin.bots.total_label">Всего ботов:</span> <span
+                        id="botsTotal">0</span></p>
+            </div>
+            <div class="head-actions">
+                <input id="searchInput" class="search-input" type="text"
+                    data-i18n-placeholder="admin.bots.search_placeholder" placeholder="имя или bot_id"
+                    autocomplete="off" spellcheck="false">
+                <button id="refreshBtn" class="btn" type="button" data-i18n="admin.refresh">Обновить</button>
+                <button id="createBtn" class="btn accent" type="button" data-i18n="admin.bots.create">Создать
+                    бота</button>
+            </div>
+        </div>
+
+        <div class="content-grid">
+            <section class="table-card">
+                <table>
+                    <thead>
+                        <tr>
+                            <th data-i18n="admin.bots.th_name">Имя</th>
+                            <th data-i18n="admin.bots.th_model">Модель</th>
+                            <th data-i18n="admin.bots.th_status">Статус</th>
+                            <th data-i18n="admin.bots.th_energy">Энергия</th>
+                            <th data-i18n="admin.bots.th_money">Монеты</th>
+                            <th data-i18n="admin.bots.th_cells">Клетки</th>
+                            <th data-i18n="admin.bots.th_last_tick">Тик</th>
+                        </tr>
+                    </thead>
+                    <tbody id="botsTable"></tbody>
+                </table>
+            </section>
+
+            <aside class="editor-panel" id="editorPanel">
+                <p class="panel-label" data-i18n="admin.bots.selected">Выбран бот</p>
+                <h2 id="editorName" class="editor-name">—</h2>
+                <p id="editorMeta" class="editor-meta">—</p>
+
+                <div id="editorForm">
+                    <p class="panel-label" data-i18n="admin.bots.field_name">Имя бота</p>
+                    <input id="fieldName" class="field-input" type="text" maxlength="24" spellcheck="false">
+
+                    <p class="panel-label" data-i18n="admin.bots.field_model">Модель</p>
+                    <select id="fieldModel" class="field-input">
+                        <option value="" data-i18n="admin.bots.model_custom">своя модель</option>
+                    </select>
+
+                    <p class="panel-label" data-i18n="admin.bots.field_model_slug">Модель (slug)</p>
+                    <input id="fieldModelSlug" class="field-input" type="text" maxlength="128" spellcheck="false">
+
+                    <p class="panel-label" data-i18n="admin.bots.field_provider">Провайдер (.env)</p>
+                    <select id="fieldProvider" class="field-input">
+                        <option value="" data-i18n="admin.bots.provider_auto">авто</option>
+                    </select>
+
+                    <p class="panel-label" data-i18n="admin.bots.field_thinking">Режим мышления</p>
+                    <select id="fieldThinking" class="field-input">
+                        <option value="" data-i18n="admin.bots.thinking_default">по умолчанию</option>
+                        <option value="low" data-i18n="admin.bots.thinking_low">низкий</option>
+                        <option value="medium" data-i18n="admin.bots.thinking_medium">средний</option>
+                        <option value="high" data-i18n="admin.bots.thinking_high">высокий</option>
+                    </select>
+
+                    <p class="panel-label" data-i18n="admin.bots.field_notes">Подсказки и заметки (бот увидит на
+                        следующем тике)</p>
+                    <textarea id="fieldNotes" class="notify-text" maxlength="4000"></textarea>
+
+                    <label class="incognito-toggle">
+                        <span class="toggle-text" data-i18n="admin.bots.enabled">Бот включён</span>
+                        <input id="fieldEnabled" type="checkbox" checked>
+                        <span class="toggle-switch" aria-hidden="true"></span>
+                    </label>
+
+                    <div class="divider"></div>
+
+                    <div class="editor-actions">
+                        <button id="saveBtn" class="btn action-btn accent" type="button"
+                            data-i18n="admin.bots.save">Сохранить</button>
+                        <button id="runBtn" class="btn action-btn" type="button"
+                            data-i18n="admin.bots.run_now">Запустить сейчас</button>
+                        <button id="deleteBtn" class="btn action-btn danger" type="button"
+                            data-i18n="admin.bots.delete">Удалить</button>
+                    </div>
+                </div>
+
+                <div id="createForm" class="hidden">
+                    <p class="panel-label" data-i18n="admin.bots.field_name">Имя бота</p>
+                    <input id="createName" class="field-input" type="text" maxlength="24" spellcheck="false">
+
+                    <p class="panel-label" data-i18n="admin.bots.field_model">Модель</p>
+                    <select id="createModel" class="field-input">
+                        <option value="" data-i18n="admin.bots.model_custom">своя модель</option>
+                    </select>
+
+                    <p class="panel-label" data-i18n="admin.bots.field_model_slug">Модель (slug)</p>
+                    <input id="createModelSlug" class="field-input" type="text" maxlength="128" spellcheck="false">
+
+                    <p class="panel-label" data-i18n="admin.bots.field_provider">Провайдер (.env)</p>
+                    <select id="createProvider" class="field-input">
+                        <option value="" data-i18n="admin.bots.provider_auto">авто</option>
+                    </select>
+
+                    <p class="panel-label" data-i18n="admin.bots.field_thinking">Режим мышления</p>
+                    <select id="createThinking" class="field-input">
+                        <option value="" data-i18n="admin.bots.thinking_default">по умолчанию</option>
+                        <option value="low" data-i18n="admin.bots.thinking_low">низкий</option>
+                        <option value="medium" data-i18n="admin.bots.thinking_medium">средний</option>
+                        <option value="high" data-i18n="admin.bots.thinking_high">высокий</option>
+                    </select>
+
+                    <p class="panel-label" data-i18n="admin.bots.field_notes">Подсказки и заметки</p>
+                    <textarea id="createNotes" class="notify-text" maxlength="4000"></textarea>
+
+                    <div class="editor-actions">
+                        <button id="createSubmitBtn" class="btn action-btn accent" type="button"
+                            data-i18n="admin.bots.create">Создать бота</button>
+                        <button id="createCancelBtn" class="btn action-btn" type="button"
+                            data-i18n="admin.bots.cancel">Отмена</button>
+                    </div>
+                </div>
+
+                <div class="divider"></div>
+
+                <p class="panel-label"><span data-i18n="admin.bots.logs">Логи бота</span> <span id="logsMeta"
+                        class="logs-meta"></span></p>
+                <div id="logsList" class="logs-list"></div>
+                <button id="logsMoreBtn" class="btn logs-more hidden" type="button"
+                    data-i18n="admin.bots.logs_more">Показать ещё</button>
+            </aside>
+        </div>
+    </main>
+
+    <script src="js/i18n/locales/ru.js"></script>
+    <script src="js/i18n/locales/en.js"></script>
+    <script src="js/i18n/i18n.js"></script>
+    <script src="js/pages/admin-bots.js" type="module"></script>
+</body>
+
+</html>

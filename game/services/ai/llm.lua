@@ -7,6 +7,9 @@ local states_limit = require("states.ai.limit")
 
 local req_counter = 0
 
+local thinking_valid = { low = true, medium = true, high = true }
+local thinking_budgets = { low = 2048, medium = 8192, high = 16384 }
+
 local next_req_id = function ()
     req_counter = req_counter + 1
     return tostring(os.time()) .. "_" .. tostring(req_counter)
@@ -33,7 +36,7 @@ local auth_headers = function (parser, key)
     return { Authorization = "Bearer " .. key }
 end
 
-local build_body = function (provider, model_slug, system, messages)
+local build_body = function (provider, model_slug, system, messages, thinking)
     local max_tokens = states_limit.max_tokens
 
     if type(provider.max_tokens) == "number" and provider.max_tokens > 0 then
@@ -49,6 +52,16 @@ local build_body = function (provider, model_slug, system, messages)
     if provider.parser == "anthropic" then
         body.system = system
         body.messages = messages
+
+        local budget = thinking_budgets[thinking]
+
+        if budget then
+            body.thinking = { type = "enabled", budget_tokens = budget }
+
+            if max_tokens <= budget then
+                body.max_tokens = budget + 4096
+            end
+        end
     else
         local with_system = {}
         with_system[1] = { role = "system", content = system }
@@ -58,6 +71,10 @@ local build_body = function (provider, model_slug, system, messages)
         end
 
         body.messages = with_system
+
+        if thinking_valid[thinking] then
+            body.reasoning_effort = thinking
+        end
     end
 
     if type(provider.extra) == "table" then
@@ -78,7 +95,7 @@ local build_body = function (provider, model_slug, system, messages)
     return encoded
 end
 
-local start = function (provider, model_slug, system, messages)
+local start = function (provider, model_slug, system, messages, thinking)
     if type(provider) ~= "table" or type(provider.url) ~= "string" or provider.url == ""
         or type(provider.key) ~= "string" then
         logs:write("warning",
@@ -98,7 +115,7 @@ local start = function (provider, model_slug, system, messages)
         return nil, "ai.request_failed"
     end
 
-    local body_json, body_err = build_body(provider, model_slug, system, messages)
+    local body_json, body_err = build_body(provider, model_slug, system, messages, thinking)
 
     if not body_json then
         return nil, body_err

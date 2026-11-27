@@ -6,10 +6,13 @@ local ADMIN_FILES = {
     ["/admin.html"] = true,
     ["/admin-lua.html"] = true,
     ["/admin-sql.html"] = true,
+    ["/admin-bots.html"] = true,
     ["/js/pages/admin.js"] = true,
     ["/js/pages/admin-lua.js"] = true,
     ["/js/pages/admin-sql.js"] = true,
-    ["/css/pages/admin.css"] = true
+    ["/js/pages/admin-bots.js"] = true,
+    ["/css/pages/admin.css"] = true,
+    ["/css/pages/admin-bots.css"] = true
 }
 
 local get_cookie_token = function (header)

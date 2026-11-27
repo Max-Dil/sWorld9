@@ -425,8 +425,9 @@ local run = function (user_id, conversation_id, model_id, after_message_id, ip)
 
     if not built or #built.messages == 0 then
         logs:write("warning", string.format(
-            "[services/ai/generate.lua] Пустой промт. user_id: %d, conversation_id: %d", user_id, conversation_id))
-        return nil, "ai.prompt_failed"
+            "[services/ai/generate.lua] Пустой промт. user_id: %d, conversation_id: %d, ошибка: %s",
+                user_id, conversation_id, tostring(build_err or "messages_empty")))
+        return nil, build_err or "ai.prompt_failed"
     end
 
     local req, start_err = llm.start(provider, model_info.model, built.system, built.messages)

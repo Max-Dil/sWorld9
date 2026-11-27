@@ -158,6 +158,13 @@ local buy = function (buyer_id, lot_id, amount)
             error(tx_error)
         end
 
+        local ok_buyer, buyer_err = user_set_key(buyer_id, user_fields.add[resource_id], { amount })
+
+        if not ok_buyer then
+            tx_error = buyer_err or "user.update_failed"
+            error(tx_error)
+        end
+
         local buy_key = "market_buy_" .. resource_name
 
         quest_progress.add(buyer_id, buy_key, amount)
@@ -176,8 +183,8 @@ local buy = function (buyer_id, lot_id, amount)
     end
 
     logs:write("info", string.format(
-        "[services/market/buy.lua] Покупка выполнена. buyer_id: %d, lot_id: %d, amount: %d, осталось: %d",
-            buyer_id, lot_id, amount, remaining))
+        "[services/market/buy.lua] Покупка выполнена. buyer_id: %d, lot_id: %d, ресурс: %s, количество: %d, осталось: %d",
+            buyer_id, lot_id, resource_id_type[resource_id] or tostring(resource_id), amount, remaining))
 
     return remaining
 end

@@ -1,0 +1,147 @@
+/* client/css/pages/admin-bots.css */
+.editor-panel {
+    background: var(--card-bg, #1a1d24);
+    border: 1px solid var(--border-color, #2a2e38);
+    border-radius: 10px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 300px;
+    max-width: 420px;
+}
+
+.editor-name {
+    margin: 0;
+    font-size: 20px;
+    color: var(--text-color, #e8eaed);
+}
+
+.editor-meta {
+    margin: 0 0 8px;
+    font-size: 12px;
+    color: var(--text-muted, #8b8f98);
+}
+
+.editor-form.locked {
+    opacity: 0.55;
+    pointer-events: none;
+}
+
+.field-input {
+    width: 100%;
+    box-sizing: border-box;
+    margin-bottom: 10px;
+    padding: 8px 10px;
+    border: 1px solid var(--border-color, #2a2e38);
+    border-radius: 8px;
+    background: var(--input-bg, #12141a);
+    color: var(--text-color, #e8eaed);
+    font-size: 13px;
+    font-family: inherit;
+}
+
+.field-input:focus {
+    outline: none;
+    border-color: var(--accent-color, #5b8cff);
+}
+
+select.field-input {
+    appearance: none;
+    cursor: pointer;
+}
+
+.editor-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.editor-actions .action-btn {
+    width: 100%;
+    margin: 0;
+}
+
+.hidden {
+    display: none !important;
+}
+
+.status-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    border: 1px solid var(--border-color, #2a2e38);
+    color: var(--text-muted, #8b8f98);
+    white-space: nowrap;
+}
+
+.status-badge.on {
+    color: #4caf7d;
+    border-color: #4caf7d;
+}
+
+.status-badge.off {
+    color: #c95c5c;
+    border-color: #c95c5c;
+}
+
+.status-badge.busy {
+    color: #d8a03c;
+    border-color: #d8a03c;
+}
+
+.logs-meta {
+    font-weight: normal;
+    font-size: 11px;
+    color: var(--text-muted, #8b8f98);
+}
+
+.logs-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 420px;
+    overflow-y: auto;
+    margin-bottom: 10px;
+}
+
+.log-entry {
+    border: 1px solid var(--border-color, #2a2e38);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 12px;
+    color: var(--text-color, #e8eaed);
+    word-break: break-word;
+    white-space: pre-wrap;
+}
+
+.log-entry .log-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--text-muted, #8b8f98);
+    margin-bottom: 4px;
+}
+
+.log-entry.level-error {
+    border-color: #c95c5c;
+}
+
+.log-entry.level-ai {
+    border-color: #5b8cff;
+}
+
+.logs-empty {
+    color: var(--text-muted, #8b8f98);
+    font-size: 12px;
+}
+
+.logs-more {
+    width: 100%;
+}
+
+.cell-col {
+    white-space: nowrap;
+}
