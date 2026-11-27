@@ -23,7 +23,8 @@ import { exitGame } from '/js/game/exit.js';
 import { cellInfo } from '/js/game/cell_info.js';
 import { updateStats, setMoveTimer } from '/js/game/update_stats.js';
 import { getPrice } from '/js/game/prices.js';
-import { openMail, onMailNew, refreshBadge } from '/js/game/mail.js';
+import { openMail, onMailNew, onMailEdited, onMailDeleted, onAiChunk, onAiDone, onAiTruncated, refreshBadge } from '/js/game/mail.js';
+import { initAiStates, setUserPremium } from '/js/game/ai.js';
 import { openLeaders, setLeadersServerId } from '/js/game/liders.js';
 import { openVassals } from '/js/game/vassals.js';
 import { openMarket } from '/js/game/market.js';
@@ -111,6 +112,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             }
             if (response.data) {
                 userData = response.data;
+                setUserPremium(userData.is_premium);
                 updateStats(userData, states);
             }
         });
@@ -119,6 +121,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     async function refreshUserData() {
         const response = await sendAsyncMessage("user_get_data");
         userData = response.data;
+        setUserPremium(userData.is_premium);
         updateStats(userData, states);
         return userData;
     }
@@ -870,6 +873,7 @@ document.addEventListener('DOMContentLoaded', async function () {
                 case "user_get_data":
                     if (data.data) {
                         userData = data.data;
+                        setUserPremium(userData.is_premium);
                         updateStats(userData, states);
                         break;
                     }
@@ -972,6 +976,26 @@ document.addEventListener('DOMContentLoaded', async function () {
 
                 case "mail_new":
                     onMailNew(data.data);
+                    break;
+
+                case "mail_edited":
+                    onMailEdited(data.data);
+                    break;
+
+                case "mail_deleted":
+                    onMailDeleted(data.data);
+                    break;
+
+                case "ai_chunk":
+                    onAiChunk(data.data);
+                    break;
+
+                case "ai_done":
+                    onAiDone(data.data);
+                    break;
+
+                case "ai_truncated":
+                    onAiTruncated(data.data);
                     break;
 
                 case "chat_message":
@@ -1930,6 +1954,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 
         updateStatus(i18n.t('game.loading_user'));
         userData = (await sendAsyncMessage("user_get_data")).data;
+        setUserPremium(userData && userData.is_premium);
         console.log(userData);
 
         updateStatus(i18n.t('game.loading_chat'));
@@ -1937,6 +1962,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 
         updateStatus(i18n.t('game.loading_game'));
         states = (await sendAsyncMessage("default_states")).data;
+        initAiStates(states.ai);
         console.log(states);
         updateStats(userData, states);
 

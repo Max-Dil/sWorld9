@@ -22,6 +22,13 @@ local states_unit_shell = require("states.unit.shell")
 local states_unit_stat = require("states.unit.stat")
 local states_unit_type_id = require("states.unit.type_id")
 
+local states_ai_id_type = require("states.ai.id_type")
+local states_ai_limit = require("states.ai.limit")
+local states_ai_models = require("states.ai.models")
+local states_ai_premium = require("states.ai.premium")
+local states_ai_price = require("states.ai.price")
+local states_ai_type_id = require("states.ai.type_id")
+
 local states_data = {
     build = {
         defend = states_build_defend,
@@ -48,6 +55,14 @@ local states_data = {
         shell = states_unit_shell,
         stat = states_unit_stat,
         type_id = states_unit_type_id,
+    },
+    ai = {
+        id_type = states_ai_id_type,
+        limit = states_ai_limit,
+        models = states_ai_models,
+        premium = states_ai_premium,
+        price = states_ai_price,
+        type_id = states_ai_type_id,
     },
 }
 

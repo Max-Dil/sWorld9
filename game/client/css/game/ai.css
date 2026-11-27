@@ -1,0 +1,324 @@
+/* client/css/game/ai.css */
+.mail-list-actions {
+    display: flex;
+    gap: 8px;
+    margin: 12px 16px 0;
+}
+
+.mail-list-actions .mail-compose-btn {
+    margin: 0;
+    flex: 1;
+    min-width: 0;
+}
+
+.mail-chat-toolbar {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin: 10px 16px 0;
+}
+
+.mail-chat-toolbar[hidden] {
+    display: none;
+}
+
+.ai-header {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.ai-header-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.ai-model-btn {
+    min-height: 32px;
+    padding: 0 10px;
+    background: var(--btn-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--r-sm);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background 150ms ease;
+}
+
+.ai-model-btn:hover {
+    background: var(--btn-hover);
+}
+
+.ai-header-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+}
+
+.ai-stat {
+    font-size: 10px;
+    color: var(--text-dim);
+}
+
+.ai-data-toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.ai-data-toggle input {
+    accent-color: #7cc4ff;
+    margin: 0;
+}
+
+.ai-data-toggle-text {
+    font-size: 10px;
+    color: var(--text-muted);
+}
+
+.mail-delete-btn {
+    flex: none;
+    min-height: 32px;
+    padding: 0 10px;
+    background: rgba(224, 106, 106, 0.12);
+    border: 1px solid rgba(224, 106, 106, 0.35);
+    border-radius: var(--r-sm);
+    color: #e8b0b0;
+    font-family: inherit;
+    font-size: 11px;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background 150ms ease;
+}
+
+.mail-delete-btn:hover {
+    background: rgba(224, 106, 106, 0.22);
+}
+
+.ai-model-list {
+    padding-top: 0;
+}
+
+.ai-model-row {
+    display: block;
+    width: 100%;
+    padding: 12px;
+    margin-bottom: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: var(--r-sm);
+    color: inherit;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background 150ms ease;
+}
+
+.ai-model-row:hover {
+    background: rgba(255, 255, 255, 0.07);
+}
+
+.ai-model-row-active {
+    border-color: rgba(124, 196, 255, 0.45);
+}
+
+.ai-model-row-locked {
+    opacity: 0.55;
+}
+
+.ai-model-name-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.ai-model-name {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.ai-premium-badge {
+    flex: none;
+    padding: 1px 6px;
+    border-radius: 8px;
+    border: 1px solid rgba(233, 196, 106, 0.5);
+    background: rgba(233, 196, 106, 0.12);
+    color: #e9c46a;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+}
+
+.ai-model-price {
+    margin-top: 4px;
+    font-size: 10px;
+    color: var(--text-dim);
+}
+
+.ai-msg-limit {
+    border-color: rgba(233, 196, 106, 0.4);
+}
+
+.ai-msg-cancelled {
+    margin-top: 4px;
+    font-size: 10px;
+    color: var(--text-dim);
+    font-style: italic;
+}
+
+.ai-msg-streaming .mail-msg-body {
+    color: #aee2ff;
+}
+
+.ai-typing {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    color: var(--text-dim);
+}
+
+.ai-typing span:first-child {
+    margin-right: 3px;
+}
+
+.ai-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #7cc4ff;
+    animation: ai-blink 1.2s infinite;
+}
+
+.ai-typing .ai-dot:nth-child(3) {
+    animation-delay: 0.2s;
+}
+
+.ai-typing .ai-dot:nth-child(4) {
+    animation-delay: 0.4s;
+}
+
+@keyframes ai-blink {
+    0%, 80%, 100% {
+        opacity: 0.2;
+    }
+    40% {
+        opacity: 1;
+    }
+}
+
+.mail-msg-edit-btn {
+    display: block;
+    min-width: 24px;
+    height: 22px;
+    margin-top: 6px;
+    margin-left: auto;
+    padding: 0 6px;
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: var(--r-sm);
+    color: var(--text-dim);
+    font-size: 11px;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background 150ms ease;
+}
+
+.mail-msg-edit-btn:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text);
+}
+
+.mail-msg-edited {
+    margin-top: 4px;
+    font-size: 10px;
+    color: var(--text-dim);
+    font-style: italic;
+}
+
+.mail-edit-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.mail-edit-textarea {
+    min-height: 70px;
+    flex: none;
+    margin: 0;
+    width: 100%;
+}
+
+.mail-edit-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.mail-edit-save {
+    flex: none;
+    min-height: 32px;
+    padding: 0 14px;
+    background: rgba(124, 196, 255, 0.15);
+    border: 1px solid rgba(124, 196, 255, 0.35);
+    border-radius: var(--r-sm);
+    color: #dceeff;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.mail-edit-save:hover {
+    background: rgba(124, 196, 255, 0.25);
+}
+
+.mail-edit-cancel {
+    flex: none;
+    min-height: 32px;
+    padding: 0 14px;
+    background: var(--btn-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--r-sm);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 11px;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.mail-edit-cancel:hover {
+    background: var(--btn-hover);
+}
+
+.mail-send-btn-cancel {
+    background: rgba(224, 106, 106, 0.15);
+    border-color: rgba(224, 106, 106, 0.4);
+    color: #ffdcdc;
+}
+
+.mail-send-btn-cancel:hover {
+    background: rgba(224, 106, 106, 0.25);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ai-model-btn,
+    .mail-delete-btn,
+    .ai-model-row,
+    .mail-msg-edit-btn,
+    .mail-edit-save,
+    .mail-edit-cancel,
+    .ai-dot {
+        transition: none;
+        animation: none;
+    }
+}

@@ -75,6 +75,10 @@ local list = function (user_id, page, limit)
             return nil, "Администрация"
         end
 
+        if kind == "ai" then
+            return nil, nil
+        end
+
         if kind == "clan" then
             local cstmt, cerr = sqlite:prepare([[
                 SELECT name
@@ -143,6 +147,29 @@ local list = function (user_id, page, limit)
                 peer_name = nil
             end
 
+            local model_id = nil
+
+            if kind == "ai" then
+                local astmt, aerr = sqlite:prepare([[
+                    SELECT model_id
+                    FROM ai_conversations
+                    WHERE conversation_id = ? AND user_id = ?
+                    LIMIT 1
+                ]])
+
+                if not astmt then
+                    logs:write("error", string.format(
+                        "[services/mail/list.lua] Не удалось подготовить запрос ИИ-диалога. ошибка: %s",
+                            tostring(aerr or sqlite:errmsg())))
+                else
+                    astmt:bind_values(conversation_id, user_id)
+
+                    if astmt:step() == sqlite.ROW then
+                        model_id = astmt:get_value(0)
+                    end
+                end
+            end
+
             local clan_member = false
 
             if kind == "clan" then
@@ -176,6 +203,7 @@ local list = function (user_id, page, limit)
                 kind = kind,
                 peer_id = peer_id,
                 peer_name = peer_name,
+                model_id = model_id,
                 clan_member = clan_member,
                 last_kind = row.last_kind,
                 last_subject = row.last_subject,

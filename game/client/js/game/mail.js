@@ -3,11 +3,22 @@ import { sendAsyncMessage } from '/js/game/websockets.js';
 import { showNotification } from '/js/game/notifications.js';
 import { createPanel, el, svgEl, t } from '/js/game/panels.js';
 import { playSfx, playStinger } from '/js/game/audio.js';
+import { dialogs } from '/js/game/dialogs.js';
+import {
+    getModelName,
+    contextLimit,
+    openModelPicker,
+    isPickerVisible,
+    pickerBack,
+    buildAiHeader,
+    resetPicker
+} from '/js/game/ai.js';
 
 const SEND_COOLDOWN_MS = 3000;
 const PAGE_LIMIT = 100;
 const BOTTOM_GAP = 120;
 const DAY_MS = 86400000;
+const AI_MAX_MESSAGE = 4000;
 
 let ctrl = null;
 let listScreen = null;
@@ -36,6 +47,12 @@ let totalPages = 1;
 let loadingEarlier = false;
 let lastDay = null;
 let msgIds = new Set();
+let msgNodes = new Map();
+let toolbar = null;
+let aiHeader = null;
+let stream = null;
+let activeAi = null;
+let editingMsg = null;
 let myId = null;
 let myIdRequest = null;
 let unreadTotal = 0;
@@ -62,7 +79,7 @@ function playChatSound(kind) {
     if (kind === 'attack') playStinger('stg_battle_hit');
     else if (kind === 'revolt') playStinger('stg_revolt');
     else if (kind === 'pact') playStinger('stg_claim');
-    else if (kind === 'clan') playSfx('sfx_msg_in');
+    else if (kind === 'clan' || kind === 'ai') playSfx('sfx_msg_in');
 }
 
 function updateClanInput() {
@@ -109,10 +126,15 @@ function renderList(data) {
         const row = el('button', 'mail-chat-row');
         row.type = 'button';
 
+        const chatName = chat.kind === 'system'
+            ? t('mail.system_name')
+            : chat.kind === 'ai'
+                ? 'AI · ' + getModelName(chat.model_id)
+                : (chat.peer_name || t('mail.unknown'));
+
         const head = el('div', 'mail-chat-head');
         const nameRow = el('div', 'mail-chat-name-row');
-        nameRow.appendChild(el('span', 'mail-chat-name',
-            chat.kind === 'system' ? t('mail.system_name') : (chat.peer_name || t('mail.unknown'))));
+        nameRow.appendChild(el('span', 'mail-chat-name', chatName));
         if (chat.kind === 'clan') nameRow.appendChild(el('span', 'mail-clan-badge', t('mail.clan_badge')));
         head.appendChild(nameRow);
         if (chat.unread > 0) head.appendChild(el('span', 'mail-unread', String(chat.unread)));
@@ -195,18 +217,66 @@ function handleMsgsScroll() {
     updateNewPill();
 }
 
+function registerMsgNode(msg, node, bodyEl) {
+    if (typeof msg.id !== 'number') return;
+    msgNodes.set(msg.id, { msg, node, bodyEl });
+}
+
+function parseMsgData(msg) {
+    if (!msg.data) return null;
+    try { return JSON.parse(msg.data); } catch (e) { return null; }
+}
+
+function editedMark(msg) {
+    const info = parseMsgData(msg);
+    return info && info.edited ? el('div', 'mail-msg-edited', t('mail.edited')) : null;
+}
+
+function buildEditButton(msg) {
+    const btn = el('button', 'mail-msg-edit-btn', '✎');
+    btn.type = 'button';
+    btn.setAttribute('aria-label', t('mail.edit'));
+    btn.addEventListener('click', () => startEdit(msg));
+    return btn;
+}
+
 function renderMessage(msg) {
     const wrap = el('div', 'mail-msg');
 
+    if (msg.kind === 'ai') {
+        const info = parseMsgData(msg);
+        const own = msg.sender_id != null && msg.sender_id === myId;
+        if (own) {
+            wrap.classList.add('mail-msg-own');
+        } else {
+            wrap.classList.add('mail-msg-other');
+            wrap.appendChild(el('div', 'mail-msg-sender', msg.from_name || 'AI'));
+            if (info && info.limit) wrap.classList.add('ai-msg-limit');
+        }
+        const bodyEl = el('div', 'mail-msg-body', info && info.limit ? t('ai.limit_reached') : (msg.body || ''));
+        wrap.appendChild(bodyEl);
+        if (own) wrap.appendChild(buildEditButton(msg));
+        if (info && info.cancelled) wrap.appendChild(el('div', 'ai-msg-cancelled', t('ai.cancelled_mark')));
+        wrap.appendChild(el('div', 'mail-msg-time', formatTime(msg.created_at)));
+        registerMsgNode(msg, wrap, bodyEl);
+        return wrap;
+    }
+
     if (msg.kind === 'clan') {
-        if (isOwnMessage(msg)) {
+        const bodyEl = el('div', 'mail-msg-body', msg.body || '');
+        const own = isOwnMessage(msg);
+        if (own) {
             wrap.classList.add('mail-msg-own');
         } else {
             wrap.classList.add('mail-msg-other');
             wrap.appendChild(el('div', 'mail-msg-sender', msg.from_name || t('mail.unknown')));
         }
-        wrap.appendChild(el('div', 'mail-msg-body', msg.body || ''));
+        wrap.appendChild(bodyEl);
+        if (own) wrap.appendChild(buildEditButton(msg));
+        const mark = editedMark(msg);
+        if (mark) wrap.appendChild(mark);
         wrap.appendChild(el('div', 'mail-msg-time', formatTime(msg.created_at)));
+        registerMsgNode(msg, wrap, bodyEl);
         return wrap;
     }
 
@@ -266,14 +336,20 @@ function renderMessage(msg) {
         return wrap;
     }
 
-    if (isOwnMessage(msg)) {
+    const bodyEl = el('div', 'mail-msg-body', msg.body || '');
+    const own = isOwnMessage(msg);
+    if (own) {
         wrap.classList.add('mail-msg-own');
     } else {
         wrap.classList.add('mail-msg-other');
         wrap.appendChild(el('div', 'mail-msg-sender', msg.from_name || t('mail.unknown')));
     }
-    wrap.appendChild(el('div', 'mail-msg-body', msg.body || ''));
+    wrap.appendChild(bodyEl);
+    if (own) wrap.appendChild(buildEditButton(msg));
+    const mark = editedMark(msg);
+    if (mark) wrap.appendChild(mark);
     wrap.appendChild(el('div', 'mail-msg-time', formatTime(msg.created_at)));
+    registerMsgNode(msg, wrap, bodyEl);
     return wrap;
 }
 
@@ -301,6 +377,7 @@ function appendMessageNode(msg) {
 function renderMessages(messages) {
     msgsEl.replaceChildren();
     msgIds = new Set();
+    msgNodes = new Map();
     lastDay = null;
     const frag = document.createDocumentFragment();
     for (let i = 0; i < messages.length; i++) {
@@ -392,6 +469,7 @@ async function loadEarlier() {
 }
 
 async function loadList() {
+    if (!listEl) return;
     try {
         const response = await sendAsyncMessage('mail_list', { page: 1, limit: 100 });
         renderList(response.data || { chats: [], unread_total: 0 });
@@ -423,16 +501,38 @@ async function openChat(chat) {
     if (myIdRequest) {
         try { await myIdRequest; } catch (e) { }
     }
-    ctrl.setTitle(chat.kind === 'system' ? t('mail.system_name') : (chat.peer_name || t('mail.unknown')));
+    if (editingMsg) cancelEdit();
+    if (chat.kind === 'ai') {
+        activeAi = {
+            model_id: chat.model_id,
+            include_userdata: chat.include_userdata !== false,
+            spent: typeof chat.spent === 'number' ? chat.spent : 0,
+            context_bytes: 0,
+            context_limit: typeof chat.context_limit === 'number' ? chat.context_limit : contextLimit(),
+            usage_bytes: 0,
+            usage_limit: 0
+        };
+        ctrl.setTitle(aiChatTitle(chat.model_id));
+    } else {
+        activeAi = null;
+        ctrl.setTitle(chat.kind === 'system' ? t('mail.system_name') : (chat.peer_name || t('mail.unknown')));
+    }
     playChatSound(chat.kind);
     showScreen(chatScreen);
     inputWrap.hidden = chat.kind === 'system';
+    inputEl.maxLength = chat.kind === 'ai' ? AI_MAX_MESSAGE : 1000;
     updateClanInput();
     chatPrice.hidden = true;
+    if (toolbar) {
+        toolbar.hidden = false;
+        if (aiHeader) aiHeader.root.hidden = activeKind !== 'ai';
+    }
     msgsEl.replaceChildren();
     msgIds = new Set();
+    msgNodes = new Map();
     lastDay = null;
     updateEarlierBtn();
+    updateSendButton();
     newBtn.hidden = true;
 
     try {
@@ -444,14 +544,26 @@ async function openChat(chat) {
         const data = response.data || {};
         activePeer = data.peer_id != null ? data.peer_id : activePeer;
         if (typeof data.clan_member === 'boolean') activeClanMember = data.clan_member;
+        if (activeAi && typeof data.model_id === 'number') {
+            activeAi.model_id = data.model_id;
+            if (typeof data.include_userdata === 'boolean') activeAi.include_userdata = data.include_userdata;
+            if (typeof data.spent === 'number') activeAi.spent = data.spent;
+            if (typeof data.context_bytes === 'number') activeAi.context_bytes = data.context_bytes;
+            if (typeof data.context_limit === 'number') activeAi.context_limit = data.context_limit;
+            if (typeof data.usage_bytes === 'number') activeAi.usage_bytes = data.usage_bytes;
+            if (typeof data.usage_limit === 'number') activeAi.usage_limit = data.usage_limit;
+            if (aiHeader) aiHeader.update(activeAi);
+            ctrl.setTitle(aiChatTitle(activeAi.model_id));
+        }
         totalPages = typeof data.pages === 'number' ? data.pages : 1;
         updateClanInput();
         updateEarlierBtn();
         renderMessages((data.messages || []).slice().reverse());
+        reattachStream();
         updateNewPill();
         sendAsyncMessage('mail_read', { conversation_id: chat.conversation_id }).catch(() => { });
         loadList();
-        if (!inputWrap.hidden) loadChatPrice(activePeer);
+        if (!inputWrap.hidden && activeKind !== 'ai') loadChatPrice(activePeer);
     } catch (err) {
         msgsEl.replaceChildren(el('p', 'mail-empty', t('mail.history_failed')));
     }
@@ -505,9 +617,259 @@ function isCooldownError(err) {
     return String(err?.message || '') === t('mail.cooldown');
 }
 
+function aiActiveModelName() {
+    return activeAi ? getModelName(activeAi.model_id) : 'AI';
+}
+
+function aiChatTitle(modelId) {
+    return 'AI · ' + getModelName(modelId);
+}
+
+function updateSendButton() {
+    if (!sendBtn) return;
+    if (stream && stream.conversation_id === activeConversation) {
+        sendBtn.textContent = t('ai.cancel');
+        sendBtn.classList.add('mail-send-btn-cancel');
+    } else {
+        sendBtn.textContent = t('mail.send');
+        sendBtn.classList.remove('mail-send-btn-cancel');
+    }
+}
+
+function removeMessagesAfter(messageId) {
+    for (const [id, entry] of msgNodes) {
+        if (id > messageId) {
+            entry.node.remove();
+            msgNodes.delete(id);
+            msgIds.delete(id);
+        }
+    }
+}
+
+function buildTypingBody() {
+    const bodyEl = el('div', 'mail-msg-body ai-typing');
+    bodyEl.appendChild(el('span', null, t('ai.working')));
+    bodyEl.appendChild(el('span', 'ai-dot'));
+    bodyEl.appendChild(el('span', 'ai-dot'));
+    bodyEl.appendChild(el('span', 'ai-dot'));
+    return bodyEl;
+}
+
+function startStream(requestId) {
+    if (!msgsEl || requestId == null) return;
+    stream = {
+        request_id: requestId,
+        conversation_id: activeConversation,
+        node: null,
+        bodyEl: null,
+        text: ''
+    };
+    const wrap = el('div', 'mail-msg mail-msg-other ai-msg-streaming');
+    wrap.appendChild(el('div', 'mail-msg-sender', aiActiveModelName()));
+    const bodyEl = buildTypingBody();
+    wrap.appendChild(bodyEl);
+    stream.node = wrap;
+    stream.bodyEl = bodyEl;
+    msgsEl.appendChild(wrap);
+    scrollToBottom();
+    updateSendButton();
+}
+
+function reattachStream() {
+    if (!stream || stream.conversation_id !== activeConversation || !msgsEl) return;
+    const wrap = el('div', 'mail-msg mail-msg-other ai-msg-streaming');
+    wrap.appendChild(el('div', 'mail-msg-sender', aiActiveModelName()));
+    const bodyEl = buildTypingBody();
+    wrap.appendChild(bodyEl);
+    stream.node = wrap;
+    stream.bodyEl = bodyEl;
+    msgsEl.appendChild(wrap);
+    scrollToBottom();
+}
+
+function cancelEdit() {
+    if (!editingMsg) return;
+    const entry = msgNodes.get(editingMsg.id);
+    if (entry) {
+        const fresh = renderMessage(entry.msg);
+        entry.node.replaceWith(fresh);
+    }
+    editingMsg = null;
+}
+
+function startEdit(msg) {
+    if (editingMsg) cancelEdit();
+    const entry = msgNodes.get(msg.id);
+    if (!entry) return;
+    editingMsg = { id: msg.id, node: entry.node };
+    const editor = el('div', 'mail-edit-wrap');
+    const textarea = el('textarea', 'mail-textarea mail-edit-textarea');
+    textarea.maxLength = activeKind === 'ai' ? AI_MAX_MESSAGE : 1000;
+    textarea.value = entry.bodyEl.textContent;
+    const actions = el('div', 'mail-edit-actions');
+    const saveBtn = el('button', 'mail-edit-save', t('mail.save'));
+    saveBtn.type = 'button';
+    const cancelBtn = el('button', 'mail-edit-cancel', t('mail.cancel'));
+    cancelBtn.type = 'button';
+    saveBtn.addEventListener('click', () => commitEdit(textarea.value));
+    cancelBtn.addEventListener('click', cancelEdit);
+    actions.appendChild(saveBtn);
+    actions.appendChild(cancelBtn);
+    editor.appendChild(textarea);
+    editor.appendChild(actions);
+    entry.node.replaceChildren(editor);
+    textarea.focus({ preventScroll: true });
+}
+
+async function commitEdit(text) {
+    if (!editingMsg) return;
+    const id = editingMsg.id;
+    const node = editingMsg.node;
+    editingMsg = null;
+    try {
+        const response = await sendAsyncMessage('mail_edit', { message_id: id, body: text });
+        const data = response.data || {};
+        const entry = msgNodes.get(id);
+        if (entry && entry.node === node) {
+            entry.msg.body = text;
+            if (activeKind !== 'ai') entry.msg.data = '{"edited":true}';
+            const fresh = renderMessage(entry.msg);
+            entry.node.replaceWith(fresh);
+        }
+        if (activeKind === 'ai') {
+            removeMessagesAfter(id);
+            if (typeof data === 'string') startStream(data);
+            if (data && data.error) showNotification(t('ai.error'), 'error');
+        }
+    } catch (err) {
+        showNotification(String(err?.message || t('mail.edit_failed')), 'error');
+        cancelEdit();
+    }
+}
+
+async function deleteActiveChat() {
+    if (!activeConversation) return;
+    const confirmed = await dialogs.confirm({
+        title: t('mail.delete_title'),
+        message: t('mail.delete_confirm'),
+        confirmText: t('mail.delete')
+    });
+    if (!confirmed || !activeConversation || !ctrl) return;
+    try {
+        await sendAsyncMessage('mail_delete', { conversation_id: activeConversation });
+        activeConversation = null;
+        activeKind = null;
+        activeAi = null;
+        ctrl.setTitle(t('mail.title'));
+        showScreen(listScreen);
+        loadList();
+        showNotification(t('mail.deleted'), 'success');
+    } catch (err) {
+        showNotification(String(err?.message || t('mail.delete_failed')), 'error');
+    }
+}
+
+async function toggleAiData(value) {
+    try {
+        await sendAsyncMessage('ai_settings', { conversation_id: activeConversation, include_userdata: value });
+        if (activeAi) activeAi.include_userdata = value;
+    } catch (err) {
+        showNotification(String(err?.message || t('ai.settings_failed')), 'error');
+        if (aiHeader && activeAi) aiHeader.update(activeAi);
+    }
+}
+
+function openAiModelPicker() {
+    openModelPicker(ctrl, listScreen, showScreen, activeAi ? activeAi.model_id : null, async (modelId) => {
+        try {
+            await sendAsyncMessage('ai_model', { conversation_id: activeConversation, model_id: modelId });
+            if (activeAi) activeAi.model_id = modelId;
+            if (aiHeader) aiHeader.update(activeAi);
+            ctrl.setTitle(aiChatTitle(modelId));
+            showScreen(chatScreen);
+            loadList();
+        } catch (err) {
+            showNotification(String(err?.message || t('ai.model_failed')), 'error');
+            showScreen(chatScreen);
+        }
+    });
+}
+
+async function createAiChat(modelId) {
+    try {
+        const response = await sendAsyncMessage('ai_create', { model_id: modelId });
+        const data = response.data || {};
+        pickerBack(listScreen, showScreen);
+        openChat({
+            conversation_id: data.conversation_id,
+            kind: 'ai',
+            model_id: data.model_id,
+            include_userdata: data.include_userdata,
+            spent: data.spent,
+            context_limit: data.context_limit
+        });
+        loadList();
+    } catch (err) {
+        showNotification(String(err?.message || t('ai.create_failed')), 'error');
+        pickerBack(listScreen, showScreen);
+    }
+}
+
 async function sendCurrent() {
+    if (activeKind === 'ai' && stream && stream.conversation_id === activeConversation) {
+        try {
+            await sendAsyncMessage('ai_cancel', { conversation_id: activeConversation });
+        } catch (err) {
+            showNotification(String(err?.message || t('ai.cancel_failed')), 'error');
+        }
+        if (stream && stream.node) stream.node.remove();
+        stream = null;
+        updateSendButton();
+        return;
+    }
     const body = inputEl.value.trim();
     if (!body || cooldownUntil > Date.now()) return;
+    if (activeKind === 'ai') {
+        if (body.length > AI_MAX_MESSAGE) {
+            showNotification(t('ai.body_too_long'), 'error');
+            return;
+        }
+        try {
+            const response = await sendAsyncMessage('ai_send', { conversation_id: activeConversation, message: body });
+            const data = response.data || {};
+            inputEl.value = '';
+            if (data === true) {
+                loadList();
+                return;
+            }
+            appendMessageNode({
+                id: data.message_id,
+                sender_id: myId,
+                from_name: null,
+                kind: 'ai',
+                subject: null,
+                body: body,
+                data: null,
+                created_at: typeof data.created_at === 'number' ? data.created_at : Math.floor(Date.now() / 1000)
+            });
+            scrollToBottom();
+            updateNewPill();
+            playSfx('sfx_msg_out');
+            loadList();
+            if (data.request_id != null) {
+                startStream(data.request_id);
+                if (aiHeader && activeAi && typeof data.context_bytes === 'number') {
+                    activeAi.context_bytes = data.context_bytes;
+                    aiHeader.update(activeAi);
+                }
+            } else if (data.error) {
+                showNotification(t('ai.error'), 'error');
+            }
+        } catch (err) {
+            showNotification(String(err?.message || t('ai.send_failed')), 'error');
+        }
+        return;
+    }
     if (activeKind === 'clan') {
         if (!activeClanMember) {
             showNotification(t('mail.clan_readonly'), 'error');
@@ -633,6 +995,10 @@ function showCompose() {
 }
 
 function goBack() {
+    if (isPickerVisible()) {
+        pickerBack(listScreen, showScreen);
+        return;
+    }
     if (!chatScreen.hidden) {
         ctrl.setTitle(t('mail.title'));
         showScreen(listScreen);
@@ -683,6 +1049,12 @@ function open() {
             loadingEarlier = false;
             lastDay = null;
             msgIds = new Set();
+            msgNodes = new Map();
+            toolbar = null;
+            aiHeader = null;
+            activeAi = null;
+            editingMsg = null;
+            resetPicker();
             ctrl = null;
             listScreen = null;
             chatScreen = null;
@@ -706,10 +1078,16 @@ function open() {
     const panel = ctrl.panel;
 
     listScreen = el('div', 'panel-screen mail-screen');
+    const actionsRow = el('div', 'mail-list-actions');
     const composeBtn = el('button', 'mail-compose-btn', t('mail.compose'));
     composeBtn.type = 'button';
     composeBtn.addEventListener('click', showCompose);
-    listScreen.appendChild(composeBtn);
+    const aiCreateBtn = el('button', 'mail-compose-btn mail-ai-btn', t('ai.create_chat'));
+    aiCreateBtn.type = 'button';
+    aiCreateBtn.addEventListener('click', () => openModelPicker(ctrl, listScreen, showScreen, null, createAiChat));
+    actionsRow.appendChild(composeBtn);
+    actionsRow.appendChild(aiCreateBtn);
+    listScreen.appendChild(actionsRow);
     listEl = el('div', 'mail-list');
     listScreen.appendChild(listEl);
 
@@ -719,6 +1097,19 @@ function open() {
     earlierBtn.hidden = true;
     earlierBtn.addEventListener('click', loadEarlier);
     chatScreen.appendChild(earlierBtn);
+    toolbar = el('div', 'mail-chat-toolbar');
+    toolbar.hidden = true;
+    aiHeader = buildAiHeader({
+        onModel: openAiModelPicker,
+        onToggleData: toggleAiData
+    });
+    aiHeader.root.hidden = true;
+    toolbar.appendChild(aiHeader.root);
+    const deleteBtn = el('button', 'mail-delete-btn', t('mail.delete'));
+    deleteBtn.type = 'button';
+    deleteBtn.addEventListener('click', deleteActiveChat);
+    toolbar.appendChild(deleteBtn);
+    chatScreen.appendChild(toolbar);
     msgsEl = el('div', 'mail-msgs');
     msgsEl.addEventListener('scroll', handleMsgsScroll, { passive: true });
     chatScreen.appendChild(msgsEl);
@@ -860,7 +1251,9 @@ export function onMailNew(push) {
         });
         if (wasNear) scrollToBottom();
         updateNewPill();
-        if (typeof push.sender_id === 'number' && push.sender_id !== myId) playChatSound(messageKind);
+        if ((typeof push.sender_id === 'number' && push.sender_id !== myId) || messageKind === 'ai') {
+            playChatSound(messageKind);
+        }
         sendAsyncMessage('mail_read', { conversation_id: conversationId }).catch(() => { });
         loadList();
         return;
@@ -880,6 +1273,95 @@ export function onMailNew(push) {
     playSfx('sfx_mail_new');
     unreadTotal = unreadTotal + 1;
     updateBadge();
+}
+
+export function onAiChunk(push) {
+    if (!push || push.request_id == null) return;
+    if (!stream || stream.request_id !== push.request_id) return;
+    if (typeof push.text !== 'string' || push.text.length === 0) return;
+    stream.text += push.text;
+    if (stream.bodyEl) {
+        stream.bodyEl.textContent = stream.text;
+        if (isNearBottom()) scrollToBottom();
+    }
+}
+
+export function onAiDone(push) {
+    if (!push || push.request_id == null) return;
+    if (!stream || stream.request_id !== push.request_id) {
+        if (push.after_message_id != null && activeConversation === push.conversation_id) {
+            removeMessagesAfter(push.after_message_id);
+        }
+        return;
+    }
+    const node = stream.node;
+    const text = typeof push.body === 'string' ? push.body : stream.text;
+    const finished = push.status === 'done' || push.status === 'cancelled';
+    if (node) node.remove();
+    stream = null;
+    updateSendButton();
+    if (push.after_message_id != null && activeConversation === push.conversation_id) {
+        removeMessagesAfter(push.after_message_id);
+    }
+    if (activeConversation === push.conversation_id && finished && typeof push.message_id === 'number' && text) {
+        appendMessageNode({
+            id: push.message_id,
+            sender_id: null,
+            from_name: push.model_id != null ? getModelName(push.model_id) : aiActiveModelName(),
+            kind: 'ai',
+            subject: null,
+            body: text,
+            data: JSON.stringify({ model_id: push.model_id, cancelled: push.status === 'cancelled' || undefined }),
+            created_at: typeof push.created_at === 'number' ? push.created_at : Math.floor(Date.now() / 1000)
+        });
+    } else if (push.status === 'error' && activeConversation === push.conversation_id) {
+        showNotification(t('ai.error'), 'error');
+    } else if (push.status === 'timeout' && activeConversation === push.conversation_id) {
+        showNotification(t('ai.error'), 'error');
+    }
+    if (msgsEl) {
+        scrollToBottom();
+        updateNewPill();
+    }
+    if (aiHeader && activeAi && typeof push.spent === 'number') {
+        activeAi.spent = push.spent;
+        if (typeof push.context_bytes === 'number') activeAi.context_bytes = push.context_bytes;
+        aiHeader.update(activeAi);
+    }
+    loadList();
+}
+
+export function onAiTruncated(push) {
+    if (!push || typeof push.after_message_id !== 'number') return;
+    if (activeConversation !== push.conversation_id) return;
+    if (editingMsg && editingMsg.id !== push.after_message_id) cancelEdit();
+    removeMessagesAfter(push.after_message_id);
+}
+
+export function onMailEdited(push) {
+    if (!push || typeof push.message_id !== 'number') return;
+    if (activeConversation !== push.conversation_id) return;
+    const entry = msgNodes.get(push.message_id);
+    if (!entry) return;
+    entry.msg.body = typeof push.body === 'string' ? push.body : entry.msg.body;
+    if (!entry.msg.data || String(entry.msg.data).indexOf('edited') === -1) entry.msg.data = '{"edited":true}';
+    const fresh = renderMessage(entry.msg);
+    entry.node.replaceWith(fresh);
+}
+
+export function onMailDeleted(push) {
+    if (!push || typeof push.conversation_id !== 'number') return;
+    if (activeConversation === push.conversation_id) {
+        activeConversation = null;
+        activeKind = null;
+        activeAi = null;
+        if (ctrl) {
+            ctrl.setTitle(t('mail.title'));
+            showScreen(listScreen);
+        }
+    }
+    if (ctrl) loadList();
+    else refreshBadge();
 }
 
 export async function refreshBadge() {

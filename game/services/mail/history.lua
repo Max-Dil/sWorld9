@@ -2,6 +2,11 @@
 local logs = require("luhtp.logs")
 local sqlite = require("db.sqlite.sqlite")
 local conversations = require("services.mail.conversations")
+local user_get_key = require("services.user.get_key")
+local ai_prompt = require("services.ai.prompt")
+local ai_userdata = require("services.ai.userdata")
+local ai_usage = require("services.ai.usage")
+local states_ai_limit = require("states.ai.limit")
 
 local get_conversation_meta = function (conversation_id)
     local stmt, err = sqlite:prepare([[
@@ -103,6 +108,55 @@ local history = function (user_id, conversation_id, page, limit)
 
     local peer_id = get_peer(conversation_id, kind, user_id)
 
+    local ai_meta = nil
+
+    if kind == "ai" then
+        local astmt, aerr = sqlite:prepare([[
+            SELECT model_id, include_userdata, spent
+            FROM ai_conversations
+            WHERE conversation_id = ? AND user_id = ?
+            LIMIT 1
+        ]])
+
+        if not astmt then
+            logs:write("error", string.format(
+                "[services/mail/history.lua] Не удалось подготовить запрос ИИ-диалога. conversation_id: %d, ошибка: %s",
+                    conversation_id, tostring(aerr or sqlite:errmsg())))
+        else
+            astmt:bind_values(conversation_id, user_id)
+
+            if astmt:step() == sqlite.ROW then
+                ai_meta = {
+                    model_id = astmt:get_value(0),
+                    include_userdata = astmt:get_value(1) == 1,
+                    spent = astmt:get_value(2)
+                }
+            end
+        end
+
+        if ai_meta then
+            ai_meta.context_limit = states_ai_limit.context
+
+            local snapshot = ai_userdata.snapshot(user_id)
+
+            if snapshot then
+                local built = ai_prompt.build(conversation_id, user_id, ai_meta.include_userdata, snapshot)
+
+                if built then
+                    ai_meta.context_bytes = built.bytes
+                end
+            end
+
+            local usage_row = ai_usage.get(user_id)
+
+            if usage_row then
+                local is_premium = user_get_key(user_id, "is_premium") == 1
+                ai_meta.usage_bytes = usage_row.bytes
+                ai_meta.usage_limit = ai_usage.limit_for(is_premium)
+            end
+        end
+    end
+
     local clan_member = false
 
     if kind == "clan" then
@@ -172,16 +226,7 @@ local history = function (user_id, conversation_id, page, limit)
 
     for row in stmt:nrows() do
         n_msgs = n_msgs + 1
-        msgs[n_msgs] = {
-            id = row.id,
-            sender_id = row.sender_id,
-            from_name = row.from_name,
-            kind = row.kind,
-            subject = row.subject,
-            body = row.body,
-            data = row.data,
-            created_at = row.created_at
-        }
+        msgs[n_msgs] = row
     end
 
     local res, uerr = sqlite:execute([[
@@ -201,7 +246,14 @@ local history = function (user_id, conversation_id, page, limit)
         peer_id = peer_id,
         pages = pages,
         page = page,
-        messages = msgs
+        messages = msgs,
+        model_id = ai_meta and ai_meta.model_id or nil,
+        include_userdata = ai_meta and ai_meta.include_userdata or nil,
+        spent = ai_meta and ai_meta.spent or nil,
+        context_bytes = ai_meta and ai_meta.context_bytes or nil,
+        context_limit = ai_meta and ai_meta.context_limit or nil,
+        usage_bytes = ai_meta and ai_meta.usage_bytes or nil,
+        usage_limit = ai_meta and ai_meta.usage_limit or nil
     }
 end
 

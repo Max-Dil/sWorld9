@@ -275,6 +275,29 @@ local migration = function (sqlite)
     run("CREATE INDEX IF NOT EXISTS idx_clan_bans_user ON clan_bans (user_id);")
 
     run([[
+        CREATE TABLE IF NOT EXISTS ai_conversations (
+            conversation_id  INTEGER PRIMARY KEY NOT NULL,
+            user_id          INTEGER NOT NULL,
+            model_id         INTEGER NOT NULL,
+            include_userdata INTEGER NOT NULL DEFAULT 1,
+            spent            INTEGER NOT NULL DEFAULT 0,
+            created_at       INTEGER NOT NULL
+        );
+    ]])
+    run("CREATE INDEX IF NOT EXISTS idx_ai_conversations_user ON ai_conversations (user_id);")
+
+    run([[
+        CREATE TABLE IF NOT EXISTS ai_usage (
+            user_id  INTEGER NOT NULL,
+            day      INTEGER NOT NULL,
+            bytes    INTEGER NOT NULL DEFAULT 0,
+            spent    INTEGER NOT NULL DEFAULT 0,
+            requests INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (user_id, day)
+        );
+    ]])
+
+    run([[
         CREATE TABLE IF NOT EXISTS user_quest_state (
             user_id    INTEGER PRIMARY KEY NOT NULL,
             daily_day  INTEGER NOT NULL DEFAULT 0,
