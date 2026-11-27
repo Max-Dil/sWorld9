@@ -14,6 +14,11 @@ const DUCK_IN_MS = 320;
 const DUCK_OUT_MS = 900;
 const STOP_FADE_MS = 800;
 const VOLUME_FADE_MS = 250;
+const STINGER_BG_FADE_OUT_MS = 350;
+const STINGER_BG_FADE_IN_MS = 900;
+const STINGER_FADE_IN_MS = 180;
+const STINGER_FADE_OUT_MS = 400;
+const STINGER_SWITCH_FADE_MS = 180;
 const ERROR_RETRY_SEC = 3;
 const WAR_DURATION = 180000;
 const RECENT_TRACKS = 2;
@@ -39,18 +44,16 @@ const SCENES = {
     field_peace: {
         tracks: [
             'field_steppe', 'field_rivers', 'field_hearth', 'field_green', 'field_long_road',
-            'theme_worlds', 'theme_ember', 'theme_ashen_sky', 'theme_first_light', 'theme_drift'
+            'theme_worlds', 'theme_ember', 'theme_ashen_sky', 'theme_first_light', 'theme_drift',
+            'dip_court', 'dip_banners', 'dip_alliance', 'dip_vassal',
+            'eco_ledger', 'eco_market', 'eco_quest'
         ],
         silence: [15, 25]
     },
-    field_war: { tracks: ['field_march', 'field_warfront', 'field_siege', 'field_watch'], silence: [8, 16] },
-    mail: { tracks: ['dip_court', 'eco_ledger'], silence: [15, 20] },
-    market: { tracks: ['eco_market', 'eco_ledger', 'dip_court'], silence: [12, 20] },
-    clans: { tracks: ['dip_banners', 'dip_alliance', 'eco_quest'], silence: [12, 20] },
-    pacts: { tracks: ['dip_banners', 'dip_court', 'dip_alliance'], silence: [12, 20] },
-    vassals: { tracks: ['dip_vassal', 'dip_court'], silence: [15, 20] },
-    leaders: { tracks: ['dip_court', 'field_long_road'], silence: [15, 22] },
-    quests: { tracks: ['eco_quest', 'dip_banners'], silence: [12, 18] }
+    field_war: {
+        tracks: ['field_march', 'field_warfront', 'field_siege', 'field_watch'],
+        silence: [8, 16]
+    }
 };
 
 const PAGE_NAME = (window.location.pathname.split('/').pop() || 'index.html').replace('.html', '') || 'index';
@@ -60,6 +63,7 @@ const BASE_SCENE = MUSIC_PAGE ? 'field_peace' : null;
 let ctx = null;
 let sfxGain = null;
 let musicMaster = null;
+let musicStingerGain = null;
 let musicGain = null;
 let unlocked = false;
 let musicEnabled = MUSIC_PAGE;
@@ -74,6 +78,12 @@ let trackEnding = false;
 let silenceTimer = 0;
 let fadeTimer = 0;
 let stingerStopTimer = 0;
+let stingerTimer = 0;
+let stingerToken = 0;
+let stingerActive = false;
+let pausedForStinger = false;
+let pendingTrackAfterStinger = false;
+let currentStinger = null;
 let musicToken = 0;
 let activeScene = BASE_SCENE;
 
@@ -83,7 +93,6 @@ const sfxPlayedAt = new Map();
 const activeStingers = new Set();
 const gainStates = new WeakMap();
 const recentTracks = [];
-const sceneStack = [];
 const duckStack = [];
 
 function clamp01(value) {
@@ -171,7 +180,6 @@ function updateMusicVolume(duration) {
 }
 
 function resolveScene() {
-    if (sceneStack.length) return sceneStack[sceneStack.length - 1];
     if (!BASE_SCENE) return null;
     if (BASE_SCENE === 'field_peace' && warMode) return 'field_war';
     return BASE_SCENE;
@@ -193,12 +201,60 @@ function clearMusicTimers() {
     fadeTimer = 0;
 }
 
+function evalStingerGain(entry, now) {
+    if (now <= entry.startTime || now >= entry.endTime) return 0;
+    if (entry.fadeIn > 0 && now < entry.startTime + entry.fadeIn) {
+        return evalCurve(0, 1, (now - entry.startTime) / entry.fadeIn);
+    }
+    if (entry.fadeOut > 0 && now > entry.fadeOutStart) {
+        return evalCurve(1, 0, (now - entry.fadeOutStart) / entry.fadeOut);
+    }
+    return 1;
+}
+
+function fadeOutStinger(entry, durationMs) {
+    if (!entry || !ctx) return;
+    const now = ctx.currentTime;
+    const start = evalStingerGain(entry, now);
+    const dur = Math.max(0.02, durationMs / 1000);
+
+    if (typeof entry.gain.gain.cancelAndHoldAtTime === 'function') {
+        entry.gain.gain.cancelAndHoldAtTime(now);
+    } else {
+        entry.gain.gain.cancelScheduledValues(now);
+        entry.gain.gain.setValueAtTime(start, now);
+    }
+
+    for (let i = 1; i <= RAMP_STEPS; i++) {
+        const u = i / RAMP_STEPS;
+        entry.gain.gain.linearRampToValueAtTime(evalCurve(start, 0, u), now + dur * u);
+    }
+
+    clearTimeout(entry.stopTimer);
+    entry.stopTimer = window.setTimeout(() => {
+        entry.stopTimer = 0;
+        try {
+            entry.source.stop();
+        } catch (err) { }
+    }, durationMs + 30);
+}
+
 function stopActiveStingers() {
     clearTimeout(stingerStopTimer);
     stingerStopTimer = 0;
-    for (const source of activeStingers) {
+    clearTimeout(stingerTimer);
+    stingerTimer = 0;
+    stingerToken++;
+    stingerActive = false;
+    pausedForStinger = false;
+    pendingTrackAfterStinger = false;
+    currentStinger = null;
+
+    for (const entry of activeStingers) {
+        clearTimeout(entry.stopTimer);
+        entry.stopTimer = 0;
         try {
-            source.stop();
+            entry.source.stop();
         } catch (err) { }
     }
     activeStingers.clear();
@@ -241,6 +297,10 @@ function playNextTrack(fadeInMs = TRACK_FADE_MS) {
     clearMusicTimers();
     if (!unlocked || hiddenPaused || !musicEnabled || musicVolume <= 0) return;
     if (!activeScene) return;
+    if (stingerActive) {
+        pendingTrackAfterStinger = true;
+        return;
+    }
     const config = SCENES[activeScene];
     if (!config) return;
 
@@ -252,6 +312,7 @@ function playNextTrack(fadeInMs = TRACK_FADE_MS) {
     const token = ++musicToken;
     trackPlaying = false;
     trackEnding = false;
+    pausedForStinger = false;
 
     recentTracks.push(name);
     if (recentTracks.length > RECENT_TRACKS) recentTracks.shift();
@@ -260,10 +321,11 @@ function playNextTrack(fadeInMs = TRACK_FADE_MS) {
     musicEl.src = SOUND_DIR + name + '.mp3';
     musicEl._scene = activeScene;
     musicEl.currentTime = 0;
+    setGain(musicStingerGain, 1);
     setGain(musicGain, 0);
 
     const begin = () => {
-        if (token !== musicToken || hiddenPaused || !musicEnabled || musicVolume <= 0 || !activeScene) {
+        if (token !== musicToken || stingerActive || hiddenPaused || !musicEnabled || musicVolume <= 0 || !activeScene) {
             trackPlaying = false;
             musicEl.pause();
             return;
@@ -281,6 +343,51 @@ function playNextTrack(fadeInMs = TRACK_FADE_MS) {
         });
     } else {
         begin();
+    }
+}
+
+function resumeMusicAfterStinger() {
+    if (!musicEnabled || musicVolume <= 0 || hiddenPaused || !activeScene) {
+        pausedForStinger = false;
+        pendingTrackAfterStinger = false;
+        setGain(musicStingerGain, 1);
+        return;
+    }
+
+    if (pausedForStinger && !pendingTrackAfterStinger && !trackEnding && musicEl.src && musicEl._scene === activeScene) {
+        pausedForStinger = false;
+        const token = musicToken;
+        if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => { });
+        setGain(musicStingerGain, 0);
+
+        const resume = () => {
+            if (token !== musicToken || stingerActive || hiddenPaused || !musicEnabled || musicVolume <= 0 || !activeScene) {
+                musicEl.pause();
+                return;
+            }
+            trackPlaying = true;
+            rampGain(musicStingerGain, 1, STINGER_BG_FADE_IN_MS);
+        };
+
+        const promise = musicEl.play();
+        if (promise && typeof promise.then === 'function') {
+            promise.then(resume).catch(() => {
+                if (token !== musicToken || stingerActive) return;
+                trackPlaying = false;
+                setGain(musicStingerGain, 1);
+                scheduleNext(ERROR_RETRY_SEC, token);
+            });
+        } else {
+            resume();
+        }
+        return;
+    }
+
+    pausedForStinger = false;
+    setGain(musicStingerGain, 1);
+    if (pendingTrackAfterStinger) {
+        pendingTrackAfterStinger = false;
+        playNextTrack(SCENE_FADE_IN_MS);
     }
 }
 
@@ -330,6 +437,15 @@ function refreshScene() {
     trackEnding = false;
     musicToken++;
 
+    if (stingerActive) {
+        pausedForStinger = false;
+        pendingTrackAfterStinger = Boolean(scene);
+        if (!musicEl.paused) musicEl.pause();
+        trackPlaying = false;
+        setGain(musicGain, 0);
+        return;
+    }
+
     if (!scene) {
         fadeOutAndPause(SCENE_FADE_OUT_MS);
         return;
@@ -359,6 +475,14 @@ function stopMusic() {
     clearMusicTimers();
     clearTimeout(stingerStopTimer);
     stingerStopTimer = 0;
+    clearTimeout(stingerTimer);
+    stingerTimer = 0;
+    if (!currentStinger) {
+        stingerActive = false;
+        stingerToken++;
+    }
+    pausedForStinger = false;
+    pendingTrackAfterStinger = false;
     trackEnding = false;
     musicToken++;
     if (activeStingers.size) {
@@ -376,6 +500,11 @@ function startMusic() {
     clearTimeout(stingerStopTimer);
     stingerStopTimer = 0;
     if (!unlocked || hiddenPaused || !musicEnabled || musicVolume <= 0 || !activeScene) return;
+    if (stingerActive) {
+        pendingTrackAfterStinger = true;
+        return;
+    }
+    setGain(musicStingerGain, 1);
     if (!musicEl.paused && trackPlaying && musicEl.src && musicEl._scene === activeScene && !trackEnding) {
         clearTimeout(fadeTimer);
         fadeTimer = 0;
@@ -417,7 +546,7 @@ function loadSfx(name) {
     sfxLoading.set(name, request);
 }
 
-function startBuffer(name, volume, destination = sfxGain, trackSet = null) {
+function startBuffer(name, volume, destination = sfxGain) {
     const buffer = sfxBuffers.get(name);
     if (!buffer) {
         loadSfx(name);
@@ -433,12 +562,6 @@ function startBuffer(name, volume, destination = sfxGain, trackSet = null) {
         gain.gain.value = clamp01(volume);
         source.connect(gain);
         gain.connect(destination);
-    }
-    if (trackSet) {
-        trackSet.add(source);
-        source.onended = () => {
-            trackSet.delete(source);
-        };
     }
     source.start();
     return buffer.duration;
@@ -473,24 +596,125 @@ export function playWorldSound(name, volume) {
 
 export function playStinger(name) {
     if (!musicEnabled || musicVolume <= 0 || hiddenPaused || !unlocked || !ctx || !musicMaster) return;
-    const now = performance.now();
-    if (now - (sfxPlayedAt.get(name) || 0) < STINGER_COOLDOWN) return;
-    sfxPlayedAt.set(name, now);
-    startBuffer(name, undefined, musicMaster, activeStingers);
+    const nowMs = performance.now();
+    if (nowMs - (sfxPlayedAt.get(name) || 0) < STINGER_COOLDOWN) return;
+
+    const buffer = sfxBuffers.get(name);
+    if (!buffer) {
+        loadSfx(name);
+        return;
+    }
+    sfxPlayedAt.set(name, nowMs);
+
+    const token = ++stingerToken;
+    clearTimeout(stingerTimer);
+    stingerTimer = 0;
+    stingerActive = true;
+
+    let delayMs = 0;
+
+    if (currentStinger) {
+        fadeOutStinger(currentStinger, STINGER_SWITCH_FADE_MS);
+        currentStinger = null;
+        delayMs = Math.max(delayMs, STINGER_SWITCH_FADE_MS);
+    }
+
+    const bgGain = getGainValue(musicStingerGain);
+    const bgAudible = !musicEl.paused && trackPlaying && getGainValue(musicGain) > 0.001 && bgGain > 0.001;
+    if (bgAudible) {
+        const fadeMs = Math.max(120, Math.round(STINGER_BG_FADE_OUT_MS * bgGain));
+        rampGain(musicStingerGain, 0, fadeMs);
+        delayMs = Math.max(delayMs, fadeMs);
+    } else if (bgGain > 0.001) {
+        setGain(musicStingerGain, 0);
+    }
+
+    const launchStinger = () => {
+        if (token !== stingerToken || !musicEnabled || musicVolume <= 0 || hiddenPaused || !ctx || !musicMaster) return;
+
+        if (!musicEl.paused && trackPlaying && !trackEnding) {
+            musicEl.pause();
+            pausedForStinger = true;
+        }
+        setGain(musicStingerGain, 0);
+
+        if (ctx.state === 'suspended') ctx.resume().catch(() => { });
+
+        const source = ctx.createBufferSource();
+        source.buffer = buffer;
+
+        const gain = ctx.createGain();
+        const now = ctx.currentTime;
+        const durationSec = Math.max(0.05, buffer.duration);
+        const fadeIn = Math.min(STINGER_FADE_IN_MS / 1000, durationSec * 0.25);
+        const fadeOut = Math.min(STINGER_FADE_OUT_MS / 1000, durationSec * 0.35);
+        const fadeOutStart = Math.max(fadeIn, durationSec - fadeOut);
+        const actualFadeOut = durationSec - fadeOutStart;
+
+        gain.gain.setValueAtTime(0, now);
+        if (fadeIn > 0.005) {
+            for (let i = 1; i <= RAMP_STEPS; i++) {
+                const u = i / RAMP_STEPS;
+                gain.gain.linearRampToValueAtTime(evalCurve(0, 1, u), now + fadeIn * u);
+            }
+        } else {
+            gain.gain.setValueAtTime(1, now);
+        }
+
+        gain.gain.setValueAtTime(1, now + fadeOutStart);
+
+        if (actualFadeOut > 0.005) {
+            for (let i = 1; i <= RAMP_STEPS; i++) {
+                const u = i / RAMP_STEPS;
+                gain.gain.linearRampToValueAtTime(evalCurve(1, 0, u), now + fadeOutStart + actualFadeOut * u);
+            }
+        } else {
+            gain.gain.setValueAtTime(0, now + durationSec);
+        }
+
+        source.connect(gain);
+        gain.connect(musicMaster);
+
+        const entry = {
+            source,
+            gain,
+            startTime: now,
+            fadeIn,
+            fadeOut: actualFadeOut,
+            fadeOutStart: now + fadeOutStart,
+            endTime: now + durationSec,
+            stopTimer: 0
+        };
+
+        activeStingers.add(entry);
+        currentStinger = entry;
+
+        source.onended = () => {
+            clearTimeout(entry.stopTimer);
+            entry.stopTimer = 0;
+            activeStingers.delete(entry);
+            if (currentStinger === entry) currentStinger = null;
+            if (token !== stingerToken) return;
+            stingerActive = false;
+            resumeMusicAfterStinger();
+        };
+
+        source.start(now);
+    };
+
+    if (delayMs > 0) {
+        stingerTimer = window.setTimeout(() => {
+            stingerTimer = 0;
+            launchStinger();
+        }, delayMs + 20);
+    } else {
+        launchStinger();
+    }
 }
 
-export function pushScene(name) {
-    if (!SCENES[name]) return;
-    sceneStack.push(name);
-    refreshScene();
-}
+export function pushScene() { }
 
-export function popScene(name) {
-    const index = sceneStack.lastIndexOf(name);
-    if (index === -1) return;
-    sceneStack.splice(index, 1);
-    refreshScene();
-}
+export function popScene() { }
 
 export function pushDuck(level) {
     duckStack.push(clamp01(level));
@@ -553,10 +777,14 @@ function unlock() {
     setGain(musicMaster, masterTarget());
     musicMaster.connect(ctx.destination);
 
+    musicStingerGain = ctx.createGain();
+    setGain(musicStingerGain, 1);
+    musicStingerGain.connect(musicMaster);
+
     musicGain = ctx.createGain();
     setGain(musicGain, 0);
     ctx.createMediaElementSource(musicEl).connect(musicGain);
-    musicGain.connect(musicMaster);
+    musicGain.connect(musicStingerGain);
 
     if (ctx.state === 'suspended') ctx.resume().catch(() => { });
     unlocked = true;
@@ -586,6 +814,7 @@ function onVisibility() {
         trackEnding = false;
         musicToken++;
         setGain(musicMaster, 0);
+        setGain(musicStingerGain, 1);
         setGain(musicGain, 0);
         musicEl.pause();
         if (ctx && ctx.state === 'running') ctx.suspend().catch(() => { });
@@ -594,6 +823,7 @@ function onVisibility() {
     hiddenPaused = false;
     if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => { });
     setGain(musicMaster, masterTarget());
+    setGain(musicStingerGain, 1);
     activeScene = resolveScene();
     if (musicEnabled && musicVolume > 0 && activeScene) {
         const token = ++musicToken;
