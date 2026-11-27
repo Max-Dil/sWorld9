@@ -50,6 +50,7 @@ let msgIds = new Set();
 let msgNodes = new Map();
 let toolbar = null;
 let aiHeader = null;
+let deleteBtn = null;
 let stream = null;
 let activeAi = null;
 let editingMsg = null;
@@ -240,6 +241,28 @@ function buildEditButton(msg) {
     return btn;
 }
 
+const MD_SPLIT = /(\*\*[^*]+\*\*|\*[^*\s][^*]*\*|`[^`]+`)/g;
+
+function renderFormattedBody(text) {
+    const frag = document.createDocumentFragment();
+    const parts = String(text).split(MD_SPLIT);
+    for (let i = 0; i < parts.length; i++) {
+        const part = parts[i];
+        if (!part) continue;
+        const len = part.length;
+        if (len > 4 && part.slice(0, 2) === '**' && part.slice(-2) === '**') {
+            frag.appendChild(el('span', 'mail-md-b', part.slice(2, -2)));
+        } else if (len > 2 && part[0] === '*' && part[len - 1] === '*') {
+            frag.appendChild(el('span', 'mail-md-i', part.slice(1, -1)));
+        } else if (len > 2 && part[0] === '`' && part[len - 1] === '`') {
+            frag.appendChild(el('span', 'mail-md-code', part.slice(1, -1)));
+        } else {
+            frag.appendChild(document.createTextNode(part));
+        }
+    }
+    return frag;
+}
+
 function renderMessage(msg) {
     const wrap = el('div', 'mail-msg');
 
@@ -253,7 +276,12 @@ function renderMessage(msg) {
             wrap.appendChild(el('div', 'mail-msg-sender', msg.from_name || 'AI'));
             if (info && info.limit) wrap.classList.add('ai-msg-limit');
         }
-        const bodyEl = el('div', 'mail-msg-body', info && info.limit ? t('ai.limit_reached') : (msg.body || ''));
+        const bodyEl = el('div', 'mail-msg-body');
+        if (info && info.limit) {
+            bodyEl.textContent = t('ai.limit_reached');
+        } else {
+            bodyEl.appendChild(renderFormattedBody(msg.body || ''));
+        }
         wrap.appendChild(bodyEl);
         if (own) wrap.appendChild(buildEditButton(msg));
         if (info && info.cancelled) wrap.appendChild(el('div', 'ai-msg-cancelled', t('ai.cancelled_mark')));
@@ -526,6 +554,7 @@ async function openChat(chat) {
     if (toolbar) {
         toolbar.hidden = false;
         if (aiHeader) aiHeader.root.hidden = activeKind !== 'ai';
+        if (deleteBtn) deleteBtn.hidden = activeKind === 'clan';
     }
     msgsEl.replaceChildren();
     msgIds = new Set();
@@ -1052,6 +1081,7 @@ function open() {
             msgNodes = new Map();
             toolbar = null;
             aiHeader = null;
+            deleteBtn = null;
             activeAi = null;
             editingMsg = null;
             resetPicker();
@@ -1105,8 +1135,9 @@ function open() {
     });
     aiHeader.root.hidden = true;
     toolbar.appendChild(aiHeader.root);
-    const deleteBtn = el('button', 'mail-delete-btn', t('mail.delete'));
+    deleteBtn = el('button', 'mail-delete-btn', t('mail.delete'));
     deleteBtn.type = 'button';
+    deleteBtn.hidden = true;
     deleteBtn.addEventListener('click', deleteActiveChat);
     toolbar.appendChild(deleteBtn);
     chatScreen.appendChild(toolbar);
@@ -1281,7 +1312,7 @@ export function onAiChunk(push) {
     if (typeof push.text !== 'string' || push.text.length === 0) return;
     stream.text += push.text;
     if (stream.bodyEl) {
-        stream.bodyEl.textContent = stream.text;
+        stream.bodyEl.replaceChildren(renderFormattedBody(stream.text));
         if (isNearBottom()) scrollToBottom();
     }
 }

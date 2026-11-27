@@ -30,6 +30,10 @@
     gap: 6px;
 }
 
+.ai-header[hidden] {
+    display: none;
+}
+
 .ai-header-top {
     display: flex;
     align-items: center;
@@ -178,6 +182,20 @@
 
 .ai-msg-streaming .mail-msg-body {
     color: #aee2ff;
+}
+
+.mail-md-b {
+    font-weight: 700;
+}
+
+.mail-md-i {
+    font-style: italic;
+}
+
+.mail-md-code {
+    padding: 0 3px;
+    border-radius: var(--r-sm);
+    background: rgba(255, 255, 255, 0.08);
 }
 
 .ai-typing {
