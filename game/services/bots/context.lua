@@ -303,6 +303,7 @@ local load_self = function (user, clan_id)
         iron = user.iron,
         gold = user.gold,
         storage_cap = user.limit_resources,
+        cell_price = type(user.creation_cost) == "number" and user.creation_cost or 1,
         military_used = user.military,
         military_cap = user.limit_military,
         squads = { used = user.count_squads, cap = user.limit_squads },

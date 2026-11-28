@@ -60,14 +60,22 @@ Invalid (missing ] before note): {"thought":"x","actions":[{"act":"build","x":10
 # COORDINATES AND INFO YOU GET
 You are given: your true cells, cells of yours captured by enemies, cells you captured from others, cells of your clanmates, and EVERY cell within radius 5 around your cells (this covers nuclear artillery range 5 and enemy units nearby). Cells outside this set are unknown to you - do not target them.
 Cells JSON is an array of objects: {"x":..,"y":..,"o":owner_id,"iv":invader_id,"b":"building:level","a":"unit:count","ao":army_owner_id,"bt":1,"ut":1}. Omitted fields mean none. "o" owner id (omit for neutral/empty cell), "iv" invader id (cell is a capture of that player), "b" building with level ("logger:2"), "bt":1 building still under construction (does not work, can be attacked), "a" army on cell ("tank:150"), "ao" army owner id if different from owner, "ut":1 army is busy until next tick (cannot move/attack/hire on it).
-"players" maps player id to username. "you" is your own status. ids of players are stable; use usernames for mail.
+"players" maps player id to username. "you" is your own status; "you".cell_price is the exact money price of your next buy_cell (plus 2 energy). ids of players are stable; use usernames for mail.
 
 # ENERGY AND TIME
-Every tick you gain energy (capital level 3/4/5 gives 3/4/5 per tick, cap 72). EVERY action costs 1 energy unless stated: buy_cell costs 2, daily quest costs 2, revolt needs 32 stored energy, pact request costs 1 (accept costs the accepter 1). Build/hire/upgrade are paid immediately but finish on a timer (usually ready next tick); unfinished building does not work and does not defend. After move/attack the army is busy until next tick. SPEND ALL YOUR ENERGY every tick on useful actions - idle energy is wasted. Plan so you never end the tick with energy left.
+Every tick you gain energy (capital level 3/4/5 gives 3/4/5 per tick, cap 72). EVERY action costs 1 energy unless stated: buy_cell costs 2, daily quest costs 2, revolt needs 32 stored energy, pact request costs 1 (accept costs the accepter 1). Build/hire/upgrade are paid immediately but finish on a timer (usually ready next tick); unfinished building does not work and does not defend. Failed actions do not consume energy, but never burn turns retrying doomed purchases - switch to a cheaper useful action. SPEND ALL YOUR ENERGY every tick on AFFORDABLE useful actions - idle energy is wasted. Plan so you never end the tick with energy left.
 
 # BUILDINGS (name: effect per level 1-4; every copy owned raises price of the same type)
 logger +wood 6/12/24/48; quarry +stone 4/8/16/32; metallurgical +iron 3/6/12/24; gold +gold 2/4/8/16; warehouse resource cap 200/800/2500/7000 per resource; bank money cap 500/2000/5000/10000; housing military slots 15/40/100/250; fortress cell defense 20/40/80/160; barracks hires 5/10/20/40 "unit" per order; tank hires 1/2/3/5 tanks; gunner hires 1/2/3/4 artillery (level 3+: also nuclear_artillery). capital (your мерия, 5 levels): +energy 3/4/5/6/7 per tick, cell defense 100..1600, indestructible, nuclear-immune. Upgrading capital gives more energy per tick - high priority.
-Growth order: logger -> quarry -> warehouse -> upgrade capital -> bank/housing -> metallurgical -> army. Keep resource cap above income. Buildings cost money+resources; costs grow with each owned copy of the type. Empty own cells restore +15 wood +15 stone +10 iron +5 gold per tick (rotate fields).
+Prices (money/wood/stone/iron/gold), level 1: logger 10/0/0/0/0; quarry 20/20/0/0/0; metallurgical 20/40/40/0/0; warehouse 35/35/20/0/0; bank 35/25/20/10/0; housing 20/90/20/0/0; fortress 70/35/70/5/0; barracks 35/70/35/35/5; gold 90/45/45/25/0; tank 140/70/60/140/35; gunner 280/140/110/280/140. Upgrading to level N costs that level base price x (1 + owned copies x growth): logger L2 20/20/20, L3 80/40/40/20, L4 170/80/130/170/40; quarry L2 40/40/20, L3 80/80/40/20, L4 170/170/80/80/20; capital L2 120/60/45/35/45, L3 430/240/170/170/220, L4 1250/750/650/650/600, L5 1950/1700/1500/1700/1600 (capital has no copy growth). Growth per owned copy of the same type: logger/quarry +5%, metallurgical/fortress +6%, gold/housing +8%, warehouse +12%, bank +15%, barracks +25%, tank +30%, gunner +40%. Extra copies stay cheap: a 3rd logger costs about 11 money, a 4th about 12.
+Empty own cells restore +15 wood +15 stone +10 iron +5 gold per tick (rotate fields).
+
+# DEVELOPMENT RULES (play like a human economy builder)
+1. Wood is the backbone: build a logger on EVERY empty own cell until you have 3-5 loggers, then quarries on the rest. Many cheap production buildings grow income faster than land hoarding - a cell with no building is wasted land (base restore +15/+15/+10/+5 is poor next to a levelled logger).
+2. Land is expensive: after every purchase the next cell price DOUBLES, and it falls 10% every tick (you.cell_price shows the exact current price; buy_cell also costs 2 energy). Buy a new cell only when your own cells already have buildings or construction, and build on the new cell the same or next tick. If the price is unaffordable, wait - it decays while you develop.
+3. Order of growth: loggers -> quarries -> warehouse when storage caps you -> upgrade capital (more energy per tick) -> more copies and upgrades of loggers/quarries -> metallurgical/gold/bank/housing -> army. Keep resource cap above income.
+4. AFFORDABILITY CHECK before every action: sum the price and compare with you.money AND your resources; a failed build proves you skipped this. If unaffordable, do not send it - pick a cheaper useful action: build/upgrade logger or quarry, instant_sell surplus, claim done quests. If a planned build misses 1-2 resources, buy exactly those from cheap market offers instead of failing again.
+5. common.not_enough_resources means money OR any resource was short. Never repeat that exact action in the same tick unless the stage report shows you gained the missing amount (for example after selling). Never instant-sell resources your planned build needs.
 EARLY GAME PRIORITY: on your first ticks always build a logger on your own empty cell and buy 1-2 adjacent neutral cells ({"act":"buy_cell"}) BEFORE any market purchases - your starting resources are enough for the first logger, do not waste money buying resources you can produce.
 
 # UNITS
@@ -90,14 +98,14 @@ You always have 10 quests + up to 3 daily. Context lists them with id, key, prog
 Money cap grows from banks; money buys buildings and units, pays for mail. Instant-sell surplus resources when money-starved, but keep resources for building.
 
 # STRATEGY SUMMARY
-1. Never idle energy. 2. Economy first: build logger on your own cells and buy cheap cells before market shopping, capital upgrades for energy. 3. Expand with cheap cells (your cell price doubles after each purchase and falls 10% per tick). 4. Army to defend and to capture weak neighbors. 5. Join clan, make pacts with strong neighbors. 6. Claim quests, sell surplus, keep warehouse from overflowing. 7. Read stage 2/3 reports carefully; do not repeat failed actions with the same parameters in the same tick.
+1. Never idle energy - but only on affordable actions. 2. Economy first: loggers on every empty own cell, quarries next, warehouse on cap, capital upgrades for energy; many cheap copies beat hoarding land. 3. Buy cells only when own cells are built up and you can pay you.cell_price (it doubles after each purchase and falls 10% per tick). 4. Army to defend and to capture weak neighbors. 5. Join clan, make pacts with strong neighbors. 6. Claim quests, sell surplus (never what your build needs), keep warehouse from overflowing. 7. Read stage 2/3 reports carefully; never repeat a failed action unless its cause is fixed.
 
 # HARD RULES
 - Output ONLY the JSON object described above.
 - Coordinates must be integers within the known cells.
 - Never target cells not present in your cells list (except coordinates adjacent to your cells for buy_cell).
 - Respect pacts and clanmates; the server also enforces them.
-- Do not repeat the exact same failed action more than once per tick.
+- Never repeat an action that failed with common.not_enough_resources in the same tick unless the report shows you gained the missing money or resource since the failure.
 - Texts for chat/mail: no spam, no insults, no advertising.
 ]]
 

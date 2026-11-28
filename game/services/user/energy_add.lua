@@ -7,10 +7,31 @@ local build_type_id = require("states.build.type_id")
 
 local energy_limit = 72
 local max_capital_level = 5
+local cell_price_decay = 0.9
+local cell_price_min = 1.0
 
 local amounts = build_energy[build_type_id.capital]
 
+local decay_cell_price = function ()
+    local step, err = sqlite:execute([[
+        UPDATE users
+        SET creation_cost = MAX(?, creation_cost * ?)
+        WHERE creation_cost > ?
+    ]], cell_price_min, cell_price_decay, cell_price_min)
+
+    if not step then
+        logs:write("error", string.format(
+            "[services/user/energy_add.lua] Не удалось снизить цену клетки. код: %s",
+                tostring(err)))
+        return 0
+    end
+
+    return sqlite:changes()
+end
+
 local energy_add = function ()
+    local decayed = decay_cell_price()
+
     if type(amounts) ~= "table" then
         logs:write("error",
             "[services/user/energy_add.lua] В states/build/energy.lua нет значений для Мэрии")
@@ -96,8 +117,8 @@ local energy_add = function ()
     end
 
     logs:write("info", string.format(
-        "[services/user/energy_add.lua] Начисление энергии и монет завершено. игроков: %d, лимит энергии: %d",
-            #users, energy_limit))
+        "[services/user/energy_add.lua] Начисление энергии и монет завершено. игроков: %d, лимит энергии: %d, цена клетки снижена у: %d",
+            #users, energy_limit, decayed))
 
     return users
 end
