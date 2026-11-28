@@ -4,6 +4,7 @@ local config = require("libs.config")
 local cjson = require("cjson")
 local httpc = require("httpc")
 local states_limit = require("states.ai.limit")
+local limiter = require("services.ai.limiter")
 
 local req_counter = 0
 
@@ -150,7 +151,25 @@ local execute = function (req)
         return nil, "ai.request_failed"
     end
 
-    local res, err = httpc.request(req.opts)
+    local slot, slot_err = limiter.acquire()
+
+    if not slot then
+        logs:write("error", string.format(
+            "[services/ai/llm.lua] Не удалось получить слот в очереди. req_id: %s, ошибка: %s",
+                tostring(req.id), tostring(slot_err)))
+        return nil, slot_err or "ai.request_failed"
+    end
+
+    local ok, res, err = pcall(httpc.request, req.opts)
+
+    limiter.release()
+
+    if not ok then
+        logs:write("error", string.format(
+            "[services/ai/llm.lua] Исключение при запросе к провайдеру. req_id: %s, ошибка: %s",
+                tostring(req.id), tostring(res)))
+        return nil, "ai.request_failed"
+    end
 
     if not res then
         logs:write("error", string.format(
