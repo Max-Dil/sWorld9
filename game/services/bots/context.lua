@@ -398,12 +398,14 @@ local load_market = function (user_id)
     local offers_stmt, offers_err = sqlite:prepare([[
         SELECT id, resource_id, price, amount
         FROM market_lots
-        WHERE amount > 0
+        WHERE amount > 0 AND seller_id != ?
         ORDER BY resource_id ASC, price ASC, id ASC
         LIMIT 240
     ]])
 
     if offers_stmt then
+        offers_stmt:bind_values(user_id)
+
         local offers_count = { [0] = 0, [1] = 0, [2] = 0, [3] = 0 }
 
         for row in offers_stmt:nrows() do
