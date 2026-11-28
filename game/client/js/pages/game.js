@@ -344,7 +344,7 @@ document.addEventListener('DOMContentLoaded', async function () {
         data.stone = cell.stone ?? 0;
         data.iron = cell.iron ?? 0;
         data.gold = cell.gold ?? 0;
-        data.can_split = cell.army_type != null && cell.army_count > 0;
+        data.can_split = cell.army_id === userData.id && cell.army_type != null && cell.army_count > 0;
         if (data.can_split) {
             const unitName = states.unit?.id_type ? getStateValue(states.unit.id_type, cell.army_type) : null;
             data.unit_name = unitName || null;
