@@ -45,5 +45,6 @@ local exports = {}
 
 exports.init = task.init
 exports.close = task.close
+exports.run = process
 
 return exports

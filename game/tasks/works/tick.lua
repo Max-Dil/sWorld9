@@ -130,6 +130,7 @@ local exports = {}
 
 exports.init = task.init
 exports.close = task.close
+exports.run = process
 exports.get_last_move = function ()
     return task.last_tick
 end
