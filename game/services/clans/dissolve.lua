@@ -8,7 +8,7 @@ local messages = require("rest.ws.modules.messages")
 local ws_constants = require("rest.ws.modules.constants")
 
 local dissolve = function (user_id)
-    if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id < 1 then
+    if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id == 0 then
         logs:write("warning", string.format(
             "[services/clans/dissolve.lua] Некорректный id игрока. user_id: %s",
                 tostring(user_id)))

@@ -3,8 +3,8 @@ local logs = require("luhtp.logs")
 local sqlite = require("db.sqlite.sqlite")
 
 local blocked = function (user_a, user_b)
-    if type(user_a) ~= "number" or user_a % 1 ~= 0 or user_a < 1
-        or type(user_b) ~= "number" or user_b % 1 ~= 0 or user_b < 1 then
+    if type(user_a) ~= "number" or user_a % 1 ~= 0 or user_a == 0
+        or type(user_b) ~= "number" or user_b % 1 ~= 0 or user_b == 0 then
         logs:write("warning", string.format(
             "[services/pacts/blocked.lua] Некорректные id игроков. user_a: %s, user_b: %s",
                 tostring(user_a), tostring(user_b)))

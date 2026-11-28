@@ -6,7 +6,7 @@ local user_pay = require("services.user.pay")
 local quest_progress = require("services.quests.progress")
 
 local deposit = function (user_id, amount)
-    if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id < 1 then
+    if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id == 0 then
         logs:write("warning", string.format(
             "[services/clans/deposit.lua] Некорректный id игрока. user_id: %s",
                 tostring(user_id)))

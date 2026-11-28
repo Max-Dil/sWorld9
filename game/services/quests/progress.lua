@@ -10,7 +10,7 @@ local round2 = function (value)
 end
 
 local add = function (user_id, quest_key, amount)
-    if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id < 1 then
+    if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id == 0 then
         return
     end
 

@@ -17,7 +17,7 @@ local max_bots = function ()
 end
 
 local id_base = function ()
-    return get_number("BOTS_ID_BASE", 1000000000, 1000, 9000000000000000)
+    return get_number("BOTS_ID_BASE", -2, -9000000000000000, -2)
 end
 
 local radius = function ()

@@ -10,7 +10,7 @@ local insert = require("services.mail.insert")
 local quest_progress = require("services.quests.progress")
 
 local accept = function (user_id, request_id)
-    if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id < 1 then
+    if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id == 0 then
         logs:write("warning", string.format(
             "[services/pacts/accept.lua] Некорректный id игрока. user_id: %s",
                 tostring(user_id)))
@@ -65,7 +65,7 @@ local accept = function (user_id, request_id)
             error(tx_error)
         end
 
-        if type(sender_id) ~= "number" or sender_id % 1 ~= 0 or sender_id < 1
+        if type(sender_id) ~= "number" or sender_id % 1 ~= 0 or sender_id == 0
             or type(days) ~= "number" or days % 1 ~= 0 or days < 1
             or type(expires_at) ~= "number" then
             tx_error = "pacts.accept_failed"

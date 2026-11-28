@@ -3,7 +3,7 @@ local logs = require("luhtp.logs")
 local sqlite = require("db.sqlite.sqlite")
 
 local outgoing = function (user_id)
-    if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id < 1 then
+    if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id == 0 then
         logs:write("warning", string.format(
             "[services/pacts/outgoing.lua] Некорректный id игрока. user_id: %s",
                 tostring(user_id)))
@@ -38,7 +38,7 @@ local outgoing = function (user_id)
         local status = row.status
 
         if type(request_id) ~= "number" or request_id % 1 ~= 0 or request_id < 1
-            or type(target_id) ~= "number" or target_id % 1 ~= 0 or target_id < 1
+            or type(target_id) ~= "number" or target_id % 1 ~= 0 or target_id == 0
             or type(days) ~= "number" or days % 1 ~= 0 or days < 1
             or (status ~= "pending" and status ~= "declined") then
             logs:write("warning", string.format(

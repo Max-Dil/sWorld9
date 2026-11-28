@@ -16,7 +16,7 @@ local select_sql = table.concat({
     unit_id_type[unit_type_id.artillery],
     ", count_",
     unit_id_type[unit_type_id.nuclear_artillery],
-    " FROM users"
+    " FROM users WHERE is_bot = 0"
 })
 
 local select_users = function ()

@@ -3,7 +3,7 @@ local logs = require("luhtp.logs")
 local sqlite = require("db.sqlite.sqlite")
 
 local member_clan = function (user_id)
-    if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id < 1 then
+    if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id == 0 then
         logs:write("warning", string.format(
             "[services/clans/member_clan.lua] Некорректный id игрока. user_id: %s",
                 tostring(user_id)))

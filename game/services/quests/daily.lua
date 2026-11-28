@@ -45,7 +45,7 @@ local average_level = function (user_id)
 end
 
 local run_user = function (user_id, day)
-    if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id < 1 then
+    if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id == 0 then
         return nil, "user.id_invalid"
     end
 

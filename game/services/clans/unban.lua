@@ -4,14 +4,14 @@ local sqlite = require("db.sqlite.sqlite")
 local transaction = require("services.transaction")
 
 local unban = function (user_id, target_id)
-    if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id < 1 then
+    if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id == 0 then
         logs:write("warning", string.format(
             "[services/clans/unban.lua] Некорректный id игрока. user_id: %s",
                 tostring(user_id)))
         return nil, "user.id_invalid"
     end
 
-    if type(target_id) ~= "number" or target_id % 1 ~= 0 or target_id < 1 then
+    if type(target_id) ~= "number" or target_id % 1 ~= 0 or target_id == 0 then
         logs:write("warning", string.format(
             "[services/clans/unban.lua] Некорректный id цели. user_id: %d, target_id: %s",
                 user_id, tostring(target_id)))

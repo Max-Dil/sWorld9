@@ -4,7 +4,7 @@ local sqlite = require("db.sqlite.sqlite")
 local unit_remove = require("services.grid.unit.remove")
 
 local purge_units = function (user_id, clan_id)
-    if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id < 1
+    if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id == 0
         or type(clan_id) ~= "number" or clan_id % 1 ~= 0 or clan_id < 1 then
         logs:write("warning", string.format(
             "[services/clans/purge_units.lua] Некорректные аргументы. user_id: %s, clan_id: %s",

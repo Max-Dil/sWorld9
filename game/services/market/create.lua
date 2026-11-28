@@ -8,7 +8,7 @@ local user_fields = require("services.user.fields")
 local transaction = require("services.transaction")
 
 local create = function (user_id, resource, amount, price)
-    if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id < 1 then
+    if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id == 0 then
         logs:write("warning", string.format(
             "[services/market/create.lua] Некорректный id игрока. user_id: %s",
                 tostring(user_id)))

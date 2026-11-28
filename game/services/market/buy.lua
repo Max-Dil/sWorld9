@@ -11,7 +11,7 @@ local transaction = require("services.transaction")
 local quest_progress = require("services.quests.progress")
 
 local buy = function (buyer_id, lot_id, amount)
-    if type(buyer_id) ~= "number" or buyer_id % 1 ~= 0 or buyer_id < 1 then
+    if type(buyer_id) ~= "number" or buyer_id % 1 ~= 0 or buyer_id == 0 then
         logs:write("warning", string.format(
             "[services/market/buy.lua] Некорректный id покупателя. buyer_id: %s",
                 tostring(buyer_id)))
@@ -32,7 +32,7 @@ local buy = function (buyer_id, lot_id, amount)
         return nil, "market.amount_invalid"
     end
 
-    local remaining, tx_error
+    local remaining, tx_error, resource_id
     local tx_callback = function ()
         local stmt = sqlite:prepare([[
             SELECT seller_id, resource_id, price, amount
@@ -58,7 +58,8 @@ local buy = function (buyer_id, lot_id, amount)
             error(tx_error)
         end
 
-        local seller_id, resource_id = stmt:get_value(0), stmt:get_value(1)
+        local seller_id = stmt:get_value(0)
+        resource_id = stmt:get_value(1)
         local price, lot_amount = stmt:get_value(2), stmt:get_value(3)
 
         if seller_id == buyer_id then
@@ -69,7 +70,7 @@ local buy = function (buyer_id, lot_id, amount)
             error(tx_error)
         end
 
-        if type(seller_id) ~= "number" or seller_id % 1 ~= 0 or seller_id < 1
+        if type(seller_id) ~= "number" or seller_id % 1 ~= 0 or seller_id == 0
             or type(resource_id) ~= "number" or resource_id < 0 or resource_id > resource_type_id.gold
             or type(price) ~= "number" or price % 1 ~= 0 or price < 1
             or type(lot_amount) ~= "number" or lot_amount % 1 ~= 0 or lot_amount < 1 then

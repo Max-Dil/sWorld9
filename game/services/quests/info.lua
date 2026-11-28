@@ -54,7 +54,7 @@ local read_rows = function (user_id, is_daily)
 end
 
 local info = function (user_id)
-    if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id < 1 then
+    if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id == 0 then
         logs:write("warning", string.format(
             "[services/quests/info.lua] Некорректный id игрока. user_id: %s",
                 tostring(user_id)))

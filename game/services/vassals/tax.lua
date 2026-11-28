@@ -34,14 +34,14 @@ local is_vassal = function (lord_id, vassal_id)
 end
 
 local tax = function (lord_id, vassal_id, tax_value)
-    if type(lord_id) ~= "number" or lord_id % 1 ~= 0 or lord_id < 1 then
+    if type(lord_id) ~= "number" or lord_id % 1 ~= 0 or lord_id == 0 then
         logs:write("warning", string.format(
             "[services/vassals/tax.lua] Некорректный id лорда. lord_id: %s",
                 tostring(lord_id)))
         return nil, "user.id_invalid"
     end
 
-    if type(vassal_id) ~= "number" or vassal_id % 1 ~= 0 or vassal_id < 1 then
+    if type(vassal_id) ~= "number" or vassal_id % 1 ~= 0 or vassal_id == 0 then
         logs:write("warning", string.format(
             "[services/vassals/tax.lua] Некорректный id вассала. lord_id: %d, vassal_id: %s",
                 lord_id, tostring(vassal_id)))

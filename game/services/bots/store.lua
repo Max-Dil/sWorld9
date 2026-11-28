@@ -133,24 +133,24 @@ end
 local alloc_user_id = function ()
     local base = bots_config.id_base()
 
-    local stmt, err = sqlite:prepare("SELECT MAX(user_id) FROM bots")
+    local stmt, err = sqlite:prepare("SELECT MIN(user_id) FROM bots")
 
     if not stmt then
         logs:write("error", string.format(
-            "[services/bots/store.lua] Не удалось подготовить запрос максимума id. ошибка: %s",
+            "[services/bots/store.lua] Не удалось подготовить запрос минимума id. ошибка: %s",
                 tostring(err or sqlite:errmsg())))
         return nil, "common.prepare_failed"
     end
 
     stmt:step()
 
-    local max_id = stmt:get_value(0)
+    local min_id = stmt:get_value(0)
 
-    if type(max_id) ~= "number" or max_id < base then
+    if type(min_id) ~= "number" or min_id > base then
         return base
     end
 
-    return max_id + 1
+    return min_id - 1
 end
 
 local insert = function (user_id, model_slug, model_provider, notes, now, thinking)

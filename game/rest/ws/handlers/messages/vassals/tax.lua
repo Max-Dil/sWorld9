@@ -17,7 +17,7 @@ local tax = function (result, data, ws)
         return
     end
 
-    if type(vassal_id) ~= "number" or vassal_id % 1 ~= 0 or vassal_id < 1 then
+    if type(vassal_id) ~= "number" or vassal_id % 1 ~= 0 or vassal_id == 0 then
         logs:write("warning", string.format(
             "[rest/ws/handlers/messages/vassals/tax.lua] Некорректный id вассала. user_id: %d, vassal_id: %s",
                 user_id, tostring(vassal_id)))

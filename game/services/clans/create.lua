@@ -29,7 +29,7 @@ local valid_name = function (name)
 end
 
 local create = function (user_id, name)
-    if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id < 1 then
+    if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id == 0 then
         logs:write("warning", string.format(
             "[services/clans/create.lua] Некорректный id игрока. user_id: %s",
                 tostring(user_id)))

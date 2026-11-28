@@ -92,7 +92,7 @@ local pay = function (user_id, rewards)
 end
 
 local claim = function (user_id, quest_id)
-    if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id < 1 then
+    if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id == 0 then
         logs:write("warning", string.format(
             "[services/quests/claim.lua] Некорректный id игрока. user_id: %s",
                 tostring(user_id)))

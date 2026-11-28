@@ -5,7 +5,7 @@ local online = require("services.user.admin.online")
 local user_get_key = require("services.user.get_key")
 
 local list = function (user_id)
-    if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id < 1 then
+    if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id == 0 then
         logs:write("warning", string.format(
             "[services/vassals/list.lua] Некорректный id лорда. user_id: %s",
                 tostring(user_id)))
@@ -60,7 +60,7 @@ local list = function (user_id)
         local vassal_id = row.vassal_id
         local territories = row.territories
 
-        if type(vassal_id) == "number" and vassal_id % 1 == 0 and vassal_id >= 1
+        if type(vassal_id) == "number" and vassal_id % 1 == 0 and vassal_id ~= 0
             and type(territories) == "number" and territories > 0 then
             local tax = row.tax
 

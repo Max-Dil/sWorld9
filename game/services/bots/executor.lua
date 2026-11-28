@@ -436,7 +436,7 @@ local execute_one = function (user_id, action)
         local target_id = get_int(action, "target_id")
         local days = get_int(action, "days")
 
-        if not target_id or target_id < 1 then
+        if not target_id or target_id == 0 then
             return false, "bot.target_invalid"
         end
 

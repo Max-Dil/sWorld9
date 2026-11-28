@@ -4,7 +4,7 @@ local sqlite = require("db.sqlite.sqlite")
 local resource_type_id = require("states.resource.type_id")
 
 local list = function (user_id, resource, max_price)
-    if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id < 1 then
+    if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id == 0 then
         logs:write("warning", string.format(
             "[services/market/list.lua] Некорректный id игрока. user_id: %s",
                 tostring(user_id)))

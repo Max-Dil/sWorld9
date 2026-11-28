@@ -3,7 +3,7 @@ local logs = require("luhtp.logs")
 local sqlite = require("db.sqlite.sqlite")
 
 local active = function (user_id)
-    if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id < 1 then
+    if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id == 0 then
         logs:write("warning", string.format(
             "[services/pacts/active.lua] Некорректный id игрока. user_id: %s",
                 tostring(user_id)))
@@ -43,7 +43,7 @@ local active = function (user_id)
         local pact_expires_at = row.pact_expires_at
 
         if type(pact_id) ~= "number" or pact_id % 1 ~= 0 or pact_id < 1
-            or type(peer_id) ~= "number" or peer_id % 1 ~= 0 or peer_id < 1
+            or type(peer_id) ~= "number" or peer_id % 1 ~= 0 or peer_id == 0
             or type(days) ~= "number" or days % 1 ~= 0 or days < 1
             or type(pact_expires_at) ~= "number" then
             logs:write("warning", string.format(

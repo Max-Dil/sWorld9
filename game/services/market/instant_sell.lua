@@ -12,7 +12,7 @@ local progress = require("services.clans.progress")
 local quest_progress = require("services.quests.progress")
 
 local instant_sell = function (user_id, amounts)
-    if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id < 1 then
+    if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id == 0 then
         logs:write("warning", string.format(
             "[services/market/instant_sell.lua] Некорректный id игрока. user_id: %s",
                 tostring(user_id)))

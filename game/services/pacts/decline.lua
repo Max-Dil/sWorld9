@@ -5,7 +5,7 @@ local transaction = require("services.transaction")
 local user_set_key = require("services.user.set_key")
 
 local decline = function (user_id, request_id)
-    if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id < 1 then
+    if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id == 0 then
         logs:write("warning", string.format(
             "[services/pacts/decline.lua] Некорректный id игрока. user_id: %s",
                 tostring(user_id)))
@@ -49,7 +49,7 @@ local decline = function (user_id, request_id)
         local target_id = stmt:get_value(1)
         local status = stmt:get_value(2)
 
-        if type(sender_id) ~= "number" or sender_id % 1 ~= 0 or sender_id < 1
+        if type(sender_id) ~= "number" or sender_id % 1 ~= 0 or sender_id == 0
             or target_id ~= user_id then
             if target_id ~= user_id then
                 tx_error = "pacts.not_target"
