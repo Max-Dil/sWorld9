@@ -145,6 +145,7 @@ local snapshot = function (user_id)
         id = user.id,
         username = user.username,
         premium = user.is_premium == 1,
+        tutorial = user.tutorial,
         money = user.money,
         limit_money = user.limit_money,
         energy = user.energy,

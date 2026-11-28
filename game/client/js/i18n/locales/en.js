@@ -85,6 +85,7 @@ I18N_LOCALES.en = {
     "game.info": "Information",
     "game.cells": "Cells",
     "game.current_move": "Next move",
+    "game.shield": "Shield",
 
     "game.chat": "CHAT",
     "game.chat_placeholder": "Enter a message...",
@@ -361,6 +362,8 @@ I18N_LOCALES.en = {
     "unit.attack_destroyed": "Cell destroyed",
     "unit.attack_pact": "A non-aggression pact is active with this country",
     "unit.attack_lord": "The unit is under the lord's flag: the lord, their troops and captured cells cannot be attacked",
+    "unit.attack_protected": "This player is under newbie protection and cannot be attacked",
+    "unit.attack_protected_self": "You are under newbie protection and cannot attack yet",
     "unit.split_failed": "Failed to split the unit",
     "unit.split_success": "Unit split",
     "unit.split_too_many": "Cannot split as many or more units than the army has",

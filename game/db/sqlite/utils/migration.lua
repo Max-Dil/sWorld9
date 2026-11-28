@@ -74,6 +74,8 @@ local migration = function (sqlite)
 
             cell_remove_at            INTEGER,
 
+            protect_until             INTEGER, -- до какого времени действует защита новичка
+
             tutorial                  INTEGER NOT NULL DEFAULT 0
         );
     ]])

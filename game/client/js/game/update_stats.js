@@ -95,6 +95,29 @@ function updateMoveTimer() {
     moveTimerEl.textContent = padTwo(h) + ':' + padTwo(m) + ':' + padTwo(s);
 }
 
+let shieldUntil = 0;
+let shieldIntervalId = null;
+let shieldRowEl = null;
+let shieldEl = null;
+
+function updateShieldTimer() {
+    if (!shieldRowEl || !shieldEl) {
+        shieldRowEl = document.getElementById('stat-shield-row');
+        shieldEl = document.getElementById('stat-shield');
+        if (!shieldRowEl || !shieldEl) return;
+    }
+    const remain = Math.floor((shieldUntil * 1000 - Date.now()) / 1000);
+    if (remain <= 0) {
+        shieldRowEl.hidden = true;
+        return;
+    }
+    shieldRowEl.hidden = false;
+    const h = Math.floor(remain / 3600);
+    const m = Math.floor((remain % 3600) / 60);
+    const s = remain % 60;
+    shieldEl.textContent = padTwo(h) + ':' + padTwo(m) + ':' + padTwo(s);
+}
+
 function updateBar(name, data) {
     const bar = getBar(name);
     if (!bar.val && !bar.fill) return;
@@ -142,11 +165,17 @@ export function updateStats(data, states) {
 
     updateCounts(data);
     updateMoveTimer();
+    shieldUntil = typeof data.protect_until === 'number' && data.protect_until > 0 ? data.protect_until : 0;
+    updateShieldTimer();
+    if (shieldIntervalId === null) shieldIntervalId = setInterval(updateShieldTimer, 1000);
 }
 
 export function resetStats(states) {
     setText(getSimple('stat-cell-price'), '—');
     setText(getSimple('stat-id'), '—');
+
+    shieldUntil = 0;
+    if (shieldRowEl) shieldRowEl.hidden = true;
 
     for (const id in COUNT_IDS) {
         setText(getSimple(id), '—');

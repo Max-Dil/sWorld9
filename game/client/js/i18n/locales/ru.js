@@ -85,6 +85,7 @@ I18N_LOCALES.ru = {
     "game.info": "Информация",
     "game.cells": "Клеток",
     "game.current_move": "Ход через",
+    "game.shield": "Щит",
 
     "game.chat": "ЧАТ",
     "game.chat_placeholder": "Введите сообщение...",
@@ -361,6 +362,8 @@ I18N_LOCALES.ru = {
     "unit.attack_destroyed": "Клетка уничтожена",
     "unit.attack_pact": "С этой страной действует пакт о ненападении",
     "unit.attack_lord": "Отряд под флагом лорда: нельзя атаковать лорда, его войска и захваченные им клетки",
+    "unit.attack_protected": "Игрок под защитой новичка, атаковать его нельзя",
+    "unit.attack_protected_self": "Вы под защитой новичка и пока не можете атаковать",
     "unit.split_failed": "Не удалось разделить отряд",
     "unit.split_success": "Отряд разделён",
     "unit.split_too_many": "Нельзя отделить столько же или больше юнитов, чем есть в отряде",

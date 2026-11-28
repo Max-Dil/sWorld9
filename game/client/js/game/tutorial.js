@@ -11,9 +11,9 @@ const STAGE_TOUR = 1;
 const STAGE_PRACTICE = 2;
 const STAGE_FINISH = 3;
 const STAGE_DONE = 4;
-const HINTS_KEY = 'tutHints';
-const TASK_KEY = 'tutTask';
-const BEST_KEY = 'tutTaskBest';
+let HINTS_KEY = 'tutHints';
+let TASK_KEY = 'tutTask';
+let BEST_KEY = 'tutTaskBest';
 const DESKTOP_WIDTH = 1025;
 const SPOT_PAD = 8;
 const CARD_GAP = 14;
@@ -760,6 +760,13 @@ export function openTutorialPanel() {
 export function initTutorial(options) {
     if (ready) return;
     opts = options || opts;
+    const user = opts.getUser ? opts.getUser() : null;
+    const uid = user && Number.isInteger(user.id) ? String(user.id) : null;
+    if (uid) {
+        HINTS_KEY = 'tutHints:' + uid;
+        TASK_KEY = 'tutTask:' + uid;
+        BEST_KEY = 'tutTaskBest:' + uid;
+    }
     let saved = Number(opts.getUser ? opts.getUser()?.tutorial : undefined);
     if (!Number.isInteger(saved) || saved < STAGE_NONE || saved > STAGE_DONE) saved = STAGE_NONE;
     stage = saved;

@@ -3,6 +3,7 @@ local sqlite = require("db.sqlite.sqlite")
 local logs = require("luhtp.logs")
 local hex_color = require("libs.hex_color")
 local defaults = require("services.user.defaults")
+local protection = require("services.user.protection")
 
 local create = function (user_id)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 then
@@ -27,7 +28,8 @@ local create = function (user_id)
             count_build_logger, count_build_quarry, count_build_metallurgical,
             count_build_gold, count_build_bank, count_build_warehouse,
             count_build_housing, count_build_fortress, count_build_barracks,
-            count_build_tank, count_build_gunner, count_build_capital
+            count_build_tank, count_build_gunner, count_build_capital,
+            protect_until
         ) VALUES (
             ?, ?, ?,
             ?, ?, ?, ?, ?,
@@ -38,7 +40,8 @@ local create = function (user_id)
             ?, ?, ?,
             ?, ?, ?,
             ?, ?, ?,
-            ?, ?, ?
+            ?, ?, ?,
+            ?
         );
     ]],
         user_id,
@@ -52,7 +55,8 @@ local create = function (user_id)
         defaults.count_build_logger, defaults.count_build_quarry, defaults.count_build_metallurgical,
         defaults.count_build_gold, defaults.count_build_bank, defaults.count_build_warehouse,
         defaults.count_build_housing, defaults.count_build_fortress, defaults.count_build_barracks,
-        defaults.count_build_tank, defaults.count_build_gunner, defaults.count_build_capital
+        defaults.count_build_tank, defaults.count_build_gunner, defaults.count_build_capital,
+        os.time() + protection.duration
     )
 
     if not res then

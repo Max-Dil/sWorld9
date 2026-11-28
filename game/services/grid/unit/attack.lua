@@ -22,6 +22,7 @@ local build_downgrade = require("services.grid.build.downgrade")
 local build_type_id = require("states.build.type_id")
 local pact_blocked = require("services.pacts.blocked")
 local clan_blocked = require("services.clans.blocked")
+local user_protection = require("services.user.protection")
 local progress = require("services.clans.progress")
 local quest_progress = require("services.quests.progress")
 
@@ -119,6 +120,22 @@ local attack = function (x, y, tx, ty, user_id)
         return nil, "unit.attack_own"
     end
 
+    local attacker_protected, attacker_prot_err = user_protection.is_protected(user_id)
+
+    if not attacker_protected and attacker_prot_err then
+        logs:write("error", string.format(
+            "[services/grid/unit/attack.lua] Ошибка проверки защиты атакующего. user_id: %d, код: %s",
+                user_id, tostring(attacker_prot_err)))
+        return nil, attacker_prot_err
+    end
+
+    if attacker_protected then
+        logs:write("warning", string.format(
+            "[services/grid/unit/attack.lua] Игрок под защитой новичка пытается атаковать. user_id: %d, x: %d, y: %d, tx: %d, ty: %d",
+                user_id, x, y, tx, ty))
+        return nil, "unit.attack_protected_self"
+    end
+
     local source, source_err = grid_get_key(x, y, "army_id, army_type, army_count, unit_timer, invader_id", true)
 
     if not source then
@@ -213,6 +230,33 @@ local attack = function (x, y, tx, ty, user_id)
             "[services/grid/unit/attack.lua] Атака юнитов другого игрока на захваченной атакующим территории. user_id: %d, tx: %d, ty: %d, army_id: %d",
                 user_id, tx, ty, target_army_id))
         return nil, "unit.attack_vassal"
+    end
+
+    local protection_parties = { target_user_id, target_army_id }
+    local protection_seen = { [user_id] = true }
+
+    for i = 1, #protection_parties do
+        local party_id = protection_parties[i]
+
+        if type(party_id) == "number" and party_id % 1 == 0 and not protection_seen[party_id] then
+            protection_seen[party_id] = true
+
+            local is_protected, protected_err = user_protection.is_protected(party_id)
+
+            if not is_protected and protected_err then
+                logs:write("error", string.format(
+                    "[services/grid/unit/attack.lua] Ошибка проверки защиты цели. user_id: %d, party_id: %d, код: %s",
+                        user_id, party_id, tostring(protected_err)))
+                return nil, protected_err
+            end
+
+            if is_protected then
+                logs:write("warning", string.format(
+                    "[services/grid/unit/attack.lua] Атака на игрока под защитой новичка запрещена. user_id: %d, tx: %d, ty: %d, party_id: %d",
+                        user_id, tx, ty, party_id))
+                return nil, "unit.attack_protected"
+            end
+        end
     end
 
     local pact_parties = { target_user_id, target_invader_id }
