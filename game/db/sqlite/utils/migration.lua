@@ -1,6 +1,24 @@
 -- game/db/sqlite/utils/migration.lua
 local logs = require("luhtp.logs")
 
+local has_column = function (sqlite, table_name, column)
+    local stmt = sqlite:prepare("PRAGMA table_info(" .. table_name .. ")")
+
+    if not stmt then
+        return false
+    end
+
+    local found = false
+
+    for row in stmt:nrows() do
+        if row.name == column then
+            found = true
+        end
+    end
+
+    return found
+end
+
 local migration = function (sqlite)
     local run = function (sql)
         local res, err = sqlite:execute(sql)
@@ -346,6 +364,10 @@ local migration = function (sqlite)
             PRIMARY KEY (user_id, quest_key)
         );
     ]])
+
+    if not has_column(sqlite, "users", "is_bot") then
+        run("ALTER TABLE users ADD COLUMN is_bot INTEGER NOT NULL DEFAULT 0;")
+    end
 
     run([[
         CREATE TABLE IF NOT EXISTS bots (
