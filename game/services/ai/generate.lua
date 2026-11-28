@@ -15,6 +15,7 @@ local user_pay = require("services.user.pay")
 local user_get_key = require("services.user.get_key")
 local mail_insert = require("services.mail.insert")
 local push_messages = require("rest.ws.modules.messages")
+local ws_constants = require("rest.ws.modules.constants")
 local states_provider = require("states.ai.provider")
 local states_models = require("states.ai.models")
 local states_limit = require("states.ai.limit")
@@ -153,6 +154,8 @@ local charge_request_fee = function (user_id, model_id, input_bytes, ip)
                     user_id, fee, tostring(pay_err)))
             return nil, pay_err or "ai.cost_failed"
         end
+
+        push_messages.send(user_id, ws_constants.user_get_data)
     end
 
     usage.add(user_id, input_bytes, fee, 1)
@@ -248,6 +251,10 @@ local finalize = function (user_id, conversation_id, model_id, req, body_text, a
                     user_id, conversation_id, tostring(status), tostring(tx_error or err)))
         else
             byte_fee = input_fee + output_fee
+
+            if byte_fee > 0 then
+                push_messages.send(user_id, ws_constants.user_get_data)
+            end
         end
     end
 
