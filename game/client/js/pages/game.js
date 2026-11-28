@@ -32,6 +32,7 @@ import { openPacts } from '/js/game/pacts.js';
 import { openClans } from '/js/game/clans.js';
 import { openQuests, onQuestPush } from '/js/game/quests.js';
 import { initChat, onChatPush } from '/js/game/chat.js';
+import { initTutorial, tutorialEvent, openTutorialPanel } from '/js/game/tutorial.js';
 import { playSfx, playStinger, playWorldSound, setWarMode } from '/js/game/audio.js';
 
 replaceNativeDialogs();
@@ -397,6 +398,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             }
             showNotification(i18n.t('grid.buy_success'), 'success', { silent: true });
             playStinger('stg_cell_captured');
+            tutorialEvent('cell_buy');
             sendMessage("user_get_data");
         }, { x: x, y: y });
     }
@@ -422,6 +424,7 @@ document.addEventListener('DOMContentLoaded', async function () {
                                 return;
                             }
                             showNotification(i18n.t('unit.move_success'), "success");
+                            tutorialEvent('unit_move');
                             sendMessage("user_get_data");
                         }, { x: sx, y: sy, tx: pixelX, ty: pixelY });
                         return;
@@ -457,6 +460,7 @@ document.addEventListener('DOMContentLoaded', async function () {
                                 showNotification(i18n.t('unit.attack_success'), "success", { silent: true });
                                 playStinger('stg_battle_hit');
                             }
+                            tutorialEvent('unit_attack');
                             sendMessage("user_get_data");
                         }, { x: sx, y: sy, tx: pixelX, ty: pixelY });
                         return;
@@ -784,6 +788,15 @@ document.addEventListener('DOMContentLoaded', async function () {
         });
     }
 
+    const tutorialBtn = document.getElementById('btn-tutorial');
+    if (tutorialBtn) {
+        tutorialBtn.addEventListener('click', function () {
+            openTutorialPanel();
+            const moreMenu = document.getElementById('dropdown-more');
+            if (moreMenu) moreMenu.classList.remove('active');
+        });
+    }
+
     const marketBtn = document.getElementById('btn-market');
     if (marketBtn) {
         marketBtn.addEventListener('click', function () {
@@ -804,7 +817,10 @@ document.addEventListener('DOMContentLoaded', async function () {
 
     const mailBtn = document.getElementById('btn-info');
     if (mailBtn) {
-        mailBtn.addEventListener('click', openMail);
+        mailBtn.addEventListener('click', function () {
+            tutorialEvent('mail_open');
+            openMail();
+        });
     }
 
     const lidersBtn = document.getElementById('btn-liders');
@@ -1008,6 +1024,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 
                 case "quest_completed":
                     onQuestPush();
+                    tutorialEvent('quest_done');
                     showNotification(i18n.t('quests.completed'), "success", { silent: true });
                     playStinger('eco_milestone');
                     break;
@@ -2024,6 +2041,11 @@ document.addEventListener('DOMContentLoaded', async function () {
     await startGame();
 
     refreshBadge();
+
+    initTutorial({
+        getUser: function () { return userData; },
+        openMail: openMail
+    });
 
     MapRenderer.start();
 });

@@ -22,6 +22,7 @@
     <link rel="stylesheet" href="/css/game/pacts.css">
     <link rel="stylesheet" href="/css/game/clans.css">
     <link rel="stylesheet" href="/css/game/quests.css">
+    <link rel="stylesheet" href="/css/game/tutorial.css">
 </head>
 
 <body>
@@ -59,6 +60,7 @@
             <button class="btn dropdown-toggle" data-dropdown="more" data-i18n="game.more">Ещё</button>
             <div class="dropdown-menu" id="dropdown-more">
                 <button class="dropdown-item" id="btn-quests" data-i18n="game.quests">Квесты</button>
+                <button class="dropdown-item" id="btn-tutorial" data-i18n="game.tutorial">Обучение</button>
                 <button class="dropdown-item" id="btn-settings" data-i18n="game.settings">Настройки</button>
                 <button class="dropdown-item" id="btn-market" data-i18n="game.market">Рынок</button>
                 <button class="dropdown-item" id="btn-exit" data-i18n="game.exit">Выйти</button>
@@ -116,7 +118,7 @@
                 <div class="kv"><span data-i18n="game.cell_price">Цена клетки</span><span id="stat-cell-price">1</span>
                 </div>
             </div>
-            <div class="row">
+            <div class="row" id="stat-energy-row">
                 <div class="row-head"><span data-i18n="game.energy">Энергия</span><span
                         id="stat-energy-val">0/72</span></div>
                 <div class="bar">

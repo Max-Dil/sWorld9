@@ -72,7 +72,9 @@ local migration = function (sqlite)
             count_build_tank          INTEGER,
             count_build_gunner        INTEGER,
 
-            cell_remove_at            INTEGER
+            cell_remove_at            INTEGER,
+
+            tutorial                  INTEGER NOT NULL DEFAULT 0
         );
     ]])
 

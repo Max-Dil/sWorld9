@@ -4,6 +4,7 @@ import { showNotification } from '/js/game/notifications.js';
 import { sendCallbackMessage, sendMessage } from '/js/game/websockets.js';
 import { getPrice, getStateValue } from '/js/game/prices.js';
 import { buildCellGuide } from '/js/game/cell_guide.js';
+import { tutorialEvent } from '/js/game/tutorial.js';
 import { appendEnergyCost as addEnergyCost, createPanel, el as element, svgEl as svgElement, t as text } from '/js/game/panels.js';
 import { playSfx, playStinger, pushDuck, popDuck } from '/js/game/audio.js';
 
@@ -580,6 +581,7 @@ function requestUpgrade() {
         }
         showNotification(text('cell.upgrade_success'), 'success', { silent: true });
         playStinger('stg_levelup');
+        tutorialEvent('upgrade');
         close();
         sendMessage("user_get_data");
     }, { x: cellX, y: cellY });
@@ -605,6 +607,7 @@ async function requestDemolish() {
         }
         showNotification(text('cell.demolish_success'), 'success', { silent: true });
         playSfx('sfx_demolish');
+        tutorialEvent('demolish');
         close();
         sendMessage("user_get_data");
     }, { x: cellX, y: cellY });
@@ -710,6 +713,7 @@ function requestBuild(buildType, btn) {
             return;
         }
         showNotification(text('cell.build_success'), 'success');
+        tutorialEvent('build', getStateValue(cellData.states?.build?.id_type, buildType));
         close();
         sendMessage("user_get_data");
     }, { x: cellX, y: cellY, build_type: buildType });
@@ -924,6 +928,7 @@ function requestRecruit(unitType, count, btn) {
         }
         showNotification(text('cell.recruit_success'), 'success', { silent: true });
         playSfx('sfx_recruit');
+        tutorialEvent('recruit');
         close();
         sendMessage("user_get_data");
     }, { x: cellX, y: cellY, army_type: unitType, army_count: count });
@@ -1158,6 +1163,7 @@ function requestSplit() {
         }
         showNotification(text('unit.split_success'), 'success', { silent: true });
         playSfx('sfx_split');
+        tutorialEvent('split');
         close();
         sendMessage("user_get_data");
     }, { x: cellX, y: cellY, amount: amount });
