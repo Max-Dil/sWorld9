@@ -217,6 +217,7 @@ I18N_LOCALES.ru = {
     "user.nickname_length": "Никнейм должен быть от 3 до 20 символов",
     "user.nickname_format": "Никнейм может содержать только латинские буквы, цифры и нижнее подчеркивание",
     "user.nickname_taken": "Никнейм уже занят",
+    "user.nickname_bot_suffix": "Никнейм с суффиксом .bot зарезервирован для ботов",
     "user.password_not_string": "Пароль не является строкой",
     "user.password_min_length": "Пароль должен содержать минимум 8 символов",
     "user.password_max_length": "Пароль не должен превышать 50 символов",

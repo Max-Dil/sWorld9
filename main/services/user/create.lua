@@ -23,6 +23,13 @@ local create = function (username, password, ip)
         return nil, "user.nickname_length"
     end
 
+    if username:lower():sub(-4) == ".bot" then
+        logs:write("warning", string.format(
+            "[services/user/create.lua] Никнейм с суффиксом .bot зарезервирован для ботов. username: %s",
+                username))
+        return nil, "user.nickname_bot_suffix"
+    end
+
     if not username:match("^[a-zA-Z0-9_]+$") then
         logs:write("warning", string.format(
             "[services/user/create.lua] Никнейм может содержать только латинские буквы, цифры и нижнее подчеркивание. username: %s",

@@ -217,6 +217,7 @@ I18N_LOCALES.en = {
     "user.nickname_length": "Nickname must be 3 to 20 characters long",
     "user.nickname_format": "Nickname can only contain latin letters, digits and underscore",
     "user.nickname_taken": "Nickname is already taken",
+    "user.nickname_bot_suffix": "Nicknames ending with .bot are reserved for bots",
     "user.password_not_string": "Password is not a string",
     "user.password_min_length": "Password must contain at least 8 characters",
     "user.password_max_length": "Password must not exceed 50 characters",

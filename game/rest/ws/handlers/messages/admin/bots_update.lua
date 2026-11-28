@@ -15,6 +15,8 @@ end
 
 local thinking_valid = { [""] = true, low = true, medium = true, high = true }
 
+local BOT_SUFFIX = ".bot"
+
 local validate_name = function (name)
     if type(name) ~= "string" then
         return nil
@@ -34,7 +36,15 @@ local validate_name = function (name)
         end
     end
 
-    return trimmed
+    if trimmed:lower():sub(-4) == BOT_SUFFIX then
+        return trimmed
+    end
+
+    if #trimmed > 20 then
+        return nil
+    end
+
+    return trimmed .. BOT_SUFFIX
 end
 
 local name_taken = function (name, exclude_user_id)

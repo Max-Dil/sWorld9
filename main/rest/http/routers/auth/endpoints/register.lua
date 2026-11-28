@@ -6,6 +6,7 @@ local VALIDATION_CODES = {
     ["user.nickname.not.string"] = true,
     ["user.nickname.length"]= true,
     ["user.nickname.format"]= true,
+    ["user.nickname_bot_suffix"]= true,
     ["user.password.not_string"] = true,
     ["user.password.min.length"] = true,
     ["user.password.max.length"] = true

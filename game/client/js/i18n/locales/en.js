@@ -427,7 +427,7 @@ I18N_LOCALES.en = {
     "admin.bots.th_cells": "Cells",
     "admin.bots.th_last_tick": "Tick",
     "admin.bots.selected": "Selected bot",
-    "admin.bots.field_name": "Bot name",
+    "admin.bots.field_name": "Bot name (.bot suffix is added automatically)",
     "admin.bots.field_model": "Model",
     "admin.bots.field_model_slug": "Model (slug)",
     "admin.bots.field_provider": "Provider (.env)",

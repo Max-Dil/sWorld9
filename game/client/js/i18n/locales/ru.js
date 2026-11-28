@@ -427,7 +427,7 @@ I18N_LOCALES.ru = {
     "admin.bots.th_cells": "Клетки",
     "admin.bots.th_last_tick": "Тик",
     "admin.bots.selected": "Выбран бот",
-    "admin.bots.field_name": "Имя бота",
+    "admin.bots.field_name": "Имя бота (суффикс .bot добавится автоматически)",
     "admin.bots.field_model": "Модель",
     "admin.bots.field_model_slug": "Модель (slug)",
     "admin.bots.field_provider": "Провайдер (.env)",
