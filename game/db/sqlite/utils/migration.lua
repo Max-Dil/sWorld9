@@ -41,6 +41,7 @@ local migration = function (sqlite)
             is_admin                  INTEGER NOT NULL DEFAULT 0,
             is_premium                INTEGER NOT NULL DEFAULT 0,
             username                  TEXT,
+            is_bot                    INTEGER NOT NULL DEFAULT 0,
 
             creation_cost             REAL,
             color                     TEXT,
@@ -365,10 +366,6 @@ local migration = function (sqlite)
         );
     ]])
 
-    if not has_column(sqlite, "users", "is_bot") then
-        run("ALTER TABLE users ADD COLUMN is_bot INTEGER NOT NULL DEFAULT 0;")
-    end
-
     run([[
         CREATE TABLE IF NOT EXISTS bots (
             id             INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -403,19 +400,6 @@ local migration = function (sqlite)
         );
     ]])
     run("CREATE INDEX IF NOT EXISTS idx_bot_logs_bot ON bot_logs (bot_id, id);")
-
-    run([[
-        UPDATE users
-        SET username = username || '.bot'
-        WHERE is_bot = 1
-            AND username IS NOT NULL
-            AND LOWER(username) NOT LIKE '%.bot'
-            AND NOT EXISTS (
-                SELECT 1 FROM users other
-                WHERE other.username = users.username || '.bot' COLLATE NOCASE
-                    AND other.id != users.id
-            )
-    ]])
 
     return true
 end
