@@ -17,7 +17,7 @@ local purge_units = function (user_id, clan_id)
         FROM cells
         WHERE (
                 army_id = ?
-                    AND (user_id IS NULL OR user_id != ?)
+                    AND (user_id = -1 OR user_id != ?)
                     AND (
                         EXISTS (
                             SELECT 1 FROM clan_members cmo

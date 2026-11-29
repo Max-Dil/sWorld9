@@ -25,6 +25,7 @@ local clan_blocked = require("services.clans.blocked")
 local user_protection = require("services.user.protection")
 local progress = require("services.clans.progress")
 local quest_progress = require("services.quests.progress")
+local neutral_id = require("states.grid.neutral").id
 
 local has_ability = function (army_type, ability)
     local abilities = unit_ability[army_type]
@@ -206,6 +207,12 @@ local attack = function (x, y, tx, ty, user_id)
     local target_army_type = target[4]
     local target_army_count = target[5]
 
+    local target_player_id = nil
+
+    if type(target_user_id) == "number" and target_user_id % 1 == 0 and target_user_id ~= neutral_id then
+        target_player_id = target_user_id
+    end
+
     if not is_nuclear and target_user_id == user_id and target_invader_id == nil then
         logs:write("warning", string.format(
             "[services/grid/unit/attack.lua] Нельзя атаковать полностью собственную клетку. user_id: %d, tx: %d, ty: %d",
@@ -232,7 +239,7 @@ local attack = function (x, y, tx, ty, user_id)
         return nil, "unit.attack_vassal"
     end
 
-    local protection_parties = { target_user_id, target_army_id }
+    local protection_parties = { target_player_id, target_army_id }
     local protection_seen = { [user_id] = true }
 
     for i = 1, #protection_parties do
@@ -259,7 +266,7 @@ local attack = function (x, y, tx, ty, user_id)
         end
     end
 
-    local pact_parties = { target_user_id, target_invader_id }
+    local pact_parties = { target_player_id, target_invader_id }
     local pact_seen = { [user_id] = true }
 
     if target_has_army then
@@ -290,7 +297,7 @@ local attack = function (x, y, tx, ty, user_id)
         end
     end
 
-    local clan_parties = { target_user_id, target_invader_id }
+    local clan_parties = { target_player_id, target_invader_id }
     local clan_seen = { [user_id] = true }
 
     if target_has_army then
@@ -351,7 +358,7 @@ local attack = function (x, y, tx, ty, user_id)
 
     if not is_nuclear
         and type(source_invader_id) == "number" and source_invader_id % 1 == 0 then
-        local flag_parties = { target_user_id, target_invader_id }
+        local flag_parties = { target_player_id, target_invader_id }
 
         if target_has_army then
             flag_parties[#flag_parties + 1] = target_army_id
@@ -428,7 +435,7 @@ local attack = function (x, y, tx, ty, user_id)
         ty = ty,
         army_type = army_type,
         target_army_type = target_has_army and target_army_type or nil,
-        target_owner_id = target_user_id,
+        target_owner_id = target_player_id,
         army_owner_id = target_has_army and target_army_id or nil,
         attack_kind = is_nuclear and "nuclear" or (is_capture and "capture" or "battle")
     }
@@ -516,8 +523,8 @@ local attack = function (x, y, tx, ty, user_id)
 
             outcome.defense_damage = def_value
 
-            if type(target_user_id) == "number" and target_user_id % 1 == 0 then
-                progress.add(target_user_id, "damage", def_value)
+            if target_player_id then
+                progress.add(target_player_id, "damage", def_value)
             end
 
             local hp = stat.hp or 1
@@ -551,13 +558,13 @@ local attack = function (x, y, tx, ty, user_id)
                     error(tx_error)
                 end
 
-                if type(target_user_id) == "number" and target_user_id % 1 == 0 then
-                    progress.add(target_user_id, "destroy_units", losses)
-                    quest_progress.add_kill(target_user_id, army_type, losses)
+                if target_player_id then
+                    progress.add(target_player_id, "destroy_units", losses)
+                    quest_progress.add_kill(target_player_id, army_type, losses)
                 end
             end
 
-            if target_user_id == nil then
+            if target_player_id == nil then
                 local ok_owner, owner_err = grid_set_key(tx, ty, "user_id = ?", { credit })
 
                 if not ok_owner then
@@ -705,7 +712,7 @@ local attack = function (x, y, tx, ty, user_id)
 
             progress.add(user_id, "capture", 1)
 
-            if target_user_id ~= nil then
+            if target_player_id ~= nil then
                 quest_progress.add(user_id, "capture_cells", 1)
             end
 

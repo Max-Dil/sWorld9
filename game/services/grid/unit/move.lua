@@ -8,6 +8,7 @@ local grid_get_key = require("services.grid.get_key")
 local grid_set_key = require("services.grid.set_key")
 local user_pay_energy = require("services.user.energy")
 local member_clan = require("services.clans.member_clan")
+local neutral_id = require("states.grid.neutral").id
 
 local move = function (x, y, tx, ty, user_id)
     if type(x) ~= "number" or x % 1 ~= 0 then
@@ -113,11 +114,17 @@ local move = function (x, y, tx, ty, user_id)
     local target_army_type = target[4]
     local target_army_count = target[5]
 
+    local target_owner_id = nil
+
+    if type(target_user_id) == "number" and target_user_id % 1 == 0 and target_user_id ~= neutral_id then
+        target_owner_id = target_user_id
+    end
+
     local target_has_army = type(target_army_type) == "number"
         and type(target_army_count) == "number"
         and target_army_count > 0
 
-    local move_allowed = target_user_id == user_id and target_invader_id == nil
+    local move_allowed = target_owner_id == user_id and target_invader_id == nil
 
     if not move_allowed and type(source_invader_id) == "number" and source_invader_id % 1 == 0 then
         move_allowed = target_invader_id == source_invader_id
@@ -141,9 +148,8 @@ local move = function (x, y, tx, ty, user_id)
 
             if not foreign_flag then
                 if target_invader_id == nil
-                    and type(target_user_id) == "number" and target_user_id % 1 == 0
-                    and target_user_id ~= user_id then
-                    if member_clan(target_user_id) == my_clan then
+                    and target_owner_id ~= nil and target_owner_id ~= user_id then
+                    if member_clan(target_owner_id) == my_clan then
                         move_allowed = true
                     end
                 elseif type(target_invader_id) == "number" and target_invader_id % 1 == 0 then

@@ -76,6 +76,8 @@ local migration = function (sqlite)
 
             protect_until             INTEGER, -- до какого времени действует защита новичка
 
+            last_active_at            INTEGER, -- время последнего подключения к игре
+
             tutorial                  INTEGER NOT NULL DEFAULT 0, -- стадия обучения
             tutorial_step             INTEGER NOT NULL DEFAULT 0 -- шаг внутри стадии обучения
         );

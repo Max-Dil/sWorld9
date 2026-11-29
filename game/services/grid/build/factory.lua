@@ -191,6 +191,7 @@ local factory = function ()
         WHERE cells.build_type IS NOT NULL
             AND cells.build_timer IS NULL
             AND cells.user_id IS NOT NULL
+            AND cells.user_id != -1
     ]])
 
     if not stmt then

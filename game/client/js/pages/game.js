@@ -1625,7 +1625,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 
             if (!detailed) return;
 
-            const isOwn = cell.user_id == null || cell.user_id === myId;
+            const isOwn = cell.user_id == null || cell.user_id === -1 || cell.user_id === myId;
             if (buildType != null && isOwn) {
                 let depleted = false;
                 if (buildType === depleteIds.logger) depleted = cell.wood <= 0;

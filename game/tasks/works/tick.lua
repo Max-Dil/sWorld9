@@ -5,6 +5,8 @@ local factory = require("services.grid.build.factory")
 local recovery = require("services.grid.cell.recovery")
 local delay = require("services.grid.delay")
 local energy_add = require("services.user.energy_add")
+local decay = require("services.grid.decay")
+local neutral_remove = require("services.grid.neutral_remove")
 local grid_get = require("services.grid.get")
 local messages = require("rest.ws.modules.messages")
 local ws_constants = require("rest.ws.modules.constants")
@@ -96,6 +98,26 @@ local process = function ()
         energy_users = {}
     end
 
+    local decay_cells, decay_users = decay()
+
+    if type(decay_cells) ~= "table" then
+        logs:write("error", string.format(
+            "[tasks/works/tick.lua] Ошибка нейтрализации клеток неактивных игроков. код: %s",
+                tostring(decay_users)))
+        decay_cells = {}
+        decay_users = {}
+    end
+
+    local removed_cells, removed_users = neutral_remove()
+
+    if type(removed_cells) ~= "table" then
+        logs:write("error", string.format(
+            "[tasks/works/tick.lua] Ошибка удаления нейтральных клеток. код: %s",
+                tostring(removed_users)))
+        removed_cells = {}
+        removed_users = {}
+    end
+
     local updated_cells = 0
 
     for i = 1, #factory_cells do
@@ -128,16 +150,55 @@ local process = function ()
         end
     end
 
+    for i = 1, #decay_cells do
+        local cell = decay_cells[i]
+
+        if type(cell) ~= "table"
+            or type(cell.x) ~= "number" or cell.x % 1 ~= 0
+            or type(cell.y) ~= "number" or cell.y % 1 ~= 0 then
+            logs:write("warning", string.format(
+                "[tasks/works/tick.lua] Некорректная запись нейтрализованной клетки. index: %d",
+                    i))
+        else
+            send_cell_update(cell.x, cell.y)
+            updated_cells = updated_cells + 1
+        end
+    end
+
+    for i = 1, #removed_cells do
+        local cell = removed_cells[i]
+
+        if type(cell) ~= "table"
+            or type(cell.x) ~= "number" or cell.x % 1 ~= 0
+            or type(cell.y) ~= "number" or cell.y % 1 ~= 0 then
+            logs:write("warning", string.format(
+                "[tasks/works/tick.lua] Некорректная запись удалённой нейтральной клетки. index: %d",
+                    i))
+        else
+            messages.send_visible("cell_remove", { x = cell.x, y = cell.y })
+            updated_cells = updated_cells + 1
+        end
+    end
+
     local sent_users = {}
     local updated_users = 0
 
-    for i = 1, #factory_users + #energy_users do
+    local factory_count = #factory_users
+    local energy_count = factory_count + #energy_users
+    local decay_count = energy_count + #decay_users
+    local total_users = decay_count + #removed_users
+
+    for i = 1, total_users do
         local user_id
 
-        if i <= #factory_users then
+        if i <= factory_count then
             user_id = factory_users[i]
+        elseif i <= energy_count then
+            user_id = energy_users[i - factory_count]
+        elseif i <= decay_count then
+            user_id = decay_users[i - energy_count]
         else
-            user_id = energy_users[i - #factory_users]
+            user_id = removed_users[i - decay_count]
         end
 
         if type(user_id) ~= "number" or user_id % 1 ~= 0 then

@@ -9,6 +9,7 @@ local city_check = require("services.grid.city.check")
 local city_remove = require("services.grid.city.remove")
 local grid_get = require("services.grid.get")
 local messages = require("rest.ws.modules.messages")
+local neutral_id = require("states.grid.neutral").id
 
 local cleanup_cells = function (user_id)
     local army_sql = [[
@@ -54,10 +55,10 @@ local cleanup_cells = function (user_id)
 
     local owner_res = sqlite:execute([[
         UPDATE cells
-        SET user_id = NULL, invader_id = NULL,
+        SET user_id = ?, invader_id = NULL,
             build_type = NULL, build_level = NULL, build_timer = NULL
         WHERE user_id = ?
-    ]], user_id)
+    ]], neutral_id, user_id)
 
     if owner_res ~= sqlite.DONE then
         return nil, "bots.delete_failed"

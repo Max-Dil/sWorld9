@@ -106,7 +106,7 @@ end
 local cell_object = function (row)
     local obj = { x = row.x, y = row.y }
 
-    if type(row.user_id) == "number" then
+    if type(row.user_id) == "number" and row.user_id ~= -1 then
         obj.o = row.user_id
     end
 
@@ -130,7 +130,7 @@ local cell_object = function (row)
         obj.a = unit_name .. ":" .. tostring(row.army_count)
     end
 
-    if type(row.army_id) == "number" and row.army_id ~= row.user_id then
+    if type(row.army_id) == "number" and row.army_id ~= -1 and row.army_id ~= row.user_id then
         obj.ao = row.army_id
     end
 
@@ -836,9 +836,9 @@ local build = function (user_id, seen_id, defer_read)
             if not cell_keys[key] and #cell_list < bots_config.max_cells() then
                 cell_keys[key] = true
                 cell_list[#cell_list + 1] = cell_object(row)
-                add_player(players, player_ids, row.user_id)
+                add_player(players, player_ids, row.user_id ~= -1 and row.user_id or nil)
                 add_player(players, player_ids, row.invader_id)
-                add_player(players, player_ids, row.army_id)
+                add_player(players, player_ids, row.army_id ~= -1 and row.army_id or nil)
             end
         end
     end

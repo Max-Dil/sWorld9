@@ -40,6 +40,7 @@ local list = function (user_id)
             AND vassal_taxes.vassal_id = cells.user_id
         WHERE cells.invader_id = ?
             AND cells.user_id IS NOT NULL
+            AND cells.user_id != -1
             AND cells.user_id != ?
         GROUP BY cells.user_id
         ORDER BY territories DESC, vassal_id ASC

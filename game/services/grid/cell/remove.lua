@@ -11,6 +11,7 @@ local squads_sub = require("services.user.squads").sub
 local squads_bump_limit = require("services.user.squads").bump_limit
 local grid_get_key = require("services.grid.get_key")
 local cell_check = require("services.grid.cell.check")
+local neutral_id = require("states.grid.neutral").id
 
 local remove = function (x, y, actor_id)
     if type(x) ~= "number" or x % 1 ~= 0 then
@@ -107,7 +108,7 @@ local remove = function (x, y, actor_id)
             end
         end
 
-        if user_id then
+        if type(user_id) == "number" and user_id % 1 == 0 and user_id ~= neutral_id then
             local ok_cells, cells_err = sqlite:execute("UPDATE users SET count_cells = MAX(count_cells - 1, 0) WHERE id = ?;", user_id)
 
             if ok_cells ~= sqlite.DONE then

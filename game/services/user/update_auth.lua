@@ -46,12 +46,13 @@ local update_auth = function (user_id, telegram, tg_chat_id, is_admin, is_premiu
         return nil, "user.is_premium_invalid"
     end
 
-    local ok, err = set_key(user_id, "telegram = ?, tg_chat_id = ?, is_admin = ?, is_premium = ?, username = ?", {
+    local ok, err = set_key(user_id, "telegram = ?, tg_chat_id = ?, is_admin = ?, is_premium = ?, username = ?, last_active_at = ?", {
         telegram,
         tg_chat_id,
         is_admin and 1 or 0,
         is_premium and 1 or 0,
-        username
+        username,
+        os.time()
     })
 
     if not ok then
@@ -68,8 +69,8 @@ local update_auth = function (user_id, telegram, tg_chat_id, is_admin, is_premiu
     end
 
     logs:write("info", string.format(
-        "[services/user/update_auth.lua] Данные пользователя обновлены. user_id: %d, telegram: %s, tg_chat_id: %s, is_admin: %s, is_premium: %s, username: %s",
-            user_id, tostring(telegram), tostring(tg_chat_id), tostring(is_admin), tostring(is_premium), tostring(username)))
+        "[services/user/update_auth.lua] Данные пользователя обновлены. user_id: %d, telegram: %s, tg_chat_id: %s, is_admin: %s, is_premium: %s, username: %s, last_active_at: %d",
+            user_id, tostring(telegram), tostring(tg_chat_id), tostring(is_admin), tostring(is_premium), tostring(username), os.time()))
 
     return true
 end

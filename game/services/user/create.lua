@@ -29,7 +29,8 @@ local create = function (user_id)
             count_build_gold, count_build_bank, count_build_warehouse,
             count_build_housing, count_build_fortress, count_build_barracks,
             count_build_tank, count_build_gunner, count_build_capital,
-            protect_until
+            protect_until,
+            last_active_at
         ) VALUES (
             ?, ?, ?,
             ?, ?, ?, ?, ?,
@@ -41,6 +42,7 @@ local create = function (user_id)
             ?, ?, ?,
             ?, ?, ?,
             ?, ?, ?,
+            ?,
             ?
         );
     ]],
@@ -56,7 +58,8 @@ local create = function (user_id)
         defaults.count_build_gold, defaults.count_build_bank, defaults.count_build_warehouse,
         defaults.count_build_housing, defaults.count_build_fortress, defaults.count_build_barracks,
         defaults.count_build_tank, defaults.count_build_gunner, defaults.count_build_capital,
-        os.time() + protection.duration
+        os.time() + protection.duration,
+        os.time()
     )
 
     if not res then

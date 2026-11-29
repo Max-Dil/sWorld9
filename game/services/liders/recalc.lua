@@ -42,7 +42,7 @@ local select_buildings = function ()
     local stmt, err = sqlite:prepare([[
         SELECT user_id, build_type, build_level, COUNT(*) AS n
         FROM cells
-        WHERE user_id IS NOT NULL AND build_type IS NOT NULL
+        WHERE user_id IS NOT NULL AND user_id != -1 AND build_type IS NOT NULL
         GROUP BY user_id, build_type, build_level
     ]])
 
