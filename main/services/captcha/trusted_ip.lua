@@ -28,19 +28,16 @@ end
 
 local has = function (host)
     if not is_enabled() then
-        print(3)
         return true
     end
 
     if type(host) ~= "string" or host == "" then
-        print(4)
         logs:write("warning",
             "[services/captcha/trusted_ip.lua] Не удалось определить адрес клиента")
         return false
     end
 
     local ok, result, err = pcall(redis.command, redis, "EXISTS", KEY_PREFIX .. host)
-    print(5, ok, err, result)
 
     if not ok or err then
         logs:write("error", string.format(
@@ -49,7 +46,6 @@ local has = function (host)
         return false
     end
 
-    print(6, result, type(result))
     return tonumber(result) == 1
 end
 

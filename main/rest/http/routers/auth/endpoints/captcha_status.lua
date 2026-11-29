@@ -8,7 +8,6 @@ local status = function (req, res)
     res:set_header("Cache-Control", "no-store")
 
     if not trusted_ip.is_enabled() then
-        print(1)
         return res:status(200):json({
             required = false,
             api_base = nil
@@ -16,7 +15,6 @@ local status = function (req, res)
     end
 
     local trusted = trusted_ip.has(host)
-    print(not trusted, host)
 
     return res:status(200):json({
         required = not trusted,
