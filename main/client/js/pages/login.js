@@ -159,6 +159,18 @@ const passwordInput = document.getElementById('password');
     rememberCheckbox.checked = true;
 })();
 
+const captchaRoot = document.getElementById('captchaRoot');
+let captcha = null;
+
+CaptchaWidget.mount(captchaRoot).then(widget => {
+    captcha = widget;
+}).catch(() => {});
+
+async function prepareCaptchaData() {
+    if (!captcha) return null;
+    return captcha.prepare();
+}
+
 function showMessage(text, type) {
     messageContainer.innerHTML = '';
     const message = document.createElement('div');
@@ -232,18 +244,38 @@ form.addEventListener('submit', async function (e) {
 
     setLoading(true);
 
+    let captchaData = null;
+
     try {
+        captchaData = await prepareCaptchaData();
+    } catch (err) {
+        showMessage(err.message, 'error');
+        setLoading(false);
+        return;
+    }
+
+    try {
+        const headers = { 'Content-Type': 'application/json' };
+        if (captchaData) {
+            headers['X-Captcha-Token'] = captchaData.token;
+            headers['X-Captcha-Signature'] = captchaData.accessSignature;
+        }
+
         const response = await fetch(API, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers,
             body: JSON.stringify({ identifier: nickname, password })
         });
 
         const data = await response.json().catch(() => null);
 
         if (!response.ok) {
-            const msg = (data && data.code) ? i18n.t(data.code) : i18n.t('login.err_server', { status: response.status });
-            showMessage(msg, 'error');
+            const code = (data && data.code) ? data.code : '';
+            if (code === 'captcha.required' || code === 'captcha.invalid') {
+                captcha = await CaptchaWidget.ensure(captchaRoot).catch(() => null);
+                if (captcha) captcha.reset();
+            }
+            showMessage(code ? i18n.t(code) : i18n.t('login.err_server', { status: response.status }), 'error');
             setLoading(false);
             return;
         }

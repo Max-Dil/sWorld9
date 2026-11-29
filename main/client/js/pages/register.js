@@ -144,6 +144,17 @@ const API = "/auth/register";
 const form = document.getElementById('registerForm');
 const submitBtn = document.getElementById('submitBtn');
 const messageContainer = document.getElementById('messageContainer');
+const captchaRoot = document.getElementById('captchaRoot');
+let captcha = null;
+
+CaptchaWidget.mount(captchaRoot, true).then(widget => {
+    captcha = widget;
+}).catch(() => {});
+
+async function prepareCaptchaData() {
+    if (!captcha) return null;
+    return captcha.prepare();
+}
 
 function showMessage(text, type) {
     messageContainer.innerHTML = '';
@@ -211,18 +222,38 @@ form.addEventListener('submit', async function (e) {
 
     setLoading(true);
 
+    let captchaData = null;
+
     try {
+        captchaData = await prepareCaptchaData();
+    } catch (err) {
+        showMessage(err.message, 'error');
+        setLoading(false);
+        return;
+    }
+
+    try {
+        const headers = { 'Content-Type': 'application/json' };
+        if (captchaData) {
+            headers['X-Captcha-Token'] = captchaData.token;
+            headers['X-Captcha-Signature'] = captchaData.accessSignature;
+        }
+
         const response = await fetch(API, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers,
             body: JSON.stringify({ username: nickname, password })
         });
 
         const data = await response.json().catch(() => null);
 
         if (!response.ok) {
-            const msg = (data && data.code) ? i18n.t(data.code) : i18n.t('register.err_server', { status: response.status });
-            showMessage(msg, 'error');
+            const code = (data && data.code) ? data.code : '';
+            if (code === 'captcha.required' || code === 'captcha.invalid') {
+                captcha = await CaptchaWidget.ensure(captchaRoot).catch(() => null);
+                if (captcha) captcha.reset();
+            }
+            showMessage(code ? i18n.t(code) : i18n.t('register.err_server', { status: response.status }), 'error');
             setLoading(false);
             return;
         }
@@ -230,6 +261,10 @@ form.addEventListener('submit', async function (e) {
         showMessage(i18n.t('register.done'), 'success');
         form.reset();
         setLoading(false);
+
+        setTimeout(() => {
+            window.location.href = 'login.html';
+        }, 3000);
     } catch (err) {
         showMessage(i18n.t('register.err_no_connection'), 'error');
         setLoading(false);

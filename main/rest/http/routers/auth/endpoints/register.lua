@@ -1,5 +1,7 @@
 -- main/rest/http/routers/auth/endpoints/register.lua
 local user_create = require("services.user.create")
+local captcha_guard = require("rest.http.routers.auth.endpoints.captcha_guard")
+local trusted_ip = require("services.captcha.trusted_ip")
 local logs = require("luhtp.logs")
 
 local VALIDATION_CODES = {
@@ -15,6 +17,10 @@ local VALIDATION_CODES = {
 local register = function (req, res)
     local host = req.headers["x-real-ip"] or "unknown"
     local body = req:json()
+
+    if not captcha_guard(req, res, host, true) then
+        return
+    end
 
     ---@diagnostic disable-next-line: redundant-parameter
     local result, err = user_create(body.username, body.password, host)
@@ -40,6 +46,8 @@ local register = function (req, res)
                 code, host))
         return res:status(500):json({code = code})
     end
+
+    trusted_ip.add(host)
 
     return res:status(200):json({ok = true})
 end
