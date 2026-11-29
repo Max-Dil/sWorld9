@@ -8,7 +8,6 @@ local liders = require("tasks.works.liders")
 local pacts = require("tasks.works.pacts")
 local clan_maintenance = require("tasks.works.clan_maintenance")
 local quests_daily = require("tasks.works.quests_daily")
-local bots = require("tasks.works.bots")
 
 local init = function (self)
     self.unit_unlocks = unit_unlocks
@@ -35,11 +34,8 @@ local init = function (self)
     self.quests_daily = quests_daily
     self.quests_daily:init()
 
-    self.bots = bots
-    self.bots:init()
-
     logs:write("info",
-        "[tasks/tasks.lua] Задачи запущены: unit_unlocks, build_unlocks, tick, stats, liders, pacts, clan_maintenance, quests_daily, bots")
+        "[tasks/tasks.lua] Задачи запущены: unit_unlocks, build_unlocks, tick, stats, liders, pacts, clan_maintenance, quests_daily")
 end
 
 local close = function (self)
@@ -73,10 +69,6 @@ local close = function (self)
 
     if self.quests_daily then
         self.quests_daily:close()
-    end
-
-    if self.bots then
-        self.bots:close()
     end
 
     logs:write("info",

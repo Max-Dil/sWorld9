@@ -8,6 +8,8 @@ local energy_add = require("services.user.energy_add")
 local grid_get = require("services.grid.get")
 local messages = require("rest.ws.modules.messages")
 local ws_constants = require("rest.ws.modules.constants")
+local bots_store = require("services.bots.store")
+local bots_runner = require("services.bots.runner")
 
 local seconds_per_hour = 3600
 
@@ -25,6 +27,44 @@ end
 
 local send_user_update = function (user_id)
     messages.send(user_id, ws_constants.user_get_data)
+end
+
+local run_bots = function ()
+    local bots, err = bots_store.list_enabled()
+
+    if not bots then
+        logs:write("error", string.format(
+            "[tasks/works/tick.lua] Не удалось получить список ботов. код: %s",
+                tostring(err)))
+        return
+    end
+
+    if #bots == 0 then
+        return
+    end
+
+    local spawned = 0
+
+    for i = 1, #bots do
+        local bot = bots[i]
+
+        if type(bot.user_id) ~= "number" or bot.user_id % 1 ~= 0 then
+            logs:write("warning", string.format(
+                "[tasks/works/tick.lua] Некорректная запись бота. bot_id: %s",
+                    tostring(bot.id)))
+        elseif bots_store.is_busy(bot.id) then
+            logs:write("warning", string.format(
+                "[tasks/works/tick.lua] Бот занят, тик пропущен. bot_id: %d",
+                    bot.id))
+        else
+            bots_runner.spawn_run(bot)
+            spawned = spawned + 1
+        end
+    end
+
+    logs:write("info", string.format(
+        "[tasks/works/tick.lua] Тик ботов запущен. ботов: %d, запущено: %d",
+            #bots, spawned))
 end
 
 local process = function ()
@@ -114,6 +154,14 @@ local process = function ()
     logs:write("info", string.format(
         "[tasks/works/tick.lua] Тик выполнен. клеток обновлено: %d, игроков обновлено: %d",
             updated_cells, updated_users))
+
+    local bots_ok, bots_err = pcall(run_bots)
+
+    if not bots_ok then
+        logs:write("error", string.format(
+            "[tasks/works/tick.lua] Ошибка выполнения тика ботов: %s",
+                tostring(bots_err)))
+    end
 end
 
 local task = make_task({

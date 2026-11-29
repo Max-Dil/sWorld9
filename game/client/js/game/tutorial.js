@@ -115,6 +115,7 @@ const EVENT_HINTS = {
 let opts = { getUser: null, openMail: null };
 let ready = false;
 let stage = STAGE_NONE;
+let stepValue = 0;
 let hintQueue = [];
 let hintCard = null;
 let tour = null;
@@ -175,6 +176,7 @@ function readTaskIndex() {
 
 function saveTaskIndex(value) {
     storageSet(TASK_KEY, String(value));
+    if (stage === STAGE_PRACTICE) setStep(value);
 }
 
 function readTaskBest() {
@@ -200,12 +202,20 @@ function isDesktop() {
     return window.innerWidth >= DESKTOP_WIDTH;
 }
 
-function saveStage(next) {
-    if (next <= stage) return;
-    stage = next;
+function sendProgress(nextStage, nextStep) {
+    stage = nextStage;
+    stepValue = nextStep;
     sendCallbackMessage('user_tutorial', function (err) {
-        if (err) console.warn('tutorial stage save failed:', err.message);
-    }, { stage: stage });
+        if (err) console.warn('tutorial progress save failed:', err.message);
+    }, { stage: nextStage, step: nextStep });
+}
+
+function setStep(nextStep) {
+    if (nextStep === stepValue) return;
+    stepValue = nextStep;
+    sendCallbackMessage('user_tutorial', function (err) {
+        if (err) console.warn('tutorial progress save failed:', err.message);
+    }, { stage: stage, step: nextStep });
 }
 
 function showWelcome() {
@@ -242,13 +252,13 @@ function showWelcome() {
     startBtn.addEventListener('click', function () {
         overlay.remove();
         modalOpen = false;
-        saveStage(STAGE_TOUR);
+        sendProgress(STAGE_TOUR, 0);
         startTour();
     });
     skipBtn.addEventListener('click', function () {
         overlay.remove();
         modalOpen = false;
-        saveStage(STAGE_DONE);
+        sendProgress(STAGE_DONE, 0);
         updatePanel();
     });
 }
@@ -268,11 +278,11 @@ function endTour(complete) {
     tour.card.remove();
     tour = null;
     if (!complete) {
-        saveStage(STAGE_DONE);
+        sendProgress(STAGE_DONE, 0);
         updatePanel();
         return;
     }
-    saveStage(STAGE_PRACTICE);
+    if (stage < STAGE_PRACTICE) sendProgress(STAGE_PRACTICE, taskIndex);
     startPractice();
     if (stage === STAGE_DONE) panelMode = 'open';
     updatePanel();
@@ -365,7 +375,6 @@ function buildTourCard() {
     tour.nextBtn = nextBtn;
     closeBtn.addEventListener('click', function () {
         endTour(false);
-        saveStage(STAGE_DONE);
     });
     nextBtn.addEventListener('click', function () {
         showTourStep(tour.index + 1);
@@ -432,12 +441,13 @@ function showTourStep(index) {
     tour.title.textContent = t('tut.tour_' + step.key + '_title');
     tour.text.textContent = t('tut.tour_' + step.key + '_text');
     tour.nextBtn.textContent = i + 1 >= TOUR_STEPS.length ? t('tut.tour_last') : t('tut.tour_next');
+    if (stage === STAGE_TOUR) setStep(i);
     placeSpotlight(rect);
     placeTourCard(rect);
     playSfx('sfx_tab');
 }
 
-function startTour() {
+function startTour(startIndex) {
     if (tour) return;
     tour = { index: 0, step: null, openMenu: null };
     buildTourOverlay();
@@ -446,12 +456,12 @@ function startTour() {
     document.body.appendChild(tour.card);
     window.addEventListener('resize', onTourResize);
     updatePanel();
-    showTourStep(0);
+    showTourStep(typeof startIndex === 'number' ? startIndex : 0);
 }
 
 function quitTutorial() {
     hideTaskCard();
-    saveStage(STAGE_DONE);
+    sendProgress(STAGE_DONE, 0);
     panelMode = 'closed';
     updatePanel();
 }
@@ -642,12 +652,12 @@ function completeTask() {
 function finishPractice() {
     saveTaskIndex(TASKS.length);
     hideTaskCard();
-    saveStage(STAGE_FINISH);
+    sendProgress(STAGE_FINISH, 0);
     showFinish();
 }
 
 function startPractice() {
-    showTaskCard(readTaskIndex());
+    showTaskCard(stepValue);
     updatePanel();
 }
 
@@ -681,14 +691,14 @@ function showFinish() {
     mailBtn.addEventListener('click', function () {
         overlay.remove();
         modalOpen = false;
-        saveStage(STAGE_DONE);
+        sendProgress(STAGE_DONE, 0);
         updatePanel();
         if (opts.openMail) opts.openMail();
     });
     doneBtn.addEventListener('click', function () {
         overlay.remove();
         modalOpen = false;
-        saveStage(STAGE_DONE);
+        sendProgress(STAGE_DONE, 0);
         updatePanel();
     });
 }
@@ -769,14 +779,27 @@ export function initTutorial(options) {
     }
     let saved = Number(opts.getUser ? opts.getUser()?.tutorial : undefined);
     if (!Number.isInteger(saved) || saved < STAGE_NONE || saved > STAGE_DONE) saved = STAGE_NONE;
+    let savedStep = Number(opts.getUser ? opts.getUser()?.tutorial_step : undefined);
+    if (!Number.isInteger(savedStep) || savedStep < 0) savedStep = 0;
     stage = saved;
-    taskBest = Math.max(readTaskBest(), readTaskIndex());
+    stepValue = savedStep;
+    if (stage === STAGE_PRACTICE) {
+        if (stepValue > TASKS.length) stepValue = TASKS.length;
+        let local = readTaskIndex();
+        if (local > TASKS.length) local = TASKS.length;
+        if (local > stepValue) setStep(local);
+    } else if (stage === STAGE_TOUR) {
+        if (stepValue > TOUR_STEPS.length - 1) stepValue = TOUR_STEPS.length - 1;
+    } else {
+        stepValue = 0;
+    }
+    taskBest = Math.max(readTaskBest(), readTaskIndex(), stage === STAGE_PRACTICE ? stepValue : 0);
     ready = true;
     buildSidePanel();
     buildFab();
     window.addEventListener('resize', updatePanel);
     if (stage === STAGE_NONE) showWelcome();
-    else if (stage === STAGE_TOUR) startTour();
+    else if (stage === STAGE_TOUR) startTour(stepValue);
     else if (stage === STAGE_PRACTICE) startPractice();
     else if (stage === STAGE_FINISH) showFinish();
     updatePanel();

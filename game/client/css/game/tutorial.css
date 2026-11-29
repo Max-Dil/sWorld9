@@ -266,7 +266,7 @@
     top: calc(60px + env(safe-area-inset-top, 0px));
     left: 50%;
     transform: translateX(-50%);
-    z-index: 1500;
+    z-index: 3300;
     width: min(430px, calc(100vw - 16px));
     box-sizing: border-box;
     border: 1px solid var(--panel-border);
@@ -367,7 +367,7 @@
     bottom: calc(12px + env(safe-area-inset-bottom, 0px));
     left: 50%;
     transform: translateX(-50%);
-    z-index: 1500;
+    z-index: 3300;
     display: flex;
     align-items: center;
     gap: 12px;
