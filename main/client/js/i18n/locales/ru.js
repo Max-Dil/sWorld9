@@ -3,6 +3,7 @@ window.I18N_LOCALES = window.I18N_LOCALES || {};
 I18N_LOCALES.ru = {
     "nav.login": "Войти",
     "nav.register": "Регистрация",
+    "nav.guest": "Гость",
     "nav.home": "На главную",
     "nav.logout": "Выйти",
     "nav.servers": "К серверам",
@@ -16,6 +17,7 @@ I18N_LOCALES.ru = {
     "index.text1": "Сначала пара клеток и шахта. Потом казармы, армия и соседи, которым очень не повезло. Кланы, захваты, восстания в собственном тылу. Обычное дело.",
     "index.highlight2": "Надоел мир? Собирай вещи и переезжай в следующий.",
     "index.text2": "Регистрируйся, дальше разберёшься по ходу.",
+    "index.guest_loading": "Заходим гостем...",
 
     "login.title": "sWorld - вход",
     "login.heading": "Вход",
@@ -199,6 +201,7 @@ I18N_LOCALES.ru = {
     "auth.welcome": "Добро пожаловать {name}.",
     "auth.invalid_code": "Не валидный код авторизации",
     "auth.code_invalid_or_expired": "Неверный или истёкший код",
+    "auth.guest_limit": "Слишком много гостевых входов. Попробуй позже",
     "user.id_invalid": "Не валидный id пользователя",
     "user.id_not_number": "user_id не является числом",
     "user.not_found": "Пользователь не найден",

@@ -26,6 +26,33 @@ local create = function (user_id)
 
     local token = base64.encode(scram_pbkdf2(uuid(), uuid(), 1))
 
+    if user_id == 0 then
+        local ok_guest, guest_result, guest_err = pcall(redis.command, redis,
+            "SETEX",
+            conf_key_prefix_token .. token .. ":user_id",
+            conf_ttl,
+            user_id)
+
+        if not ok_guest then
+            logs:write("error", string.format(
+                "[services/user/session/create.lua] Ошибка Redis при создании гостевой сессии. error: %s",
+                    tostring(guest_result)))
+            return nil, "session.create_failed"
+        end
+
+        if guest_err then
+            logs:write("error", string.format(
+                "[services/user/session/create.lua] Ошибка Redis при создании гостевой сессии. error: %s",
+                    tostring(guest_err)))
+            return nil, "session.create_failed"
+        end
+
+        logs:write("info", string.format(
+            "[services/user/session/create.lua] Гостевая сессия создана. token: %s",
+                mask(token)))
+        return token, nil
+    end
+
     local script = [[
         local user_key = KEYS[1]
         local token_prefix = KEYS[2]

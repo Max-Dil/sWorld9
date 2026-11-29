@@ -138,3 +138,40 @@
         if (animFrame) cancelAnimationFrame(animFrame);
     });
 })();
+
+const guestBtn = document.getElementById('guestBtn');
+
+guestBtn.addEventListener('click', async function () {
+    const defaultText = guestBtn.textContent;
+    guestBtn.disabled = true;
+    guestBtn.textContent = i18n.t('index.guest_loading');
+
+    const restoreButton = () => {
+        setTimeout(() => {
+            guestBtn.textContent = defaultText;
+            guestBtn.disabled = false;
+        }, 4000);
+    };
+
+    try {
+        const response = await fetch('/auth/guest', { method: 'POST' });
+        const data = await response.json().catch(() => null);
+
+        if (!response.ok || !data || !data.token) {
+            guestBtn.textContent = (data && data.code) ? i18n.t(data.code) : i18n.t('login.err_no_token');
+            restoreButton();
+            return;
+        }
+
+        localStorage.removeItem('authToken');
+        localStorage.removeItem('username');
+        sessionStorage.setItem('authToken', data.token);
+        sessionStorage.setItem('username', data.username || 'Guest');
+
+        window.location.href = 'menu.html';
+    } catch (err) {
+        console.error('[index] guest fetch error:', err);
+        guestBtn.textContent = i18n.t('login.err_no_connection');
+        restoreButton();
+    }
+});

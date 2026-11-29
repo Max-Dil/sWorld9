@@ -10,6 +10,16 @@ local get_data = function (user_id)
         return nil, "user.id_not_number"
     end
 
+    if user_id == 0 then
+        logs:write("info",
+            "[services/user/get_data.lua] Выдан гостевой профиль без запроса в бд. user_id: 0")
+        return {
+            id = 0,
+            username = "Guest",
+            is_guest = true
+        }
+    end
+
     local row, err, state = postgres:query_one([[
         SELECT id, username, telegram, tg_chat_id, is_premium, is_admin, created_at
         FROM users WHERE id = $1

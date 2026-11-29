@@ -5,6 +5,7 @@ local messages = require("rest.ws.modules.messages")
 local handle_message = require("rest.ws.modules.handle_message")
 local luaser = require("libs.luaser")
 local delay = require("services.grid.delay")
+local view_point = require("services.grid.city.view_point")
 local session = require("services.main.session")
 local user_update_auth = require("services.user.update_auth")
 local config = require("libs.config")
@@ -104,35 +105,42 @@ local connect = function (req, res, client_data)
         local tg_chat_id = type(user.tg_chat_id) == "number" and user.tg_chat_id or nil
         local is_admin = user.is_admin == true
         local is_premium = user.is_premium == true or user.is_premium == 1
+        local is_guest = user.is_guest == true or user.is_guest == 1
         local username = type(user.username) == "string" and user.username or nil
 
-        local user_exists, check_err = user_check(user_id)
-        if user_exists == nil then
-            logs:write("error",
-                string.format("[rest/http/routers/game/endpoints/connect.lua] Не удалось проверить данные пользователя. user_id: %s, ошибка: %s, Host: %s",
-                    tostring(user_id), tostring(check_err), host))
-            return ws:__close_handler(1011, "internal_error")
-        end
-
-        if not user_exists then
-            local ok_create, create_err = user_create(user_id)
-            if not ok_create then
+        if is_guest then
+            logs:write("info",
+                string.format("[rest/http/routers/game/endpoints/connect.lua] Гостевое подключение, данные игрока не создаются. user_id: %s, Host: %s",
+                    tostring(user_id), host))
+        else
+            local user_exists, check_err = user_check(user_id)
+            if user_exists == nil then
                 logs:write("error",
-                    string.format("[rest/http/routers/game/endpoints/connect.lua] Не удалось создать данные пользователя. user_id: %s, ошибка: %s, Host: %s",
-                        tostring(user_id), tostring(create_err), host))
+                    string.format("[rest/http/routers/game/endpoints/connect.lua] Не удалось проверить данные пользователя. user_id: %s, ошибка: %s, Host: %s",
+                        tostring(user_id), tostring(check_err), host))
                 return ws:__close_handler(1011, "internal_error")
             end
-            logs:write("info",
-                string.format("[rest/http/routers/game/endpoints/connect.lua] Созданы данные пользователя. user_id: %s, Host: %s",
-                    tostring(user_id), host))
-        end
 
-        local ok_update, update_err = user_update_auth(user_id, telegram, tg_chat_id, is_admin, is_premium, username)
-        if not ok_update then
-            logs:write("error",
-                string.format("[rest/http/routers/game/endpoints/connect.lua] Не удалось обновить данные пользователя. user_id: %s, ошибка: %s, Host: %s",
-                    tostring(user_id), tostring(update_err), host))
-            return ws:__close_handler(1011, "internal_error")
+            if not user_exists then
+                local ok_create, create_err = user_create(user_id)
+                if not ok_create then
+                    logs:write("error",
+                        string.format("[rest/http/routers/game/endpoints/connect.lua] Не удалось создать данные пользователя. user_id: %s, ошибка: %s, Host: %s",
+                            tostring(user_id), tostring(create_err), host))
+                    return ws:__close_handler(1011, "internal_error")
+                end
+                logs:write("info",
+                    string.format("[rest/http/routers/game/endpoints/connect.lua] Созданы данные пользователя. user_id: %s, Host: %s",
+                        tostring(user_id), host))
+            end
+
+            local ok_update, update_err = user_update_auth(user_id, telegram, tg_chat_id, is_admin, is_premium, username)
+            if not ok_update then
+                logs:write("error",
+                    string.format("[rest/http/routers/game/endpoints/connect.lua] Не удалось обновить данные пользователя. user_id: %s, ошибка: %s, Host: %s",
+                        tostring(user_id), tostring(update_err), host))
+                return ws:__close_handler(1011, "internal_error")
+            end
         end
 
         sesssions[token] = ws
@@ -143,6 +151,7 @@ local connect = function (req, res, client_data)
         ws.tg_chat_id = tg_chat_id
         ws.is_premium = is_premium
         ws.is_admin = is_admin
+        ws.is_guest = is_guest
         ws.loaded_chunks = {}
 
         messages.new_client(ws, user_id)
@@ -152,11 +161,26 @@ local connect = function (req, res, client_data)
         local move_duration = delay.seconds()
         local last_move = tick.get_last_move()
 
+        local view_x, view_y, view_err
+
+        if is_guest then
+            view_x, view_y, view_err = view_point()
+
+            if not view_x then
+                logs:write("warning",
+                    string.format("[rest/http/routers/game/endpoints/connect.lua] Не удалось получить точку обзора для гостя. error: %s, Host: %s",
+                        tostring(view_err), host))
+            end
+        end
+
         local ok_encode, encoded = pcall(luaser.encode, {
             type = "tick_info",
             last_move = last_move,
             move_duration = move_duration,
-            server_id = SERVER_ID
+            server_id = SERVER_ID,
+            guest = is_guest and true or nil,
+            view_x = view_x,
+            view_y = view_y
         })
 
         if ok_encode and encoded then

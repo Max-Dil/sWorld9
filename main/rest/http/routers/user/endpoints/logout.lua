@@ -15,7 +15,7 @@ local logout = function (req, res)
         return res:status(401):json({code = "common.not_authorized"})
     end
 
-    local result, err = session_end(user_id)
+    local result, err = session_end(user_id, req.token)
     if not result then
         logs:write("error", string.format(
             "[main.rest.http.routers.user.endpoints.logout] Не удалось завершить сессию. user_id: %d, error: %s, Host: %s",

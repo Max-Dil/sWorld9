@@ -207,7 +207,8 @@ function showSession(user) {
     document.getElementById('profileAvatar').textContent = initial;
     document.getElementById('profileUsername').textContent = username;
     document.getElementById('profileMeta').textContent = i18n.t('auth.meta_online');
-    document.getElementById('profileAccount').textContent = (user && user.is_premium) ? i18n.t('auth.premium') : i18n.t('auth.basic');
+    document.getElementById('profileAccount').textContent = (user && user.is_guest) ? i18n.t('auth.guest')
+        : (user && user.is_premium) ? i18n.t('auth.premium') : i18n.t('auth.basic');
 }
 
 async function readJson(response) {

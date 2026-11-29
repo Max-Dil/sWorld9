@@ -3,6 +3,7 @@ window.I18N_LOCALES = window.I18N_LOCALES || {};
 I18N_LOCALES.en = {
     "nav.login": "Log in",
     "nav.register": "Sign up",
+    "nav.guest": "Guest",
     "nav.home": "Home",
     "nav.logout": "Log out",
     "nav.servers": "To servers",
@@ -16,6 +17,7 @@ I18N_LOCALES.en = {
     "index.text1": "First a couple of cells and a mine. Then barracks, an army and neighbours who were very unlucky. Clans, conquests, revolts in your own rear. Usual stuff.",
     "index.highlight2": "Tired of the world? Pack your things and move to the next one.",
     "index.text2": "Sign up, you will figure the rest out as you go.",
+    "index.guest_loading": "Entering as guest...",
 
     "login.title": "sWorld - log in",
     "login.heading": "Log in",
@@ -199,6 +201,7 @@ I18N_LOCALES.en = {
     "auth.welcome": "Welcome {name}.",
     "auth.invalid_code": "Invalid authorization code",
     "auth.code_invalid_or_expired": "Wrong or expired code",
+    "auth.guest_limit": "Too many guest logins. Try again later",
     "user.id_invalid": "Invalid user id",
     "user.id_not_number": "user_id is not a number",
     "user.not_found": "User not found",

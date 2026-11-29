@@ -368,6 +368,11 @@ async function loadProfile() {
         const user = await response.json();
         currentUser = user;
 
+        if (user.is_guest) {
+            document.querySelector('.profile-card').classList.add('hidden');
+            return user;
+        }
+
         document.getElementById('profileUsername').textContent = user.username || '-';
         document.getElementById('profileAvatar').textContent = ((user.username || '?').trim().charAt(0).toUpperCase()) || '?';
 

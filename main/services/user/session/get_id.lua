@@ -56,6 +56,21 @@ local get_id = function (token)
         return nil, "session.not_found"
     end
 
+    local numeric_user_id = tonumber(user_id)
+    if not numeric_user_id then
+        logs:write("error", string.format(
+            "[services/user/session/get_id.lua] Не удалось преобразовать user_id в число. token: %s, user_id: %s",
+                mask(token), user_id))
+        return nil, "session.invalid_user_id"
+    end
+
+    if numeric_user_id == 0 then
+        logs:write("info", string.format(
+            "[services/user/session/get_id.lua] Гостевая сессия проверена. token: %s, user_id: 0",
+                mask(token)))
+        return 0, nil
+    end
+
     local user_key = conf_key_prefix_user .. user_id
 
     local ok_stored, stored_token, err_stored = pcall(redis.command, redis, "GET", user_key)
@@ -79,14 +94,6 @@ local get_id = function (token)
                 mask(token), user_id, mask(stored_token)))
         pcall(redis.command, redis, "DEL", token_key)
         return nil, "session.expired"
-    end
-
-    local numeric_user_id = tonumber(user_id)
-    if not numeric_user_id then
-        logs:write("error", string.format(
-            "[services/user/session/get_id.lua] Не удалось преобразовать user_id в число. token: %s, user_id: %s",
-                mask(token), user_id))
-        return nil, "session.invalid_user_id"
     end
 
     logs:write("info", string.format(

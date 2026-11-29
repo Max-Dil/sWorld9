@@ -11,6 +11,7 @@ import {
     CAMERA_SPEED,
     TAP_THRESHOLD,
     CHUNK_SIZE,
+    WORLD_SIZE,
     CELL_ENERGY_COST,
     CELL_REMOVE_COOLDOWN
 } from '/js/game/config.js';
@@ -69,6 +70,10 @@ document.addEventListener('DOMContentLoaded', async function () {
     let initialPinchDistance = 0;
     let initialScale = 1;
     let initialChunksResolve = null;
+    let guestInfoResolve = null;
+    let isGuest = false;
+    let guestViewX = WORLD_SIZE / 2;
+    let guestViewY = WORLD_SIZE / 2;
 
     function sanitizeAndDisplay(text) {
         return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -404,6 +409,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     }
 
     function handleTap(clientX, clientY) {
+        if (isGuest) return;
         const { pixelX, pixelY } = getPixelCoords(clientX, clientY);
         const cell = grid[pixelY]?.[pixelX];
 
@@ -982,8 +988,16 @@ document.addEventListener('DOMContentLoaded', async function () {
                 }
 
                 case "tick_info":
+                    isGuest = data.guest === true;
+                    document.body.classList.toggle('guest', isGuest);
+                    if (typeof data.view_x === 'number') guestViewX = data.view_x;
+                    if (typeof data.view_y === 'number') guestViewY = data.view_y;
                     setMoveTimer(data.last_move, data.move_duration);
                     setLeadersServerId(data.server_id);
+                    if (guestInfoResolve) {
+                        guestInfoResolve();
+                        guestInfoResolve = null;
+                    }
                     break;
 
                 case "admin_notify":
@@ -1940,6 +1954,12 @@ document.addEventListener('DOMContentLoaded', async function () {
         });
     }
 
+    function awaitGuestInfo() {
+        return new Promise(function (resolve) {
+            guestInfoResolve = resolve;
+        });
+    }
+
     const startGame = async function () {
         const overlay = document.createElement('div');
         overlay.id = 'searching-overlay';
@@ -1976,12 +1996,39 @@ document.addEventListener('DOMContentLoaded', async function () {
             }
         };
 
+        updateStatus(i18n.t('game.loading_connection'));
+        await awaitGuestInfo();
+
         updateStatus(i18n.t('game.loading_images'));
         await retryAsync(loadAllImages, i18n.t('game.loading_images'));
         emojiSprites = createEmojiSprites(PIXEL_SIZE);
 
         updateStatus(i18n.t('game.loading_particles'));
         Particles.init(PIXEL_SIZE);
+
+        if (isGuest) {
+            updateStatus(i18n.t('game.loading_game'));
+            states = await retryAsync(async function () {
+                const response = await sendAsyncMessage("default_states");
+                if (!response || !response.data) throw new Error('default_states_empty');
+                return response.data;
+            }, i18n.t('game.loading_game'));
+
+            updateStatus(i18n.t('game.loading_map'));
+            window.addEventListener('resize', onWindowResize);
+            resizeCanvas();
+
+            camera.x = canvas.width / 2 - guestViewX * PIXEL_SIZE * camera.scale;
+            camera.y = canvas.height / 2 - guestViewY * PIXEL_SIZE * camera.scale;
+            sendCameraUpdate(true);
+
+            await awaitInitialChunks();
+
+            MapRenderer.renderFrame(Date.now());
+            overlay.remove();
+            showNotification(i18n.t('game.guest_welcome'));
+            return;
+        }
 
         updateStatus(i18n.t('game.loading_user'));
         userData = await retryAsync(async function () {
@@ -2040,12 +2087,14 @@ document.addEventListener('DOMContentLoaded', async function () {
 
     await startGame();
 
-    refreshBadge();
+    if (!isGuest) {
+        refreshBadge();
 
-    initTutorial({
-        getUser: function () { return userData; },
-        openMail: openMail
-    });
+        initTutorial({
+            getUser: function () { return userData; },
+            openMail: openMail
+        });
+    }
 
     MapRenderer.start();
 });

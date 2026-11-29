@@ -766,3 +766,9 @@ body {
         font-size: 13px;
     }
 }
+
+body.guest .topbar,
+body.guest .stats,
+body.guest #chat {
+    display: none;
+}

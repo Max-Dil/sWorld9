@@ -9,6 +9,11 @@ local encoded_errors = {}
 local MAX_MESSAGE_SIZE = 8192
 local ADMIN_MESSAGE_SIZE = 131072
 
+local GUEST_ALLOWED = {
+    user_camera = true,
+    default_states = true
+}
+
 local encode_error = function (key)
     local encoded = encoded_errors[key]
     if not encoded then
@@ -35,6 +40,14 @@ local handle = function (ws, data)
     end
 
     result.type = message_type
+
+    if ws.is_guest and not GUEST_ALLOWED[message_type] then
+        logs:write("warning",
+            string.format("[rest/ws/modules/handle_message.lua] Гость отправил запрещённое сообщение. Тип: %s, user_id: %s, host: %s",
+                tostring(message_type), tostring(ws.user_id), tostring(ws.host)))
+        result.error = "ws.guest_forbidden"
+        return result
+    end
 
     local handler = handlers[message_type]
 
