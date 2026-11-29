@@ -68,6 +68,7 @@ I18N_LOCALES.ru = {
     "register.err_server": "Сервер ответил ошибкой ({status})",
     "register.done": "Готово. Аккаунт есть",
     "register.err_no_connection": "Сервер не отвечает",
+    "register.err_account_exists": "У вас уже есть аккаунт: {nickname}. Обратитесь в техподдержку для его восстановления. @stimor_top",
 
     "captcha.label": "Подтвердите, что вы не робот",
     "captcha.placeholder": "символы с картинки",
@@ -208,6 +209,7 @@ I18N_LOCALES.ru = {
     "common.empty_body": "Пустое тело запроса",
     "common.not_authorized": "Не авторизован",
     "common.access_denied": "Доступ запрещён",
+    "common.browser_only": "Доступ разрешён только из браузера",
     "db.postgres_not_connected": "postgres: нет соединения",
     "db.redis_not_connected": "redis: нет соединения",
     "auth.login_password_required": "Логин и пароль обязательны",
@@ -217,6 +219,7 @@ I18N_LOCALES.ru = {
     "auth.invalid_code": "Не валидный код авторизации",
     "auth.code_invalid_or_expired": "Неверный или истёкший код",
     "auth.guest_limit": "Слишком много гостевых входов. Попробуй позже",
+    "auth.register_limit": "Слишком много регистраций с этого адреса. Попробуй завтра",
     "captcha.required": "Пройдите проверку на робота",
     "captcha.invalid": "Проверка устарела. Пройдите её заново",
     "captcha.unavailable": "Сервис проверки временно недоступен. Попробуйте позже",

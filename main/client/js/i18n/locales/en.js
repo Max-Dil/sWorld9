@@ -68,6 +68,7 @@ I18N_LOCALES.en = {
     "register.err_server": "The server responded with an error ({status})",
     "register.done": "Done. The account is ready",
     "register.err_no_connection": "The server is not responding",
+    "register.err_account_exists": "You already have an account: {nickname}. Contact tech support to recover it. @stimor_top",
 
     "captcha.label": "Confirm you are not a robot",
     "captcha.placeholder": "characters from the image",
@@ -208,6 +209,7 @@ I18N_LOCALES.en = {
     "common.empty_body": "Request body is empty",
     "common.not_authorized": "Unauthorized",
     "common.access_denied": "Access denied",
+    "common.browser_only": "Access is allowed from a browser only",
     "db.postgres_not_connected": "postgres: not connected",
     "db.redis_not_connected": "redis: not connected",
     "auth.login_password_required": "Login and password are required",
@@ -217,6 +219,7 @@ I18N_LOCALES.en = {
     "auth.invalid_code": "Invalid authorization code",
     "auth.code_invalid_or_expired": "Wrong or expired code",
     "auth.guest_limit": "Too many guest logins. Try again later",
+    "auth.register_limit": "Too many registrations from this address. Try again tomorrow",
     "captcha.required": "Pass the robot check",
     "captcha.invalid": "The check has expired. Complete it again",
     "captcha.unavailable": "Verification service is temporarily unavailable. Try later",

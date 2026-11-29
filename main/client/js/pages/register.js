@@ -208,6 +208,73 @@ function validateForm(nickname, password, confirm, agreeTerms) {
     return true;
 }
 
+const USERNAME_KEY = 'username';
+const IDB_NAME = 'sworld';
+const IDB_STORE = 'account';
+
+function idbOpen() {
+    return new Promise((resolve, reject) => {
+        const request = indexedDB.open(IDB_NAME, 1);
+        request.onupgradeneeded = () => {
+            const db = request.result;
+            if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+    });
+}
+
+function idbGetUsername() {
+    return idbOpen().then(db => new Promise((resolve, reject) => {
+        const request = db.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE).get(USERNAME_KEY);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+    }));
+}
+
+function idbSetUsername(value) {
+    return idbOpen().then(db => new Promise((resolve, reject) => {
+        const request = db.transaction(IDB_STORE, 'readwrite').objectStore(IDB_STORE).put(value, USERNAME_KEY);
+        request.onsuccess = () => resolve();
+        request.onerror = () => reject(request.error);
+    }));
+}
+
+function localStorageUsername() {
+    try {
+        return localStorage.getItem(USERNAME_KEY);
+    } catch (err) {
+        return null;
+    }
+}
+
+function sessionStorageUsername() {
+    try {
+        return sessionStorage.getItem(USERNAME_KEY);
+    } catch (err) {
+        return null;
+    }
+}
+
+async function getStoredUsername() {
+    const local = localStorageUsername();
+    if (local) return local;
+    const session = sessionStorageUsername();
+    if (session) return session;
+    const stored = await idbGetUsername();
+    return stored || null;
+}
+
+function saveUsername(value) {
+    try {
+        localStorage.setItem(USERNAME_KEY, value);
+    } catch (err) { }
+    try {
+        sessionStorage.setItem(USERNAME_KEY, value);
+    } catch (err) { }
+    idbSetUsername(value).catch(() => { });
+}
+
 form.addEventListener('submit', async function (e) {
     e.preventDefault();
 
@@ -219,6 +286,16 @@ form.addEventListener('submit', async function (e) {
     messageContainer.innerHTML = '';
 
     if (!validateForm(nickname, password, confirm, agreeTerms)) return;
+
+    let storedUsername = null;
+    try {
+        storedUsername = await getStoredUsername();
+    } catch (err) { }
+
+    if (storedUsername && storedUsername !== nickname) {
+        showMessage(i18n.t('register.err_account_exists', { nickname: storedUsername }), 'error');
+        return;
+    }
 
     setLoading(true);
 
@@ -259,6 +336,7 @@ form.addEventListener('submit', async function (e) {
         }
 
         showMessage(i18n.t('register.done'), 'success');
+        saveUsername(nickname);
         form.reset();
         setLoading(false);
 
