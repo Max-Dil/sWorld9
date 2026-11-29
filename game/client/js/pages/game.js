@@ -889,6 +889,13 @@ document.addEventListener('DOMContentLoaded', async function () {
         history.replaceState(null, '', 'game.html');
     }
 
+    const inviteToken = new URLSearchParams(window.location.search).get('invite');
+    if (inviteToken) {
+        const url = new URL(window.location.href);
+        url.searchParams.delete('invite');
+        history.replaceState(null, '', url.pathname + url.search);
+    }
+
     try {
         await connectWebSocket(function (data) {
             switch (data.type) {
@@ -1063,6 +1070,18 @@ document.addEventListener('DOMContentLoaded', async function () {
             showNotification(i18n.t('admin.login_as_done'), "success");
         } catch (err) {
             showNotification(String(err?.message || i18n.t('admin.login_as_failed')), "error");
+        }
+    }
+
+    if (inviteToken) {
+        try {
+            const response = await sendAsyncMessage("clans_invite_join", { token: inviteToken });
+            const clanName = response && response.data ? String(response.data) : '';
+            showNotification(i18n.t('clans.invite_joined', { name: clanName }), 'success', { silent: true });
+            playStinger('stg_claim');
+            await refreshUserData();
+        } catch (err) {
+            showNotification(String(err?.message || i18n.t('clans.invite_failed')), "error");
         }
     }
 

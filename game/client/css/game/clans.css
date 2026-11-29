@@ -15,11 +15,32 @@
 
 .clans-head-name {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
     font-size: 16px;
     font-weight: 800;
     color: var(--text);
+}
+
+.clans-type-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: var(--r-sm);
+    border: 1px solid transparent;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.clans-type-public {
+    color: #6fd08c;
+    border-color: rgba(111, 208, 140, 0.55);
+}
+
+.clans-type-private {
+    color: #ff9a9a;
+    border-color: rgba(255, 120, 120, 0.5);
 }
 
 .clans-head-sub {
@@ -196,6 +217,15 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
+}
+
+.clans-invite-token {
+    font-size: 12px;
+    font-weight: 700;
+    font-family: "JetBrains Mono", monospace;
+    color: var(--text);
+    overflow-wrap: anywhere;
+    user-select: all;
 }
 
 .clans-quest-head {

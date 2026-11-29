@@ -40,7 +40,7 @@ local info = function (user_id)
 
         if type(clan_id) == "number" and clan_id % 1 == 0 then
             local clan_stmt, clan_err = sqlite:prepare([[
-                SELECT id, name, color, bank, chat_conversation_id
+                SELECT id, name, color, bank, chat_conversation_id, private
                 FROM clans
                 WHERE id = ?
                 LIMIT 1
@@ -60,12 +60,15 @@ local info = function (user_id)
                 local bank = clan_stmt:get_value(3)
                 local percent, current_threshold, next_threshold = bonus(bank)
 
+                local private = clan_stmt:get_value(5)
+
                 clan = {
                     id = clan_stmt:get_value(0),
                     name = clan_stmt:get_value(1),
                     color = clan_stmt:get_value(2),
                     bank = bank,
                     chat_conversation_id = clan_stmt:get_value(4),
+                    private = private == 1,
                     bonus = {
                         percent = percent,
                         current_threshold = current_threshold,

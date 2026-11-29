@@ -4,7 +4,7 @@ local sqlite = require("db.sqlite.sqlite")
 local transaction = require("services.transaction")
 local quest_progress = require("services.quests.progress")
 
-local join = function (user_id, clan_id)
+local join = function (user_id, clan_id, via_invite)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id == 0 then
         logs:write("warning", string.format(
             "[services/clans/join.lua] Некорректный id игрока. user_id: %s",
@@ -23,7 +23,7 @@ local join = function (user_id, clan_id)
 
     local tx_callback = function ()
         local clan_stmt, clan_err = sqlite:prepare([[
-            SELECT chat_conversation_id
+            SELECT chat_conversation_id, private
             FROM clans
             WHERE id = ?
             LIMIT 1
@@ -48,6 +48,15 @@ local join = function (user_id, clan_id)
         end
 
         local conversation_id = clan_stmt:get_value(0)
+        local private = clan_stmt:get_value(1)
+
+        if private == 1 and via_invite ~= true then
+            tx_error = "clans.private_clan"
+            logs:write("warning", string.format(
+                "[services/clans/join.lua] Клан приватный, вход только по приглашению. user_id: %d, clan_id: %d",
+                    user_id, clan_id))
+            error(tx_error)
+        end
 
         local member_stmt, member_err = sqlite:prepare([[
             SELECT 1

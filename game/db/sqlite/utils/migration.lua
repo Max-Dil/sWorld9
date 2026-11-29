@@ -15,6 +15,22 @@ local migration = function (sqlite)
         return res
     end
 
+    local column_exists = function (table_name, column_name)
+        local stmt = sqlite:prepare("PRAGMA table_info(" .. table_name .. ")")
+
+        if not stmt then
+            return false
+        end
+
+        for row in stmt:nrows() do
+            if row.name == column_name then
+                return true
+            end
+        end
+
+        return false
+    end
+
     run([[
         CREATE TABLE IF NOT EXISTS users (
             id                        INTEGER PRIMARY KEY NOT NULL, -- сам индекс создаст
@@ -242,6 +258,7 @@ local migration = function (sqlite)
             leader_id            INTEGER NOT NULL,
             color                TEXT NOT NULL,
             bank                 INTEGER NOT NULL DEFAULT 0,
+            private              INTEGER NOT NULL DEFAULT 0,
             chat_conversation_id INTEGER NOT NULL,
             created_at           INTEGER NOT NULL
         );
@@ -279,6 +296,23 @@ local migration = function (sqlite)
         );
     ]])
     run("CREATE INDEX IF NOT EXISTS idx_clan_bans_user ON clan_bans (user_id);")
+
+    if not column_exists("clans", "private") then
+        run("ALTER TABLE clans ADD COLUMN private INTEGER NOT NULL DEFAULT 0")
+    end
+
+    run([[
+        CREATE TABLE IF NOT EXISTS clan_invites (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            clan_id    INTEGER NOT NULL,
+            token      TEXT NOT NULL UNIQUE,
+            creator_id INTEGER NOT NULL,
+            created_at INTEGER NOT NULL,
+            expires_at INTEGER NOT NULL
+        );
+    ]])
+    run("CREATE INDEX IF NOT EXISTS idx_clan_invites_clan   ON clan_invites (clan_id, id);")
+    run("CREATE INDEX IF NOT EXISTS idx_clan_invites_expires ON clan_invites (expires_at);")
 
     run([[
         CREATE TABLE IF NOT EXISTS ai_conversations (

@@ -18,6 +18,7 @@ let screenMain = null;
 let screenBans = null;
 let screenMembers = null;
 let screenQuests = null;
+let screenSettings = null;
 let currentInfo = null;
 let searchInput = null;
 let searchBtn = null;
@@ -35,10 +36,18 @@ let leaveBtn = null;
 let dissolveBtn = null;
 let bansBtn = null;
 let bansListEl = null;
+let settingsNameInput = null;
+let settingsNameBtn = null;
+let privacyBtn = null;
+let privacyBlock = null;
+let nameBlock = null;
+let inviteCreateBtn = null;
+let invitesEl = null;
 let loading = false;
 
 const formatters = new Map();
 const dateFormatters = new Map();
+const dateTimeFormatters = new Map();
 
 function formatter() {
     const locale = window.i18n && window.i18n.lang === 'ru' ? 'ru-RU' : 'en-US';
@@ -70,6 +79,21 @@ function formatDate(ts) {
     return dateFormatter().format(new Date(ts * 1000));
 }
 
+function dateTimeFormatter() {
+    const locale = window.i18n && window.i18n.lang === 'ru' ? 'ru-RU' : 'en-US';
+    let f = dateTimeFormatters.get(locale);
+    if (!f) {
+        f = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+        dateTimeFormatters.set(locale, f);
+    }
+    return f;
+}
+
+function formatDateTime(ts) {
+    if (typeof ts !== 'number' || ts <= 0) return '';
+    return dateTimeFormatter().format(new Date(ts * 1000));
+}
+
 function setEnabled(btn, enabled) {
     if (btn) btn.disabled = !enabled;
 }
@@ -97,6 +121,33 @@ function canKick(actorRole, targetRole) {
 
 function errMessage(err, fallback) {
     return String(err && err.message || t(fallback));
+}
+
+function buildInviteLink(token) {
+    return window.location.origin + window.location.pathname + '?invite=' + encodeURIComponent(token);
+}
+
+async function copyText(text) {
+    try {
+        await navigator.clipboard.writeText(text);
+        return true;
+    } catch (err) {
+        const area = document.createElement('textarea');
+        area.value = text;
+        area.setAttribute('readonly', '');
+        area.style.position = 'fixed';
+        area.style.left = '-9999px';
+        document.body.appendChild(area);
+        area.select();
+        let ok = false;
+        try {
+            ok = document.execCommand('copy');
+        } catch (copyErr) {
+            ok = false;
+        }
+        area.remove();
+        return ok;
+    }
 }
 
 async function runAction(messageType, payload, busyBtn, reloadAfter) {
@@ -439,6 +490,8 @@ function buildMyClanScreen(info) {
     const title = el('div', 'clans-head-name');
     title.appendChild(buildSwatch(clan.color));
     title.appendChild(document.createTextNode(clan.name || ''));
+    title.appendChild(el('span', 'clans-type-badge ' + (clan.private ? 'clans-type-private' : 'clans-type-public'),
+        t(clan.private ? 'clans.type_private' : 'clans.type_public')));
     head.appendChild(title);
 
     const bonusPercent = clan.bonus ? clan.bonus.percent : 0;
@@ -477,6 +530,15 @@ function buildMyClanScreen(info) {
         openMailChat(clan.chat_conversation_id, clan.name);
     });
     actions.appendChild(chatBtn);
+
+    if (clan.my_role === 'leader' || clan.my_role === 'deputy') {
+        const settingsBtn = el('button', 'clans-btn', t('clans.settings_btn'));
+        settingsBtn.type = 'button';
+        settingsBtn.addEventListener('click', function () {
+            showSettingsScreen();
+        });
+        actions.appendChild(settingsBtn);
+    }
 
     if (clan.my_role === 'leader') {
         bansBtn = el('button', 'clans-btn', t('clans.bans_btn'));
@@ -760,6 +822,188 @@ function showBansScreen() {
     loadBans();
 }
 
+async function saveSettingsName() {
+    if (loading) return;
+    const name = settingsNameInput ? String(settingsNameInput.value || '').trim() : '';
+    if (!name) {
+        showNotification(t('clans.name_invalid'), 'error');
+        return;
+    }
+
+    const res = await runAction('clans_settings', { name: name }, settingsNameBtn, true);
+    if (res) showNotification(t('clans.settings_saved'), 'success');
+}
+
+function updatePrivacyBtn() {
+    if (!privacyBtn) return;
+    const clan = currentInfo && currentInfo.clan;
+    if (!clan) return;
+    privacyBtn.textContent = clan.private ? t('clans.settings_public_btn') : t('clans.settings_private_btn');
+}
+
+async function togglePrivacy() {
+    const clan = currentInfo && currentInfo.clan;
+    if (!clan || loading) return;
+    const target = !clan.private;
+
+    const confirmed = await dialogs.confirm({
+        title: t(target ? 'clans.private_confirm_title' : 'clans.public_confirm_title'),
+        message: t(target ? 'clans.private_confirm_message' : 'clans.public_confirm_message'),
+        tone: 'warning',
+        confirmText: t(target ? 'clans.settings_private_btn' : 'clans.settings_public_btn')
+    });
+    if (!confirmed) return;
+
+    const res = await runAction('clans_settings', { private: target }, privacyBtn, true);
+    if (res) {
+        showNotification(t(target ? 'clans.private_on_ok' : 'clans.private_off_ok'), 'success');
+        updatePrivacyBtn();
+    }
+}
+
+function buildInviteRow(invite) {
+    const row = el('div', 'clans-row');
+
+    const info = el('div', 'clans-row-info');
+    info.appendChild(el('span', 'clans-invite-token', invite.token));
+    info.appendChild(el('span', 'clans-row-sub', t('clans.invite_expires', { date: formatDateTime(invite.expires_at) })));
+    row.appendChild(info);
+
+    const copyBtn = el('button', 'clans-btn clans-btn-primary clans-row-btn', t('clans.invite_copy'));
+    copyBtn.type = 'button';
+    copyBtn.addEventListener('click', function () {
+        copyInvite(invite.token);
+    });
+    row.appendChild(copyBtn);
+
+    return row;
+}
+
+async function copyInvite(token) {
+    const ok = await copyText(buildInviteLink(token));
+    if (ok) showNotification(t('clans.invite_copied'), 'success');
+    else showNotification(t('clans.invite_copy_failed'), 'error');
+}
+
+async function loadInvites() {
+    if (!invitesEl) return;
+    invitesEl.replaceChildren();
+    invitesEl.appendChild(el('p', 'clans-empty', t('game.loading')));
+
+    try {
+        const response = await sendAsyncMessage('clans_invite_list');
+        const invites = response && Array.isArray(response.data) ? response.data : [];
+        invitesEl.replaceChildren();
+
+        if (!invites.length) {
+            invitesEl.appendChild(el('p', 'clans-empty', t('clans.invites_empty')));
+            return;
+        }
+
+        const frag = document.createDocumentFragment();
+        for (let i = 0; i < invites.length; i++) {
+            frag.appendChild(buildInviteRow(invites[i]));
+        }
+        invitesEl.appendChild(frag);
+    } catch (err) {
+        invitesEl.replaceChildren();
+        invitesEl.appendChild(el('p', 'clans-empty', t('clans.invites_empty')));
+        showNotification(errMessage(err, 'clans.invite_failed'), 'error');
+    }
+}
+
+async function createInvite() {
+    if (loading) return;
+    const res = await runAction('clans_invite_create', {}, inviteCreateBtn, false);
+    if (!res || !res.token) return;
+
+    const ok = await copyText(buildInviteLink(res.token));
+    if (ok) {
+        showNotification(t('clans.invite_created'), 'success');
+    } else {
+        dialogs.alert({
+            title: t('clans.invite_created_title'),
+            message: buildInviteLink(res.token),
+            confirmText: t('clans.info_ok')
+        });
+    }
+    loadInvites();
+}
+
+function buildSettingsScreen() {
+    screenSettings = el('div', 'panel-screen clans-screen');
+
+    const backBtn = el('button', 'clans-btn', t('clans.back'));
+    backBtn.type = 'button';
+    backBtn.addEventListener('click', function () {
+        ctrl.setTitle(t('clans.title'));
+        ctrl.showScreen(screenMain);
+    });
+    screenSettings.appendChild(backBtn);
+
+    screenSettings.appendChild(el('div', 'clans-section-head', t('clans.settings_title')));
+
+    nameBlock = el('div', 'clans-deposit-block');
+    nameBlock.appendChild(el('div', 'clans-section-head', t('clans.settings_name_title')));
+    const nameRow = el('div', 'clans-toolbar');
+    settingsNameInput = el('input', 'clans-input');
+    settingsNameInput.type = 'text';
+    settingsNameInput.maxLength = MAX_NAME;
+    settingsNameInput.placeholder = t('clans.create_placeholder');
+    settingsNameInput.setAttribute('aria-label', t('clans.settings_name_title'));
+    nameRow.appendChild(settingsNameInput);
+
+    settingsNameBtn = el('button', 'clans-btn', t('clans.settings_save'));
+    settingsNameBtn.type = 'button';
+    settingsNameBtn.addEventListener('click', saveSettingsName);
+    nameRow.appendChild(settingsNameBtn);
+    nameBlock.appendChild(nameRow);
+    screenSettings.appendChild(nameBlock);
+
+    privacyBlock = el('div', 'clans-deposit-block');
+    privacyBlock.appendChild(el('div', 'clans-section-head', t('clans.settings_private_title')));
+    privacyBtn = el('button', 'clans-btn', '');
+    privacyBtn.type = 'button';
+    privacyBtn.addEventListener('click', togglePrivacy);
+    privacyBlock.appendChild(privacyBtn);
+    privacyBlock.appendChild(el('p', 'clans-note', t('clans.settings_private_note')));
+    screenSettings.appendChild(privacyBlock);
+
+    const inviteBlock = el('div', 'clans-deposit-block');
+    inviteBlock.appendChild(el('div', 'clans-section-head', t('clans.settings_invites_title')));
+    const inviteRow = el('div', 'clans-toolbar');
+    inviteCreateBtn = el('button', 'clans-btn clans-btn-primary', t('clans.invite_create_btn'));
+    inviteCreateBtn.type = 'button';
+    inviteCreateBtn.addEventListener('click', createInvite);
+    inviteRow.appendChild(inviteCreateBtn);
+    inviteBlock.appendChild(inviteRow);
+    inviteBlock.appendChild(el('p', 'clans-note', t('clans.invite_note')));
+    invitesEl = el('div', 'clans-list');
+    inviteBlock.appendChild(invitesEl);
+    screenSettings.appendChild(inviteBlock);
+
+    return screenSettings;
+}
+
+function showSettingsScreen() {
+    if (!ctrl || !screenSettings) return;
+    const clan = currentInfo && currentInfo.clan;
+    if (!clan) return;
+
+    const isLeader = clan.my_role === 'leader';
+    const isDeputy = clan.my_role === 'deputy';
+    if (!isLeader && !isDeputy) return;
+
+    if (nameBlock) nameBlock.style.display = isLeader ? '' : 'none';
+    if (privacyBlock) privacyBlock.style.display = isLeader ? '' : 'none';
+    if (settingsNameInput) settingsNameInput.value = clan.name || '';
+    updatePrivacyBtn();
+
+    ctrl.setTitle(t('clans.settings_title'));
+    ctrl.showScreen(screenSettings);
+    loadInvites();
+}
+
 function resetState() {
     ctrl = null;
     ctx = null;
@@ -767,6 +1011,7 @@ function resetState() {
     screenBans = null;
     screenMembers = null;
     screenQuests = null;
+    screenSettings = null;
     currentInfo = null;
     searchInput = null;
     searchBtn = null;
@@ -784,6 +1029,13 @@ function resetState() {
     dissolveBtn = null;
     bansBtn = null;
     bansListEl = null;
+    settingsNameInput = null;
+    settingsNameBtn = null;
+    privacyBtn = null;
+    privacyBlock = null;
+    nameBlock = null;
+    inviteCreateBtn = null;
+    invitesEl = null;
     loading = false;
 }
 
@@ -805,11 +1057,13 @@ function open(context) {
     screenBans = buildBansScreen();
     screenMembers = buildMembersScreen();
     screenQuests = buildQuestsScreen();
+    screenSettings = buildSettingsScreen();
 
     ctrl.addScreen(screenMain);
     ctrl.addScreen(screenMembers);
     ctrl.addScreen(screenQuests);
     ctrl.addScreen(screenBans);
+    ctrl.addScreen(screenSettings);
     ctrl.showScreen(screenMain);
 
     ctrl.focus(ctrl.closeButton);

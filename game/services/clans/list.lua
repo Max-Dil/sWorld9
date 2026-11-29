@@ -38,7 +38,7 @@ local list = function (query)
                 ) AS members
             FROM clans c
             JOIN users u ON u.id = c.leader_id
-            WHERE c.name LIKE ?
+            WHERE c.private = 0 AND c.name LIKE ?
             ORDER BY members DESC, c.bank DESC
             LIMIT ?
         ]])
@@ -57,6 +57,7 @@ local list = function (query)
                 ) AS members
             FROM clans c
             JOIN users u ON u.id = c.leader_id
+            WHERE c.private = 0
             ORDER BY members DESC, c.bank DESC
             LIMIT ?
         ]])
