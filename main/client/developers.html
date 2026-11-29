@@ -1,0 +1,205 @@
+<!-- client/developers.html -->
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <meta name="description" data-i18n-content="developers.meta_description"
+        content="sWorld - разработчики, художник, музыка и инструменты создания проекта.">
+    <meta name="author" content="sWorld Team">
+    <title data-i18n="developers.title">sWorld - разработчики</title>
+    <link rel="icon" type="image/x-icon" href="res/images/favicon.ico">
+    <link rel="canonical" href="https://nesworld.ru/developers.html">
+    <link rel="stylesheet" href="css/fonts.css">
+    <link rel="stylesheet" href="css/pages/developers.css">
+</head>
+
+<body>
+    <canvas id="background"></canvas>
+
+    <header>
+        <a href="/index.html" class="logo">
+            <img src="res/images/other/plane.png" alt="sWorld icon" width="36" height="36" loading="lazy">
+            <h2>sWorld</h2>
+        </a>
+        <nav>
+            <a href="/index.html" class="btn" data-i18n="nav.home">На главную</a>
+            <a href="/login.html" class="btn" data-i18n="nav.login">Войти</a>
+            <a href="/register.html" class="btn" data-i18n="nav.register">Регистрация</a>
+        </nav>
+    </header>
+
+    <main>
+        <section class="hero">
+            <div class="eyebrow" data-i18n="developers.badge">Титры проекта</div>
+            <h1 data-i18n="developers.heading">Разработчики</h1>
+            <p class="subtitle" data-i18n="developers.subtitle">Люди и инструменты, благодаря которым живут миры sWorld.
+            </p>
+        </section>
+
+        <section class="team-grid">
+            <article class="dev-card">
+                <div class="card-top">
+                    <div class="avatar">ST</div>
+                    <div class="identity">
+                        <h2>Stimor</h2>
+                        <div class="roles">
+                            <span class="role-tag role-primary" data-i18n="developers.role_creator">Создатель
+                                проекта</span>
+                            <span class="role-tag" data-i18n="developers.role_music">Музыка</span>
+                        </div>
+                    </div>
+                </div>
+                <p class="bio" data-i18n="developers.stimor_bio">Идея, архитектура, разработка и оригинальный саундтрек
+                    sWorld.</p>
+                <div class="contacts">
+                    <a href="https://github.com/Max-Dil" class="contact-row" target="_blank" rel="noopener noreferrer">
+                        <span class="contact-left">
+                            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                                <path
+                                    d="M12 2C6.48 2 2 6.58 2 12.26c0 4.54 2.87 8.39 6.84 9.75.5.09.68-.22.68-.49 0-.24-.01-.88-.01-1.72-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.49-1.11-1.49-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.89 1.56 2.34 1.11 2.91.85.09-.66.35-1.11.63-1.37-2.22-.26-4.56-1.14-4.56-5.08 0-1.12.39-2.04 1.03-2.76-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05A9.38 9.38 0 0 1 12 6.84c.85 0 1.71.12 2.51.35 1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.64 1.03 2.76 0 3.95-2.34 4.82-4.57 5.07.36.32.68.94.68 1.9 0 1.37-.01 2.48-.01 2.82 0 .27.18.59.69.49A10.26 10.26 0 0 0 22 12.26C22 6.58 17.52 2 12 2z" />
+                            </svg>
+                            <span class="contact-meta">
+                                <span class="contact-label">GitHub</span>
+                                <span class="contact-value">Max-Dil</span>
+                            </span>
+                        </span>
+                        <span class="contact-action" data-i18n="developers.open">Открыть</span>
+                    </a>
+
+                    <a href="https://t.me/stimor_top" class="contact-row" target="_blank" rel="noopener noreferrer">
+                        <span class="contact-left">
+                            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                                <path
+                                    d="M21.93 4.65c.2-.82-.28-1.16-.96-.91L2.63 10.8c-.8.31-.79.77-.14.97l4.69 1.46 10.89-6.87c.51-.31.98-.14.6.2l-8.82 7.96-.33 4.89c.48 0 .7-.22.97-.48l2.33-2.27 4.85 3.58c.89.49 1.53.24 1.76-.83l3.1-14.76z" />
+                            </svg>
+                            <span class="contact-meta">
+                                <span class="contact-label">Telegram</span>
+                                <span class="contact-value">@stimor_top</span>
+                            </span>
+                        </span>
+                        <span class="contact-action" data-i18n="developers.open">Открыть</span>
+                    </a>
+
+                    <button type="button" class="contact-row" data-copy="sotritmor">
+                        <span class="contact-left">
+                            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                                <path
+                                    d="M19.27 5.33A17.2 17.2 0 0 0 14.98 4c-.18.33-.4.77-.55 1.12a15.9 15.9 0 0 0-4.86 0C9.42 4.77 9.2 4.33 9.02 4a17.2 17.2 0 0 0-4.29 1.33C2.02 9.4 1.28 13.38 1.65 17.3a17.4 17.4 0 0 0 5.26 2.66c.42-.58.8-1.2 1.12-1.85-.62-.23-1.21-.52-1.77-.85.15-.11.29-.22.43-.34 3.41 1.58 7.12 1.58 10.49 0 .14.12.28.23.43.34-.56.33-1.15.62-1.77.85.32.65.7 1.27 1.12 1.85a17.3 17.3 0 0 0 5.27-2.66c.44-4.54-.75-8.48-2.96-11.97zM8.68 14.89c-1.03 0-1.88-.95-1.88-2.12s.83-2.12 1.88-2.12 1.89.96 1.88 2.12c0 1.17-.83 2.12-1.88 2.12zm6.64 0c-1.03 0-1.88-.95-1.88-2.12s.83-2.12 1.88-2.12 1.89.96 1.88 2.12c0 1.17-.83 2.12-1.88 2.12z" />
+                            </svg>
+                            <span class="contact-meta">
+                                <span class="contact-label">Discord</span>
+                                <span class="contact-value">sotritmor</span>
+                            </span>
+                        </span>
+                        <span class="contact-action" data-i18n="developers.copy">Копировать</span>
+                    </button>
+                </div>
+            </article>
+
+            <article class="dev-card">
+                <div class="card-top">
+                    <div class="avatar">GR</div>
+                    <div class="identity">
+                        <h2>Grin</h2>
+                        <div class="roles">
+                            <span class="role-tag role-primary" data-i18n="developers.role_artist">Художник</span>
+                            <span class="role-tag" data-i18n="developers.role_graphics">Графика</span>
+                        </div>
+                    </div>
+                </div>
+                <p class="bio" data-i18n="developers.grin_bio">Художественное оформление, спрайты юнитов, зданий и
+                    графика проекта.</p>
+                <div class="contacts">
+                    <button type="button" class="contact-row" data-copy="grinherd">
+                        <span class="contact-left">
+                            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                                <path
+                                    d="M19.27 5.33A17.2 17.2 0 0 0 14.98 4c-.18.33-.4.77-.55 1.12a15.9 15.9 0 0 0-4.86 0C9.42 4.77 9.2 4.33 9.02 4a17.2 17.2 0 0 0-4.29 1.33C2.02 9.4 1.28 13.38 1.65 17.3a17.4 17.4 0 0 0 5.26 2.66c.42-.58.8-1.2 1.12-1.85-.62-.23-1.21-.52-1.77-.85.15-.11.29-.22.43-.34 3.41 1.58 7.12 1.58 10.49 0 .14.12.28.23.43.34-.56.33-1.15.62-1.77.85.32.65.7 1.27 1.12 1.85a17.3 17.3 0 0 0 5.27-2.66c.44-4.54-.75-8.48-2.96-11.97zM8.68 14.89c-1.03 0-1.88-.95-1.88-2.12s.83-2.12 1.88-2.12 1.89.96 1.88 2.12c0 1.17-.83 2.12-1.88 2.12zm6.64 0c-1.03 0-1.88-.95-1.88-2.12s.83-2.12 1.88-2.12 1.89.96 1.88 2.12c0 1.17-.83 2.12-1.88 2.12z" />
+                            </svg>
+                            <span class="contact-meta">
+                                <span class="contact-label">Discord</span>
+                                <span class="contact-value">grinherd</span>
+                            </span>
+                        </span>
+                        <span class="contact-action" data-i18n="developers.copy">Копировать</span>
+                    </button>
+
+                    <a href="https://drive.google.com/drive/folders/1CLF1mVXzZonqR3nYBrJ8Mu_605MN9_5H"
+                        class="contact-row" target="_blank" rel="noopener noreferrer">
+                        <span class="contact-left">
+                            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                                <path
+                                    d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z" />
+                            </svg>
+                            <span class="contact-meta">
+                                <span class="contact-label" data-i18n="developers.graphics_archive">Архив графики</span>
+                                <span class="contact-value">Google Drive</span>
+                            </span>
+                        </span>
+                        <span class="contact-action" data-i18n="developers.open">Открыть</span>
+                    </a>
+                </div>
+            </article>
+        </section>
+
+        <section class="music-strip">
+            <div class="music-left">
+                <div class="eq" aria-hidden="true">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </div>
+                <div class="music-text">
+                    <span class="music-label" data-i18n="developers.music_label">Музыка</span>
+                    <span class="music-desc" data-i18n="developers.music_desc">Оригинальный саундтрек проекта</span>
+                </div>
+            </div>
+            <div class="music-author">Stimor</div>
+        </section>
+
+        <section class="tools-panel">
+            <div class="tools-head">
+                <h2 data-i18n="developers.tools_heading">Инструменты разработки</h2>
+                <p data-i18n="developers.tools_subtitle">ИИ-инструменты, использованные при создании sWorld</p>
+            </div>
+            <ul class="tools-list">
+                <li class="tool-pill"><span class="tool-num">01</span><span class="tool-name">Gemini</span></li>
+                <li class="tool-pill"><span class="tool-num">02</span><span class="tool-name">Claude</span></li>
+                <li class="tool-pill"><span class="tool-num">03</span><span class="tool-name">GLM</span></li>
+                <li class="tool-pill"><span class="tool-num">04</span><span class="tool-name">DeepSeek</span></li>
+                <li class="tool-pill"><span class="tool-num">05</span><span class="tool-name">Qwen</span></li>
+            </ul>
+        </section>
+
+        <section class="hinder-strip">
+            <span class="hinder-label" data-i18n="developers.hinder_label">Мешал разработке</span>
+            <div class="hinder-person">
+                <span class="hinder-name">Leyzisx</span>
+                <a href="https://t.me/leyzisx" class="hinder-handle" target="_blank"
+                    rel="noopener noreferrer">@leyzisx</a>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="copyright">© 2026 sWorld</div>
+        <div class="footer-links">
+            <a href="/privacy.html" data-i18n="footer.privacy">Политика конфиденциальности</a>
+            <a href="/tearms.html" data-i18n="footer.terms">Условия использования</a>
+        </div>
+        <div class="socials">
+            <a href="https://t.me/stimorWorld">Telegram</a>
+            <a href="https://vk.me/join/sHYh2cyulmRZzFPprMQWugBfQiR3Yw7b8Zo=">VK</a>
+        </div>
+    </footer>
+
+    <script src="js/i18n/locales/ru.js"></script>
+    <script src="js/i18n/locales/en.js"></script>
+    <script src="js/i18n/i18n.js"></script>
+    <script src="js/pages/developers.js"></script>
+</body>
+
+</html>
