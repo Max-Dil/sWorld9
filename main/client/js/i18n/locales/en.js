@@ -11,6 +11,10 @@ I18N_LOCALES.en = {
     "footer.privacy": "Privacy Policy",
     "footer.terms": "Terms of Use",
 
+    "cookie.message": "We use cookies for sign-in and to keep your settings. By continuing to use the site you agree to cookie processing.",
+    "cookie.policy": "Learn more",
+    "cookie.accept": "Accept",
+
     "index.title": "sWorld - browser strategy | build, fight, conquer",
     "index.meta_description": "sWorld is a browser strategy. Build cities, mine resources, gather a clan and take other people's lands.",
     "index.highlight1": "sWorld is not one game but a bunch of worlds at once.",

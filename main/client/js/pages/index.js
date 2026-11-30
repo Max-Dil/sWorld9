@@ -175,3 +175,24 @@ guestBtn.addEventListener('click', async function () {
         restoreButton();
     }
 });
+
+const COOKIE_KEY = 'cookieAccepted';
+const cookieNotice = document.getElementById('cookieNotice');
+const cookieAccept = document.getElementById('cookieAccept');
+
+if (cookieNotice) {
+    let accepted = false;
+    try {
+        accepted = localStorage.getItem(COOKIE_KEY) === '1';
+    } catch (err) { }
+    if (!accepted) cookieNotice.classList.remove('hidden');
+}
+
+if (cookieAccept) {
+    cookieAccept.addEventListener('click', function () {
+        try {
+            localStorage.setItem(COOKIE_KEY, '1');
+        } catch (err) { }
+        cookieNotice.classList.add('hidden');
+    });
+}
