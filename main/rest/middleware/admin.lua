@@ -1,5 +1,6 @@
 -- main/rest/middleware/admin.lua
 local admin_is_admin = require("services.admin.is_admin")
+local admin_verify_key = require("services.admin.verify_key")
 local logs = require("luhtp.logs")
 
 local admin = function (req, res, next)
@@ -32,6 +33,31 @@ local admin = function (req, res, next)
             "[rest/middleware/admin] Доступ запрещён. user_id: %d, path: %s",
                 user_id, path))
         return res:status(403):json({code = "common.access_denied"})
+    end
+
+    local key = req.headers["x-admin-key"]
+
+    if type(key) ~= "string" or key == "" then
+        logs:write("warning", string.format(
+            "[rest/middleware/admin] Запрос к админке без ключа. user_id: %d, path: %s",
+                user_id, path))
+        return res:status(401):json({code = "admin.key_required"})
+    end
+
+    local key_valid, key_err = admin_verify_key(key)
+
+    if not key_valid then
+        if key_err then
+            logs:write("error", string.format(
+                "[rest/middleware/admin] Ошибка проверки ключа. user_id: %d, path: %s, error: %s",
+                    user_id, path, tostring(key_err)))
+            return res:status(500):json({code = key_err})
+        end
+
+        logs:write("warning", string.format(
+            "[rest/middleware/admin] Неверный ключ админки. user_id: %d, path: %s",
+                user_id, path))
+        return res:status(403):json({code = "admin.key_invalid"})
     end
 
     next()

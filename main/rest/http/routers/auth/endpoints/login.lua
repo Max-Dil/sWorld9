@@ -5,6 +5,8 @@ local scram_pbkdf2 = require("libs.scram_pbkdf2")
 local user_get_id = require("services.user.get_id")
 local user_verify = require("services.user.verify")
 local session_create = require("services.user.session.create")
+local admin_is_admin = require("services.admin.is_admin")
+local admin_verify_key = require("services.admin.verify_key")
 local captcha_guard = require("rest.http.routers.auth.endpoints.captcha_guard")
 
 local COOKIE_NAME = "auth_token"
@@ -56,6 +58,45 @@ local login = function (req, res)
             "[main.rest.http.routers.auth.endpoints.login](2) Error: %s, Host: %s",
                 tostring(valid_err), host))
         return res:status(401):json({code = "auth.invalid_login"})
+    end
+
+    local is_admin, admin_err = false, nil
+
+    if user_id ~= 0 then
+        is_admin, admin_err = admin_is_admin(user_id)
+    end
+
+    if admin_err then
+        logs:write("error", string.format(
+            "[main.rest.http.routers.auth.endpoints.login](2) Ошибка проверки прав администратора. user_id: %d, error: %s, Host: %s",
+                user_id, tostring(admin_err), host))
+        return res:status(500):json({code = admin_err})
+    end
+
+    if is_admin then
+        local key = body.admin_key
+
+        if type(key) ~= "string" or key == "" then
+            logs:write("warning", string.format(
+                "[main.rest.http.routers.auth.endpoints.login] Вход администратора без ключа. user_id: %d, Host: %s",
+                    user_id, host))
+            return res:status(401):json({code = "auth.invalid_login"})
+        end
+
+        local key_valid, key_err = admin_verify_key(key)
+        if not key_valid then
+            if key_err then
+                logs:write("error", string.format(
+                    "[main.rest.http.routers.auth.endpoints.login](3) Error: %s, user_id: %d, Host: %s",
+                        tostring(key_err), user_id, host))
+                return res:status(500):json({code = key_err})
+            end
+
+            logs:write("warning", string.format(
+                "[main.rest.http.routers.auth.endpoints.login] Неверный ключ админки. user_id: %d, Host: %s",
+                    user_id, host))
+            return res:status(401):json({code = "auth.invalid_login"})
+        end
     end
 
     local token, session_err = session_create(user_id)

@@ -29,7 +29,7 @@ local is_admin = function (user_id)
     end
 
     if not row.is_admin then
-        logs:write("warning", string.format(
+        logs:write("info", string.format(
             "[services/admin/is_admin.lua] Пользователь не является администратором. user_id: %d",
                 user_id))
         return false, nil

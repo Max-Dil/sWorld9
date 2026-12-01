@@ -181,6 +181,8 @@ I18N_LOCALES.en = {
     "admin.edit_tg": "Edit TG",
     "admin.show_session": "Show session",
     "admin.err_admin_only": "Admins only here",
+    "admin.key_required": "The admin key is required",
+    "admin.key_invalid": "Wrong admin key",
     "admin.no_servers": "Not a single server yet.",
     "admin.err_servers_list": "The server list did not load",
     "admin.confirm_remove_server": "Tear down server #{id}?",

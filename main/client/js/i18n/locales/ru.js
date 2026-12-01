@@ -181,6 +181,8 @@ I18N_LOCALES.ru = {
     "admin.edit_tg": "Изменить TG",
     "admin.show_session": "Показать сессию",
     "admin.err_admin_only": "Сюда только админам",
+    "admin.key_required": "Нужен ключ админки",
+    "admin.key_invalid": "Неверный ключ админки",
     "admin.no_servers": "Пока ни одного сервера.",
     "admin.err_servers_list": "Список серверов не загрузился",
     "admin.confirm_remove_server": "Сносим сервер #{id}?",

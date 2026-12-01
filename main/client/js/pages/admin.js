@@ -4,9 +4,31 @@ const USERS_PER_PAGE = 50;
 
 const KEY_TOKEN = 'authToken';
 const KEY_USERNAME = 'username';
+const KEY_ADMIN_KEY = 'adminKey';
+const ADMIN_COOKIE = 'admin_key';
 
 function getToken() {
     return localStorage.getItem(KEY_TOKEN) || sessionStorage.getItem(KEY_TOKEN);
+}
+
+function readCookie(name) {
+    const prefix = name + '=';
+    const parts = document.cookie.split(';');
+    for (let i = 0; i < parts.length; i++) {
+        const part = parts[i].trim();
+        if (part.indexOf(prefix) !== 0) continue;
+        try {
+            return decodeURIComponent(part.slice(prefix.length));
+        } catch (err) {
+            return part.slice(prefix.length);
+        }
+    }
+    return '';
+}
+
+function getAdminKey() {
+    const key = localStorage.getItem(KEY_ADMIN_KEY) || readCookie(ADMIN_COOKIE) || '';
+    return key.trim();
 }
 
 (function () {
@@ -197,8 +219,21 @@ function showMessage(text, type) {
 function authHeaders() {
     return {
         'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + (getToken() || '')
+        'Authorization': 'Bearer ' + (getToken() || ''),
+        'X-Admin-Key': getAdminKey()
     };
+}
+
+function handleAccessDenied(code) {
+    if (code === 'admin.key_invalid') {
+        showMessage(i18n.t('admin.key_invalid'), 'error');
+        return;
+    }
+    if (code === 'admin.key_required') {
+        showMessage(i18n.t('admin.key_required'), 'error');
+        return;
+    }
+    showMessage(i18n.t('admin.err_admin_only'), 'error');
 }
 
 function updateDomainVisibility() {
@@ -315,7 +350,8 @@ async function loadServers() {
         const response = await fetch(API_BASE + '/admin/servers', { headers: authHeaders() });
 
         if (response.status === 401 || response.status === 403) {
-            showMessage(i18n.t('admin.err_admin_only'), 'error');
+            const data = await response.json().catch(() => null);
+            handleAccessDenied(data && data.code);
             serverList.innerHTML = '';
             return;
         }
@@ -534,6 +570,8 @@ async function loadUsers(page) {
         });
 
         if (response.status === 401 || response.status === 403) {
+            const data = await response.json().catch(() => null);
+            handleAccessDenied(data && data.code);
             userList.innerHTML = '';
             return;
         }
@@ -764,5 +802,10 @@ form.addEventListener('submit', async function (e) {
 });
 
 updateDomainVisibility();
-loadServers();
-loadUsers();
+
+if (!getAdminKey()) {
+    window.location.href = 'login.html';
+} else {
+    loadServers();
+    loadUsers();
+}

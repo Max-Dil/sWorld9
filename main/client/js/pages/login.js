@@ -4,6 +4,28 @@ const API = "/auth/login";
 const KEY_TOKEN = 'authToken';
 const KEY_USERNAME = 'username';
 const KEY_LOGIN = 'saved_login';
+const KEY_ADMIN_KEY = 'adminKey';
+const ADMIN_COOKIE = 'admin_key';
+
+function readCookie(name) {
+    const prefix = name + '=';
+    const parts = document.cookie.split(';');
+    for (let i = 0; i < parts.length; i++) {
+        const part = parts[i].trim();
+        if (part.indexOf(prefix) !== 0) continue;
+        try {
+            return decodeURIComponent(part.slice(prefix.length));
+        } catch (err) {
+            return part.slice(prefix.length);
+        }
+    }
+    return '';
+}
+
+function getAdminKey() {
+    const key = localStorage.getItem(KEY_ADMIN_KEY) || readCookie(ADMIN_COOKIE) || '';
+    return key.trim();
+}
 
 (function () {
     const canvas = document.getElementById('background');
@@ -236,6 +258,7 @@ form.addEventListener('submit', async function (e) {
 
     const nickname = nicknameInput.value.trim();
     const password = passwordInput.value;
+    const adminKey = getAdminKey();
     const remember = rememberCheckbox.checked;
 
     messageContainer.innerHTML = '';
@@ -264,7 +287,7 @@ form.addEventListener('submit', async function (e) {
         const response = await fetch(API, {
             method: 'POST',
             headers,
-            body: JSON.stringify({ identifier: nickname, password })
+            body: JSON.stringify({ identifier: nickname, password, admin_key: adminKey })
         });
 
         const data = await response.json().catch(() => null);
