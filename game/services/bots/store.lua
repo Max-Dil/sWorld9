@@ -85,7 +85,7 @@ local list = function (page, limit, query)
 
     local stmt, err = sqlite:prepare([[
         SELECT b.id, b.user_id, b.enabled, b.model_slug, b.model_provider, b.thinking, b.notes,
-            b.last_turn, b.last_tick_at, b.last_status, b.last_error, b.created_at,
+            b.last_turn, b.last_tick_at, b.last_status, b.last_error, b.created_at, b.modules,
             u.username, u.money, u.energy, u.count_cells, u.captured_territories,
             u.wood, u.stone, u.iron, u.gold, u.limit_resources, u.limit_money
         FROM bots b
@@ -261,6 +261,14 @@ local update = function (bot_id, fields)
         values[#values + 1] = fields.notes
     end
 
+    if fields.modules ~= nil then
+        if type(fields.modules) ~= "string" or #fields.modules > 4000 then
+            return nil, "bots.modules_invalid"
+        end
+        sets[#sets + 1] = "modules = ?"
+        values[#values + 1] = fields.modules
+    end
+
     if #sets == 0 then
         return nil, "bots.nothing_to_update"
     end
@@ -303,13 +311,17 @@ local delete = function (bot_id)
     end
 
     sqlite:execute("DELETE FROM bot_logs WHERE bot_id = ?", bot_id)
+    sqlite:execute("DELETE FROM bot_state WHERE bot_id = ?", bot_id)
 
     return true
 end
 
 local set_run_result = function (bot_id, last_turn, status, error_text)
     if type(bot_id) ~= "number" or bot_id % 1 ~= 0 then
-        return
+        logs:write("warning", string.format(
+            "[services/bots/store.lua] Некорректный id бота при сохранении тика. bot_id: %s",
+                tostring(bot_id)))
+        return nil, "bots.id_invalid"
     end
 
     local res, err = sqlite:execute([[
@@ -321,7 +333,33 @@ local set_run_result = function (bot_id, last_turn, status, error_text)
         logs:write("error", string.format(
             "[services/bots/store.lua] Не удалось сохранить результат тика. bot_id: %d, ошибка: %s",
                 bot_id, tostring(err or sqlite:errmsg())))
+        return nil, "bots.run_result_failed"
     end
+
+    return true
+end
+
+local set_status = function (bot_id, status, error_text)
+    if type(bot_id) ~= "number" or bot_id % 1 ~= 0 then
+        return nil, "bots.id_invalid"
+    end
+
+    if type(status) ~= "string" or status == "" or #status > 64 then
+        return nil, "bots.status_invalid"
+    end
+
+    local res, err = sqlite:execute(
+        "UPDATE bots SET last_status = ?, last_error = ? WHERE id = ?",
+        status, error_text, bot_id)
+
+    if res ~= sqlite.DONE then
+        logs:write("error", string.format(
+            "[services/bots/store.lua] Не удалось сохранить статус бота. bot_id: %d, ошибка: %s",
+                bot_id, tostring(err or sqlite:errmsg())))
+        return nil, "bots.status_failed"
+    end
+
+    return true
 end
 
 local set_chat_seen = function (bot_id, chat_seen_id)
@@ -422,7 +460,7 @@ end
 local list_enabled = function ()
     local stmt, err = sqlite:prepare([[
         SELECT b.id, b.user_id, b.model_slug, b.model_provider, b.thinking, b.notes,
-            b.last_turn, b.chat_seen_id, u.username, u.count_cells
+            b.last_turn, b.chat_seen_id, b.modules, u.username, u.count_cells
         FROM bots b
         LEFT JOIN users u ON u.id = b.user_id
         WHERE b.enabled = 1
@@ -443,6 +481,95 @@ local list_enabled = function ()
     end
 
     return bots
+end
+
+local MAX_PENDING = 4194304
+
+local get_pending = function (bot_id)
+    if type(bot_id) ~= "number" or bot_id % 1 ~= 0 or bot_id < 1 then
+        logs:write("warning", string.format(
+            "[services/bots/store.lua] Некорректный id бота при чтении этапа. bot_id: %s",
+                tostring(bot_id)))
+        return nil
+    end
+
+    local stmt, err = sqlite:prepare(
+        "SELECT tick_at, next_stage, data FROM bot_state WHERE bot_id = ?")
+
+    if not stmt then
+        logs:write("error", string.format(
+            "[services/bots/store.lua] Не удалось подготовить запрос этапа бота. bot_id: %d, ошибка: %s",
+                bot_id, tostring(err or sqlite:errmsg())))
+        return nil
+    end
+
+    stmt:bind_values(bot_id)
+    local res = stmt:step()
+
+    if res == sqlite.ROW then
+        return {
+            tick_at = stmt:get_value(0),
+            next_stage = stmt:get_value(1),
+            data = stmt:get_value(2)
+        }
+    elseif res == sqlite.DONE then
+        return nil
+    else
+        logs:write("error", string.format(
+            "[services/bots/store.lua] Ошибка чтения этапа бота. bot_id: %d, код: %s, ошибка: %s",
+                bot_id, tostring(res), tostring(sqlite:errmsg())))
+        return nil
+    end
+end
+
+local save_pending = function (bot_id, tick_at, next_stage, data)
+    if type(bot_id) ~= "number" or bot_id % 1 ~= 0 or bot_id < 1 then
+        return nil, "bots.id_invalid"
+    end
+
+    if type(tick_at) ~= "number" or tick_at % 1 ~= 0 then
+        return nil, "bots.tick_invalid"
+    end
+
+    if type(next_stage) ~= "number" or next_stage % 1 ~= 0
+        or next_stage < 1 or next_stage > 3 then
+        return nil, "bots.stage_invalid"
+    end
+
+    if type(data) ~= "string" or data == "" or #data > MAX_PENDING then
+        return nil, "bots.pending_invalid"
+    end
+
+    local res, err = sqlite:execute([[
+        INSERT OR REPLACE INTO bot_state (bot_id, tick_at, next_stage, data, created_at)
+        VALUES (?, ?, ?, ?, ?)
+    ]], bot_id, tick_at, next_stage, data, os.time())
+
+    if res ~= sqlite.DONE then
+        logs:write("error", string.format(
+            "[services/bots/store.lua] Не удалось сохранить этап бота. bot_id: %d, этап: %d, ошибка: %s",
+                bot_id, next_stage, tostring(err or sqlite:errmsg())))
+        return nil, "bots.pending_save_failed"
+    end
+
+    return true
+end
+
+local clear_pending = function (bot_id)
+    if type(bot_id) ~= "number" or bot_id % 1 ~= 0 or bot_id < 1 then
+        return nil, "bots.id_invalid"
+    end
+
+    local res, err = sqlite:execute("DELETE FROM bot_state WHERE bot_id = ?", bot_id)
+
+    if res ~= sqlite.DONE then
+        logs:write("error", string.format(
+            "[services/bots/store.lua] Не удалось очистить этап бота. bot_id: %d, ошибка: %s",
+                bot_id, tostring(err or sqlite:errmsg())))
+        return nil, "bots.pending_clear_failed"
+    end
+
+    return true
 end
 
 local is_busy = function (bot_id)
@@ -485,10 +612,14 @@ exports.insert = insert
 exports.update = update
 exports.delete = delete
 exports.set_run_result = set_run_result
+exports.set_status = set_status
 exports.set_chat_seen = set_chat_seen
 exports.log_add = log_add
 exports.logs_list = logs_list
 exports.list_enabled = list_enabled
+exports.get_pending = get_pending
+exports.save_pending = save_pending
+exports.clear_pending = clear_pending
 exports.is_busy = is_busy
 exports.set_busy = set_busy
 exports.clear_busy = clear_busy

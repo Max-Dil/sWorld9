@@ -2,6 +2,7 @@
 local logs = require("luhtp.logs")
 local admin_check = require("services.user.admin.check")
 local bots_store = require("services.bots.store")
+local bots_modules = require("services.bots.modules.init")
 
 local list = function (result, data, ws)
     local ok, err = admin_check(ws)
@@ -30,6 +31,7 @@ local list = function (result, data, ws)
         local bot = bots.bots[i]
         bot.busy = bots_store.is_busy(bot.id)
         bot.enabled = bot.enabled == 1
+        bot.modules = bots_modules.display(bots_modules.decode(bot.modules))
     end
 
     result.data = bots

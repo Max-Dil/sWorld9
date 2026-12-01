@@ -4,6 +4,7 @@ local sqlite = require("db.sqlite.sqlite")
 local admin_check = require("services.user.admin.check")
 local bots_store = require("services.bots.store")
 local ai_config = require("services.ai.config")
+local bots_modules = require("services.bots.modules.init")
 
 local provider_valid = function (provider)
     if type(provider) ~= "string" or provider == "" then
@@ -131,6 +132,18 @@ local update = function (result, data, ws)
         fields.notes = data.notes
     end
 
+    if data.modules ~= nil then
+        if type(data.modules) ~= "table" then
+            logs:write("warning", string.format(
+                "[rest/ws/handlers/messages/admin/bots_update.lua] Некорректное состояние модулей. admin_id: %d, bot_id: %d",
+                    admin_id, data.id))
+            result.error = "bots.modules_invalid"
+            return
+        end
+
+        fields.modules = bots_modules.encode(data.modules)
+    end
+
     if data.model_provider ~= nil and not provider_valid(fields.model_provider) then
         result.error = "bots.provider_invalid"
         return
@@ -206,6 +219,7 @@ local update = function (result, data, ws)
                 fields.model_provider ~= nil and "model_provider" or nil,
                 fields.thinking ~= nil and ("thinking=" .. fields.thinking) or nil,
                 fields.notes ~= nil and "notes" or nil,
+                fields.modules ~= nil and "modules" or nil,
                 new_name and "username" or nil
             }, ", ")))
 end

@@ -44,6 +44,20 @@ local interval_seconds = function ()
     return delay.seconds()
 end
 
+local budget_seconds = function ()
+    local value = get_number("BOTS_TICK_BUDGET", 0, 0, 86400)
+
+    if value > 0 then
+        return value
+    end
+
+    return math.floor(interval_seconds() * 0.8)
+end
+
+local resume_delay_seconds = function ()
+    return get_number("BOTS_RESUME_DELAY", 120, 5, 3600)
+end
+
 local exports = {}
 
 exports.max_bots = max_bots
@@ -54,5 +68,7 @@ exports.max_actions = max_actions
 exports.max_players = max_players
 exports.max_clans = max_clans
 exports.interval_seconds = interval_seconds
+exports.budget_seconds = budget_seconds
+exports.resume_delay_seconds = resume_delay_seconds
 
 return exports

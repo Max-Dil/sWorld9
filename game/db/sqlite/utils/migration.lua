@@ -383,6 +383,7 @@ local migration = function (sqlite)
             last_status    TEXT,
             last_error     TEXT,
             chat_seen_id   INTEGER NOT NULL DEFAULT 0,
+            modules        TEXT NOT NULL DEFAULT '',
             created_at     INTEGER NOT NULL
         );
     ]])
@@ -399,6 +400,16 @@ local migration = function (sqlite)
         );
     ]])
     run("CREATE INDEX IF NOT EXISTS idx_bot_logs_bot ON bot_logs (bot_id, id);")
+
+    run([[
+        CREATE TABLE IF NOT EXISTS bot_state (
+            bot_id     INTEGER PRIMARY KEY,
+            tick_at    INTEGER NOT NULL,
+            next_stage INTEGER NOT NULL,
+            data       TEXT NOT NULL,
+            created_at INTEGER NOT NULL
+        );
+    ]])
 
     return true
 end

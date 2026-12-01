@@ -126,6 +126,8 @@
                     <div class="editor-actions">
                         <button id="saveBtn" class="btn action-btn accent" type="button"
                             data-i18n="admin.bots.save">Сохранить</button>
+                        <button id="modulesBtn" class="btn action-btn" type="button"
+                            data-i18n="admin.bots.modules">Модули и инструменты</button>
                         <button id="runBtn" class="btn action-btn" type="button"
                             data-i18n="admin.bots.run_now">Запустить сейчас</button>
                         <button id="deleteBtn" class="btn action-btn danger" type="button"
@@ -179,6 +181,33 @@
             </aside>
         </div>
     </main>
+
+    <div id="modulesModal" class="modules-modal hidden">
+        <div class="modules-window">
+            <header class="modules-head">
+                <div class="modules-head-text">
+                    <h2 data-i18n="admin.bots.modules_title">Модули бота</h2>
+                    <p id="modulesMeta" class="modules-meta">—</p>
+                </div>
+                <button id="modulesCloseBtn" class="modules-close" type="button"
+                    data-i18n-title="admin.bots.close" aria-label="close">×</button>
+            </header>
+
+            <p class="modules-hint" data-i18n="admin.bots.modules_hint">Выключенный модуль полностью скрыт от ИИ. Выключенный
+                инструмент пропадает из промпта, а действие становится запрещённым.</p>
+
+            <div id="modulesList" class="modules-list"></div>
+
+            <footer class="modules-actions">
+                <button id="modulesSaveBtn" class="btn accent" type="button"
+                    data-i18n="admin.bots.modules_save">Сохранить модули</button>
+                <button id="modulesResetBtn" class="btn" type="button"
+                    data-i18n="admin.bots.modules_reset">Сбросить</button>
+                <button id="modulesCancelBtn" class="btn" type="button"
+                    data-i18n="admin.bots.cancel">Отмена</button>
+            </footer>
+        </div>
+    </div>
 
     <script src="js/i18n/locales/ru.js"></script>
     <script src="js/i18n/locales/en.js"></script>

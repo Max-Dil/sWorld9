@@ -14,7 +14,8 @@ document.addEventListener('DOMContentLoaded', async function () {
         logsPage: 1,
         logsPages: 1,
         logsPagesTotal: 0,
-        logsEntries: []
+        logsEntries: [],
+        modulesDraft: null
     };
 
     const botsTable = document.getElementById('botsTable');
@@ -35,6 +36,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     const fieldNotes = document.getElementById('fieldNotes');
     const fieldEnabled = document.getElementById('fieldEnabled');
     const saveBtn = document.getElementById('saveBtn');
+    const modulesBtn = document.getElementById('modulesBtn');
     const runBtn = document.getElementById('runBtn');
     const deleteBtn = document.getElementById('deleteBtn');
     const createName = document.getElementById('createName');
@@ -48,6 +50,13 @@ document.addEventListener('DOMContentLoaded', async function () {
     const logsList = document.getElementById('logsList');
     const logsMeta = document.getElementById('logsMeta');
     const logsMoreBtn = document.getElementById('logsMoreBtn');
+    const modulesModal = document.getElementById('modulesModal');
+    const modulesMeta = document.getElementById('modulesMeta');
+    const modulesList = document.getElementById('modulesList');
+    const modulesCloseBtn = document.getElementById('modulesCloseBtn');
+    const modulesSaveBtn = document.getElementById('modulesSaveBtn');
+    const modulesResetBtn = document.getElementById('modulesResetBtn');
+    const modulesCancelBtn = document.getElementById('modulesCancelBtn');
 
     const currentToken = localStorage.getItem('authToken') || sessionStorage.getItem('authToken');
 
@@ -77,6 +86,12 @@ document.addEventListener('DOMContentLoaded', async function () {
     function modelLabel(bot) {
         if (bot.model_provider) return bot.model_slug + ' @ ' + bot.model_provider;
         return bot.model_slug;
+    }
+
+    function statusText(status) {
+        if (status === 'ok') return window.i18n.t('admin.bots.status_ok');
+        if (status === 'paused') return window.i18n.t('admin.bots.status_paused');
+        return status;
     }
 
     function statusBadge(bot) {
@@ -147,7 +162,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             const tickText = bot.last_tick_at ? formatTimeAgo(bot.last_tick_at) : '—';
             const tickInfo = bot.last_error
                 ? tickText + ' · ' + window.i18n.t('admin.bots.tick_error')
-                : (bot.last_status ? tickText + ' · ' + bot.last_status : tickText);
+                : (bot.last_status ? tickText + ' · ' + statusText(bot.last_status) : tickText);
             tickTd.textContent = tickInfo;
             if (bot.last_error) tickTd.classList.add('incognito-flag');
 
@@ -225,6 +240,140 @@ document.addEventListener('DOMContentLoaded', async function () {
             }
         }
         if (!matched) fieldModel.value = '';
+    }
+
+    function modulesToDraft(modules) {
+        const draft = {};
+        for (let i = 0; i < modules.length; i++) {
+            const module = modules[i];
+            const tools = {};
+            for (let j = 0; j < module.tools.length; j++) {
+                tools[module.tools[j].id] = !!module.tools[j].value;
+            }
+            draft[module.id] = { on: !!module.on, tools };
+        }
+        return draft;
+    }
+
+    function draftToPayload(draft, modules) {
+        const payload = {};
+        for (let i = 0; i < modules.length; i++) {
+            const module = modules[i];
+            const entry = draft[module.id];
+            if (!entry) continue;
+            const tools = {};
+            for (let j = 0; j < module.tools.length; j++) {
+                const id = module.tools[j].id;
+                tools[id] = !!entry.tools[id];
+            }
+            payload[module.id] = { on: !!entry.on, tools };
+        }
+        return payload;
+    }
+
+    function renderModules() {
+        const draft = state.modulesDraft;
+        if (!draft) return;
+
+        const fragment = document.createDocumentFragment();
+
+        for (const module of state.meta?.modules || []) {
+            const entry = draft[module.id];
+            if (!entry) continue;
+
+            const card = document.createElement('div');
+            card.className = 'module-card';
+            card.classList.toggle('off', !entry.on);
+
+            const head = document.createElement('label');
+            head.className = 'module-head';
+
+            const check = document.createElement('input');
+            check.type = 'checkbox';
+            check.checked = entry.on;
+            check.dataset.module = module.id;
+
+            const text = document.createElement('span');
+            text.className = 'module-title';
+            text.textContent = window.i18n.t(module.title);
+
+            head.append(check, text);
+
+            const desc = document.createElement('p');
+            desc.className = 'module-desc';
+            desc.textContent = window.i18n.t(module.desc);
+
+            const tools = document.createElement('div');
+            tools.className = 'module-tools';
+
+            for (const tool of module.tools) {
+                const label = document.createElement('label');
+                label.className = 'module-tool';
+
+                const toolCheck = document.createElement('input');
+                toolCheck.type = 'checkbox';
+                toolCheck.checked = !!entry.tools[tool.id];
+                toolCheck.disabled = !entry.on;
+                toolCheck.dataset.module = module.id;
+                toolCheck.dataset.tool = tool.id;
+
+                const toolText = document.createElement('span');
+                toolText.textContent = window.i18n.t(tool.title);
+
+                label.append(toolCheck, toolText);
+                tools.appendChild(label);
+            }
+
+            card.append(head, desc, tools);
+            fragment.appendChild(card);
+        }
+
+        modulesList.replaceChildren(fragment);
+    }
+
+    function fillModules(modules) {
+        state.modulesDraft = modulesToDraft(modules || []);
+        renderModules();
+    }
+
+    function openModules() {
+        const bot = state.selected;
+        if (!bot) return;
+
+        const modules = bot.modules || state.meta?.modules || [];
+        fillModules(modules);
+        modulesMeta.textContent = (bot.username || ('bot_' + bot.id)) + ' · bot_' + bot.id;
+        modulesModal.classList.remove('hidden');
+    }
+
+    function closeModules() {
+        modulesModal.classList.add('hidden');
+        state.modulesDraft = null;
+    }
+
+    async function saveModules() {
+        const bot = state.selected;
+        if (!bot || !state.modulesDraft) return;
+
+        const modules = bot.modules || state.meta?.modules || [];
+        const payload = draftToPayload(state.modulesDraft, modules);
+
+        try {
+            await sendAsyncMessage('admin_bots_update', { id: bot.id, modules: payload });
+            showNotification(window.i18n.t('admin.bots.modules_saved'), 'success');
+            closeModules();
+            await loadBots();
+        } catch (err) {
+            showNotification(String(err?.message || window.i18n.t('admin.bots.save_failed')), 'error');
+        }
+    }
+
+    async function resetModules() {
+        const bot = state.selected;
+        if (!bot) return;
+
+        const modules = bot.modules || state.meta?.modules || [];
+        fillModules(modules);
     }
 
     function selectBot(bot) {
@@ -475,6 +624,30 @@ document.addEventListener('DOMContentLoaded', async function () {
 
     createSubmitBtn.addEventListener('click', createBot);
     saveBtn.addEventListener('click', saveBot);
+    modulesBtn.addEventListener('click', openModules);
+    modulesCloseBtn.addEventListener('click', closeModules);
+    modulesCancelBtn.addEventListener('click', closeModules);
+    modulesSaveBtn.addEventListener('click', saveModules);
+    modulesResetBtn.addEventListener('click', resetModules);
+    modulesList.addEventListener('change', (event) => {
+        const input = event.target;
+        if (!input || !state.modulesDraft) return;
+
+        const moduleId = input.dataset.module;
+        const toolId = input.dataset.tool;
+        const entry = state.modulesDraft[moduleId];
+        if (!entry) return;
+
+        if (toolId) {
+            entry.tools[toolId] = input.checked;
+        } else {
+            entry.on = input.checked;
+            renderModules();
+        }
+    });
+    modulesModal.addEventListener('click', (event) => {
+        if (event.target === modulesModal) closeModules();
+    });
     runBtn.addEventListener('click', runBot);
     deleteBtn.addEventListener('click', deleteBot);
     logsMoreBtn.addEventListener('click', () => {

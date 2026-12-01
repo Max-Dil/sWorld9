@@ -7,6 +7,7 @@ local quests_info = require("services.quests.info")
 local pacts_active = require("services.pacts.active")
 local pacts_incoming = require("services.pacts.incoming")
 local bots_config = require("services.bots.config")
+local bots_modules = require("services.bots.modules.init")
 local sanitize = require("services.bots.sanitize").sanitize
 
 local build_short = {
@@ -727,12 +728,14 @@ local format_messages = function (messages_list, players)
     return formatted
 end
 
-local build = function (user_id, seen_id, defer_read)
+local build = function (user_id, seen_id, defer_read, state)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 then
         logs:write("warning", string.format(
             "[services/bots/context.lua] Некорректный id бота. user_id: %s", tostring(user_id)))
         return nil, "bots.user_id_invalid"
     end
+
+    state = bots_modules.sanitize(state)
 
     local user, user_err = user_get(user_id)
 
@@ -740,12 +743,23 @@ local build = function (user_id, seen_id, defer_read)
         return nil, user_err
     end
 
+    local clans_on = bots_modules.enabled(state, "clans")
+    local market_on = bots_modules.enabled(state, "market")
+    local trade_on = bots_modules.enabled(state, "trade")
+    local global_read = bots_modules.tool_enabled(state, "global_chat", "read")
+    local clan_chat_read = bots_modules.tool_enabled(state, "clan_chat", "read")
+    local private_read = bots_modules.tool_enabled(state, "private_chats", "read")
+
     local players = {}
     local player_ids = {}
 
     add_player(players, player_ids, user.id)
 
-    local clan_member_ids = type(user.clan_members) == "table" and user.clan_members or {}
+    local clan_member_ids = {}
+
+    if clans_on and type(user.clan_members) == "table" then
+        clan_member_ids = user.clan_members
+    end
 
     for i = 1, #clan_member_ids do
         add_player(players, player_ids, clan_member_ids[i])
@@ -778,43 +792,44 @@ local build = function (user_id, seen_id, defer_read)
     add_quest_rows(quests.quests or {}, false)
     add_quest_rows(quests.daily or {}, true)
 
-    local pacts, pacts_err = pacts_active(user_id)
-
-    if not pacts then
-        return nil, pacts_err
-    end
-
     local pact_list = {}
-
-    for i = 1, #pacts do
-        add_player(players, player_ids, pacts[i].peer_id)
-
-        pact_list[#pact_list + 1] = {
-            peer_id = pacts[i].peer_id,
-            peer = sanitize(pacts[i].username),
-            days = pacts[i].days,
-            expires_at = pacts[i].expires_at
-        }
-    end
-
-    local offers, offers_err = pacts_incoming(user_id)
-
-    if not offers then
-        return nil, offers_err
-    end
-
     local offer_list = {}
 
-    for i = 1, #offers do
-        add_player(players, player_ids, offers[i].sender_id)
+    if bots_modules.enabled(state, "pacts") then
+        local active, pacts_err = pacts_active(user_id)
 
-        offer_list[#offer_list + 1] = {
-            pact_id = offers[i].id,
-            from_id = offers[i].sender_id,
-            from = sanitize(offers[i].username),
-            days = offers[i].days,
-            expires_at = offers[i].expires_at
-        }
+        if not active then
+            return nil, pacts_err
+        end
+
+        for i = 1, #active do
+            add_player(players, player_ids, active[i].peer_id)
+
+            pact_list[#pact_list + 1] = {
+                peer_id = active[i].peer_id,
+                peer = sanitize(active[i].username),
+                days = active[i].days,
+                expires_at = active[i].expires_at
+            }
+        end
+
+        local offers, offers_err = pacts_incoming(user_id)
+
+        if not offers then
+            return nil, offers_err
+        end
+
+        for i = 1, #offers do
+            add_player(players, player_ids, offers[i].sender_id)
+
+            offer_list[#offer_list + 1] = {
+                pact_id = offers[i].id,
+                from_id = offers[i].sender_id,
+                from = sanitize(offers[i].username),
+                days = offers[i].days,
+                expires_at = offers[i].expires_at
+            }
+        end
     end
 
     local own, captured, clanmate_cells = load_cells(user_id, clan_member_ids)
@@ -850,9 +865,21 @@ local build = function (user_id, seen_id, defer_read)
 
     local read_ids = defer_read and {} or nil
 
-    local direct_raw = load_direct_chats(user_id, read_ids)
-    local clan_raw = load_clan_chat(user_id, user.clan_id, read_ids)
-    local global_raw, newest_global_id = load_global_chat(seen_id)
+    local direct_raw = {}
+    local clan_raw = nil
+    local global_raw, newest_global_id = {}, nil
+
+    if private_read then
+        direct_raw = load_direct_chats(user_id, read_ids)
+    end
+
+    if clan_chat_read then
+        clan_raw = load_clan_chat(user_id, user.clan_id, read_ids)
+    end
+
+    if global_read then
+        global_raw, newest_global_id = load_global_chat(seen_id)
+    end
 
     for i = 1, #direct_raw do
         add_player(players, player_ids, direct_raw[i].peer_id)
@@ -892,25 +919,63 @@ local build = function (user_id, seen_id, defer_read)
 
     local global_chat = format_messages(global_raw, players)
 
-    local market, my_lots = load_market(user_id)
-    local clans_list = load_clans(bots_config.max_clans())
+    local market = nil
+    local my_lots = nil
+
+    if market_on or trade_on then
+        market, my_lots = load_market(user_id)
+    end
+
+    local clans_list = {}
+
+    if clans_on then
+        clans_list = load_clans(bots_config.max_clans())
+    end
+
+    local self_data = load_self(user, clans_on and user.clan_id or nil)
+
+    if not clans_on then
+        self_data.clan = nil
+    end
 
     local context = {
-        you = load_self(user, user.clan_id),
+        you = self_data,
         quests = quest_list,
-        pacts = pact_list,
-        pact_offers = offer_list,
-        clans = clans_list,
-        market = market,
-        my_lots = my_lots,
         cells = cell_list,
-        players = players,
-        chats = {
-            global = global_chat,
-            clan = clan_chat,
-            direct = direct_chats
-        }
+        players = players
     }
+
+    if bots_modules.enabled(state, "pacts") then
+        context.pacts = pact_list
+        context.pact_offers = offer_list
+    end
+
+    if clans_on then
+        context.clans = clans_list
+    end
+
+    if market_on or trade_on then
+        context.market = market
+        context.my_lots = my_lots
+    end
+
+    local chats = {}
+
+    if global_read then
+        chats.global = global_chat
+    end
+
+    if clan_chat_read then
+        chats.clan = clan_chat
+    end
+
+    if private_read then
+        chats.direct = direct_chats
+    end
+
+    if next(chats) ~= nil then
+        context.chats = chats
+    end
 
     return context, newest_global_id, read_ids
 end

@@ -6,6 +6,7 @@ local states_models = require("states.ai.models")
 local states_provider = require("states.ai.provider")
 local bots_config = require("services.bots.config")
 local bots_store = require("services.bots.store")
+local bots_modules = require("services.bots.modules.init")
 
 local meta = function (result, data, ws)
     local ok, err = admin_check(ws)
@@ -54,6 +55,7 @@ local meta = function (result, data, ws)
     result.data = {
         models = models,
         providers = providers,
+        modules = bots_modules.display(bots_modules.defaults()),
         max_bots = bots_config.max_bots(),
         count = bots_store.count()
     }

@@ -1,6 +1,7 @@
 -- game/services/bots/executor.lua
 local logs = require("luhtp.logs")
 local bots_config = require("services.bots.config")
+local bots_modules = require("services.bots.modules.init")
 local sanitize = require("services.bots.sanitize").sanitize
 
 local build_names = {
@@ -44,7 +45,15 @@ local act_aliases = {
     market_buy = "buy_market",
     unit_buy = "hire",
     buy_unit = "hire",
-    hire_units = "hire"
+    hire_units = "hire",
+    global_chat = "chat",
+    public_chat = "chat",
+    chat_global = "chat",
+    private_chat = "mail",
+    chat_private = "mail",
+    direct = "mail",
+    direct_chat = "mail",
+    chat_clan = "clan_chat"
 }
 
 local resource_names = {
@@ -52,6 +61,20 @@ local resource_names = {
     stone = true,
     iron = true,
     gold = true
+}
+
+local core_actions = {
+    build = true,
+    upgrade = true,
+    upgrade_all = true,
+    demolish = true,
+    hire = true,
+    move = true,
+    attack = true,
+    split = true,
+    buy_cell = true,
+    revolt = true,
+    claim_quest = true
 }
 
 local int_valid = function (value)
@@ -62,6 +85,18 @@ local coord_valid = int_valid
 
 local text_valid = function (value, max_len)
     return type(value) == "string" and #value >= 1 and #value <= max_len
+end
+
+local chat_text = function (action)
+    if text_valid(action.text, 1000) then
+        return action.text
+    end
+
+    if text_valid(action.message, 1000) then
+        return action.message
+    end
+
+    return nil
 end
 
 local get_int = function (action, key)
@@ -156,7 +191,7 @@ local describe = function (action, ok, detail)
     return head .. " -> ERROR " .. tostring(detail)
 end
 
-local execute_one = function (user_id, action)
+local execute_one = function (user_id, action, state)
     if type(action) ~= "table" then
         return false, "bot.action_invalid"
     end
@@ -165,6 +200,10 @@ local execute_one = function (user_id, action)
 
     if type(act) ~= "string" then
         return false, "bot.act_invalid"
+    end
+
+    if not core_actions[act] and not bots_modules.action_allowed(state, act) then
+        return false, "bot.act_disabled"
     end
 
     if act == "build" then
@@ -369,6 +408,14 @@ local execute_one = function (user_id, action)
     if act == "mail" then
         local recipient = action.to
 
+        if recipient == nil then
+            recipient = action.peer
+        end
+
+        if recipient == nil then
+            recipient = action.peer_id
+        end
+
         if type(recipient) ~= "string" and not int_valid(recipient) then
             return false, "bot.recipient_invalid"
         end
@@ -377,27 +424,33 @@ local execute_one = function (user_id, action)
             recipient = math.floor(recipient)
         end
 
-        if not text_valid(action.text, 1000) then
+        local text = chat_text(action)
+
+        if not text then
             return false, "bot.text_invalid"
         end
 
-        return call_handler(user_id, "mail_send", { recipient = recipient, body = action.text })
+        return call_handler(user_id, "mail_send", { recipient = recipient, body = text })
     end
 
     if act == "chat" then
-        if not text_valid(action.text, 200) then
+        local text = chat_text(action)
+
+        if not text or #text > 200 then
             return false, "bot.text_invalid"
         end
 
-        return call_handler(user_id, "chat_send", { message = action.text })
+        return call_handler(user_id, "chat_send", { message = text })
     end
 
     if act == "clan_chat" then
-        if not text_valid(action.text, 1000) then
+        local text = chat_text(action)
+
+        if not text then
             return false, "bot.text_invalid"
         end
 
-        return call_handler(user_id, "clans_chat_send", { message = action.text })
+        return call_handler(user_id, "clans_chat_send", { message = text })
     end
 
     if act == "join_clan" then
@@ -459,10 +512,22 @@ local execute_one = function (user_id, action)
         return call_handler(user_id, handler, { pact_id = pact_id })
     end
 
+    local handler = bots_modules.action_handler(state, act)
+
+    if handler then
+        local ok, err = handler(user_id, action)
+
+        if ok then
+            return true, "module"
+        end
+
+        return false, err or "bot.action_failed"
+    end
+
     return false, "bot.act_unknown"
 end
 
-local execute = function (user_id, actions, stage_label)
+local execute = function (user_id, actions, stage_label, state)
     local results = {}
     local ok_count = 0
     local fail_count = 0
@@ -488,7 +553,7 @@ local execute = function (user_id, actions, stage_label)
         if type(action) ~= "table" then
             skipped = skipped + 1
         else
-            local ok, detail = execute_one(user_id, action)
+            local ok, detail = execute_one(user_id, action, state)
 
             if ok then
                 ok_count = ok_count + 1
