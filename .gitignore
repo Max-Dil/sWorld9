@@ -1,5 +1,6 @@
 .env
 *.log
+*.env
 
 bin
 lunet
@@ -19,3 +20,5 @@ __old2
 *.db
 
 */data/*.txt
+
+email/target
