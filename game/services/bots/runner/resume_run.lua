@@ -1,7 +1,11 @@
 -- game/services/bots/runner/resume_run.lua
 local logs = require("luhtp.logs")
 local luhtp = require("luhtp.init")
-local bots_store = require("services.bots.store")
+local bots_store_get_pending = require("services.bots.store.get_pending")
+local bots_store_is_busy = require("services.bots.store.is_busy")
+local bots_store_get = require("services.bots.store.get")
+local bots_store_clear_pending = require("services.bots.store.clear_pending")
+local bots_store_clear_busy = require("services.bots.store.clear_busy")
 local bots_config = require("services.bots.config")
 
 local resume_run = function (bot)
@@ -17,20 +21,20 @@ local resume_run = function (bot)
     luhtp.spawn(function ()
         luhtp.sleep(delay_ms)
 
-        local pending = bots_store.get_pending(bot.id)
+        local pending = bots_store_get_pending(bot.id)
 
         if not pending then
             return
         end
 
-        if bots_store.is_busy(bot.id) then
+        if bots_store_is_busy(bot.id) then
             logs:write("warning",
                 string.format("[services/bots/runner/resume_run.lua] Бот занят, продолжение этапа отложено. bot_id: %d",
                     bot.id))
             return
         end
 
-        local fresh, fresh_err = bots_store.get(bot.id)
+        local fresh, fresh_err = bots_store_get(bot.id)
 
         if not fresh then
             logs:write("warning",
@@ -43,7 +47,7 @@ local resume_run = function (bot)
             logs:write("info",
                 string.format("[services/bots/runner/resume_run.lua] Бот выключен, продолжение этапа пропущено. bot_id: %d",
                     bot.id))
-            bots_store.clear_pending(bot.id)
+            bots_store_clear_pending(bot.id)
             return
         end
 
@@ -54,7 +58,7 @@ local resume_run = function (bot)
             logs:write("error",
                 string.format("[services/bots/runner/resume_run.lua] Критическая ошибка продолжения тика бота. bot_id: %d, ошибка: %s",
                     bot.id, tostring(err)))
-            bots_store.clear_busy(bot.id)
+            bots_store_clear_busy(bot.id)
         end
     end)
 

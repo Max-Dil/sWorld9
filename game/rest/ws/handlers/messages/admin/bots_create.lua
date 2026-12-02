@@ -3,7 +3,9 @@ local logs = require("luhtp.logs")
 local sqlite = require("db.sqlite.sqlite")
 local admin_check = require("services.user.admin.check")
 local bots_config = require("services.bots.config")
-local bots_store = require("services.bots.store")
+local bots_store_count = require("services.bots.store.count")
+local bots_store_alloc_user_id = require("services.bots.store.alloc_user_id")
+local bots_store_insert = require("services.bots.store.insert")
 local user_create = require("services.user.create")
 local transaction = require("services.transaction")
 local spawn_spawn = require("services.grid.spawn.spawn")
@@ -131,7 +133,7 @@ local create = function (result, data, ws)
         return
     end
 
-    if bots_store.count() >= bots_config.max_bots() then
+    if bots_store_count() >= bots_config.max_bots() then
         result.error = "bots.limit_reached"
         return
     end
@@ -153,7 +155,7 @@ local create = function (result, data, ws)
     local tx_error
 
     local tx_callback = function ()
-        local alloc_id, alloc_err = bots_store.alloc_user_id()
+        local alloc_id, alloc_err = bots_store_alloc_user_id()
 
         if not alloc_id then
             tx_error = alloc_err
@@ -178,7 +180,7 @@ local create = function (result, data, ws)
             error(tx_error)
         end
 
-        local inserted, insert_err = bots_store.insert(
+        local inserted, insert_err = bots_store_insert(
             user_id, data.model_slug, data.model_provider, data.notes, os.time(), thinking)
 
         if not inserted then

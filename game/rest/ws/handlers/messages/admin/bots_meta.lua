@@ -5,7 +5,7 @@ local ai_config = require("services.ai.config")
 local states_models = require("states.ai.models")
 local states_provider = require("states.ai.provider")
 local bots_config = require("services.bots.config")
-local bots_store = require("services.bots.store")
+local bots_store_count = require("services.bots.store.count")
 local bots_modules = require("services.bots.modules.init")
 
 local meta = function (result, data, ws)
@@ -57,7 +57,7 @@ local meta = function (result, data, ws)
         providers = providers,
         modules = bots_modules.display(bots_modules.defaults()),
         max_bots = bots_config.max_bots(),
-        count = bots_store.count()
+        count = bots_store_count()
     }
 
     logs:write("admin", string.format(

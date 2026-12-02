@@ -10,7 +10,8 @@ local neutral_remove = require("services.grid.neutral_remove")
 local grid_get = require("services.grid.get")
 local messages = require("rest.ws.modules.messages")
 local ws_constants = require("rest.ws.modules.constants")
-local bots_store = require("services.bots.store")
+local bots_store_list_enabled = require("services.bots.store.list_enabled")
+local bots_store_is_busy = require("services.bots.store.is_busy")
 local bots_runner_spawn_run = require("services.bots.runner.spawn_run")
 
 local seconds_per_hour = 3600
@@ -32,7 +33,7 @@ local send_user_update = function (user_id)
 end
 
 local run_bots = function ()
-    local bots, err = bots_store.list_enabled()
+    local bots, err = bots_store_list_enabled()
 
     if not bots then
         logs:write("error", string.format(
@@ -54,7 +55,7 @@ local run_bots = function ()
             logs:write("warning", string.format(
                 "[tasks/works/tick.lua] Некорректная запись бота. bot_id: %s",
                     tostring(bot.id)))
-        elseif bots_store.is_busy(bot.id) then
+        elseif bots_store_is_busy(bot.id) then
             logs:write("warning", string.format(
                 "[tasks/works/tick.lua] Бот занят, тик пропущен. bot_id: %d",
                     bot.id))

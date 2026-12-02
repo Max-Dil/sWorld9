@@ -1,7 +1,8 @@
 -- game/services/bots/delete.lua
 local logs = require("luhtp.logs")
 local sqlite = require("db.sqlite.sqlite")
-local bots_store = require("services.bots.store")
+local bots_store_get = require("services.bots.store.get")
+local bots_store_is_busy = require("services.bots.store.is_busy")
 local transaction = require("services.transaction")
 local user_get_key = require("services.user.get_key")
 local user_set_key = require("services.user.set_key")
@@ -20,7 +21,7 @@ local delete = function (bot_id)
         return nil, "bots.id_invalid"
     end
 
-    local bot, bot_err = bots_store.get(bot_id)
+    local bot, bot_err = bots_store_get(bot_id)
 
     if not bot then
         logs:write("warning",
@@ -29,7 +30,7 @@ local delete = function (bot_id)
         return nil, bot_err or "bots.not_found"
     end
 
-    if bots_store.is_busy(bot.id) then
+    if bots_store_is_busy(bot.id) then
         logs:write("warning",
             string.format("[services/bots/delete.lua] Бот занят и не может быть удалён. bot_id: %d",
                 bot.id))

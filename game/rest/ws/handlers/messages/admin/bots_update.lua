@@ -1,7 +1,8 @@
 -- game/rest/ws/handlers/messages/admin/bots_update.lua
 local logs = require("luhtp.logs")
 local user_admin_check = require("services.user.admin.check")
-local bots_store = require("services.bots.store")
+local bots_store_get = require("services.bots.store.get")
+local bots_store_update = require("services.bots.store.update")
 local bots_modules_init = require("services.bots.modules.init")
 local ai_config = require("services.ai.config")
 local bots_name_validate = require("services.bots.name_validate")
@@ -39,7 +40,7 @@ local update = function(result, data, ws)
         return
     end
 
-    local bot, bot_err = bots_store.get(data.id)
+    local bot, bot_err = bots_store_get(data.id)
 
     if not bot then
         logs:write("warning",
@@ -201,7 +202,7 @@ local update = function(result, data, ws)
     end
 
     if fields then
-        local updated, update_err = bots_store.update(data.id, fields)
+        local updated, update_err = bots_store_update(data.id, fields)
 
         if not updated then
             logs:write("error",

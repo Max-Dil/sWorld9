@@ -1,6 +1,6 @@
 -- game/services/bots/runner/execute_stage.lua
 local logs = require("luhtp.logs")
-local bots_store = require("services.bots.store")
+local bots_store_log_add = require("services.bots.store.log_add")
 local bots_executor_execute = require("services.bots.executor.execute")
 local bots_runner_constants = require("services.bots.runner.constants")
 
@@ -46,7 +46,7 @@ local execute_stage = function (bot, tick_at, stage, actions, modules_state, inp
         logs:write("error",
             string.format("[services/bots/runner/execute_stage.lua] Краш исполнителя действий бота. bot_id: %d, этап: %d, ошибка: %s",
                 bot.id, stage, err_text))
-        bots_store.log_add(bot.id, tick_at, stage, "error", err_text)
+        bots_store_log_add(bot.id, tick_at, stage, "error", err_text)
         return nil, "bots.executor_crashed"
     end
 
@@ -54,7 +54,7 @@ local execute_stage = function (bot, tick_at, stage, actions, modules_state, inp
         logs:write("error",
             string.format("[services/bots/runner/execute_stage.lua] Исполнитель вернул некорректные данные. bot_id: %d, этап: %d, ошибка: %s",
                 bot.id, stage, tostring(summary)))
-        bots_store.log_add(bot.id, tick_at, stage, "error", "executor returned invalid data")
+        bots_store_log_add(bot.id, tick_at, stage, "error", "executor returned invalid data")
         return nil, "bots.executor_invalid"
     end
 
@@ -82,8 +82,8 @@ local execute_stage = function (bot, tick_at, stage, actions, modules_state, inp
         end
     end
 
-    bots_store.log_add(bot.id, tick_at, stage, "actions", report)
-    bots_store.log_add(bot.id, tick_at, stage, "info", string.format(
+    bots_store_log_add(bot.id, tick_at, stage, "actions", report)
+    bots_store_log_add(bot.id, tick_at, stage, "info", string.format(
         "%s, промт: %d байт, ответ: %d байт", summary, input_bytes or 0, type(raw) == "string" and #raw or 0))
 
     return report

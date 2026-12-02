@@ -1,7 +1,8 @@
 -- game/rest/ws/handlers/messages/admin/bots_list.lua
 local logs = require("luhtp.logs")
 local admin_check = require("services.user.admin.check")
-local bots_store = require("services.bots.store")
+local bots_store_list = require("services.bots.store.list")
+local bots_store_is_busy = require("services.bots.store.is_busy")
 local bots_modules = require("services.bots.modules.init")
 
 local list = function (result, data, ws)
@@ -17,7 +18,7 @@ local list = function (result, data, ws)
 
     local admin_id = ws.incognito and ws.original_user_id or ws.user_id
 
-    local bots, list_err = bots_store.list(data.page, data.limit, data.query)
+    local bots, list_err = bots_store_list(data.page, data.limit, data.query)
 
     if not bots then
         logs:write("warning", string.format(
@@ -29,7 +30,7 @@ local list = function (result, data, ws)
 
     for i = 1, #bots.bots do
         local bot = bots.bots[i]
-        bot.busy = bots_store.is_busy(bot.id)
+        bot.busy = bots_store_is_busy(bot.id)
         bot.enabled = bot.enabled == 1
         bot.modules = bots_modules.display(bots_modules.decode(bot.modules))
     end

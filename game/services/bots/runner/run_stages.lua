@@ -1,7 +1,9 @@
 -- game/services/bots/runner/run_stages.lua
 local logs = require("luhtp.logs")
 local cjson = require("cjson")
-local bots_store = require("services.bots.store")
+local bots_store_log_add = require("services.bots.store.log_add")
+local bots_store_set_chat_seen = require("services.bots.store.set_chat_seen")
+local bots_store_save_pending = require("services.bots.store.save_pending")
 local bots_context = require("services.bots.context")
 local quests_info = require("services.quests.info")
 local bots_runner_constants = require("services.bots.runner.constants")
@@ -49,7 +51,7 @@ local run_stages = function (bot, ctx, provider, system, thinking, modules_state
         ctx.messages[#ctx.messages + 1] = { role = "assistant", content = raw }
 
         local ai_log = #raw > max_ai_log and (raw:sub(1, max_ai_log) .. "...(обрезано)") or raw
-        bots_store.log_add(bot.id, tick_at, 1, "ai", ai_log)
+        bots_store_log_add(bot.id, tick_at, 1, "ai", ai_log)
 
         local parsed, parse_err = bots_runner_extract_json(raw)
 
@@ -85,7 +87,7 @@ local run_stages = function (bot, ctx, provider, system, thinking, modules_state
         end
 
         if ctx.newest_global_id then
-            local ok_seen, seen_err = pcall(bots_store.set_chat_seen, bot.id, ctx.newest_global_id)
+            local ok_seen, seen_err = pcall(bots_store_set_chat_seen, bot.id, ctx.newest_global_id)
 
             if not ok_seen then
                 logs:write("error",
@@ -190,7 +192,7 @@ local run_stages = function (bot, ctx, provider, system, thinking, modules_state
             return nil, "bots.pending_invalid"
         end
 
-        local saved, save_err = bots_store.save_pending(bot.id, ctx.tick_at, 2, packed)
+        local saved, save_err = bots_store_save_pending(bot.id, ctx.tick_at, 2, packed)
 
         if not saved then
             logs:write("error",
@@ -218,7 +220,7 @@ local run_stages = function (bot, ctx, provider, system, thinking, modules_state
         ctx.messages[#ctx.messages + 1] = { role = "assistant", content = raw }
 
         local ai_log = #raw > max_ai_log and (raw:sub(1, max_ai_log) .. "...(обрезано)") or raw
-        bots_store.log_add(bot.id, tick_at, 2, "ai", ai_log)
+        bots_store_log_add(bot.id, tick_at, 2, "ai", ai_log)
 
         local parsed, parse_err = bots_runner_extract_json(raw)
 
@@ -229,7 +231,7 @@ local run_stages = function (bot, ctx, provider, system, thinking, modules_state
                 err_log = err_log:sub(1, max_report) .. "...(обрезано)"
             end
 
-            bots_store.log_add(bot.id, tick_at, 2, "error", err_log)
+            bots_store_log_add(bot.id, tick_at, 2, "error", err_log)
             ctx.fail_status = "parse_error"
             return nil, "stage2: " .. err_log
         end
@@ -304,7 +306,7 @@ local run_stages = function (bot, ctx, provider, system, thinking, modules_state
             return nil, "bots.pending_invalid"
         end
 
-        local saved, save_err = bots_store.save_pending(bot.id, ctx.tick_at, 3, packed)
+        local saved, save_err = bots_store_save_pending(bot.id, ctx.tick_at, 3, packed)
 
         if not saved then
             logs:write("error",
@@ -329,7 +331,7 @@ local run_stages = function (bot, ctx, provider, system, thinking, modules_state
     end
 
     local ai_log = #raw > max_ai_log and (raw:sub(1, max_ai_log) .. "...(обрезано)") or raw
-    bots_store.log_add(bot.id, tick_at, 3, "ai", ai_log)
+    bots_store_log_add(bot.id, tick_at, 3, "ai", ai_log)
 
     local parsed, parse_err = bots_runner_extract_json(raw)
 
@@ -340,7 +342,7 @@ local run_stages = function (bot, ctx, provider, system, thinking, modules_state
             err_log = err_log:sub(1, max_report) .. "...(обрезано)"
         end
 
-        bots_store.log_add(bot.id, tick_at, 3, "error", err_log)
+        bots_store_log_add(bot.id, tick_at, 3, "error", err_log)
     else
         if parsed.actions ~= nil and type(parsed.actions) ~= "table" then
             logs:write("warning",

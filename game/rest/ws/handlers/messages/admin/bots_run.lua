@@ -1,7 +1,8 @@
 -- game/rest/ws/handlers/messages/admin/bots_run.lua
 local logs = require("luhtp.logs")
 local admin_check = require("services.user.admin.check")
-local bots_store = require("services.bots.store")
+local bots_store_get = require("services.bots.store.get")
+local bots_store_is_busy = require("services.bots.store.is_busy")
 local bots_runner_spawn_run = require("services.bots.runner.spawn_run")
 
 local bots_run = function(result, data, ws)
@@ -34,7 +35,7 @@ local bots_run = function(result, data, ws)
         return
     end
 
-    local bot, bot_err = bots_store.get(data.id)
+    local bot, bot_err = bots_store_get(data.id)
 
     if not bot then
         logs:write("warning",
@@ -45,7 +46,7 @@ local bots_run = function(result, data, ws)
         return
     end
 
-    if bots_store.is_busy(bot.id) then
+    if bots_store_is_busy(bot.id) then
         logs:write("warning",
             string.format(
                 "[rest/ws/handlers/messages/admin/bots_run.lua] Бот уже выполняет тик. admin_id: %d, bot_id: %d",

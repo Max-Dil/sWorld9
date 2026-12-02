@@ -4,7 +4,13 @@ local cjson = require("cjson")
 local ai_config = require("services.ai.config")
 local states_provider = require("states.ai.provider")
 local states_prompt = require("states.bots.prompt")
-local bots_store = require("services.bots.store")
+local bots_store_set_busy = require("services.bots.store.set_busy")
+local bots_store_get_pending = require("services.bots.store.get_pending")
+local bots_store_clear_pending = require("services.bots.store.clear_pending")
+local bots_store_clear_busy = require("services.bots.store.clear_busy")
+local bots_store_set_status = require("services.bots.store.set_status")
+local bots_store_log_add = require("services.bots.store.log_add")
+local bots_store_set_run_result = require("services.bots.store.set_run_result")
 local bots_config = require("services.bots.config")
 local bots_modules = require("services.bots.modules.init")
 local bots_sanitize = require("services.bots.sanitize")
@@ -23,7 +29,7 @@ local run_bot = function (bot)
         return nil, "bots.bot_invalid"
     end
 
-    if not bots_store.set_busy(bot.id) then
+    if not bots_store_set_busy(bot.id) then
         logs:write("warning",
             string.format("[services/bots/runner/run_bot.lua] Бот уже выполняет тик. bot_id: %d",
                 bot.id))
@@ -101,7 +107,7 @@ local run_bot = function (bot)
         local system = modules_prompt ~= "" and (states_prompt.system .. " " .. modules_prompt) or states_prompt.system
         local thinking = type(bot.thinking) == "string" and bot.thinking or nil
 
-        local pending = bots_store.get_pending(bot.id)
+        local pending = bots_store_get_pending(bot.id)
         local snapshot
 
         if pending then
@@ -111,7 +117,7 @@ local run_bot = function (bot)
                 logs:write("warning",
                     string.format("[services/bots/runner/run_bot.lua] Некорректный номер сохранённого этапа бота, запись удалена. bot_id: %d, этап: %s",
                         bot.id, tostring(next_stage)))
-                bots_store.clear_pending(bot.id)
+                bots_store_clear_pending(bot.id)
             else
                 local raw_pending = pending.data
                 local valid_snap
@@ -149,7 +155,7 @@ local run_bot = function (bot)
                     logs:write("warning",
                         string.format("[services/bots/runner/run_bot.lua] Сохранённый этап бота повреждён и удалён. bot_id: %d, этап: %d",
                             bot.id, next_stage))
-                    bots_store.clear_pending(bot.id)
+                    bots_store_clear_pending(bot.id)
                 else
                     local age = os.time() - valid_snap.tick_at
                     local max_age = bots_config.interval_seconds() * 4
@@ -159,12 +165,12 @@ local run_bot = function (bot)
                         logs:write("warning",
                             string.format("[services/bots/runner/run_bot.lua] Сохранённый этап бота устарел и удалён. bot_id: %d, этап: %d, возраст: %d с",
                                 bot.id, next_stage, age))
-                        bots_store.clear_pending(bot.id)
+                        bots_store_clear_pending(bot.id)
                     elseif resumes > bots_runner_constants.max_resumes then
                         logs:write("warning",
                             string.format("[services/bots/runner/run_bot.lua] Сохранённый этап бота превысил лимит продолжений и удалён. bot_id: %d, этап: %d, продолжений: %d",
                                 bot.id, next_stage, resumes))
-                        bots_store.clear_pending(bot.id)
+                        bots_store_clear_pending(bot.id)
                     else
                         valid_snap.next_stage = next_stage
                         valid_snap.resumes = resumes
@@ -250,9 +256,9 @@ local run_bot = function (bot)
     end
 
     if paused then
-        bots_store.clear_busy(bot.id)
+        bots_store_clear_busy(bot.id)
 
-        local ok_status, status_err = pcall(bots_store.set_status, bot.id, "paused", nil)
+        local ok_status, status_err = pcall(bots_store_set_status, bot.id, "paused", nil)
 
         if not ok_status then
             logs:write("error",
@@ -278,12 +284,12 @@ local run_bot = function (bot)
         local err_log = #err_str > bots_runner_constants.max_error_log
             and (err_str:sub(1, bots_runner_constants.max_error_log) .. "...(обрезано)") or err_str
 
-        bots_store.log_add(bot.id, started_at, 0, "error", err_log)
-        bots_store.clear_pending(bot.id)
+        bots_store_log_add(bot.id, started_at, 0, "error", err_log)
+        bots_store_clear_pending(bot.id)
 
-        local ok_save, save_err = pcall(bots_store.set_run_result, bot.id, bot.last_turn, status_text, err_str)
+        local ok_save, save_err = pcall(bots_store_set_run_result, bot.id, bot.last_turn, status_text, err_str)
 
-        bots_store.clear_busy(bot.id)
+        bots_store_clear_busy(bot.id)
 
         if not ok_save then
             logs:write("error",
@@ -329,7 +335,7 @@ local run_bot = function (bot)
         turn_json = cjson.encode({ t = ctx.tick_at, note = "turn encode failed" })
     end
 
-    local cleared, clear_err = bots_store.clear_pending(bot.id)
+    local cleared, clear_err = bots_store_clear_pending(bot.id)
 
     if not cleared then
         logs:write("error",
@@ -337,9 +343,9 @@ local run_bot = function (bot)
                 bot.id, tostring(clear_err)))
     end
 
-    local ok_save, save_err = pcall(bots_store.set_run_result, bot.id, turn_json, "ok", nil)
+    local ok_save, save_err = pcall(bots_store_set_run_result, bot.id, turn_json, "ok", nil)
 
-    bots_store.clear_busy(bot.id)
+    bots_store_clear_busy(bot.id)
 
     if not ok_save then
         logs:write("error",

@@ -1,7 +1,8 @@
 -- game/rest/ws/handlers/messages/admin/bots_logs.lua
 local logs = require("luhtp.logs")
 local admin_check = require("services.user.admin.check")
-local bots_store = require("services.bots.store")
+local bots_store_get = require("services.bots.store.get")
+local bots_store_logs_list = require("services.bots.store.logs_list")
 
 local logs_handler = function (result, data, ws)
     local ok, err = admin_check(ws)
@@ -21,14 +22,14 @@ local logs_handler = function (result, data, ws)
         return
     end
 
-    local bot, bot_err = bots_store.get(data.id)
+    local bot, bot_err = bots_store_get(data.id)
 
     if not bot then
         result.error = bot_err
         return
     end
 
-    local entries, list_err = bots_store.logs_list(data.id, data.page, data.limit)
+    local entries, list_err = bots_store_logs_list(data.id, data.page, data.limit)
 
     if not entries then
         logs:write("warning", string.format(
