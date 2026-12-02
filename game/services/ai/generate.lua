@@ -112,7 +112,7 @@ local check_daily_limit = function (user_id, conversation_id, model_id, ip)
         }
     end
 
-    if usage.is_valid_ip(ip) then
+    if ip ~= "unknown" and usage.is_valid_ip(ip) then
         local ip_bytes, ip_err = usage.get_ip(ip)
 
         if not ip_bytes then

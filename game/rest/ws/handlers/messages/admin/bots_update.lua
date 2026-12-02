@@ -211,17 +211,8 @@ local update = function (result, data, ws)
     result.data = { id = data.id }
 
     logs:write("admin", string.format(
-        "[admin/bots_update] Администратор user_id: %d обновил бота. bot_id: %d, поля: %s",
-            admin_id, data.id,
-            table.concat({
-                fields.enabled ~= nil and "enabled" or nil,
-                fields.model_slug ~= nil and "model_slug" or nil,
-                fields.model_provider ~= nil and "model_provider" or nil,
-                fields.thinking ~= nil and ("thinking=" .. fields.thinking) or nil,
-                fields.notes ~= nil and "notes" or nil,
-                fields.modules ~= nil and "modules" or nil,
-                new_name and "username" or nil
-            }, ", ")))
+        "[admin/bots_update] Администратор user_id: %d обновил бота. bot_id: %d",
+            admin_id, data.id))
 end
 
 return update

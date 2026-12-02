@@ -8,7 +8,7 @@ local day_now = function ()
 end
 
 local is_valid_ip = function (ip)
-    return type(ip) == "string" and ip ~= "" and ip ~= "unknown"
+    return type(ip) == "string" and ip ~= ""
 end
 
 local limit_for = function (is_premium)

@@ -128,6 +128,8 @@
                             data-i18n="admin.bots.save">Сохранить</button>
                         <button id="modulesBtn" class="btn action-btn" type="button"
                             data-i18n="admin.bots.modules">Модули и инструменты</button>
+                        <button id="actionsBtn" class="btn action-btn" type="button"
+                            data-i18n="admin.bots.actions">Действия бога</button>
                         <button id="runBtn" class="btn action-btn" type="button"
                             data-i18n="admin.bots.run_now">Запустить сейчас</button>
                         <button id="deleteBtn" class="btn action-btn danger" type="button"
@@ -205,6 +207,37 @@
                     data-i18n="admin.bots.modules_reset">Сбросить</button>
                 <button id="modulesCancelBtn" class="btn" type="button"
                     data-i18n="admin.bots.cancel">Отмена</button>
+            </footer>
+        </div>
+    </div>
+
+    <div id="actionsModal" class="modules-modal hidden">
+        <div class="actions-window modules-window">
+            <header class="modules-head">
+                <div class="modules-head-text">
+                    <h2 data-i18n="admin.bots.actions_title">Действия бога</h2>
+                    <p id="actionsMeta" class="modules-meta">—</p>
+                </div>
+                <button id="actionsCloseBtn" class="modules-close" type="button"
+                    data-i18n-title="admin.bots.close" aria-label="close">×</button>
+            </header>
+
+            <p class="modules-hint" data-i18n="admin.bots.actions_hint">Читерские действия бота записываются в отдельный лог.
+                Отмена по порядку откатывает последние не отменённые действия; отмена удаления клетки невозможна.</p>
+
+            <div class="actions-toolbar">
+                <button id="actionsUndoBtn" class="btn accent" type="button"
+                    data-i18n="admin.bots.actions_undo">Отменить последние 10</button>
+                <input id="actionsUndoCount" class="field-input actions-count" type="number" min="1" max="50" value="10">
+                <button id="actionsRefreshBtn" class="btn" type="button"
+                    data-i18n="admin.refresh">Обновить</button>
+            </div>
+
+            <div id="actionsList" class="modules-list"></div>
+
+            <footer class="modules-actions">
+                <button id="actionsCloseFooterBtn" class="btn" type="button"
+                    data-i18n="admin.bots.close">Закрыть</button>
             </footer>
         </div>
     </div>

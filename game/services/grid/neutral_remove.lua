@@ -45,7 +45,7 @@ local neutral_remove = function ()
     local rows = {}
 
     while res == sqlite.ROW do
-        rows[#rows + 1] = stmt:get_names_values()
+        rows[#rows + 1] = stmt:get_named_values()
         res = stmt:step()
     end
 

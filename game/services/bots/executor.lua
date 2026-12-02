@@ -3,6 +3,7 @@ local logs = require("luhtp.logs")
 local bots_config = require("services.bots.config")
 local bots_modules = require("services.bots.modules.init")
 local sanitize = require("services.bots.sanitize").sanitize
+local good = require("services.bots.good")
 
 local build_names = {
     logger = 1,
@@ -185,6 +186,14 @@ local describe = function (action, ok, detail)
     end
 
     if ok then
+        if type(detail) == "string" and detail ~= "" and detail ~= "module" then
+            if #detail > 1500 then
+                detail = detail:sub(1, 1500) .. "...(обрезано)"
+            end
+
+            return head .. " -> ok " .. detail
+        end
+
         return head .. " -> ok"
     end
 
@@ -202,7 +211,8 @@ local execute_one = function (user_id, action, state)
         return false, "bot.act_invalid"
     end
 
-    if not core_actions[act] and not bots_modules.action_allowed(state, act) then
+    if not core_actions[act] and not good.actions[act]
+        and not bots_modules.action_allowed(state, act) then
         return false, "bot.act_disabled"
     end
 
@@ -512,16 +522,28 @@ local execute_one = function (user_id, action, state)
         return call_handler(user_id, handler, { pact_id = pact_id })
     end
 
+    local good_handler = good.actions[act]
+
+    if good_handler then
+        local ok, detail = good_handler(user_id, action)
+
+        if ok then
+            return true, detail
+        end
+
+        return false, detail or "bot.action_failed"
+    end
+
     local handler = bots_modules.action_handler(state, act)
 
     if handler then
-        local ok, err = handler(user_id, action)
+        local ok, detail = handler(user_id, action)
 
         if ok then
-            return true, "module"
+            return true, detail
         end
 
-        return false, err or "bot.action_failed"
+        return false, detail or "bot.action_failed"
     end
 
     return false, "bot.act_unknown"

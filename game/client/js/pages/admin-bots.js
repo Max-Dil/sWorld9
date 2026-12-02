@@ -4,6 +4,7 @@ import { showNotification } from "/js/game/notifications.js";
 
 const SEARCH_DEBOUNCE_MS = 400;
 const LOGS_PAGE_LIMIT = 30;
+const ACTIONS_PAGE_LIMIT = 30;
 
 document.addEventListener('DOMContentLoaded', async function () {
     const state = {
@@ -15,7 +16,11 @@ document.addEventListener('DOMContentLoaded', async function () {
         logsPages: 1,
         logsPagesTotal: 0,
         logsEntries: [],
-        modulesDraft: null
+        modulesDraft: null,
+        actionsEntries: [],
+        actionsPage: 1,
+        actionsPages: 1,
+        actionsTotal: 0
     };
 
     const botsTable = document.getElementById('botsTable');
@@ -57,6 +62,15 @@ document.addEventListener('DOMContentLoaded', async function () {
     const modulesSaveBtn = document.getElementById('modulesSaveBtn');
     const modulesResetBtn = document.getElementById('modulesResetBtn');
     const modulesCancelBtn = document.getElementById('modulesCancelBtn');
+    const actionsBtn = document.getElementById('actionsBtn');
+    const actionsModal = document.getElementById('actionsModal');
+    const actionsMeta = document.getElementById('actionsMeta');
+    const actionsList = document.getElementById('actionsList');
+    const actionsUndoBtn = document.getElementById('actionsUndoBtn');
+    const actionsUndoCount = document.getElementById('actionsUndoCount');
+    const actionsRefreshBtn = document.getElementById('actionsRefreshBtn');
+    const actionsCloseBtn = document.getElementById('actionsCloseBtn');
+    const actionsCloseFooterBtn = document.getElementById('actionsCloseFooterBtn');
 
     const currentToken = localStorage.getItem('authToken') || sessionStorage.getItem('authToken');
 
@@ -376,6 +390,130 @@ document.addEventListener('DOMContentLoaded', async function () {
         fillModules(modules);
     }
 
+    function actionTitle(action) {
+        const key = 'admin.bots.act.' + action.act;
+        const translated = window.i18n.t(key);
+        return translated === key ? action.act : translated;
+    }
+
+    function actionDetails(action) {
+        const payload = action.payload || {};
+        const parts = [];
+        for (const key of Object.keys(payload)) {
+            const value = payload[key];
+            if (value === null || value === undefined) continue;
+            parts.push(key + '=' + (typeof value === 'object' ? JSON.stringify(value) : String(value)));
+        }
+        return parts.join(', ');
+    }
+
+    function renderActions() {
+        const fragment = document.createDocumentFragment();
+
+        if (state.actionsEntries.length === 0) {
+            const empty = document.createElement('p');
+            empty.className = 'logs-empty';
+            empty.textContent = window.i18n.t('admin.bots.actions_empty');
+            actionsList.replaceChildren(empty);
+            actionsMeta.textContent = '';
+            return;
+        }
+
+        for (let i = 0; i < state.actionsEntries.length; i++) {
+            const action = state.actionsEntries[i];
+            const div = document.createElement('div');
+            div.className = 'log-entry action-entry' + (action.undone ? ' undone' : '');
+
+            const head = document.createElement('div');
+            head.className = 'log-head';
+            const left = document.createElement('span');
+            left.textContent = '#' + action.seq + ' · ' + actionTitle(action);
+            const right = document.createElement('span');
+            right.textContent = action.ts || '';
+            head.append(left, right);
+
+            const body = document.createElement('div');
+            body.textContent = actionDetails(action) || '—';
+
+            div.append(head, body);
+            fragment.appendChild(div);
+        }
+
+        actionsList.replaceChildren(fragment);
+        actionsMeta.textContent = '(' + state.actionsEntries.length + '/' + state.actionsTotal + ')';
+    }
+
+    async function loadActions() {
+        const bot = state.selected;
+        if (!bot) return;
+
+        try {
+            const response = await sendAsyncMessage('admin_bot_actions', {
+                id: bot.id,
+                op: 'list',
+                page: 1,
+                limit: ACTIONS_PAGE_LIMIT * state.actionsPage
+            });
+            const data = response.data || {};
+            state.actionsEntries = data.actions || [];
+            state.actionsPages = data.pages || 1;
+            state.actionsTotal = data.total || 0;
+            renderActions();
+        } catch (err) {
+            showNotification(String(err?.message || window.i18n.t('admin.bots.actions_failed')), 'error');
+        }
+    }
+
+    function openActions() {
+        const bot = state.selected;
+        if (!bot) return;
+
+        state.actionsPage = 1;
+        actionsMeta.textContent = (bot.username || ('bot_' + bot.id)) + ' · bot_' + bot.id;
+        actionsModal.classList.remove('hidden');
+        loadActions();
+    }
+
+    function closeActions() {
+        actionsModal.classList.add('hidden');
+        state.actionsEntries = [];
+    }
+
+    async function undoActions() {
+        const bot = state.selected;
+        if (!bot) return;
+
+        const count = Math.max(1, Math.min(50, parseInt(actionsUndoCount.value, 10) || 1));
+
+        if (!window.confirm(window.i18n.t('admin.bots.actions_undo_confirm', { n: count }))) return;
+
+        actionsUndoBtn.disabled = true;
+
+        try {
+            const response = await sendAsyncMessage('admin_bot_actions', {
+                id: bot.id,
+                op: 'undo',
+                count: count
+            });
+            const data = response.data || { undone: 0, failed: [] };
+            if (data.undone > 0) {
+                showNotification(window.i18n.t('admin.bots.actions_undone', { n: data.undone }), 'success');
+            }
+            if (data.failed && data.failed.length > 0) {
+                showNotification(window.i18n.t('admin.bots.actions_undo_failed', { n: data.failed.length }), 'error');
+            }
+            if (data.undone === 0 && (!data.failed || data.failed.length === 0)) {
+                showNotification(window.i18n.t('admin.bots.actions_nothing'), 'warning');
+            }
+            state.actionsPage = 1;
+            await loadActions();
+        } catch (err) {
+            showNotification(String(err?.message || window.i18n.t('admin.bots.actions_failed')), 'error');
+        } finally {
+            actionsUndoBtn.disabled = false;
+        }
+    }
+
     function selectBot(bot) {
         state.selected = bot;
         for (const tr of botsTable.children) {
@@ -625,6 +763,14 @@ document.addEventListener('DOMContentLoaded', async function () {
     createSubmitBtn.addEventListener('click', createBot);
     saveBtn.addEventListener('click', saveBot);
     modulesBtn.addEventListener('click', openModules);
+    actionsBtn.addEventListener('click', openActions);
+    actionsCloseBtn.addEventListener('click', closeActions);
+    actionsCloseFooterBtn.addEventListener('click', closeActions);
+    actionsUndoBtn.addEventListener('click', undoActions);
+    actionsRefreshBtn.addEventListener('click', loadActions);
+    actionsModal.addEventListener('click', (event) => {
+        if (event.target === actionsModal) closeActions();
+    });
     modulesCloseBtn.addEventListener('click', closeModules);
     modulesCancelBtn.addEventListener('click', closeModules);
     modulesSaveBtn.addEventListener('click', saveModules);

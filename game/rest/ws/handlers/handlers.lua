@@ -33,6 +33,7 @@ local admin_bots_update = require("rest.ws.handlers.messages.admin.bots_update")
 local admin_bots_delete = require("rest.ws.handlers.messages.admin.bots_delete")
 local admin_bots_run = require("rest.ws.handlers.messages.admin.bots_run")
 local admin_bots_logs = require("rest.ws.handlers.messages.admin.bots_logs")
+local admin_bot_actions = require("rest.ws.handlers.messages.admin.bot_actions")
 local mail_list = require("rest.ws.handlers.messages.mail.list")
 local mail_price = require("rest.ws.handlers.messages.mail.price")
 local mail_send = require("rest.ws.handlers.messages.mail.send")
@@ -127,6 +128,7 @@ exports.admin_bots_update = admin_bots_update
 exports.admin_bots_delete = admin_bots_delete
 exports.admin_bots_run = admin_bots_run
 exports.admin_bots_logs = admin_bots_logs
+exports.admin_bot_actions = admin_bot_actions
 
 exports.mail_list = mail_list
 exports.mail_price = mail_price
