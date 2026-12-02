@@ -1,5 +1,6 @@
 -- main/services/user/session/create.lua
 local redis = require("db.redis.redis")
+local postgres = require("db.postgres.postgres")
 local uuid = require("libs.uuid")
 local logs = require("luhtp.logs")
 local config = require("libs.config")
@@ -96,6 +97,10 @@ local create = function (user_id)
     end
 
     if result == token then
+        postgres:query([[
+            UPDATE users SET last_login = now() WHERE id = $1
+        ]], user_id)
+
         logs:write("info", string.format(
             "[services/user/session/create.lua] Сессия успешно создана. user_id: %d, token: %s",
                 user_id, mask(token)))

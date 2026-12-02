@@ -173,6 +173,8 @@ I18N_LOCALES.ru = {
     "menu.email_code_sent": "Код отправлен. Проверь почту.",
     "menu.email_reveal_failed": "Не удалось получить почту",
 
+    "menu.inactivity_warning": "Аккаунты без входа более 40 дней удаляются",
+
     "admin.title": "sWorld - админка",
     "admin.heading": "Админка",
     "admin.subtitle": "серверы, игроки и их права",

@@ -10,6 +10,7 @@ doenv("deploy/.env")
 local redis = require("db.redis.redis")
 local postgres = require("db.postgres.postgres")
 local http_server = require("rest.http.server")
+local tasks = require("tasks.tasks")
 
 local shutdown = function (success, err)
     if success then
@@ -18,6 +19,7 @@ local shutdown = function (success, err)
         http_server:close()
         redis:close()
         postgres:close()
+        tasks:close()
         luhtp:close()
 
         os.exit()
@@ -44,4 +46,7 @@ luhtp.spawn(function ()
 
     print("start http server")
     http_server:init()
+
+    print("start tasks")
+    tasks:init()
 end)

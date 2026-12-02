@@ -1,7 +1,12 @@
 {
-  "permissions": {
-    "allow": [
-      "Agent(Explore)"
-    ]
-  }
+    "permissions": {
+        "allow": [
+            "*",
+            "Agent(Explore)",
+            "Bash(git status)",
+            "Bash(git diff *)",
+            "Bash(git add *)"
+        ]
+    },
+    "$version": 4
 }
