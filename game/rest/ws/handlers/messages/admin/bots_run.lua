@@ -2,15 +2,23 @@
 local logs = require("luhtp.logs")
 local admin_check = require("services.user.admin.check")
 local bots_store = require("services.bots.store")
-local bots_runner = require("services.bots.runner")
+local bots_runner_spawn_run = require("services.bots.runner.spawn_run")
 
-local run = function (result, data, ws)
+local bots_run = function(result, data, ws)
+    if type(data) ~= "table" then
+        logs:write("warning",
+            string.format("[rest/ws/handlers/messages/admin/bots_run.lua] Некорректный тип data. Тип: %s",
+                type(data)))
+        result.error = "common.data_invalid"
+        return
+    end
+
     local ok, err = admin_check(ws)
 
     if not ok then
-        logs:write("warning", string.format(
-            "[rest/ws/handlers/messages/admin/bots_run.lua] Доступ запрещён. user_id: %s",
-                tostring(ws and ws.user_id)))
+        logs:write("warning",
+            string.format("[rest/ws/handlers/messages/admin/bots_run.lua] Доступ запрещён. user_id: %s",
+                tostring(ws.user_id)))
         result.error = err or "admin.access_denied"
         return
     end
@@ -18,6 +26,10 @@ local run = function (result, data, ws)
     local admin_id = ws.incognito and ws.original_user_id or ws.user_id
 
     if type(data.id) ~= "number" or data.id % 1 ~= 0 or data.id < 1 then
+        logs:write("warning",
+            string.format(
+                "[rest/ws/handlers/messages/admin/bots_run.lua] Некорректный id бота. admin_id: %d, id: %s, Тип: %s",
+                admin_id, tostring(data.id), type(data.id)))
         result.error = "bots.id_invalid"
         return
     end
@@ -25,22 +37,38 @@ local run = function (result, data, ws)
     local bot, bot_err = bots_store.get(data.id)
 
     if not bot then
-        result.error = bot_err
+        logs:write("warning",
+            string.format(
+                "[rest/ws/handlers/messages/admin/bots_run.lua] Бот не найден. admin_id: %d, bot_id: %d, ошибка: %s",
+                admin_id, data.id, tostring(bot_err)))
+        result.error = bot_err or "bots.not_found"
         return
     end
 
     if bots_store.is_busy(bot.id) then
+        logs:write("warning",
+            string.format(
+                "[rest/ws/handlers/messages/admin/bots_run.lua] Бот уже выполняет тик. admin_id: %d, bot_id: %d",
+                admin_id, bot.id))
         result.error = "bots.busy"
         return
     end
 
-    bots_runner.spawn_run(bot)
+    local spawned, spawn_err = bots_runner_spawn_run(bot)
 
-    result.data = { id = bot.id, started = true }
+    if not spawned then
+        logs:write("error",
+            string.format(
+                "[rest/ws/handlers/messages/admin/bots_run.lua] Не удалось запустить тик бота. admin_id: %d, bot_id: %d, ошибка: %s",
+                admin_id, bot.id, tostring(spawn_err)))
+        result.error = spawn_err or "bots.run_failed"
+        return
+    end
 
-    logs:write("admin", string.format(
-        "[admin/bots_run] Администратор user_id: %d запустил тик бота вручную. bot_id: %d, user_id: %d",
+    logs:write("admin",
+        string.format(
+            "[rest/ws/handlers/messages/admin/bots_run.lua] Администратор запустил тик бота вручную. admin_id: %d, bot_id: %d, user_id: %d",
             admin_id, bot.id, bot.user_id))
 end
 
-return run
+return bots_run

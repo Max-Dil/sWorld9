@@ -10,6 +10,10 @@ local errmsg = function (self)
 end
 
 local prepare = function (self, sql)
+    if not self.db then
+        luhtp.sleep(1)
+        error("database is not open", 2)
+    end
     local stmt = self.prepared[sql]
     if stmt then
         stmt:reset()

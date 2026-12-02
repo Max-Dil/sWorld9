@@ -11,7 +11,7 @@ local grid_get = require("services.grid.get")
 local messages = require("rest.ws.modules.messages")
 local ws_constants = require("rest.ws.modules.constants")
 local bots_store = require("services.bots.store")
-local bots_runner = require("services.bots.runner")
+local bots_runner_spawn_run = require("services.bots.runner.spawn_run")
 
 local seconds_per_hour = 3600
 
@@ -59,7 +59,7 @@ local run_bots = function ()
                 "[tasks/works/tick.lua] Бот занят, тик пропущен. bot_id: %d",
                     bot.id))
         else
-            bots_runner.spawn_run(bot)
+            bots_runner_spawn_run(bot)
             spawned = spawned + 1
         end
     end

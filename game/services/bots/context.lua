@@ -8,7 +8,7 @@ local pacts_active = require("services.pacts.active")
 local pacts_incoming = require("services.pacts.incoming")
 local bots_config = require("services.bots.config")
 local bots_modules = require("services.bots.modules.init")
-local sanitize = require("services.bots.sanitize").sanitize
+local sanitize = require("services.bots.sanitize")
 
 local build_short = {
     [0] = "capital",

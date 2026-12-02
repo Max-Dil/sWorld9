@@ -111,8 +111,4 @@ local sanitize = function (text)
     return text
 end
 
-local exports = {}
-
-exports.sanitize = sanitize
-
-return exports
+return sanitize
