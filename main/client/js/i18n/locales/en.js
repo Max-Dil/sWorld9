@@ -19,7 +19,7 @@ I18N_LOCALES.en = {
     "index.meta_description": "sWorld is a browser strategy. Build cities, mine resources, gather a clan and take other people's lands.",
     "index.highlight1": "sWorld is not one game but a bunch of worlds at once.",
     "index.text1": "First a couple of cells and a mine. Then barracks, an army and neighbours who were very unlucky. Clans, conquests, revolts in your own rear. Usual stuff.",
-    "index.highlight2": "Tired of the world? Pack your things and move to the next one.",
+    "index.highlight2": "Tired of this world? Try the next one—the game isn’t limited to just a single.",
     "index.text2": "Sign up, you will figure the rest out as you go.",
     "index.guest_loading": "Entering as guest...",
 
@@ -283,7 +283,8 @@ I18N_LOCALES.en = {
     "user.email_taken": "This email is already linked to another account",
     "user.email_update_failed": "Failed to save the email",
     "user.password_update_failed": "Failed to update the password",
-    "email.bound": "Email linked",
+    "email.bound": "Email linked",
+
     "email.code_sent": "Code sent to your email",
     "email.code_required": "Enter the code from the email",
     "email.code_invalid": "Wrong code",
