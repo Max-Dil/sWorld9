@@ -21,4 +21,5 @@ __old2
 
 */data/*.txt
 
-email/target
+email/target""  
+".gigacode/" 
