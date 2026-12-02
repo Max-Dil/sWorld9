@@ -21,7 +21,7 @@ local get_data = function (user_id)
     end
 
     local row, err, state = postgres:query_one([[
-        SELECT id, username, telegram, tg_chat_id, is_premium, is_admin, created_at
+        SELECT id, username, email, telegram, tg_chat_id, is_premium, is_admin, created_at
         FROM users WHERE id = $1
     ]], user_id)
 

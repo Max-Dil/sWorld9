@@ -1,5 +1,6 @@
 -- main/rest/http/routers/user/endpoints/profile.lua
 local user_get_data = require("services.user.get_data")
+local mask_email = require("libs.mask_email")
 local logs = require("luhtp.logs")
 
 local profile = function (req, res)
@@ -21,6 +22,14 @@ local profile = function (req, res)
                 user_id, tostring(err), host))
         return res:status(404):json({code = err or "user.not_found"})
     end
+
+    if type(user.email) == "string" and user.email ~= "" then
+        user.email = mask_email(user.email)
+    else
+        user.email = nil
+    end
+
+    res:set_header("Cache-Control", "no-store")
 
     return res:status(200):json(user)
 end

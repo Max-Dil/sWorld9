@@ -323,6 +323,108 @@ main {
     color: var(--accent-steel);
 }
 
+.modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 20px;
+}
+
+.modal.hidden {
+    display: none;
+}
+
+.hidden {
+    display: none;
+}
+
+.modal-content {
+    background: var(--rich-dark);
+    border: 1px solid var(--border-subtle);
+    border-radius: 36px;
+    padding: 32px;
+    max-width: 460px;
+    width: 100%;
+    max-height: 100%;
+    overflow-y: auto;
+}
+
+.modal-content h3 {
+    font-size: 1.35rem;
+    font-weight: 400;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+}
+
+.modal-hint {
+    color: var(--text-soft);
+    font-size: 0.9rem;
+    margin-bottom: 22px;
+}
+
+.modal-content .form-group {
+    margin-bottom: 18px;
+}
+
+.modal-content .form-group label {
+    display: block;
+    margin-bottom: 8px;
+    color: var(--text-soft);
+    font-size: 0.75rem;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    padding-left: 0;
+}
+
+.modal-content .form-group input {
+    width: 100%;
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid var(--border-subtle);
+    border-radius: 40px;
+    padding: 13px 20px;
+    font-size: 0.95rem;
+    color: var(--text-primary);
+    font-family: inherit;
+    outline: none;
+    transition: var(--transition);
+}
+
+.modal-content .form-group input:focus {
+    border-color: var(--accent-steel);
+    background: rgba(0, 0, 0, 0.5);
+}
+
+.modal-content .captcha-block {
+    margin-bottom: 20px;
+}
+
+.modal-actions {
+    display: flex;
+    gap: 14px;
+    margin-top: 8px;
+}
+
+.modal-actions .btn {
+    flex: 1;
+    padding: 14px 20px;
+    font-size: 0.9rem;
+}
+
+.btn-cancel {
+    background: rgba(255, 107, 107, 0.08);
+    border: 1px solid rgba(255, 107, 107, 0.3);
+    color: var(--error);
+}
+
+.modal-content .message {
+    margin-bottom: 18px;
+}
+
 footer {
     position: relative;
     z-index: 5;
@@ -443,6 +545,15 @@ footer {
 
     .login-card {
         padding: 30px 20px;
+    }
+
+    .modal-content {
+        padding: 26px 20px;
+        border-radius: 28px;
+    }
+
+    .modal-actions {
+        flex-direction: column;
     }
 }
 

@@ -5,7 +5,7 @@
 
     let statusPromise = null;
     let scriptPromise = null;
-    let widget = null;
+    const widgets = new WeakMap();
 
     function fetchStatus() {
         if (!statusPromise) {
@@ -179,12 +179,14 @@
         if (typeof window.CaptchaClient !== 'function') {
             await loadScript(status.apiBase);
         }
-        widget = createWidget(root, status.apiBase);
+        const widget = createWidget(root, status.apiBase);
+        widgets.set(root, widget);
         return widget;
     }
 
     async function mount(root, always) {
-        if (widget) return widget;
+        const existing = widgets.get(root);
+        if (existing) return existing;
         const status = await fetchStatus();
         if (!status.apiBase) return null;
         if (!always && !status.required) return null;
@@ -192,7 +194,8 @@
     }
 
     async function ensure(root) {
-        if (widget) return widget;
+        const existing = widgets.get(root);
+        if (existing) return existing;
         const status = await fetchStatus();
         if (!status.apiBase) throw new Error(i18n.t('captcha.err_load'));
         return createMounted(root, status);

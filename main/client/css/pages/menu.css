@@ -344,6 +344,33 @@ main {
     white-space: nowrap;
 }
 
+.email-action {
+    flex-shrink: 0;
+    padding: 5px 12px;
+    font-size: 0.7rem;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    font-family: inherit;
+    color: var(--text-soft);
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border-subtle);
+    border-radius: 100px;
+    cursor: pointer;
+    transition: var(--transition);
+    white-space: nowrap;
+}
+
+.email-action:hover {
+    color: var(--text-primary);
+    border-color: rgba(192, 192, 192, 0.4);
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.email-action:disabled {
+    opacity: 0.5;
+    pointer-events: none;
+}
+
 .menu-main {
     grid-area: list;
     display: flex;
@@ -611,6 +638,10 @@ main {
     border-color: var(--accent-steel);
 }
 
+.modal-content .captcha-block {
+    margin-bottom: 20px;
+}
+
 .modal-actions {
     display: flex;
     gap: 14px;
@@ -806,6 +837,17 @@ footer {
 
     .play-btn {
         flex: 1;
+    }
+
+    #emailGroup {
+        flex-wrap: wrap;
+    }
+
+    #emailGroup .value {
+        flex-basis: 100%;
+        order: 3;
+        text-align: left;
+        margin-left: 0;
     }
 }
 

@@ -66,6 +66,62 @@
         </div>
     </main>
 
+    <div id="resetModal" class="modal hidden">
+        <div class="modal-content">
+            <h3 data-i18n="login.reset_heading">Сброс пароля</h3>
+            <p class="modal-hint" data-i18n="login.reset_hint">Укажи ник. Если к аккаунту привязана почта, на неё
+                придёт код.</p>
+
+            <div id="resetMessageContainer"></div>
+
+            <div id="resetStepRequest">
+                <div class="form-group">
+                    <label for="resetNickname" data-i18n="login.reset_nickname_label">Никнейм</label>
+                    <input type="text" id="resetNickname" data-i18n-placeholder="login.reset_nickname_placeholder"
+                        placeholder="твой ник" autocomplete="username">
+                </div>
+                <div id="resetCaptchaRoot"></div>
+                <div class="modal-actions">
+                    <button type="button" class="btn" id="resetSendBtn"
+                        data-i18n="login.reset_submit">Отправить код</button>
+                    <button type="button" class="btn btn-cancel" id="resetCancelBtn"
+                        data-i18n="login.reset_cancel">Отмена</button>
+                </div>
+            </div>
+
+            <div id="resetStepCode" class="hidden">
+                <div class="form-group">
+                    <label for="resetCode" data-i18n="login.reset_code_label">Код из письма</label>
+                    <input type="text" id="resetCode" maxlength="12" autocomplete="one-time-code"
+                        data-i18n-placeholder="login.reset_code_placeholder" placeholder="12 символов из письма">
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn" id="resetVerifyBtn"
+                        data-i18n="login.reset_verify">Проверить код</button>
+                    <button type="button" class="btn btn-cancel" id="resetCloseBtn"
+                        data-i18n="login.reset_close">Закрыть</button>
+                </div>
+            </div>
+
+            <div id="resetStepPassword" class="hidden">
+                <div class="form-group">
+                    <label for="resetPassword" data-i18n="login.reset_password_label">Новый пароль</label>
+                    <input type="password" id="resetPassword" autocomplete="new-password"
+                        data-i18n-placeholder="login.reset_password_placeholder" placeholder="хотя бы 8 символов">
+                </div>
+                <div class="form-group">
+                    <label for="resetPasswordConfirm" data-i18n="login.reset_confirm_label">Повторите пароль</label>
+                    <input type="password" id="resetPasswordConfirm" autocomplete="new-password"
+                        data-i18n-placeholder="login.reset_confirm_placeholder" placeholder="ещё раз">
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn" id="resetApplyBtn"
+                        data-i18n="login.reset_apply">Сменить пароль</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <footer>
         <div class="copyright">© 2026 sWorld</div>
         <div class="footer-links">

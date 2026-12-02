@@ -9,6 +9,7 @@
     <link rel="icon" type="image/x-icon" href="res/images/favicon.ico">
     <link rel="stylesheet" href="css/fonts.css">
     <link rel="stylesheet" href="css/pages/menu.css">
+    <link rel="stylesheet" href="css/captcha.css">
 </head>
 
 <body>
@@ -42,6 +43,15 @@
                         </div>
                     </div>
                     <div class="profile-rows">
+                        <div class="info-group" id="emailGroup">
+                            <span class="label" data-i18n="menu.email">Почта</span>
+                            <span class="value" id="profileEmail">Не указана</span>
+                            <button type="button" class="email-action hidden" id="emailRevealBtn"
+                                data-i18n="menu.email_show">Посмотреть</button>
+                            <button type="button" class="email-action hidden" id="emailHideBtn"
+                                data-i18n="menu.email_hide">Скрыть</button>
+                            <button type="button" class="email-action" id="emailBindBtn">Привязать</button>
+                        </div>
                         <div class="info-group clickable" id="telegramGroup" data-i18n-title="menu.change_hint"
                             title="нажми, чтобы поменять">
                             <span class="label">Telegram</span>
@@ -98,6 +108,46 @@
         </div>
     </div>
 
+    <div id="emailModal" class="modal hidden">
+        <div class="modal-content">
+            <h3 data-i18n="menu.email_modal_title">Привязка почты</h3>
+            <p class="modal-hint" data-i18n="menu.email_modal_hint">Введи почту, пройди капчу и введи код из письма. Код
+                действует 15 минут.</p>
+
+            <div id="emailModalMessage"></div>
+
+            <div id="emailStepRequest">
+                <div class="form-group">
+                    <label for="inputEmail" data-i18n="menu.email_label">Почта</label>
+                    <input type="email" id="inputEmail" autocomplete="email"
+                        data-i18n-placeholder="menu.email_placeholder" placeholder="например, mail@example.com">
+                </div>
+                <div id="emailCaptchaRoot"></div>
+                <div class="modal-actions">
+                    <button type="button" class="btn" id="emailSendBtn"
+                        data-i18n="menu.email_send_code">Отправить код</button>
+                    <button type="button" class="btn btn-cancel" id="emailCancelBtn"
+                        data-i18n="menu.cancel">Отмена</button>
+                </div>
+            </div>
+
+            <div id="emailStepCode" class="hidden">
+                <div class="form-group">
+                    <label for="inputEmailCode" data-i18n="menu.email_code_label">Код из письма</label>
+                    <input type="text" id="inputEmailCode" maxlength="6" inputmode="numeric"
+                        autocomplete="one-time-code" data-i18n-placeholder="menu.email_code_placeholder"
+                        placeholder="6 цифр">
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn" id="emailConfirmBtn"
+                        data-i18n="menu.email_confirm">Подтвердить</button>
+                    <button type="button" class="btn btn-cancel" id="emailCloseBtn"
+                        data-i18n="menu.cancel">Отмена</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <footer>
         <div class="copyright">© 2026 sWorld</div>
         <div class="footer-links">
@@ -113,6 +163,7 @@
     <script src="js/i18n/locales/ru.js"></script>
     <script src="js/i18n/locales/en.js"></script>
     <script src="js/i18n/i18n.js"></script>
+    <script src="js/captcha.js?v=3"></script>
     <script src="js/pages/menu.js"></script>
 </body>
 

@@ -7,6 +7,7 @@ local migration = function (postgres)
             password_hash TEXT        NOT NULL,
             salt          TEXT        NOT NULL,
             telegram      TEXT,
+            email         TEXT,
             tg_chat_id    BIGINT,
             is_premium    BOOLEAN     NOT NULL DEFAULT FALSE,
             is_admin      BOOLEAN     NOT NULL DEFAULT FALSE,
@@ -28,6 +29,11 @@ local migration = function (postgres)
     end
 
     ok, err, state = postgres:query("CREATE INDEX IF NOT EXISTS idx_users_tg_chat_id ON users (tg_chat_id) WHERE tg_chat_id IS NOT NULL")
+    if not ok then
+        return nil, err, state
+    end
+
+    ok, err, state = postgres:query("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_unique ON users (lower(email)) WHERE email IS NOT NULL")
     if not ok then
         return nil, err, state
     end

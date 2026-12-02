@@ -25,7 +25,7 @@ local init = function (self)
         local cors = require("luhtp.cors")
         app:use(cors({
             origins = {"http://127.0.0.1", "http://127.0.0.1:5500", "http://127.0.0.1:5501", "http://127.0.0.1:8081"},
-            headers = {"Content-Type", "Authorization", "X-Requested-With", "X-Admin-Key"},
+            headers = {"Content-Type", "Authorization", "X-Requested-With", "X-Admin-Key", "X-Captcha-Token", "X-Captcha-Signature"},
             credentials = true
         }))
     end

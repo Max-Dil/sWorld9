@@ -152,7 +152,25 @@ const messageContainer = document.getElementById('messageContainer');
 const serverList = document.getElementById('serverList');
 const serverCount = document.getElementById('serverCount');
 
+const profileEmail = document.getElementById('profileEmail');
+const emailRevealBtn = document.getElementById('emailRevealBtn');
+const emailHideBtn = document.getElementById('emailHideBtn');
+const emailBindBtn = document.getElementById('emailBindBtn');
+const emailModal = document.getElementById('emailModal');
+const emailModalMessage = document.getElementById('emailModalMessage');
+const emailStepRequest = document.getElementById('emailStepRequest');
+const emailStepCode = document.getElementById('emailStepCode');
+const inputEmail = document.getElementById('inputEmail');
+const inputEmailCode = document.getElementById('inputEmailCode');
+const emailSendBtn = document.getElementById('emailSendBtn');
+const emailConfirmBtn = document.getElementById('emailConfirmBtn');
+const emailCaptchaRoot = document.getElementById('emailCaptchaRoot');
+
+const EMAIL_API = '/user/email';
+const EMAIL_CAPTCHA_ERRORS = { 'captcha.required': true, 'captcha.invalid': true };
+
 let currentUser = null;
+let emailCaptcha = null;
 
 function showMessage(text, type) {
     messageContainer.innerHTML = '';
@@ -344,6 +362,257 @@ function createServerCard(server) {
     return card;
 }
 
+function showEmailModalMessage(text, type) {
+    emailModalMessage.innerHTML = '';
+    const message = document.createElement('div');
+    message.className = 'message ' + type;
+    message.textContent = text;
+    emailModalMessage.appendChild(message);
+}
+
+function clearEmailModalMessage() {
+    emailModalMessage.innerHTML = '';
+}
+
+function setEmailStep(step) {
+    emailStepRequest.classList.toggle('hidden', step !== 'request');
+    emailStepCode.classList.toggle('hidden', step !== 'code');
+}
+
+function setEmailLoading(button, isLoading, loadingKey, idleKey) {
+    button.disabled = isLoading;
+    button.textContent = isLoading ? i18n.t(loadingKey) : i18n.t(idleKey);
+}
+
+function renderEmail(masked) {
+    if (masked) {
+        profileEmail.textContent = masked;
+        emailRevealBtn.classList.remove('hidden');
+        emailHideBtn.classList.add('hidden');
+        emailBindBtn.textContent = i18n.t('menu.email_change');
+    } else {
+        profileEmail.textContent = i18n.t('menu.not_set');
+        emailRevealBtn.classList.add('hidden');
+        emailHideBtn.classList.add('hidden');
+        emailBindBtn.textContent = i18n.t('menu.email_bind');
+    }
+}
+
+async function revealEmail() {
+    const token = getToken();
+    if (!token) {
+        window.location.href = 'login.html';
+        return;
+    }
+
+    emailRevealBtn.disabled = true;
+
+    try {
+        const response = await fetch(API_BASE + EMAIL_API, {
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+
+        if (response.status === 401) {
+            localStorage.removeItem(KEY_TOKEN);
+            sessionStorage.removeItem(KEY_TOKEN);
+            window.location.href = 'login.html';
+            return;
+        }
+
+        const data = await response.json().catch(() => null);
+
+        if (!response.ok || !data || !data.email) {
+            showMessage(i18n.t('menu.email_reveal_failed'), 'error');
+            return;
+        }
+
+        profileEmail.textContent = data.email;
+        emailRevealBtn.classList.add('hidden');
+        emailHideBtn.classList.remove('hidden');
+    } catch (err) {
+        console.error('[menu] revealEmail error:', err);
+        showMessage(i18n.t('menu.err_no_connection'), 'error');
+    } finally {
+        emailRevealBtn.disabled = false;
+    }
+}
+
+function hideEmail() {
+    if (!currentUser || !currentUser.email) {
+        renderEmail(null);
+        return;
+    }
+    profileEmail.textContent = currentUser.email;
+    emailHideBtn.classList.add('hidden');
+    emailRevealBtn.classList.remove('hidden');
+}
+
+async function mountEmailCaptcha() {
+    if (!emailCaptcha) {
+        emailCaptcha = await CaptchaWidget.mount(emailCaptchaRoot, true).catch(() => null);
+    }
+    return emailCaptcha;
+}
+
+async function prepareEmailCaptcha() {
+    const widget = await mountEmailCaptcha();
+    if (!widget) return null;
+    return widget.prepare();
+}
+
+async function refreshEmailCaptcha() {
+    if (!emailCaptcha) {
+        await mountEmailCaptcha();
+        return;
+    }
+    await emailCaptcha.reset();
+}
+
+function openEmailModal() {
+    inputEmail.value = '';
+    inputEmailCode.value = '';
+    clearEmailModalMessage();
+    setEmailStep('request');
+    setEmailLoading(emailConfirmBtn, false, 'menu.email_confirm_loading', 'menu.email_confirm');
+    emailModal.classList.remove('hidden');
+    inputEmail.focus();
+    refreshEmailCaptcha();
+}
+
+function closeEmailModal() {
+    emailModal.classList.add('hidden');
+    clearEmailModalMessage();
+}
+
+async function sendEmailCode() {
+    const token = getToken();
+    if (!token) {
+        window.location.href = 'login.html';
+        return;
+    }
+
+    const email = inputEmail.value.trim();
+
+    if (!email || email.indexOf('@') < 1) {
+        showEmailModalMessage(i18n.t('menu.email_err_invalid'), 'error');
+        return;
+    }
+
+    setEmailLoading(emailSendBtn, true, 'menu.email_send_code_loading', 'menu.email_send_code');
+
+    let captchaData = null;
+
+    try {
+        captchaData = await prepareEmailCaptcha();
+    } catch (err) {
+        showEmailModalMessage(err.message, 'error');
+        setEmailLoading(emailSendBtn, false, 'menu.email_send_code_loading', 'menu.email_send_code');
+        return;
+    }
+
+    try {
+        const headers = {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + token
+        };
+
+        if (captchaData) {
+            headers['X-Captcha-Token'] = captchaData.token;
+            headers['X-Captcha-Signature'] = captchaData.accessSignature;
+        }
+
+        const response = await fetch(API_BASE + EMAIL_API + '/bind', {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ email })
+        });
+
+        if (response.status === 401) {
+            localStorage.removeItem(KEY_TOKEN);
+            sessionStorage.removeItem(KEY_TOKEN);
+            window.location.href = 'login.html';
+            return;
+        }
+
+        const data = await response.json().catch(() => null);
+        const code = (data && data.code) ? data.code : '';
+
+        if (!response.ok) {
+            if (EMAIL_CAPTCHA_ERRORS[code]) {
+                emailCaptcha = await CaptchaWidget.ensure(emailCaptchaRoot).catch(() => null);
+                if (emailCaptcha) emailCaptcha.reset();
+            }
+            showEmailModalMessage(code ? i18n.t(code) : i18n.t('menu.err_save'), 'error');
+            setEmailLoading(emailSendBtn, false, 'menu.email_send_code_loading', 'menu.email_send_code');
+            return;
+        }
+
+        showEmailModalMessage(i18n.t('menu.email_code_sent'), 'success');
+        setEmailStep('code');
+        inputEmailCode.focus();
+        refreshEmailCaptcha();
+        setEmailLoading(emailSendBtn, false, 'menu.email_send_code_loading', 'menu.email_send_code');
+    } catch (err) {
+        console.error('[menu] sendEmailCode error:', err);
+        showEmailModalMessage(i18n.t('menu.err_no_connection'), 'error');
+        setEmailLoading(emailSendBtn, false, 'menu.email_send_code_loading', 'menu.email_send_code');
+    }
+}
+
+async function confirmEmailCode() {
+    const token = getToken();
+    if (!token) {
+        window.location.href = 'login.html';
+        return;
+    }
+
+    const code = inputEmailCode.value.trim();
+
+    if (!/^\d{6}$/.test(code)) {
+        showEmailModalMessage(i18n.t('menu.email_err_code'), 'error');
+        return;
+    }
+
+    setEmailLoading(emailConfirmBtn, true, 'menu.email_confirm_loading', 'menu.email_confirm');
+
+    try {
+        const response = await fetch(API_BASE + EMAIL_API + '/bind/confirm', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + token
+            },
+            body: JSON.stringify({ code })
+        });
+
+        if (response.status === 401) {
+            localStorage.removeItem(KEY_TOKEN);
+            sessionStorage.removeItem(KEY_TOKEN);
+            window.location.href = 'login.html';
+            return;
+        }
+
+        const data = await response.json().catch(() => null);
+        const resultCode = (data && data.code) ? data.code : '';
+
+        if (!response.ok) {
+            showEmailModalMessage(resultCode ? i18n.t(resultCode) : i18n.t('menu.err_save'), 'error');
+            setEmailLoading(emailConfirmBtn, false, 'menu.email_confirm_loading', 'menu.email_confirm');
+            return;
+        }
+
+        if (currentUser && data && data.email) currentUser.email = data.email;
+        closeEmailModal();
+        renderEmail(currentUser ? currentUser.email : null);
+        showMessage(i18n.t('menu.email_bound'), 'success');
+        setEmailLoading(emailConfirmBtn, false, 'menu.email_confirm_loading', 'menu.email_confirm');
+    } catch (err) {
+        console.error('[menu] confirmEmailCode error:', err);
+        showEmailModalMessage(i18n.t('menu.err_no_connection'), 'error');
+        setEmailLoading(emailConfirmBtn, false, 'menu.email_confirm_loading', 'menu.email_confirm');
+    }
+}
+
 async function loadProfile() {
     const token = getToken();
     if (!token) {
@@ -387,6 +656,7 @@ async function loadProfile() {
 
         document.getElementById('profileTelegram').textContent = user.telegram || i18n.t('menu.not_set');
         document.getElementById('profileChatId').textContent = user.tg_chat_id || i18n.t('menu.not_set');
+        renderEmail(user.email || null);
 
         return user;
     } catch (err) {
@@ -517,6 +787,23 @@ document.getElementById('saveTelegramBtn').addEventListener('click', saveTelegra
 document.getElementById('cancelTelegramBtn').addEventListener('click', closeTelegramModal);
 document.getElementById('telegramModal').addEventListener('click', function (e) {
     if (e.target === this) closeTelegramModal();
+});
+
+emailRevealBtn.addEventListener('click', revealEmail);
+emailHideBtn.addEventListener('click', hideEmail);
+emailBindBtn.addEventListener('click', openEmailModal);
+emailSendBtn.addEventListener('click', sendEmailCode);
+emailConfirmBtn.addEventListener('click', confirmEmailCode);
+document.getElementById('emailCancelBtn').addEventListener('click', closeEmailModal);
+document.getElementById('emailCloseBtn').addEventListener('click', closeEmailModal);
+emailModal.addEventListener('click', function (e) {
+    if (e.target === this) closeEmailModal();
+});
+inputEmailCode.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        confirmEmailCode();
+    }
 });
 
 (async function init() {
