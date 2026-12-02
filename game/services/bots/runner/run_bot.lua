@@ -14,7 +14,9 @@ local bots_store_set_run_result = require("services.bots.store.set_run_result")
 local bots_config = require("services.bots.config")
 local bots_modules = require("services.bots.modules.init")
 local bots_sanitize = require("services.bots.sanitize")
-local bots_context = require("services.bots.context")
+local bots_context_build = require("services.bots.context.build")
+local bots_context_encode = require("services.bots.context.encode")
+local bots_context_status = require("services.bots.context.status")
 local user_get = require("services.user.get")
 local spawn_spawn = require("services.grid.spawn.spawn")
 local bots_runner_constants = require("services.bots.runner.constants")
@@ -200,7 +202,7 @@ local run_bot = function (bot)
             local notes = type(bot.notes) == "string" and bot.notes ~= "" and bots_sanitize(bot.notes) or "none"
 
             local ok_ctx, context, newest_global_id, read_ids = pcall(
-                bots_context.build, bot.user_id, bot.chat_seen_id or 0, true, modules_state)
+                bots_context_build, bot.user_id, bot.chat_seen_id or 0, true, modules_state)
 
             if not ok_ctx then
                 status_text = "context_failed"
@@ -209,7 +211,7 @@ local run_bot = function (bot)
                 status_text = "context_failed"
                 error_text = newest_global_id or "bots.context_failed"
             else
-                local context_json, encode_err = bots_context.encode(context)
+                local context_json, encode_err = bots_context_encode(context)
 
                 if not context_json then
                     status_text = "context_failed"
@@ -312,7 +314,7 @@ local run_bot = function (bot)
         clean_note = clean_note:sub(1, bots_runner_constants.max_note) .. "...(обрезано)"
     end
 
-    local status_now, status_err = bots_context.status(bot.user_id)
+    local status_now, status_err = bots_context_status(bot.user_id)
 
     if not status_now then
         logs:write("warning",

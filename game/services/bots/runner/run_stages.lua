@@ -4,7 +4,8 @@ local cjson = require("cjson")
 local bots_store_log_add = require("services.bots.store.log_add")
 local bots_store_set_chat_seen = require("services.bots.store.set_chat_seen")
 local bots_store_save_pending = require("services.bots.store.save_pending")
-local bots_context = require("services.bots.context")
+local bots_context_mark_read_all = require("services.bots.context.mark_read_all")
+local bots_context_status = require("services.bots.context.status")
 local quests_info = require("services.quests.info")
 local bots_runner_constants = require("services.bots.runner.constants")
 local bots_runner_call_llm = require("services.bots.runner.call_llm")
@@ -75,7 +76,7 @@ local run_stages = function (bot, ctx, provider, system, thinking, modules_state
         end
 
         if ctx.read_ids then
-            local ok_read, read_err = pcall(bots_context.mark_read_all, bot.user_id, ctx.read_ids)
+            local ok_read, read_err = pcall(bots_context_mark_read_all, bot.user_id, ctx.read_ids)
 
             if not ok_read then
                 logs:write("error",
@@ -146,7 +147,7 @@ local run_stages = function (bot, ctx, provider, system, thinking, modules_state
             end
         end
 
-        local status_now, status_err = bots_context.status(bot.user_id)
+        local status_now, status_err = bots_context_status(bot.user_id)
 
         if not status_now then
             logs:write("warning",
@@ -261,7 +262,7 @@ local run_stages = function (bot, ctx, provider, system, thinking, modules_state
             report = "stage 2: executor failed, no results"
         end
 
-        local status_now, status_err = bots_context.status(bot.user_id)
+        local status_now, status_err = bots_context_status(bot.user_id)
 
         if not status_now then
             logs:write("warning",
