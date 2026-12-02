@@ -2,7 +2,9 @@
 local logs = require("luhtp.logs")
 local admin_check = require("services.user.admin.check")
 local bots_store_get = require("services.bots.store.get")
-local good_logs = require("services.bots.good_logs")
+local good_list = require("services.bots.good.list")
+local good_last_actions = require("services.bots.good.last_actions")
+local good_log_action = require("services.bots.good.log_action")
 local transaction = require("services.transaction")
 local user_set_key = require("services.user.set_key")
 local grid_set_key = require("services.grid.set_key")
@@ -69,7 +71,7 @@ local bot_actions = function (result, data, ws)
     end
 
     if op == nil or op == "list" then
-        local entries, list_err = good_logs.list(bot.id, data.page, data.limit)
+        local entries, list_err = good_list(bot.id, data.page, data.limit)
 
         if not entries then
             logs:write("warning",
@@ -97,7 +99,7 @@ local bot_actions = function (result, data, ws)
         return
     end
 
-    local entries, pick_err = good_logs.last_actions(bot.id, count)
+    local entries, pick_err = good_last_actions(bot.id, count)
 
     if not entries then
         logs:write("error",
@@ -414,7 +416,7 @@ local bot_actions = function (result, data, ws)
         end
     end
 
-    local _, log_err = good_logs.log_action(bot.id, "undo", {
+    local _, log_err = good_log_action(bot.id, "undo", {
         seqs = undone,
         count = undone_count,
         failed = failed_count,

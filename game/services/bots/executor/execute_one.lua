@@ -2,7 +2,7 @@
 local logs = require("luhtp.logs")
 local bots_executor_constants = require("services.bots.executor.constants")
 local bots_modules = require("services.bots.modules.init")
-local bots_good = require("services.bots.good")
+local good_actions = require("services.bots.good.actions")
 
 local execute_one = function (user_id, action, state)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 then
@@ -45,7 +45,7 @@ local execute_one = function (user_id, action, state)
 
     local act = bots_executor_constants.act_aliases[raw_act] or raw_act
 
-    if not bots_executor_constants.core_actions[act] and not bots_good.actions[act]
+    if not bots_executor_constants.core_actions[act] and not good_actions[act]
         and not bots_modules.action_allowed(state, act) then
         return nil, "bot.act_disabled"
     end
@@ -401,7 +401,7 @@ local execute_one = function (user_id, action, state)
         handler_name = act == "pact_accept" and "pact_accept" or "pact_decline"
         handler_data = { pact_id = pact_id }
     else
-        local good_handler = bots_good.actions[act]
+        local good_handler = good_actions[act]
 
         if good_handler then
             local ok, detail = good_handler(user_id, action)
