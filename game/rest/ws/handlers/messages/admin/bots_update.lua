@@ -1,96 +1,40 @@
 -- game/rest/ws/handlers/messages/admin/bots_update.lua
 local logs = require("luhtp.logs")
-local sqlite = require("db.sqlite.sqlite")
-local admin_check = require("services.user.admin.check")
+local user_admin_check = require("services.user.admin.check")
 local bots_store = require("services.bots.store")
+local bots_modules_init = require("services.bots.modules.init")
 local ai_config = require("services.ai.config")
-local bots_modules = require("services.bots.modules.init")
+local bots_name_validate = require("services.bots.name_validate")
+local bots_name_check = require("services.bots.name_check")
+local user_set_key = require("services.user.set_key")
 
-local provider_valid = function (provider)
-    if type(provider) ~= "string" or provider == "" then
-        return true
-    end
-
-    return ai_config.get(provider) ~= nil
-end
-
-local thinking_valid = { [""] = true, low = true, medium = true, high = true }
-
-local BOT_SUFFIX = ".bot"
-
-local validate_name = function (name)
-    if type(name) ~= "string" then
-        return nil
-    end
-
-    local trimmed = name:match("^%s*(.-)%s*$")
-
-    if #trimmed < 2 or #trimmed > 24 then
-        return nil
-    end
-
-    for i = 1, #trimmed do
-        local byte = trimmed:byte(i)
-
-        if byte < 32 then
-            return nil
-        end
-    end
-
-    if trimmed:lower():sub(-4) == BOT_SUFFIX then
-        return trimmed
-    end
-
-    if #trimmed > 20 then
-        return nil
-    end
-
-    return trimmed .. BOT_SUFFIX
-end
-
-local name_taken = function (name, exclude_user_id)
-    local stmt, err = sqlite:prepare([[
-        SELECT id FROM users
-        WHERE username = ? COLLATE NOCASE AND id != ?
-        LIMIT 1
-    ]])
-
-    if not stmt then
-        logs:write("error", string.format(
-            "[rest/ws/handlers/messages/admin/bots_update.lua] Не удалось подготовить запрос ника. ошибка: %s",
-                tostring(err or sqlite:errmsg())))
-        return nil, "common.prepare_failed"
-    end
-
-    stmt:bind_values(name, exclude_user_id)
-    local res = stmt:step()
-
-    if res == sqlite.ROW then
-        return true
-    elseif res == sqlite.DONE then
-        return false
-    else
-        logs:write("error", string.format(
-            "[rest/ws/handlers/messages/admin/bots_update.lua] Ошибка проверки ника. код: %s, ошибка: %s",
-                tostring(res), tostring(sqlite:errmsg())))
-        return nil, "common.execute_failed"
-    end
-end
-
-local update = function (result, data, ws)
-    local ok, err = admin_check(ws)
+local update = function(result, data, ws)
+    local ok, err = user_admin_check(ws)
 
     if not ok then
-        logs:write("warning", string.format(
-            "[rest/ws/handlers/messages/admin/bots_update.lua] Доступ запрещён. user_id: %s",
-                tostring(ws and ws.user_id)))
+        logs:write("warning",
+            string.format("[rest/ws/handlers/messages/admin/bots_update.lua] Доступ запрещён. user_id: %s",
+                tostring(ws.user_id)))
         result.error = err or "admin.access_denied"
         return
     end
 
     local admin_id = ws.incognito and ws.original_user_id or ws.user_id
 
+    if type(data) ~= "table" then
+        logs:write("warning",
+            string.format(
+                "[rest/ws/handlers/messages/admin/bots_update.lua] Некорректный формат данных. admin_id: %d, type: %s",
+                admin_id, type(data)))
+        result.error = "common.data_invalid"
+        return
+    end
+
     if type(data.id) ~= "number" or data.id % 1 ~= 0 or data.id < 1 then
+        logs:write("warning",
+            string.format(
+                "[rest/ws/handlers/messages/admin/bots_update.lua] Некорректный id бота. admin_id: %d, bot_id: %s",
+                admin_id, tostring(data.id)))
         result.error = "bots.id_invalid"
         return
     end
@@ -98,120 +42,193 @@ local update = function (result, data, ws)
     local bot, bot_err = bots_store.get(data.id)
 
     if not bot then
-        result.error = bot_err
+        logs:write("warning",
+            string.format(
+                "[rest/ws/handlers/messages/admin/bots_update.lua] Не удалось получить бота. admin_id: %d, bot_id: %d, ошибка: %s",
+                admin_id, data.id, tostring(bot_err)))
+        result.error = bot_err or "bots.not_found"
         return
     end
 
-    local fields = {}
+    local fields = nil
 
     if data.enabled ~= nil then
         if type(data.enabled) ~= "boolean" then
+            logs:write("warning",
+                string.format(
+                    "[rest/ws/handlers/messages/admin/bots_update.lua] Некорректное значение enabled. admin_id: %d, bot_id: %d, type: %s",
+                    admin_id, data.id, type(data.enabled)))
             result.error = "bots.enabled_invalid"
             return
         end
+        fields = fields or {}
         fields.enabled = data.enabled and 1 or 0
     end
 
-    if data.model_slug ~= nil then
-        fields.model_slug = data.model_slug
-    end
-
     if data.model_provider ~= nil then
+        if type(data.model_provider) ~= "string" or data.model_provider == "" or ai_config.get(data.model_provider) == nil then
+            logs:write("warning",
+                string.format(
+                    "[rest/ws/handlers/messages/admin/bots_update.lua] Некорректный провайдер модели. admin_id: %d, bot_id: %d, provider: %s",
+                    admin_id, data.id, tostring(data.model_provider)))
+            result.error = "bots.provider_invalid"
+            return
+        end
+        fields = fields or {}
         fields.model_provider = data.model_provider
     end
 
+    if data.model_slug ~= nil then
+        if type(data.model_slug) ~= "string" or data.model_slug == "" or #data.model_slug > 128 then
+            logs:write("warning",
+                string.format(
+                    "[rest/ws/handlers/messages/admin/bots_update.lua] Некорректный model_slug. admin_id: %d, bot_id: %d, type: %s",
+                    admin_id, data.id, type(data.model_slug)))
+            result.error = "bots.model_invalid"
+            return
+        end
+        fields = fields or {}
+        fields.model_slug = data.model_slug
+    end
+
     if data.thinking ~= nil then
-        if type(data.thinking) ~= "string" or not thinking_valid[data.thinking] then
+        if type(data.thinking) ~= "string"
+            or (data.thinking ~= "" and data.thinking ~= "low" and data.thinking ~= "medium" and data.thinking ~= "high") then
+            logs:write("warning",
+                string.format(
+                    "[rest/ws/handlers/messages/admin/bots_update.lua] Некорректное значение thinking. admin_id: %d, bot_id: %d, thinking: %s",
+                    admin_id, data.id, tostring(data.thinking)))
             result.error = "bots.thinking_invalid"
             return
         end
+        fields = fields or {}
         fields.thinking = data.thinking
     end
 
     if data.notes ~= nil then
+        if type(data.notes) ~= "string" or #data.notes > 4000 then
+            logs:write("warning",
+                string.format(
+                    "[rest/ws/handlers/messages/admin/bots_update.lua] Некорректное поле notes. admin_id: %d, bot_id: %d, type: %s",
+                    admin_id, data.id, type(data.notes)))
+            result.error = "bots.notes_too_long"
+            return
+        end
+        fields = fields or {}
         fields.notes = data.notes
     end
 
     if data.modules ~= nil then
         if type(data.modules) ~= "table" then
-            logs:write("warning", string.format(
-                "[rest/ws/handlers/messages/admin/bots_update.lua] Некорректное состояние модулей. admin_id: %d, bot_id: %d",
-                    admin_id, data.id))
+            logs:write("warning",
+                string.format(
+                    "[rest/ws/handlers/messages/admin/bots_update.lua] Некорректное состояние модулей. admin_id: %d, bot_id: %d, type: %s",
+                    admin_id, data.id, type(data.modules)))
             result.error = "bots.modules_invalid"
             return
         end
 
-        fields.modules = bots_modules.encode(data.modules)
-    end
+        local encoded_modules, encode_err = bots_modules_init.encode(data.modules)
 
-    if data.model_provider ~= nil and not provider_valid(fields.model_provider) then
-        result.error = "bots.provider_invalid"
-        return
-    end
+        if not encoded_modules then
+            logs:write("warning",
+                string.format(
+                    "[rest/ws/handlers/messages/admin/bots_update.lua] Ошибка кодирования модулей бота. admin_id: %d, bot_id: %d, ошибка: %s",
+                    admin_id, data.id, tostring(encode_err)))
+            result.error = encode_err or "bots.modules_invalid"
+            return
+        end
 
-    if fields.model_slug ~= nil
-        and (type(fields.model_slug) ~= "string" or fields.model_slug == "" or #fields.model_slug > 128) then
-        result.error = "bots.model_invalid"
-        return
-    end
-
-    if fields.notes ~= nil and (type(fields.notes) ~= "string" or #fields.notes > 4000) then
-        result.error = "bots.notes_too_long"
-        return
+        fields = fields or {}
+        fields.modules = encoded_modules
     end
 
     local new_name = nil
 
     if data.name ~= nil then
-        new_name = validate_name(data.name)
-
-        if not new_name then
+        if type(data.name) ~= "string" then
+            logs:write("warning",
+                string.format(
+                    "[rest/ws/handlers/messages/admin/bots_update.lua] Некорректный тип имени бота. admin_id: %d, bot_id: %d, type: %s",
+                    admin_id, data.id, type(data.name)))
             result.error = "bots.name_invalid"
             return
         end
 
-        if new_name ~= bot.username then
-            local taken, taken_err = name_taken(new_name, bot.user_id)
+        local validated_name, name_err = bots_name_validate(data.name)
+
+        if not validated_name then
+            logs:write("warning",
+                string.format(
+                    "[rest/ws/handlers/messages/admin/bots_update.lua] Некорректное имя бота. admin_id: %d, bot_id: %d, ошибка: %s",
+                    admin_id, data.id, tostring(name_err)))
+            result.error = name_err or "bots.name_invalid"
+            return
+        end
+
+        if validated_name ~= bot.username then
+            local taken, taken_err = bots_name_check(validated_name, bot.user_id)
 
             if taken == nil then
-                result.error = taken_err
+                logs:write("error",
+                    string.format(
+                        "[rest/ws/handlers/messages/admin/bots_update.lua] Ошибка проверки имени бота. admin_id: %d, bot_id: %d, ошибка: %s",
+                        admin_id, data.id, tostring(taken_err)))
+                result.error = taken_err or "bots.name_check_failed"
                 return
             end
 
             if taken then
+                logs:write("warning",
+                    string.format(
+                        "[rest/ws/handlers/messages/admin/bots_update.lua] Имя бота уже занято. admin_id: %d, bot_id: %d, name: %s",
+                        admin_id, data.id, validated_name))
                 result.error = "bots.name_taken"
                 return
             end
-        else
-            new_name = nil
+
+            new_name = validated_name
         end
     end
 
-    local updated, update_err = bots_store.update(data.id, fields)
-
-    if not updated then
-        logs:write("warning", string.format(
-            "[rest/ws/handlers/messages/admin/bots_update.lua] Обновление бота не выполнено. admin_id: %d, bot_id: %d, ошибка: %s",
-                admin_id, data.id, tostring(update_err)))
-        result.error = update_err
+    if not fields and not new_name then
+        logs:write("warning",
+            string.format(
+                "[rest/ws/handlers/messages/admin/bots_update.lua] Нет полей для обновления бота. admin_id: %d, bot_id: %d",
+                admin_id, data.id))
+        result.error = "bots.nothing_to_update"
         return
     end
 
-    if new_name then
-        local res = sqlite:execute(
-            "UPDATE users SET username = ? WHERE id = ?", new_name, bot.user_id)
+    if fields then
+        local updated, update_err = bots_store.update(data.id, fields)
 
-        if res ~= sqlite.DONE then
-            logs:write("error", string.format(
-                "[rest/ws/handlers/messages/admin/bots_update.lua] Не удалось обновить имя бота. admin_id: %d, user_id: %d",
-                    admin_id, bot.user_id))
+        if not updated then
+            logs:write("error",
+                string.format(
+                    "[rest/ws/handlers/messages/admin/bots_update.lua] Обновление бота не выполнено. admin_id: %d, bot_id: %d, ошибка: %s",
+                    admin_id, data.id, tostring(update_err)))
+            result.error = update_err or "bots.update_failed"
+            return
         end
     end
 
-    result.data = { id = data.id }
+    if new_name then
+        local name_updated, set_err = user_set_key(bot.user_id, "username = ?", new_name)
 
-    logs:write("admin", string.format(
-        "[admin/bots_update] Администратор user_id: %d обновил бота. bot_id: %d",
+        if not name_updated then
+            logs:write("error",
+                string.format(
+                    "[rest/ws/handlers/messages/admin/bots_update.lua] Обновление имени бота не выполнено. admin_id: %d, user_id: %d, ошибка: %s",
+                    admin_id, bot.user_id, tostring(set_err)))
+            result.error = set_err or "bots.name_update_failed"
+            return
+        end
+    end
+
+    logs:write("admin",
+        string.format(
+            "[rest/ws/handlers/messages/admin/bots_update.lua] Администратор обновил бота. admin_id: %d, bot_id: %d",
             admin_id, data.id))
 end
 
