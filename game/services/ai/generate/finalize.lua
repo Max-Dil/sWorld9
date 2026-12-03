@@ -203,7 +203,7 @@ local finalize = function (user_id, conversation_id, model_id, req, body_text, a
     if ai_row then
         local fresh_snapshot, snap_err = ai_userdata(user_id)
         if fresh_snapshot then
-            local rebuilt, rebuild_err = ai_prompt.build(conversation_id, user_id, ai_row.include_userdata == 1, fresh_snapshot)
+            local rebuilt, rebuild_err = ai_prompt(conversation_id, user_id, ai_row.include_userdata == 1)
             if rebuilt then
                 push_context = rebuilt.bytes
             else

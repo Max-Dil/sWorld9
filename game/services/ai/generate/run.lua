@@ -80,7 +80,7 @@ local run = function (user_id, conversation_id, _, after_message_id, ip)
     end
 
     local include_userdata = ai_row.include_userdata == 1
-    local built, build_err = ai_prompt.build(conversation_id, user_id, include_userdata, snapshot)
+    local built, build_err = ai_prompt(conversation_id, user_id, include_userdata)
     if not built or #built.messages == 0 then
         logs:write("warning",
             string.format("[services/ai/generate/run.lua] Пустой промт. User_ID: %d, Conversation_ID: %d, Ошибка: %s",

@@ -140,7 +140,7 @@ local history = function (user_id, conversation_id, page, limit)
             local snapshot = ai_userdata(user_id)
 
             if snapshot then
-                local built = ai_prompt.build(conversation_id, user_id, ai_meta.include_userdata, snapshot)
+                local built = ai_prompt(conversation_id, user_id, ai_meta.include_userdata)
 
                 if built then
                     ai_meta.context_bytes = built.bytes
