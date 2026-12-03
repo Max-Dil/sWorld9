@@ -4,7 +4,8 @@ local config = require("libs.config")
 local cjson = require("cjson")
 local httpc = require("httpc")
 local states_limit = require("states.ai.limit")
-local limiter = require("services.ai.limiter")
+local ai_limiter_acquire = require("services.ai.limiter.acquire")
+local ai_limiter_release = require("services.ai.limiter.release")
 
 local req_counter = 0
 
@@ -151,7 +152,7 @@ local execute = function (req)
         return nil, "ai.request_failed"
     end
 
-    local slot, slot_err = limiter.acquire()
+    local slot, slot_err = ai_limiter_acquire()
 
     if not slot then
         logs:write("error", string.format(
@@ -162,7 +163,7 @@ local execute = function (req)
 
     local ok, res, err = pcall(httpc.request, req.opts)
 
-    limiter.release()
+    ai_limiter_release()
 
     if not ok then
         logs:write("error", string.format(
