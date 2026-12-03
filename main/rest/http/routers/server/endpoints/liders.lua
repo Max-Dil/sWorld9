@@ -1,5 +1,5 @@
 -- main/rest/http/routers/server/endpoints/liders.lua
-local liders_board = require("services.liders.board")
+local liders_board = require("services.liders.board.board")
 local liders_constants = require("services.liders.constants")
 local parse_id = require("libs.parse_id")
 local logs = require("luhtp.logs")

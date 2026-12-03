@@ -16,28 +16,27 @@ local CONSUME_CODE_SCRIPT = [[
 
 local temp_auth = function (code)
     if type(code) ~= "string" then
-        logs:write("warning", string.format(
-            "[services/server/temp_auth.lua] Код не является строкой. тип: %s",
+        logs:write("warning",
+            string.format("[main/services/server/temp_auth.lua] Код не является строкой. тип: %s",
                 type(code)))
         return nil, "server.code_invalid"
     end
 
     if code == "" then
-        logs:write("warning",
-            "[services/server/temp_auth.lua] Передан пустой код")
+        logs:write("warning", "[main/services/server/temp_auth.lua] Передан пустой код")
         return nil, "server.code_invalid"
     end
 
     if #code > 64 then
-        logs:write("warning", string.format(
-            "[services/server/temp_auth.lua] Код слишком большой. размер: %d",
+        logs:write("warning",
+            string.format("[main/services/server/temp_auth.lua] Код слишком большой. размер: %d",
                 #code))
         return nil, "server.code_invalid"
     end
 
     if not code:match("^[%w%-_]+$") then
-        logs:write("warning", string.format(
-            "[services/server/temp_auth.lua] Код содержит недопустимые символы. код: %s",
+        logs:write("warning",
+            string.format("[main/services/server/temp_auth.lua] Код содержит недопустимые символы. код: %s",
                 mask(code)))
         return nil, "server.code_invalid"
     end
@@ -45,22 +44,22 @@ local temp_auth = function (code)
     local ok, token, err = pcall(redis.command, redis, "EVAL", CONSUME_CODE_SCRIPT, 1, CODE_PREFIX .. code)
 
     if not ok then
-        logs:write("error", string.format(
-            "[services/server/temp_auth.lua] Ошибка Redis при получении кода. error: %s",
+        logs:write("error",
+            string.format("[main/services/server/temp_auth.lua] Ошибка Redis при получении кода. error: %s",
                 tostring(token)))
         return nil, "server.code_check_failed"
     end
 
     if err then
-        logs:write("error", string.format(
-            "[services/server/temp_auth.lua] Ошибка Redis при получении кода. error: %s",
+        logs:write("error",
+            string.format("[main/services/server/temp_auth.lua] Ошибка Redis при получении кода. error: %s",
                 tostring(err)))
         return nil, "server.code_check_failed"
     end
 
     if not token then
-        logs:write("warning", string.format(
-            "[services/server/temp_auth.lua] Код не найден или истёк. код: %s",
+        logs:write("warning",
+            string.format("[main/services/server/temp_auth.lua] Код не найден или истёк. код: %s",
                 mask(code)))
         return nil, "server.code_not_found"
     end
@@ -68,14 +67,14 @@ local temp_auth = function (code)
     local user_id, session_err = session_get_id(token)
 
     if not user_id then
-        logs:write("warning", string.format(
-            "[services/server/temp_auth.lua] Сессия по коду недействительна. error: %s",
+        logs:write("warning",
+            string.format("[main/services/server/temp_auth.lua] Сессия по коду недействительна. error: %s",
                 tostring(session_err)))
         return nil, session_err or "session.not_found"
     end
 
-    logs:write("info", string.format(
-        "[services/server/temp_auth.lua] Код успешно обменян на сессию. user_id: %d",
+    logs:write("info",
+        string.format("[main/services/server/temp_auth.lua] Код успешно обменян на сессию. user_id: %d",
             user_id))
 
     return token

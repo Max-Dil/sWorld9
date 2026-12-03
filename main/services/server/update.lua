@@ -4,15 +4,15 @@ local redis = require("db.redis.redis")
 local logs = require("luhtp.logs")
 
 local update = function (server_id, fields)
-    if type(server_id) ~= "number" then
-        logs:write("warning", string.format(
-            "[services/server/update.lua] Не валидный server_id. server_id: %s, тип: %s",
+    if type(server_id) ~= "number" or server_id % 1 ~= 0 or server_id < 1 then
+        logs:write("warning",
+            string.format("[main/services/server/update.lua] Не валидный server_id. server_id: %s, тип: %s",
                 tostring(server_id), type(server_id)))
         return nil, "server.server_id_invalid"
     end
 
     if type(fields) ~= "table" then
-        logs:write("warning", "[services/server/update.lua] Поля не переданы")
+        logs:write("warning", "[main/services/server/update.lua] Поля не переданы")
         return nil, "server.fields_required"
     end
 
@@ -21,8 +21,8 @@ local update = function (server_id, fields)
     ]], server_id)
 
     if not existing then
-        logs:write("warning", string.format(
-            "[services/server/update.lua] Сервер не найден. server_id: %d, error: %s, sqlstate: %s",
+        logs:write("warning",
+            string.format("[main/services/server/update.lua] Сервер не найден. server_id: %d, error: %s, sqlstate: %s",
                 server_id, tostring(err), tostring(state)))
         return nil, "server.not_found"
     end
@@ -37,8 +37,8 @@ local update = function (server_id, fields)
 
     if fields.mode ~= nil then
         if type(fields.mode) ~= "string" or (fields.mode ~= "local" and fields.mode ~= "public") then
-            logs:write("warning", string.format(
-                "[services/server/update.lua] Не валидный режим. mode: %s, тип: %s",
+            logs:write("warning",
+                string.format("[main/services/server/update.lua] Не валидный режим. mode: %s, тип: %s",
                     tostring(fields.mode), type(fields.mode)))
             return nil, "server.mode_invalid"
         end
@@ -47,14 +47,14 @@ local update = function (server_id, fields)
 
     if fields.name ~= nil then
         if type(fields.name) ~= "string" then
-            logs:write("warning", "[services/server/update.lua] Имя не является строкой")
+            logs:write("warning", "[main/services/server/update.lua] Имя не является строкой")
             return nil, "server.name_not_string"
         end
         fields.name = fields.name:gsub("^%s*(.-)%s*$", "%1")
         local fields_name_len = fields.name:len()
         if fields_name_len < 1 or fields_name_len > 64 then
-            logs:write("warning", string.format(
-                "[services/server/update.lua] Имя должно быть от 1 до 64 символов. длина: %d",
+            logs:write("warning",
+                string.format("[main/services/server/update.lua] Имя должно быть от 1 до 64 символов. длина: %d",
                     fields_name_len))
             return nil, "server.name_length"
         end
@@ -63,17 +63,17 @@ local update = function (server_id, fields)
 
     if fields.host ~= nil then
         if type(fields.host) ~= "string" or fields.host == "" then
-            logs:write("warning",
-                "[services/server/update.lua] Не валидный host")
+            logs:write("warning", "[main/services/server/update.lua] Не валидный host")
             return nil, "server.host_invalid"
         end
         host = fields.host
     end
 
     if fields.port ~= nil then
-        if type(fields.port) ~= "number" or fields.port < 1 or fields.port > 65535 then
-            logs:write("warning", string.format(
-                "[services/server/update.lua] Не валидный порт. port: %s, тип: %s",
+        if type(fields.port) ~= "number" or fields.port % 1 ~= 0
+            or fields.port < 1 or fields.port > 65535 then
+            logs:write("warning",
+                string.format("[main/services/server/update.lua] Не валидный порт. port: %s, тип: %s",
                     tostring(fields.port), type(fields.port)))
             return nil, "server.port_invalid"
         end
@@ -81,9 +81,9 @@ local update = function (server_id, fields)
     end
 
     if fields.max_players ~= nil then
-        if type(fields.max_players) ~= "number" or fields.max_players < 1 or fields.max_players > 1000000 then
-            logs:write("warning",
-                "[services/server/update.lua] Не валидный max_players")
+        if type(fields.max_players) ~= "number" or fields.max_players % 1 ~= 0
+            or fields.max_players < 1 or fields.max_players > 1000000 then
+            logs:write("warning", "[main/services/server/update.lua] Не валидный max_players")
             return nil, "server.max_players_invalid"
         end
         max_players = fields.max_players
@@ -91,8 +91,7 @@ local update = function (server_id, fields)
 
     if fields.is_premium ~= nil then
         if type(fields.is_premium) ~= "boolean" then
-            logs:write("warning",
-                "[services/server/update.lua] Не валидный is_premium")
+            logs:write("warning", "[main/services/server/update.lua] Не валидный is_premium")
             return nil, "server.is_premium_invalid"
         end
         is_premium = fields.is_premium
@@ -101,24 +100,23 @@ local update = function (server_id, fields)
     if mode == "public" then
         if fields.domain ~= nil then
             if type(fields.domain) ~= "string" then
-                logs:write("warning",
-                    "[services/server/update.lua] Домен не является строкой")
+                logs:write("warning", "[main/services/server/update.lua] Домен не является строкой")
                 return nil, "server.domain_not_string"
             end
 
             domain = fields.domain:gsub("^%s*(.-)%s*$", "%1"):lower()
 
             if domain == "" or not domain:match("^[%w%-%.]+$") then
-                logs:write("warning", string.format(
-                    "[services/server/update.lua] Не валидный домен. domain: %s",
+                logs:write("warning",
+                    string.format("[main/services/server/update.lua] Не валидный домен. domain: %s",
                         domain))
                 return nil, "server.domain_invalid"
             end
         end
 
         if not domain or domain == "" then
-            logs:write("warning", string.format(
-                "[services/server/update.lua] Для публичного сервера требуется домен. server_id: %d",
+            logs:write("warning",
+                string.format("[main/services/server/update.lua] Для публичного сервера требуется домен. server_id: %d",
                     server_id))
             return nil, "server.domain_required"
         end
@@ -135,27 +133,27 @@ local update = function (server_id, fields)
 
     if not row then
         if tostring(ustate) == "23505" then
-            logs:write("warning", string.format(
-                "[services/server/update.lua] Домен уже занят. domain: %s",
+            logs:write("warning",
+                string.format("[main/services/server/update.lua] Домен уже занят. domain: %s",
                     tostring(domain)))
             return nil, "server.domain_taken"
         end
 
-        logs:write("error", string.format(
-            "[services/server/update.lua] Не удалось обновить сервер. server_id: %d, error: %s, sqlstate: %s",
+        logs:write("error",
+            string.format("[main/services/server/update.lua] Не удалось обновить сервер. server_id: %d, error: %s, sqlstate: %s",
                 server_id, tostring(uerr), tostring(ustate)))
         return nil, "server.update_failed"
     end
 
     local ok, err = pcall(redis.command, redis, "DEL", "servers:list")
     if not ok then
-        logs:write("error", string.format(
-            "[services/server/update.lua] Ошибка Redis при очистке кэша. ошибка: %s",
+        logs:write("error",
+            string.format("[main/services/server/update.lua] Ошибка Redis при очистке кэша. ошибка: %s",
                 tostring(err)))
     end
 
-    logs:write("info", string.format(
-        "[services/server/update.lua] Сервер обновлён. id: %s, mode: %s, name: %s",
+    logs:write("info",
+        string.format("[main/services/server/update.lua] Сервер обновлён. id: %s, mode: %s, name: %s",
             tostring(row.id), mode, name))
 
     return row

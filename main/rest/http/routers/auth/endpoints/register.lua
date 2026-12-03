@@ -2,7 +2,7 @@
 local user_create = require("services.user.create")
 local register_limit = require("services.user.register_limit")
 local captcha_guard = require("rest.http.captcha_guard")
-local trusted_ip = require("services.captcha.trusted_ip")
+local trusted_ip_add = require("services.captcha.trusted_ip.add")
 local browser = require("libs.browser")
 local user_constants = require("services.user.constants")
 local logs = require("luhtp.logs")
@@ -63,7 +63,7 @@ local register = function (req, res)
         return res:status(500):json({code = code})
     end
 
-    trusted_ip.add(host)
+    trusted_ip_add(host)
 
     logs:write("info",
         string.format("[main/rest/http/routers/auth/endpoints/register.lua] Пользователь зарегистрирован. username: %s, Host: %s",

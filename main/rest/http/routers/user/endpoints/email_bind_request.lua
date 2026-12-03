@@ -3,7 +3,7 @@ local logs = require("luhtp.logs")
 local read_json = require("libs.json_body")
 local mask_email = require("libs.mask_email")
 local captcha_guard = require("rest.http.captcha_guard")
-local bind_request = require("services.email.bind_request")
+local bind_request = require("services.email.bind_request.bind_request")
 local error_status = require("rest.http.error_status")
 
 local email_bind_request = function (req, res)

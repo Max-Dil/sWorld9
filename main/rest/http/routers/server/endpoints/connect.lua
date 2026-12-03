@@ -1,5 +1,5 @@
 -- main/rest/http/routers/server/endpoints/connect.lua
-local auth_temp = require("services.server.auth_temp")
+local auth_temp = require("services.server.auth_temp.auth_temp")
 local logs = require("luhtp.logs")
 
 local connect = function (req, res)

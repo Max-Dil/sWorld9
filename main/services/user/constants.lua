@@ -3,15 +3,22 @@ local constants = {}
 
 constants.GUEST_USER_ID = 0
 constants.GUEST_USERNAME = "Guest"
+constants.HASH_ITERATIONS = 6767
+
+constants.SORT_COLUMNS = {
+    id = "id",
+    username = "username",
+    created_at = "created_at"
+}
 
 constants.validation_codes = {
-    ["user.nickname.not.string"] = true,
-    ["user.nickname.length"] = true,
-    ["user.nickname.format"] = true,
+    ["user.nickname_not_string"] = true,
+    ["user.nickname_length"] = true,
     ["user.nickname_bot_suffix"] = true,
-    ["user.password.not_string"] = true,
-    ["user.password.min.length"] = true,
-    ["user.password.max.length"] = true
+    ["user.nickname_format"] = true,
+    ["user.password_not_string"] = true,
+    ["user.password_min_length"] = true,
+    ["user.password_max_length"] = true
 }
 
 return constants

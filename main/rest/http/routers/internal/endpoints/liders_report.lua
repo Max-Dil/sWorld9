@@ -1,7 +1,7 @@
 -- main/rest/http/routers/internal/endpoints/liders_report.lua
 local config = require("libs.config")
 local mask = require("libs.mask")
-local liders_report = require("services.liders.report")
+local liders_report = require("services.liders.report.report")
 local logs = require("luhtp.logs")
 
 local liders_report_endpoint = function (req, res)

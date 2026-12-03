@@ -10,14 +10,13 @@ local CACHE_TTL = 60
 local get_list = function ()
     local ok_get, cached = pcall(redis.command, redis, "GET", CACHE_KEY)
     if not ok_get then
-        logs:write("error", string.format(
-            "[services/server/get_list.lua] Ошибка Redis при получении кэша. ошибка: %s",
+        logs:write("error",
+            string.format("[main/services/server/get_list.lua] Ошибка Redis при получении кэша. ошибка: %s",
                 tostring(cached)))
     end
 
     if cached then
-        logs:write("info",
-            "[services/server/get_list.lua] Список серверов получен из кэша")
+        logs:write("info", "[main/services/server/get_list.lua] Список серверов получен из кэша")
         return cached
     end
 
@@ -28,8 +27,8 @@ local get_list = function ()
     ]])
 
     if not rows then
-        logs:write("error", string.format(
-            "[services/server/get_list.lua] Ошибка запроса списка серверов. error: %s, sqlstate: %s",
+        logs:write("error",
+            string.format("[main/services/server/get_list.lua] Ошибка запроса списка серверов. error: %s, sqlstate: %s",
                 tostring(err), tostring(state)))
         return nil, "server.list_failed"
     end
@@ -37,33 +36,32 @@ local get_list = function ()
     if #rows == 0 then
         local ok_set_empty, set_err_empty = pcall(redis.command, redis, "SETEX", CACHE_KEY, CACHE_TTL, "[]")
         if not ok_set_empty then
-            logs:write("error", string.format(
-                "[services/server/get_list.lua] Ошибка Redis при сохранении кэша. ошибка: %s",
+            logs:write("error",
+                string.format("[main/services/server/get_list.lua] Ошибка Redis при сохранении кэша. ошибка: %s",
                     tostring(set_err_empty)))
         end
 
-        logs:write("info",
-            "[services/server/get_list.lua] Список серверов пуст")
+        logs:write("info", "[main/services/server/get_list.lua] Список серверов пуст")
         return "[]"
     end
 
     local ok_encode, encoded = pcall(cjson.encode, rows)
     if not ok_encode then
-        logs:write("error", string.format(
-            "[services/server/get_list.lua] Ошибка кодирования JSON. error: %s",
+        logs:write("error",
+            string.format("[main/services/server/get_list.lua] Ошибка кодирования JSON. error: %s",
                 tostring(encoded)))
         return nil, "server.list_encode_failed"
     end
 
     local ok_set, set_err = pcall(redis.command, redis, "SETEX", CACHE_KEY, CACHE_TTL, encoded)
     if not ok_set then
-        logs:write("error", string.format(
-            "[services/server/get_list.lua] Ошибка Redis при сохранении кэша. ошибка: %s",
+        logs:write("error",
+            string.format("[main/services/server/get_list.lua] Ошибка Redis при сохранении кэша. ошибка: %s",
                 tostring(set_err)))
     end
 
-    logs:write("info", string.format(
-        "[services/server/get_list.lua] Список серверов получен из БД. количество: %d",
+    logs:write("info",
+        string.format("[main/services/server/get_list.lua] Список серверов получен из БД. количество: %d",
             #rows))
 
     return encoded

@@ -1,6 +1,7 @@
 -- main/rest/http/routers/auth/endpoints/captcha_status.lua
 local config = require("libs.config")
-local trusted_ip = require("services.captcha.trusted_ip")
+local trusted_ip_is_enabled = require("services.captcha.trusted_ip.is_enabled")
+local trusted_ip_has = require("services.captcha.trusted_ip.has")
 local logs = require("luhtp.logs")
 
 local status = function (req, res)
@@ -8,7 +9,7 @@ local status = function (req, res)
 
     res:set_header("Cache-Control", "no-store")
 
-    if not trusted_ip.is_enabled() then
+    if not trusted_ip_is_enabled() then
         logs:write("info",
             string.format("[main/rest/http/routers/auth/endpoints/captcha_status.lua] Капча отключена. required: false, Host: %s",
                 host))
@@ -18,7 +19,7 @@ local status = function (req, res)
         })
     end
 
-    local trusted = trusted_ip.has(host)
+    local trusted = trusted_ip_has(host)
 
     logs:write("info",
         string.format("[main/rest/http/routers/auth/endpoints/captcha_status.lua] Статус капчи отдан. required: %s, Host: %s",

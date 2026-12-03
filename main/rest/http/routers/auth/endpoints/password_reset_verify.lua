@@ -1,7 +1,7 @@
 -- main/rest/http/routers/auth/endpoints/password_reset_verify.lua
 local logs = require("luhtp.logs")
 local read_json = require("libs.json_body")
-local reset_verify = require("services.email.reset_verify")
+local reset_verify = require("services.email.reset_verify.reset_verify")
 local error_status = require("rest.http.error_status")
 
 local password_reset_verify = function (req, res)

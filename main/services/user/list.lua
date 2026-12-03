@@ -1,6 +1,7 @@
 -- main/services/user/list.lua
 local postgres = require("db.postgres.postgres")
 local logs = require("luhtp.logs")
+local user_constants = require("services.user.constants")
 
 local DEFAULT_LIMIT = 50
 local MAX_LIMIT = 100
@@ -58,19 +59,13 @@ local list = function (page, limit, search, sort_by, sort_order, is_admin, is_pr
     end
 
     if not total_row then
-        logs:write("error", string.format(
-            "[services/user/list.lua] Ошибка подсчёта пользователей. error: %s, sqlstate: %s",
+        logs:write("error",
+            string.format("[main/services/user/list.lua] Ошибка подсчёта пользователей. error: %s, sqlstate: %s",
                 tostring(err), tostring(state)))
         return nil, "user.list_failed"
     end
 
-    local allowed_sort_columns = {
-        id = "id",
-        username = "username",
-        created_at = "created_at"
-    }
-
-    local order_col = allowed_sort_columns[sort_by] or "id"
+    local order_col = user_constants.SORT_COLUMNS[sort_by] or "id"
     local order_dir = (sort_order == "desc") and "DESC" or "ASC"
 
     table.insert(params, limit)
@@ -91,14 +86,14 @@ local list = function (page, limit, search, sort_by, sort_order, is_admin, is_pr
     local rows, rerr, rstate = postgres:query(data_sql, unpack(params))
 
     if not rows then
-        logs:write("error", string.format(
-            "[services/user/list.lua] Ошибка запроса списка пользователей. error: %s, sqlstate: %s",
+        logs:write("error",
+            string.format("[main/services/user/list.lua] Ошибка запроса списка пользователей. error: %s, sqlstate: %s",
                 tostring(rerr), tostring(rstate)))
         return nil, "user.list_failed"
     end
 
-    logs:write("info", string.format(
-        "[services/user/list.lua] Список пользователей получен. page: %d, limit: %d, количество: %d",
+    logs:write("info",
+        string.format("[main/services/user/list.lua] Список пользователей получен. page: %d, limit: %d, количество: %d",
             page, limit, #rows))
 
     return {

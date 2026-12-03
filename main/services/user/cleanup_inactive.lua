@@ -18,15 +18,14 @@ local cleanup = function ()
     ]], inactive_days, batch_size)
 
     if not rows then
-        logs:write("error", string.format(
-            "[services/user/cleanup_inactive.lua] Ошибка поиска неактивных пользователей. error: %s, sqlstate: %s",
+        logs:write("error",
+            string.format("[main/services/user/cleanup_inactive.lua] Ошибка поиска неактивных пользователей. error: %s, sqlstate: %s",
                 tostring(err), tostring(state)))
         return nil, "cleanup.query_failed"
     end
 
     if #rows == 0 then
-        logs:write("info",
-            "[services/user/cleanup_inactive.lua] Неактивных пользователей не найдено")
+        logs:write("info", "[main/services/user/cleanup_inactive.lua] Неактивных пользователей не найдено")
         return { deleted = 0, errors = 0 }
     end
 
@@ -37,16 +36,16 @@ local cleanup = function ()
         local ok, remove_err = user_remove(row.id)
         if not ok then
             errors = errors + 1
-            logs:write("warning", string.format(
-                "[services/user/cleanup_inactive.lua] Не удалось удалить пользователя. user_id: %d, error: %s",
+            logs:write("warning",
+                string.format("[main/services/user/cleanup_inactive.lua] Не удалось удалить пользователя. user_id: %d, error: %s",
                     row.id, tostring(remove_err)))
         else
             deleted = deleted + 1
         end
     end
 
-    logs:write("info", string.format(
-        "[services/user/cleanup_inactive.lua] Очистка завершена. найдено: %d, удалено: %d, ошибок: %d",
+    logs:write("info",
+        string.format("[main/services/user/cleanup_inactive.lua] Очистка завершена. найдено: %d, удалено: %d, ошибок: %d",
             #rows, deleted, errors))
 
     return { deleted = deleted, errors = errors }

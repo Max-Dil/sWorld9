@@ -2,7 +2,7 @@
 local logs = require("luhtp.logs")
 local read_json = require("libs.json_body")
 local captcha_guard = require("rest.http.captcha_guard")
-local reset_request = require("services.email.reset_request")
+local reset_request = require("services.email.reset_request.reset_request")
 local error_status = require("rest.http.error_status")
 
 local password_reset_request = function (req, res)

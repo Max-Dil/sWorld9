@@ -1,46 +1,30 @@
 -- main/services/user/verify.lua
-local bit = require("bit")
+local safe_equal = require("libs.safe_equal")
 
 local logs = require("luhtp.logs")
 local scram_pbkdf2 = require("libs.scram_pbkdf2")
 local base64 = require("libs.base64")
 local postgres = require("db.postgres.postgres")
-
-local safe_equal = function (a, b)
-    if type(a) ~= "string" or type(b) ~= "string" then
-        return false
-    end
-
-    if #a ~= #b then
-        return false
-    end
-
-    local diff = 0
-    for i = 1, #a do
-        diff = bit.bor(diff, bit.bxor(a:byte(i), b:byte(i)))
-    end
-
-    return diff == 0
-end
+local user_constants = require("services.user.constants")
 
 local verify = function (user_id, password)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 then
-        logs:write("warning", string.format(
-            "[services/user/verify.lua] user_id не является целым числом. user_id: %s, тип: %s",
+        logs:write("warning",
+            string.format("[main/services/user/verify.lua] user_id не является целым числом. user_id: %s, тип: %s",
                 tostring(user_id), type(user_id)))
         return nil, "user.id_not_number"
     end
 
     if type(password) ~= "string" then
-        logs:write("warning", string.format(
-            "[services/user/verify.lua] Пароль не является строкой. user_id: %d, тип: %s",
+        logs:write("warning",
+            string.format("[main/services/user/verify.lua] Пароль не является строкой. user_id: %d, тип: %s",
                 user_id, type(password)))
         return nil, "user.password_not_string"
     end
 
     if password:len() == 0 then
-        logs:write("warning", string.format(
-            "[services/user/verify.lua] Пустой пароль. user_id: %d",
+        logs:write("warning",
+            string.format("[main/services/user/verify.lua] Пустой пароль. user_id: %d",
                 user_id))
         return false, "user.invalid_login"
     end
@@ -51,14 +35,14 @@ local verify = function (user_id, password)
 
     if not row then
         if err or state then
-            logs:write("error", string.format(
-                "[services/user/verify.lua] Ошибка запроса пользователя. user_id: %d, error: %s, sqlstate: %s",
+            logs:write("error",
+                string.format("[main/services/user/verify.lua] Ошибка запроса пользователя. user_id: %d, error: %s, sqlstate: %s",
                     user_id, tostring(err), tostring(state)))
             return nil, "user.password_check_failed"
         end
 
-        logs:write("warning", string.format(
-            "[services/user/verify.lua] Пользователь не найден. user_id: %d",
+        logs:write("warning",
+            string.format("[main/services/user/verify.lua] Пользователь не найден. user_id: %d",
                 user_id))
         return false, "user.invalid_login"
     end
@@ -68,16 +52,16 @@ local verify = function (user_id, password)
 
     if type(stored_hash) ~= "string" or type(salt) ~= "string"
         or stored_hash:len() == 0 or salt:len() == 0 then
-        logs:write("error", string.format(
-            "[services/user/verify.lua] Некорректные данные пользователя. user_id: %d",
+        logs:write("error",
+            string.format("[main/services/user/verify.lua] Некорректные данные пользователя. user_id: %d",
                 user_id))
         return nil, "user.invalid_credentials"
     end
 
-    local computed, hash_err = scram_pbkdf2(password, salt, 6767)
+    local computed, hash_err = scram_pbkdf2(password, salt, user_constants.HASH_ITERATIONS)
     if not computed then
-        logs:write("error", string.format(
-            "[services/user/verify.lua] Не удалось вычислить хеш пароля. user_id: %d, error: %s",
+        logs:write("error",
+            string.format("[main/services/user/verify.lua] Не удалось вычислить хеш пароля. user_id: %d, error: %s",
                 user_id, tostring(hash_err)))
         return nil, "user.password_hash_failed"
     end
@@ -85,14 +69,14 @@ local verify = function (user_id, password)
     computed = base64.encode(computed)
 
     if not safe_equal(computed, stored_hash) then
-        logs:write("info", string.format(
-            "[services/user/verify.lua] Неверный пароль. user_id: %d",
+        logs:write("info",
+            string.format("[main/services/user/verify.lua] Неверный пароль. user_id: %d",
                 user_id))
         return false, "user.invalid_login"
     end
 
-    logs:write("info", string.format(
-        "[services/user/verify.lua] Пароль верный. user_id: %d",
+    logs:write("info",
+        string.format("[main/services/user/verify.lua] Пароль верный. user_id: %d",
             user_id))
 
     return true, nil
