@@ -1,6 +1,6 @@
 -- game/rest/ws/handlers/messages/ai/create.lua
 local logs = require("luhtp.logs")
-local ai_conversation = require("services.ai.conversation")
+local ai_conversation_create = require("services.ai.conversation.create")
 local states_limit = require("states.ai.limit")
 
 local create = function (result, data, ws)
@@ -15,7 +15,7 @@ local create = function (result, data, ws)
         return
     end
 
-    local conversation_id, err = ai_conversation.create(user_id, model_id)
+    local conversation_id, err = ai_conversation_create(user_id, model_id)
 
     if not conversation_id then
         logs:write("warning", string.format(

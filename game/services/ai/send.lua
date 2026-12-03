@@ -2,7 +2,8 @@
 local logs = require("luhtp.logs")
 local transaction = require("services.transaction")
 local generate = require("services.ai.generate")
-local conversation = require("services.ai.conversation")
+local ai_conversation_get_row = require("services.ai.conversation.get_row")
+local ai_conversation_check_model = require("services.ai.conversation.check_model")
 local userdata_mod = require("services.ai.userdata")
 local ai_active_get = require("services.ai.active.get")
 local states_limit = require("states.ai.limit")
@@ -38,13 +39,13 @@ local send = function (user_id, conversation_id, body, ip)
         return nil, "ai.body_invalid"
     end
 
-    local ai_row, row_err = conversation.get_row(user_id, conversation_id)
+    local ai_row, row_err = ai_conversation_get_row(user_id, conversation_id)
 
     if not ai_row then
         return nil, row_err
     end
 
-    local ok_model, model_err = conversation.check_model(user_id, ai_row.model_id)
+    local ok_model, model_err = ai_conversation_check_model(user_id, ai_row.model_id)
 
     if not ok_model then
         return nil, model_err

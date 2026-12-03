@@ -1,6 +1,7 @@
 -- game/services/ai/settings.lua
 local logs = require("luhtp.logs")
-local conversation = require("services.ai.conversation")
+local ai_conversation_set_userdata = require("services.ai.conversation.set_userdata")
+local ai_conversation_set_model = require("services.ai.conversation.set_model")
 local ai_active_get = require("services.ai.active.get")
 
 local set_userdata = function (user_id, conversation_id, include_userdata)
@@ -18,7 +19,7 @@ local set_userdata = function (user_id, conversation_id, include_userdata)
         return nil, "ai.settings_invalid"
     end
 
-    local ok, err = conversation.set_userdata(user_id, conversation_id, include_userdata)
+    local ok, err = ai_conversation_set_userdata(user_id, conversation_id, include_userdata)
 
     if not ok then
         return nil, err
@@ -46,7 +47,7 @@ local set_model = function (user_id, conversation_id, model_id)
         return nil, "ai.busy"
     end
 
-    local ok, err = conversation.set_model(user_id, conversation_id, model_id)
+    local ok, err = ai_conversation_set_model(user_id, conversation_id, model_id)
 
     if not ok then
         return nil, err

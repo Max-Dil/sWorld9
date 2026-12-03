@@ -11,7 +11,8 @@ local usage = require("services.ai.usage")
 local ai_active_start = require("services.ai.active.start")
 local ai_active_get = require("services.ai.active.get")
 local ai_active_finish = require("services.ai.active.finish")
-local conversation = require("services.ai.conversation")
+local ai_conversation_get_row = require("services.ai.conversation.get_row")
+local ai_conversation_add_spent = require("services.ai.conversation.add_spent")
 local ai_config_get = require("services.ai.config.get")
 local user_pay = require("services.user.pay")
 local user_get_key = require("services.user.get_key")
@@ -261,7 +262,7 @@ local finalize = function (user_id, conversation_id, model_id, req, body_text, a
     end
 
     usage.add(user_id, 0, byte_fee, 0)
-    conversation.add_spent(conversation_id, req.fee + byte_fee)
+    ai_conversation_add_spent(conversation_id, req.fee + byte_fee)
 
     if status == "error" then
         logs:write("error", string.format(
@@ -277,7 +278,7 @@ local finalize = function (user_id, conversation_id, model_id, req, body_text, a
                 user_id, conversation_id, model_id, tostring(status), req.input_bytes, acc_len, req.fee + byte_fee))
     end
 
-    local ai_row = conversation.get_row(user_id, conversation_id)
+    local ai_row = ai_conversation_get_row(user_id, conversation_id)
     local push_context = context_bytes
     local push_usage_bytes = nil
     local push_usage_limit = nil
@@ -391,7 +392,7 @@ local run = function (user_id, conversation_id, model_id, after_message_id, ip)
         return nil, "ai.conversation_invalid"
     end
 
-    local ai_row, row_err = conversation.get_row(user_id, conversation_id)
+    local ai_row, row_err = ai_conversation_get_row(user_id, conversation_id)
 
     if not ai_row then
         return nil, row_err
