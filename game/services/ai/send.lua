@@ -6,7 +6,7 @@ local ai_generate_run = require("services.ai.generate.run")
 local ai_generate_constants = require("services.ai.generate.constants")
 local ai_conversation_get_row = require("services.ai.conversation.get_row")
 local ai_conversation_check_model = require("services.ai.conversation.check_model")
-local ai_userdata = require("services.ai.userdata")
+local ai_userdata_snapshot = require("services.ai.userdata.snapshot")
 local ai_active_get = require("services.ai.active.get")
 local states_ai_limit = require("states.ai.limit")
 local user_get_key = require("services.user.get_key")
@@ -114,7 +114,7 @@ local send = function (user_id, conversation_id, body, ip)
         username = nil
     end
 
-    local snapshot, snap_err = ai_userdata(user_id)
+    local snapshot, snap_err = ai_userdata_snapshot(user_id)
 
     if not snapshot then
         logs:write("error",

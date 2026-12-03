@@ -3,7 +3,7 @@ local logs = require("luhtp.logs")
 local luhtp = require("luhtp.init")
 local ai_llm_start = require("services.ai.llm.start")
 local ai_prompt = require("services.ai.prompt")
-local ai_userdata = require("services.ai.userdata")
+local ai_userdata_snapshot = require("services.ai.userdata.snapshot")
 local ai_active_start = require("services.ai.active.start")
 local ai_active_get = require("services.ai.active.get")
 local ai_active_finish = require("services.ai.active.finish")
@@ -71,7 +71,7 @@ local run = function (user_id, conversation_id, _, after_message_id, ip)
         return nil, "ai.busy"
     end
 
-    local snapshot, snap_err = ai_userdata(user_id)
+    local snapshot, snap_err = ai_userdata_snapshot(user_id)
     if not snapshot then
         logs:write("warning",
             string.format("[services/ai/generate/run.lua] Не удалось получить данные игрока. User_ID: %d, Ошибка: %s",

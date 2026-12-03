@@ -3,7 +3,7 @@ local logs = require("luhtp.logs")
 local cjson = require("cjson")
 local transaction = require("services.transaction")
 local ai_prompt = require("services.ai.prompt")
-local ai_userdata = require("services.ai.userdata")
+local ai_userdata_snapshot = require("services.ai.userdata.snapshot")
 local ai_economy_cost_input = require("services.ai.economy.cost_input")
 local ai_economy_cost_output = require("services.ai.economy.cost_output")
 local ai_usage_add = require("services.ai.usage.add")
@@ -203,7 +203,7 @@ local finalize = function (user_id, conversation_id, model_id, req, body_text, a
     local push_usage_limit
 
     if ai_row then
-        local fresh_snapshot, snap_err = ai_userdata(user_id)
+        local fresh_snapshot, snap_err = ai_userdata_snapshot(user_id)
         if fresh_snapshot then
             local rebuilt, rebuild_err = ai_prompt(conversation_id, user_id, ai_row.include_userdata == 1)
             if rebuilt then

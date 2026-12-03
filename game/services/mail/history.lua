@@ -4,7 +4,7 @@ local sqlite = require("db.sqlite.sqlite")
 local conversations = require("services.mail.conversations")
 local user_get_key = require("services.user.get_key")
 local ai_prompt = require("services.ai.prompt")
-local ai_userdata = require("services.ai.userdata")
+local ai_userdata_snapshot = require("services.ai.userdata.snapshot")
 local ai_usage_get = require("services.ai.usage.get")
 local ai_usage_limit_for = require("services.ai.usage.limit_for")
 local states_ai_limit = require("states.ai.limit")
@@ -138,7 +138,7 @@ local history = function (user_id, conversation_id, page, limit)
         if ai_meta then
             ai_meta.context_limit = states_ai_limit.context
 
-            local snapshot = ai_userdata(user_id)
+            local snapshot = ai_userdata_snapshot(user_id)
 
             if snapshot then
                 local built = ai_prompt(conversation_id, user_id, ai_meta.include_userdata)
