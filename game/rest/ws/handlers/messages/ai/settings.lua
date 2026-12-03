@@ -1,6 +1,6 @@
 -- game/rest/ws/handlers/messages/ai/settings.lua
 local logs = require("luhtp.logs")
-local ai_settings = require("services.ai.settings")
+local ai_settings_set_userdata = require("services.ai.settings.set_userdata")
 
 local settings = function (result, data, ws)
     local user_id = ws.user_id
@@ -23,7 +23,7 @@ local settings = function (result, data, ws)
         return
     end
 
-    local ok, err = ai_settings.set_userdata(user_id, conversation_id, include_userdata)
+    local ok, err = ai_settings_set_userdata(user_id, conversation_id, include_userdata)
 
     if not ok then
         logs:write("warning", string.format(

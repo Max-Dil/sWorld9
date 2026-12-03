@@ -1,6 +1,6 @@
 -- game/rest/ws/handlers/messages/ai/model.lua
 local logs = require("luhtp.logs")
-local ai_settings = require("services.ai.settings")
+local ai_settings_set_model = require("services.ai.settings.set_model")
 local states_models = require("states.ai.models")
 
 local model = function (result, data, ws)
@@ -24,7 +24,7 @@ local model = function (result, data, ws)
         return
     end
 
-    local ok, err = ai_settings.set_model(user_id, conversation_id, model_id)
+    local ok, err = ai_settings_set_model(user_id, conversation_id, model_id)
 
     if not ok then
         logs:write("warning", string.format(
