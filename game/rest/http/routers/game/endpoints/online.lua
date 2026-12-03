@@ -7,8 +7,8 @@ local online = function (req, res)
 
     local count = admin_online.count_users()
 
-    logs:write("info", string.format(
-        "[game.rest.http.routers.game.endpoints.online] Запрос количества активных игроков. online: %d, Host: %s",
+    logs:write("info",
+        string.format("[game/rest/http/routers/game/endpoints/online.lua] Запрос количества активных игроков. online: %d, Host: %s",
             count, host))
 
     return res:status(200):json({ online = count })

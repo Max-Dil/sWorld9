@@ -7,8 +7,8 @@ local connect = function (req, res)
     local code = req.params.code
 
     if type(code) ~= "string" or code == "" or #code > 64 then
-        logs:write("warning", string.format(
-            "[game.rest.http.routers.auth.endpoints.connect] Не валидный код авторизации. Host: %s",
+        logs:write("warning",
+            string.format("[game/rest/http/routers/auth/endpoints/connect.lua] Не валидный код авторизации. Host: %s",
                 host))
         return res:status(400):json({code = "auth.invalid_code"})
     end
@@ -16,14 +16,14 @@ local connect = function (req, res)
     local token, user, err = session.exchange_code(code)
 
     if not token or not user then
-        logs:write("warning", string.format(
-            "[game.rest.http.routers.auth.endpoints.connect] Не удалось получить сессию. error: %s, Host: %s",
+        logs:write("warning",
+            string.format("[game/rest/http/routers/auth/endpoints/connect.lua] Не удалось получить сессию. error: %s, Host: %s",
                 tostring(err), host))
         return res:status(401):json({code = err or "auth.session_failed"})
     end
 
-    logs:write("info", string.format(
-        "[game.rest.http.routers.auth.endpoints.connect] Сессия получена. user_id: %d, Host: %s",
+    logs:write("info",
+        string.format("[game/rest/http/routers/auth/endpoints/connect.lua] Сессия получена. user_id: %d, Host: %s",
             user.id, host))
 
     res:set_header("Set-Cookie", string.format(

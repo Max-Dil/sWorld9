@@ -16,7 +16,7 @@ local init = function (self)
     local http_port = config.get_number("HTTP_PORT")
     local http_cors = config.get_bool("HTTP_CORS")
 
-    if http_cors then -- cors для тестирования
+    if http_cors then
         local cors = require("luhtp.cors")
         app:use(cors({
             origins = {"http://127.0.0.1", "http://127.0.0.1:5500", "http://127.0.0.1:5501", "http://127.0.0.1:8080"},

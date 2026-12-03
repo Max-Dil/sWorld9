@@ -8,11 +8,15 @@ local all = function (req, res)
     local servers_json, err = server_get_list()
 
     if not servers_json then
-        logs:write("error", string.format(
-            "[main.rest.http.routers.server.endpoints.all] Не удалось получить список серверов. error: %s, Host: %s",
+        logs:write("error",
+            string.format("[main/rest/http/routers/server/endpoints/all.lua] Не удалось получить список серверов. error: %s, Host: %s",
                 tostring(err), host))
         return res:status(500):json({code = err or "server.list_failed"})
     end
+
+    logs:write("info",
+        string.format("[main/rest/http/routers/server/endpoints/all.lua] Список серверов отдан. Host: %s",
+            host))
 
     return res:status(200):json(servers_json)
 end

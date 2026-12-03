@@ -17,19 +17,20 @@ local users_list = function (req, res)
     local result, err = user_list(page, limit, search, sort_by, sort_order, is_admin, is_premium)
 
     if not result then
-        logs:write("error", string.format(
-            "[main.rest.http.routers.admin.endpoints.users_list] Не удалось получить список пользователей. error: %s, Host: %s",
+        logs:write("error",
+            string.format("[main/rest/http/routers/admin/endpoints/users_list.lua] Не удалось получить список пользователей. error: %s, Host: %s",
                 tostring(err), host))
         return res:status(500):json({code = err or "user.list_failed"})
     end
 
     for _, user in ipairs(result.users) do
-        local token, tok_err = session_get_token(user.id)
+        local token = session_get_token(user.id)
         user.session_active = token ~= nil
-        if tok_err then
-            user.session_active = false
-        end
     end
+
+    logs:write("info",
+        string.format("[main/rest/http/routers/admin/endpoints/users_list.lua] Список пользователей отдан. page: %d, limit: %d, total: %d, Host: %s",
+            result.page, result.limit, result.total, host))
 
     return res:status(200):json(result)
 end

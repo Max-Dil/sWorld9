@@ -1,13 +1,8 @@
--- main/rest/http/routers/auth/endpoints/captcha_guard.lua
+-- main/rest/http/captcha_guard.lua
 local logs = require("luhtp.logs")
 local captcha_verify = require("services.captcha.verify")
 local trusted_ip = require("services.captcha.trusted_ip")
-
-local CODE_STATUS = {
-    ["captcha.required"] = 403,
-    ["captcha.invalid"] = 403,
-    ["captcha.unavailable"] = 503
-}
+local error_status = require("rest.http.error_status")
 
 local guard = function (req, res, host, always)
     if not always and trusted_ip.has(host) then
@@ -23,11 +18,11 @@ local guard = function (req, res, host, always)
         return true
     end
 
-    logs:write("warning", string.format(
-        "[main.rest.http.routers.auth.endpoints.captcha_guard] Капча отклонена. host: %s, error: %s",
+    logs:write("warning",
+        string.format("[main/rest/http/captcha_guard.lua] Капча отклонена. host: %s, error: %s",
             tostring(host), tostring(err)))
 
-    res:status(CODE_STATUS[err] or 403):json({code = err})
+    res:status(error_status.captcha_guard[err] or 403):json({code = err})
     return nil
 end
 

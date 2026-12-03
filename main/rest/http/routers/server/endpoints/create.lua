@@ -7,8 +7,8 @@ local create = function (req, res)
     local body = req:json()
 
     if not body then
-        logs:write("warning", string.format(
-            "[main.rest.http.routers.server.endpoints.create] Пустое тело запроса. Host: %s",
+        logs:write("warning",
+            string.format("[main/rest/http/routers/server/endpoints/create.lua] Пустое тело запроса. Host: %s",
                 host))
         return res:status(400):json({code = "common.empty_body"})
     end
@@ -24,11 +24,15 @@ local create = function (req, res)
     )
 
     if not server then
-        logs:write("error", string.format(
-            "[main.rest.http.routers.server.endpoints.create] Не удалось создать сервер. error: %s, Host: %s",
+        logs:write("error",
+            string.format("[main/rest/http/routers/server/endpoints/create.lua] Не удалось создать сервер. error: %s, Host: %s",
                 tostring(err), host))
         return res:status(400):json({code = err or "server.create_failed"})
     end
+
+    logs:write("info",
+        string.format("[main/rest/http/routers/server/endpoints/create.lua] Сервер создан. server_id: %s, Host: %s",
+            tostring(server.id), host))
 
     return res:status(200):json({server = server})
 end

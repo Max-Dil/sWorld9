@@ -7,8 +7,8 @@ local auth = function (req, res)
     local code = req.params.code
 
     if type(code) ~= "string" or code == "" or #code > 64 then
-        logs:write("warning", string.format(
-            "[main.rest.http.routers.server.endpoints.auth] Не валидный код авторизации. Host: %s",
+        logs:write("warning",
+            string.format("[main/rest/http/routers/server/endpoints/auth.lua] Не валидный код авторизации. Host: %s",
                 host))
         return res:status(400):json({code = "auth.invalid_code"})
     end
@@ -16,14 +16,14 @@ local auth = function (req, res)
     local token, err = temp_auth(code)
 
     if not token then
-        logs:write("warning", string.format(
-            "[main.rest.http.routers.server.endpoints.auth] Не удалось обменять код на сессию. error: %s, Host: %s",
+        logs:write("warning",
+            string.format("[main/rest/http/routers/server/endpoints/auth.lua] Не удалось обменять код на сессию. error: %s, Host: %s",
                 tostring(err), host))
         return res:status(401):json({code = err or "auth.code_invalid_or_expired"})
     end
 
-    logs:write("info", string.format(
-        "[main.rest.http.routers.server.endpoints.auth] Код обменян на сессию. Host: %s",
+    logs:write("info",
+        string.format("[main/rest/http/routers/server/endpoints/auth.lua] Код обменян на сессию. Host: %s",
             host))
 
     return res:status(200):json({token = token})
