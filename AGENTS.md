@@ -194,6 +194,28 @@ logs:write("info",
 Тестируй только синтаксис, клиента через node js --check, бекенд через luajit -bl через wsl.
 Не делай release сборки клиента, код клиента пиши по правилам написания кода на фронтенде.
 
+Все команды запускай из корня репозитория (папка, где лежат AGENTS.md, game, main).
+
+Проверка синтаксиса бэкенда (все .lua в game и main, кроме luhtp):
+```
+wsl bash -lc 'find game main -name "*.lua" -not -path "*/luhtp/*" -print0 | xargs -0 -n1 luajit -bl > /dev/null && echo LUA_OK'
+```
+
+Проверка синтаксиса клиента (все .js в game/client/js и main/client/js):
+```
+wsl bash -lc 'find game/client/js main/client/js -name "*.js" -print0 | xargs -0 -n1 node --check > /dev/null && echo JS_OK'
+```
+
+Проверка синтаксиса всего проекта одной командой:
+```
+wsl bash -lc 'find game main -name "*.lua" -not -path "*/luhtp/*" -print0 | xargs -0 -n1 luajit -bl > /dev/null && find game/client/js main/client/js -name "*.js" -print0 | xargs -0 -n1 node --check > /dev/null && echo SYNTAX_OK'
+```
+
+Команды возвращают код 0 и строку LUA_OK, JS_OK или SYNTAX_OK, если ошибок нет.
+Ненулевой код возврата (обычно 123) означает синтаксическую ошибку, а вывод
+luajit или node показывает файл и строку. Ошибку обязательно исправляй до
+получения кода 0.
+
 ## Правила написания кода на фронтенде
 Фронтенд пишем на HTML5, CSS3, Javascript ECMAScript 2024/2026.
 Следуй этим правилам.
