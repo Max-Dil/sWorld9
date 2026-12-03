@@ -4,7 +4,7 @@ local sqlite = require("db.sqlite.sqlite")
 local transaction = require("services.transaction")
 local states_provider = require("states.ai.provider")
 local states_premium = require("states.ai.premium")
-local ai_config = require("services.ai.config")
+local ai_config_get = require("services.ai.config.get")
 local user_get_key = require("services.user.get_key")
 
 local get_row = function (user_id, conversation_id)
@@ -59,7 +59,7 @@ local check_model = function (user_id, model_id)
         return nil, "ai.model_invalid"
     end
 
-    local provider = ai_config.get(states_provider[model_id].provider)
+    local provider = ai_config_get(states_provider[model_id].provider)
 
     if not provider then
         logs:write("warning", string.format(

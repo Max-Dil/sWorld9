@@ -9,7 +9,7 @@ local bots_store_insert = require("services.bots.store.insert")
 local user_create = require("services.user.create")
 local transaction = require("services.transaction")
 local spawn_spawn = require("services.grid.spawn.spawn")
-local ai_config = require("services.ai.config")
+local ai_config_get = require("services.ai.config.get")
 
 local BOT_SUFFIX = ".bot"
 
@@ -74,7 +74,7 @@ local provider_valid = function (provider)
         return true
     end
 
-    return ai_config.get(provider) ~= nil
+    return ai_config_get(provider) ~= nil
 end
 
 local thinking_valid = { [""] = true, low = true, medium = true, high = true }

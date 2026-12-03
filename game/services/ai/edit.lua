@@ -3,7 +3,7 @@ local logs = require("luhtp.logs")
 local transaction = require("services.transaction")
 local generate = require("services.ai.generate")
 local conversation = require("services.ai.conversation")
-local active = require("services.ai.active")
+local ai_active_get = require("services.ai.active.get")
 local states_limit = require("states.ai.limit")
 local sqlite = require("db.sqlite.sqlite")
 local push_messages = require("rest.ws.modules.messages")
@@ -97,7 +97,7 @@ local edit = function (user_id, conversation_id, message_id, body, ip)
         return nil, "ai.message_invalid"
     end
 
-    if active.get(user_id) then
+    if ai_active_get(user_id) then
         logs:write("warning", string.format(
             "[services/ai/edit.lua] У игрока уже выполняется ИИ-запрос. user_id: %d", user_id))
         return nil, "ai.busy"

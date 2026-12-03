@@ -8,9 +8,11 @@ local prompt = require("services.ai.prompt")
 local userdata_mod = require("services.ai.userdata")
 local economy = require("services.ai.economy")
 local usage = require("services.ai.usage")
-local active = require("services.ai.active")
+local ai_active_start = require("services.ai.active.start")
+local ai_active_get = require("services.ai.active.get")
+local ai_active_finish = require("services.ai.active.finish")
 local conversation = require("services.ai.conversation")
-local ai_config = require("services.ai.config")
+local ai_config_get = require("services.ai.config.get")
 local user_pay = require("services.user.pay")
 local user_get_key = require("services.user.get_key")
 local mail_insert = require("services.mail.insert")
@@ -341,7 +343,7 @@ local finalize = function (user_id, conversation_id, model_id, req, body_text, a
         })
     end
 
-    active.finish(user_id)
+    ai_active_finish(user_id)
 end
 
 local poll_and_finalize = function (user_id, conversation_id, model_id, req, provider_parser, context_bytes, after_message_id)
@@ -406,7 +408,7 @@ local run = function (user_id, conversation_id, model_id, after_message_id, ip)
         return nil, "ai.model_invalid"
     end
 
-    local provider = ai_config.get(model_info.provider)
+    local provider = ai_config_get(model_info.provider)
 
     if not provider then
         logs:write("warning", string.format(
@@ -415,7 +417,7 @@ local run = function (user_id, conversation_id, model_id, after_message_id, ip)
         return nil, "ai.provider_missing"
     end
 
-    if active.get(user_id) then
+    if ai_active_get(user_id) then
         logs:write("warning", string.format(
             "[services/ai/generate.lua] У игрока уже выполняется ИИ-запрос. user_id: %d", user_id))
         return nil, "ai.busy"
@@ -446,14 +448,14 @@ local run = function (user_id, conversation_id, model_id, after_message_id, ip)
     req.conversation_id = conversation_id
     req.input_bytes = built.bytes
 
-    if not active.start(user_id, req) then
+    if not ai_active_start(user_id, req) then
         return nil, "ai.busy"
     end
 
     local fee, fee_err = charge_request_fee(user_id, model_id, built.bytes, ip)
 
     if not fee then
-        active.finish(user_id)
+        ai_active_finish(user_id)
         return nil, fee_err
     end
 
@@ -466,7 +468,7 @@ local run = function (user_id, conversation_id, model_id, after_message_id, ip)
             logs:write("error", string.format(
                 "[services/ai/generate.lua] Критическая ошибка запроса. user_id: %d, conversation_id: %d, ошибка: %s",
                     user_id, conversation_id, tostring(err)))
-            active.finish(user_id)
+            ai_active_finish(user_id)
         end
     end)
 

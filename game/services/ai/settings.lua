@@ -1,7 +1,7 @@
 -- game/services/ai/settings.lua
 local logs = require("luhtp.logs")
 local conversation = require("services.ai.conversation")
-local active = require("services.ai.active")
+local ai_active_get = require("services.ai.active.get")
 
 local set_userdata = function (user_id, conversation_id, include_userdata)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 or type(conversation_id) ~= "number" or conversation_id % 1 ~= 0 then
@@ -40,7 +40,7 @@ local set_model = function (user_id, conversation_id, model_id)
         return nil, "ai.model_invalid"
     end
 
-    if active.get(user_id) then
+    if ai_active_get(user_id) then
         logs:write("warning", string.format(
             "[services/ai/settings.lua] Нельзя менять модель во время генерации. user_id: %d", user_id))
         return nil, "ai.busy"

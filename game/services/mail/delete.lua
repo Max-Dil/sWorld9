@@ -4,6 +4,7 @@ local sqlite = require("db.sqlite.sqlite")
 local transaction = require("services.transaction")
 local conversations = require("services.mail.conversations")
 local push_messages = require("rest.ws.modules.messages")
+local ai_active_get = require("services.ai.active.get")
 
 local get_kind = function (conversation_id)
     local stmt, err = sqlite:prepare(
@@ -178,8 +179,7 @@ local delete = function (user_id, conversation_id)
     end
 
     if kind == "ai" then
-        local active = require("services.ai.active")
-        local req = active.get(user_id)
+        local req = ai_active_get(user_id)
 
         if req and req.conversation_id == conversation_id then
             req.cancelled = true

@@ -1,7 +1,8 @@
 -- game/services/bots/runner/run_bot.lua
 local logs = require("luhtp.logs")
 local cjson = require("cjson")
-local ai_config = require("services.ai.config")
+local ai_config_first = require("services.ai.config.first")
+local ai_config_get = require("services.ai.config.get")
 local states_provider = require("states.ai.provider")
 local states_prompt = require("states.bots.prompt")
 local bots_store_set_busy = require("services.bots.store.set_busy")
@@ -86,7 +87,7 @@ local run_bot = function (bot)
         end
 
         if provider_name == "" then
-            local first = ai_config.first()
+            local first = ai_config_first()
 
             if first then
                 provider_name = first
@@ -94,7 +95,7 @@ local run_bot = function (bot)
         end
 
         if provider_name ~= "" then
-            provider = ai_config.get(provider_name)
+            provider = ai_config_get(provider_name)
         end
 
         if not provider then

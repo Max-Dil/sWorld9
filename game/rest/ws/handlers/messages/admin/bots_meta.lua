@@ -1,7 +1,7 @@
 -- game/rest/ws/handlers/messages/admin/bots_meta.lua
 local logs = require("luhtp.logs")
 local admin_check = require("services.user.admin.check")
-local ai_config = require("services.ai.config")
+local ai_config_all = require("services.ai.config.all")
 local states_models = require("states.ai.models")
 local states_provider = require("states.ai.provider")
 local bots_config = require("services.bots.config")
@@ -43,7 +43,7 @@ local meta = function (result, data, ws)
     local providers = {}
     local count = 0
 
-    for name in pairs(ai_config.all()) do
+    for name in pairs(ai_config_all()) do
         if type(name) == "string" then
             count = count + 1
             providers[count] = name

@@ -4,7 +4,7 @@ local user_admin_check = require("services.user.admin.check")
 local bots_store_get = require("services.bots.store.get")
 local bots_store_update = require("services.bots.store.update")
 local bots_modules_init = require("services.bots.modules.init")
-local ai_config = require("services.ai.config")
+local ai_config_get = require("services.ai.config.get")
 local bots_name_validate = require("services.bots.name_validate")
 local bots_name_check = require("services.bots.name_check")
 local user_set_key = require("services.user.set_key")
@@ -67,7 +67,7 @@ local update = function(result, data, ws)
     end
 
     if data.model_provider ~= nil then
-        if type(data.model_provider) ~= "string" or data.model_provider == "" or ai_config.get(data.model_provider) == nil then
+        if type(data.model_provider) ~= "string" or data.model_provider == "" or ai_config_get(data.model_provider) == nil then
             logs:write("warning",
                 string.format(
                     "[rest/ws/handlers/messages/admin/bots_update.lua] Некорректный провайдер модели. admin_id: %d, bot_id: %d, provider: %s",

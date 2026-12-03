@@ -1,6 +1,6 @@
 -- game/services/ai/cancel.lua
 local logs = require("luhtp.logs")
-local active = require("services.ai.active")
+local ai_active_get = require("services.ai.active.get")
 
 local cancel = function (user_id, conversation_id)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 or type(conversation_id) ~= "number" or conversation_id % 1 ~= 0 then
@@ -10,7 +10,7 @@ local cancel = function (user_id, conversation_id)
         return nil, "ai.cancel_failed"
     end
 
-    local req = active.get(user_id)
+    local req = ai_active_get(user_id)
 
     if not req or req.conversation_id ~= conversation_id then
         logs:write("warning", string.format(

@@ -793,6 +793,9 @@ I18N_LOCALES.ru = {
     "ai.limit_failed": "Не удалось записать сообщение о лимите",
     "ai.edit_failed": "Не удалось отредактировать сообщение",
     "ai.settings_invalid": "Некорректные настройки ИИ-чата",
+    "ai.provider_name_invalid": "Имя провайдера должно быть непустой строкой",
+    "ai.provider_not_found": "Провайдер ИИ не найден",
+    "ai.providers_empty": "Список провайдеров ИИ пуст",
 
     "liders.title": "Лидеры",
     "liders.subtitle": "Ценность страны обновляется раз в день",

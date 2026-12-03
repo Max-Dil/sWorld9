@@ -793,6 +793,9 @@ I18N_LOCALES.en = {
     "ai.limit_failed": "Failed to store the limit message",
     "ai.edit_failed": "Failed to edit the message",
     "ai.settings_invalid": "Invalid AI chat settings",
+    "ai.provider_name_invalid": "Provider name must be a non-empty string",
+    "ai.provider_not_found": "AI provider not found",
+    "ai.providers_empty": "AI providers list is empty",
 
     "liders.title": "Leaders",
     "liders.subtitle": "Country value updates once a day",
