@@ -6,7 +6,9 @@ local ai_prompt = require("services.ai.prompt")
 local ai_userdata = require("services.ai.userdata")
 local ai_economy_cost_input = require("services.ai.economy.cost_input")
 local ai_economy_cost_output = require("services.ai.economy.cost_output")
-local ai_usage = require("services.ai.usage")
+local ai_usage_add = require("services.ai.usage.add")
+local ai_usage_get = require("services.ai.usage.get")
+local ai_usage_limit_for = require("services.ai.usage.limit_for")
 local ai_active_finish = require("services.ai.active.finish")
 local ai_conversation_get_row = require("services.ai.conversation.get_row")
 local ai_conversation_add_spent = require("services.ai.conversation.add_spent")
@@ -167,7 +169,7 @@ local finalize = function (user_id, conversation_id, model_id, req, body_text, a
         end
     end
 
-    local add_ok, add_err = ai_usage.add(user_id, 0, byte_fee, 0)
+    local add_ok, add_err = ai_usage_add(user_id, 0, byte_fee, 0)
     if add_ok == false or add_err then
         logs:write("error",
             string.format("[services/ai/generate/finalize.lua] Не удалось обновить статистику трат игрока. User_ID: %d, Ошибка: %s",
@@ -217,11 +219,18 @@ local finalize = function (user_id, conversation_id, model_id, req, body_text, a
                     user_id, tostring(snap_err)))
         end
 
-        local usage_row, usage_err = ai_usage.get(user_id)
+        local usage_row, usage_err = ai_usage_get(user_id)
         if usage_row then
             local is_premium = user_get_key(user_id, "is_premium") == 1
-            push_usage_bytes = usage_row.bytes
-            push_usage_limit = ai_usage.limit_for(is_premium)
+            local limit, limit_err = ai_usage_limit_for(is_premium)
+            if not limit then
+                logs:write("warning",
+                    string.format("[services/ai/generate/finalize.lua] Не удалось получить лимит использования для пуша. User_ID: %d, Ошибка: %s",
+                        user_id, tostring(limit_err)))
+            else
+                push_usage_bytes = usage_row.bytes
+                push_usage_limit = limit
+            end
         else
             logs:write("warning",
                 string.format("[services/ai/generate/finalize.lua] Не удалось получить статистику использования для пуша. User_ID: %d, Ошибка: %s",

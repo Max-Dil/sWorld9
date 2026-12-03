@@ -5,7 +5,8 @@ local conversations = require("services.mail.conversations")
 local user_get_key = require("services.user.get_key")
 local ai_prompt = require("services.ai.prompt")
 local ai_userdata = require("services.ai.userdata")
-local ai_usage = require("services.ai.usage")
+local ai_usage_get = require("services.ai.usage.get")
+local ai_usage_limit_for = require("services.ai.usage.limit_for")
 local states_ai_limit = require("states.ai.limit")
 
 local get_conversation_meta = function (conversation_id)
@@ -147,12 +148,23 @@ local history = function (user_id, conversation_id, page, limit)
                 end
             end
 
-            local usage_row = ai_usage.get(user_id)
+            local usage_row, usage_err = ai_usage_get(user_id)
 
             if usage_row then
                 local is_premium = user_get_key(user_id, "is_premium") == 1
-                ai_meta.usage_bytes = usage_row.bytes
-                ai_meta.usage_limit = ai_usage.limit_for(is_premium)
+                local usage_limit, usage_limit_err = ai_usage_limit_for(is_premium)
+                if not usage_limit then
+                    logs:write("warning",
+                        string.format("[services/mail/history.lua] Не удалось получить лимит использования. User_ID: %d, Ошибка: %s",
+                            user_id, tostring(usage_limit_err)))
+                else
+                    ai_meta.usage_bytes = usage_row.bytes
+                    ai_meta.usage_limit = usage_limit
+                end
+            else
+                logs:write("warning",
+                    string.format("[services/mail/history.lua] Не удалось получить статистику использования. User_ID: %d, Ошибка: %s",
+                        user_id, tostring(usage_err)))
             end
         end
     end

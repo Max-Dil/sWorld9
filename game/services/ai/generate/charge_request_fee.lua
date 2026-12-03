@@ -1,7 +1,9 @@
 -- game/services/ai/generate/charge_request_fee.lua
 local logs = require("luhtp.logs")
 local ai_economy_cost_request = require("services.ai.economy.cost_request")
-local ai_usage = require("services.ai.usage")
+local ai_usage_add = require("services.ai.usage.add")
+local ai_usage_is_valid_ip = require("services.ai.usage.is_valid_ip")
+local ai_usage_add_ip = require("services.ai.usage.add_ip")
 local user_pay = require("services.user.pay")
 local user_get_key = require("services.user.get_key")
 local ws_messages = require("rest.ws.modules.messages")
@@ -63,15 +65,15 @@ local charge_request_fee = function (user_id, model_id, input_bytes, ip)
         ws_messages.send(user_id, ws_constants.user_get_data)
     end
 
-    local add_ok, add_err = ai_usage.add(user_id, input_bytes, fee, 1)
+    local add_ok, add_err = ai_usage_add(user_id, input_bytes, fee, 1)
     if add_ok == false or add_err then
         logs:write("error",
             string.format("[services/ai/generate/charge_request_fee.lua] Не удалось обновить статистику использования игрока. User_ID: %d, Ошибка: %s",
                 user_id, tostring(add_err)))
     end
 
-    if ip and ai_usage.is_valid_ip(ip) then
-        local ip_ok, ip_err = ai_usage.add_ip(ip, input_bytes)
+    if ip and ai_usage_is_valid_ip(ip) then
+        local ip_ok, ip_err = ai_usage_add_ip(ip, input_bytes)
         if ip_ok == false or ip_err then
             logs:write("error",
                 string.format("[services/ai/generate/charge_request_fee.lua] Не удалось обновить статистику использования по IP. User_ID: %d, IP: %s, Ошибка: %s",

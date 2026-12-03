@@ -1,6 +1,9 @@
 -- game/services/ai/generate/check_daily_limit.lua
 local logs = require("luhtp.logs")
-local ai_usage = require("services.ai.usage")
+local ai_usage_get = require("services.ai.usage.get")
+local ai_usage_limit_for = require("services.ai.usage.limit_for")
+local ai_usage_is_valid_ip = require("services.ai.usage.is_valid_ip")
+local ai_usage_get_ip = require("services.ai.usage.get_ip")
 local user_get_key = require("services.user.get_key")
 local states_ai_limit = require("states.ai.limit")
 local ai_generate_insert_limit_message = require("services.ai.generate.insert_limit_message")
@@ -31,7 +34,7 @@ local check_daily_limit = function (user_id, conversation_id, model_id, ip)
         return nil, "ai.ip_invalid"
     end
 
-    local usage_row, usage_err = ai_usage.get(user_id)
+    local usage_row, usage_err = ai_usage_get(user_id)
     if not usage_row then
         logs:write("error",
             string.format("[services/ai/generate/check_daily_limit.lua] Не удалось получить статистику использования игрока. User_ID: %d, Ошибка: %s",
@@ -40,7 +43,13 @@ local check_daily_limit = function (user_id, conversation_id, model_id, ip)
     end
 
     local is_premium = user_get_key(user_id, "is_premium") == 1
-    local limit = ai_usage.limit_for(is_premium)
+    local limit, limit_err = ai_usage_limit_for(is_premium)
+    if not limit then
+        logs:write("error",
+            string.format("[services/ai/generate/check_daily_limit.lua] Не удалось получить лимит использования. User_ID: %d, Ошибка: %s",
+                user_id, tostring(limit_err)))
+        return nil, limit_err or "ai.limit_failed"
+    end
 
     if usage_row.bytes >= limit then
         local limit_result, limit_err = ai_generate_insert_limit_message(user_id, conversation_id, model_id, "user")
@@ -50,8 +59,8 @@ local check_daily_limit = function (user_id, conversation_id, model_id, ip)
         return limit_result
     end
 
-    if ip and ip ~= "unknown" and ai_usage.is_valid_ip(ip) then
-        local ip_bytes, ip_err = ai_usage.get_ip(ip)
+    if ip and ip ~= "unknown" and ai_usage_is_valid_ip(ip) then
+        local ip_bytes, ip_err = ai_usage_get_ip(ip)
         if not ip_bytes then
             logs:write("error",
                 string.format("[services/ai/generate/check_daily_limit.lua] Не удалось получить статистику использования по IP. User_ID: %d, IP: %s, Ошибка: %s",
