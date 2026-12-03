@@ -1,7 +1,9 @@
 -- game/services/ai/send.lua
 local logs = require("luhtp.logs")
 local transaction = require("services.transaction")
-local generate = require("services.ai.generate")
+local ai_generate_check_daily_limit = require("services.ai.generate.check_daily_limit")
+local ai_generate_run = require("services.ai.generate.run")
+local ai_generate_constants = require("services.ai.generate.constants")
 local ai_conversation_get_row = require("services.ai.conversation.get_row")
 local ai_conversation_check_model = require("services.ai.conversation.check_model")
 local userdata_mod = require("services.ai.userdata")
@@ -51,14 +53,17 @@ local send = function (user_id, conversation_id, body, ip)
         return nil, model_err
     end
 
-    local blocked, blocked_data = generate.check_daily_limit(user_id, conversation_id, ai_row.model_id, ip)
+    local blocked, blocked_data = ai_generate_check_daily_limit(user_id, conversation_id, ai_row.model_id, ip)
 
     if blocked == nil then
+        logs:write("error", string.format(
+            "[services/ai/send.lua] Ошибка проверки дневного лимита. user_id: %d, conversation_id: %d, ошибка: %s",
+                user_id, conversation_id, tostring(blocked_data)))
         return nil, blocked_data
     end
 
     if blocked then
-        if type(blocked_data) ~= "table" then
+        if type(blocked) ~= "table" then
             return nil, "ai.limit_failed"
         end
 
@@ -91,7 +96,7 @@ local send = function (user_id, conversation_id, body, ip)
 
     local tx_callback = function ()
         local msg_id, ins_err = mail_insert.insert_message(
-            conversation_id, user_id, username, "ai", nil, body, snapshot, generate.AI_EXPIRES_AT)
+            conversation_id, user_id, username, "ai", nil, body, snapshot, ai_generate_constants.ai_expires_at)
 
         if not msg_id then
             tx_error = "ai.send_failed"
@@ -114,7 +119,7 @@ local send = function (user_id, conversation_id, body, ip)
         return nil, tx_error or "ai.send_failed"
     end
 
-    local started, gen_err = generate.run(user_id, conversation_id, ai_row.model_id, nil, ip)
+    local started, gen_err = ai_generate_run(user_id, conversation_id, ai_row.model_id, nil, ip)
 
     if not started then
         logs:write("error", string.format(

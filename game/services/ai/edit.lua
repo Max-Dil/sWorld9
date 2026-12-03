@@ -1,7 +1,7 @@
 -- game/services/ai/edit.lua
 local logs = require("luhtp.logs")
 local transaction = require("services.transaction")
-local generate = require("services.ai.generate")
+local ai_generate_run = require("services.ai.generate.run")
 local ai_conversation_get_row = require("services.ai.conversation.get_row")
 local ai_conversation_check_model = require("services.ai.conversation.check_model")
 local ai_active_get = require("services.ai.active.get")
@@ -158,7 +158,7 @@ local edit = function (user_id, conversation_id, message_id, body, ip)
         }
     })
 
-    local started, gen_err = generate.run(user_id, conversation_id, ai_row.model_id, message_id, ip)
+    local started, gen_err = ai_generate_run(user_id, conversation_id, ai_row.model_id, message_id, ip)
 
     if not started then
         logs:write("error", string.format(

@@ -801,6 +801,10 @@ I18N_LOCALES.en = {
     "ai.bytes_invalid": "Data size must be a non-negative number",
     "ai.price_not_found": "Price configuration for model not found",
     "ai.price_invalid": "Invalid price for model",
+    "ai.limit_type_invalid": "Invalid limit type",
+    "ai.ip_invalid": "Invalid IP address",
+    "ai.status_invalid": "Invalid generation status",
+    "ai.message_id_invalid": "Invalid message identifier",
 
     "liders.title": "Leaders",
     "liders.subtitle": "Country value updates once a day",
