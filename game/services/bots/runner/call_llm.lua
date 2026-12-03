@@ -1,6 +1,8 @@
 -- game/services/bots/runner/call_llm.lua
 local logs = require("luhtp.logs")
-local llm = require("services.ai.llm")
+local ai_llm_start = require("services.ai.llm.start")
+local ai_llm_execute = require("services.ai.llm.execute")
+local ai_llm_parse = require("services.ai.llm.parse")
 
 local call_llm = function (provider, slug, system, messages, thinking)
     if type(provider) ~= "table" then
@@ -41,7 +43,7 @@ local call_llm = function (provider, slug, system, messages, thinking)
         end
     end
 
-    local ok_start, req, start_err = pcall(llm.start, provider, slug, system, messages, thinking)
+    local ok_start, req, start_err = pcall(ai_llm_start, provider, slug, system, messages, thinking)
 
     if not ok_start then
         logs:write("error",
@@ -57,7 +59,7 @@ local call_llm = function (provider, slug, system, messages, thinking)
         return nil, start_err or "ai.request_failed"
     end
 
-    local ok_exec, res, http_err = pcall(llm.execute, req)
+    local ok_exec, res, http_err = pcall(ai_llm_execute, req)
 
     if not ok_exec then
         logs:write("error",
@@ -80,7 +82,7 @@ local call_llm = function (provider, slug, system, messages, thinking)
         return nil, "ai.provider_error"
     end
 
-    local ok_parse, text, parse_err = pcall(llm.parse, provider.parser, res.status, res.body)
+    local ok_parse, text, parse_err = pcall(ai_llm_parse, provider.parser, res.status, res.body)
 
     if not ok_parse then
         logs:write("error",

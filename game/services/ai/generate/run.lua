@@ -1,7 +1,7 @@
 -- game/services/ai/generate/run.lua
 local logs = require("luhtp.logs")
 local luhtp = require("luhtp.init")
-local ai_llm = require("services.ai.llm")
+local ai_llm_start = require("services.ai.llm.start")
 local ai_prompt = require("services.ai.prompt")
 local ai_userdata = require("services.ai.userdata")
 local ai_active_start = require("services.ai.active.start")
@@ -88,7 +88,7 @@ local run = function (user_id, conversation_id, _, after_message_id, ip)
         return nil, build_err or "ai.prompt_failed"
     end
 
-    local req, start_err = ai_llm.start(provider, model_info.model, built.system, built.messages)
+    local req, start_err = ai_llm_start(provider, model_info.model, built.system, built.messages)
     if not req then
         logs:write("error",
             string.format("[services/ai/generate/run.lua] Не удалось создать запрос к LLM. User_ID: %d, Conversation_ID: %d, Ошибка: %s",

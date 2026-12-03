@@ -1,6 +1,7 @@
 -- game/services/ai/generate/poll_and_finalize.lua
 local logs = require("luhtp.logs")
-local ai_llm = require("services.ai.llm")
+local ai_llm_execute = require("services.ai.llm.execute")
+local ai_llm_parse = require("services.ai.llm.parse")
 local ai_active_finish = require("services.ai.active.finish")
 local ai_generate_finalize = require("services.ai.generate.finalize")
 
@@ -33,7 +34,7 @@ local poll_and_finalize = function (user_id, conversation_id, model_id, req, pro
         return nil, "ai.request_failed"
     end
 
-    local res, http_err = ai_llm.execute(req)
+    local res, http_err = ai_llm_execute(req)
 
     local body_text = ""
     local acc_len = 0
@@ -50,7 +51,7 @@ local poll_and_finalize = function (user_id, conversation_id, model_id, req, pro
         if req.cancelled then
             status = "cancelled"
         else
-            local text, perr = ai_llm.parse(provider_parser, res.status, res.body)
+            local text, perr = ai_llm_parse(provider_parser, res.status, res.body)
 
             if perr then
                 status = "error"
