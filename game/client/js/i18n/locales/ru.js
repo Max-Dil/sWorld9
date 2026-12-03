@@ -796,6 +796,11 @@ I18N_LOCALES.ru = {
     "ai.provider_name_invalid": "Имя провайдера должно быть непустой строкой",
     "ai.provider_not_found": "Провайдер ИИ не найден",
     "ai.providers_empty": "Список провайдеров ИИ пуст",
+    "ai.model_id_invalid": "Некорректный идентификатор модели",
+    "ai.limit_money_invalid": "Лимит денег должен быть числом",
+    "ai.bytes_invalid": "Размер данных должен быть неотрицательным числом",
+    "ai.price_not_found": "Конфигурация цен для модели не найдена",
+    "ai.price_invalid": "Некорректная цена для модели",
 
     "liders.title": "Лидеры",
     "liders.subtitle": "Ценность страны обновляется раз в день",

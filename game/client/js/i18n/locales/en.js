@@ -796,6 +796,11 @@ I18N_LOCALES.en = {
     "ai.provider_name_invalid": "Provider name must be a non-empty string",
     "ai.provider_not_found": "AI provider not found",
     "ai.providers_empty": "AI providers list is empty",
+    "ai.model_id_invalid": "Invalid model identifier",
+    "ai.limit_money_invalid": "Limit money must be a number",
+    "ai.bytes_invalid": "Data size must be a non-negative number",
+    "ai.price_not_found": "Price configuration for model not found",
+    "ai.price_invalid": "Invalid price for model",
 
     "liders.title": "Leaders",
     "liders.subtitle": "Country value updates once a day",

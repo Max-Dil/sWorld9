@@ -6,7 +6,9 @@ local transaction = require("services.transaction")
 local llm = require("services.ai.llm")
 local prompt = require("services.ai.prompt")
 local userdata_mod = require("services.ai.userdata")
-local economy = require("services.ai.economy")
+local ai_economy_cost_request = require("services.ai.economy.cost_request")
+local ai_economy_cost_input = require("services.ai.economy.cost_input")
+local ai_economy_cost_output = require("services.ai.economy.cost_output")
 local usage = require("services.ai.usage")
 local ai_active_start = require("services.ai.active.start")
 local ai_active_get = require("services.ai.active.get")
@@ -142,9 +144,16 @@ local charge_request_fee = function (user_id, model_id, input_bytes, ip)
         limit_money = 1
     end
 
-    local fee = economy.cost_request(model_id, limit_money)
+    local fee, fee_err = ai_economy_cost_request(model_id, limit_money)
 
-    if not fee or fee <= 0 then
+    if not fee then
+        logs:write("warning", string.format(
+            "[services/ai/generate.lua] Не удалось рассчитать плату за запрос. user_id: %d, model_id: %s, ошибка: %s",
+                user_id, tostring(model_id), tostring(fee_err)))
+        return nil, fee_err or "ai.cost_failed"
+    end
+
+    if fee <= 0 then
         fee = 0
     end
 
@@ -191,11 +200,23 @@ local finalize = function (user_id, conversation_id, model_id, req, body_text, a
             limit_money = 1
         end
 
-        local input_fee = economy.cost_input(model_id, limit_money, req.input_bytes) or 0
-        local output_fee = 0
+        local input_fee, input_err = ai_economy_cost_input(model_id, limit_money, req.input_bytes)
+        if not input_fee then
+            logs:write("warning", string.format(
+                "[services/ai/generate.lua] Не удалось рассчитать плату за входные байты. user_id: %d, модель: %d, ошибка: %s",
+                    user_id, model_id, tostring(input_err)))
+            input_fee = 0
+        end
+        local output_fee, output_err = 0, nil
 
         if status == "done" then
-            output_fee = economy.cost_output(model_id, limit_money, acc_len) or 0
+            output_fee, output_err = ai_economy_cost_output(model_id, limit_money, acc_len)
+            if not output_fee then
+                logs:write("warning", string.format(
+                    "[services/ai/generate.lua] Не удалось рассчитать плату за выходные байты. user_id: %d, модель: %d, ошибка: %s",
+                        user_id, model_id, tostring(output_err)))
+                output_fee = 0
+            end
         end
 
         local ok_data, data_json
