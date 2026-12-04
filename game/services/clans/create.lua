@@ -4,7 +4,7 @@ local sqlite = require("db.sqlite.sqlite")
 local transaction = require("services.transaction")
 local user_pay = require("services.user.pay")
 local hex_color = require("libs.hex_color")
-local progress = require("services.clans.progress")
+local clans_progress_init_quests = require("services.clans.progress.init_quests")
 
 local valid_name = function (name)
     if type(name) ~= "string" then
@@ -181,7 +181,7 @@ local create = function (user_id, name)
             error(tx_error)
         end
 
-        local ok_quests, quests_err = progress.init_quests(clan_id)
+        local ok_quests, quests_err = clans_progress_init_quests(clan_id)
 
         if not ok_quests then
             tx_error = quests_err or "clans.create_failed"

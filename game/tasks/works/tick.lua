@@ -3,7 +3,7 @@ local logs = require("luhtp.logs")
 local make_task = require("tasks.lib.loop")
 local factory = require("services.grid.build.factory")
 local recovery = require("services.grid.cell.recovery")
-local delay = require("services.grid.delay")
+local delay_hours = require("services.grid.delay.hours")
 local energy_add = require("services.user.energy_add")
 local decay = require("services.grid.decay")
 local neutral_remove = require("services.grid.neutral_remove")
@@ -229,7 +229,7 @@ end
 local task = make_task({
     scope = "tasks/works/tick.lua",
     interval_key = "MOVE_DELAY_HOURS",
-    default_interval = delay.hours(),
+    default_interval = delay_hours(),
     interval_scale = seconds_per_hour,
     state_key = "TICK_STATE_PATH",
     default_state_path = "data/tick.txt",

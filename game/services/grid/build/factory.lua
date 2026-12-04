@@ -5,10 +5,10 @@ local grid_set_key = require("services.grid.set_key")
 local user_set_key = require("services.user.set_key")
 local transaction = require("services.transaction")
 local build_factory = require("states.build.factory")
-local cell_fields = require("services.grid.cell.fields")
-local user_fields = require("services.user.fields")
+local cell_fields = require("services.grid.cell.fields.constants")
+local user_fields = require("services.user.fields.constants")
 local clans_bonus = require("services.clans.bonus")
-local progress = require("services.clans.progress")
+local clans_progress_add = require("services.clans.progress.add")
 
 local row_aliases = {}
 
@@ -140,7 +140,7 @@ local mine_resource = function (row, x, y, user_id, build_level, resource_id, am
             end
         end
 
-        progress.add(user_id, "mine", mined)
+        clans_progress_add(user_id, "mine", mined)
     end
 
     local ok, tx_err = transaction("services/grid/build/factory.lua", tx_callback)

@@ -1,6 +1,6 @@
 -- game/services/bots/config.lua
 local config = require("libs.config")
-local delay = require("services.grid.delay")
+local delay_seconds = require("services.grid.delay.seconds")
 
 local get_number = function (key, default, min, max)
     local value = config.get_number(key)
@@ -41,7 +41,7 @@ local max_clans = function ()
 end
 
 local interval_seconds = function ()
-    return delay.seconds()
+    return delay_seconds()
 end
 
 local budget_seconds = function ()

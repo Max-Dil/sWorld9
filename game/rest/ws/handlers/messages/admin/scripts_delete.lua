@@ -1,7 +1,8 @@
 -- game/rest/ws/handlers/messages/admin/scripts_delete.lua
 local logs = require("luhtp.logs")
 local admin_check = require("services.user.admin.check")
-local admin_scripts = require("services.user.admin.scripts")
+local admin_scripts_is_id = require("services.user.admin.scripts.is_id")
+local admin_scripts_remove = require("services.user.admin.scripts.remove")
 
 local scripts_delete = function (result, data, ws)
     local ok, err = admin_check(ws)
@@ -17,7 +18,7 @@ local scripts_delete = function (result, data, ws)
 
     local id = data.id
 
-    if not admin_scripts.is_id(id) then
+    if not admin_scripts_is_id(id) then
         logs:write("warning", string.format(
             "[rest/ws/handlers/messages/admin/scripts_delete.lua] Некорректный id скрипта. admin_id: %d, id: %s",
                 admin_id, tostring(id)))
@@ -25,7 +26,7 @@ local scripts_delete = function (result, data, ws)
         return
     end
 
-    local removed, remove_err = admin_scripts.remove(id)
+    local removed, remove_err = admin_scripts_remove(id)
     if not removed then
         logs:write("warning", string.format(
             "[rest/ws/handlers/messages/admin/scripts_delete.lua] Не удалось удалить скрипт. admin_id: %d, id: %s, ошибка: %s",

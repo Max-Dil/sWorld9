@@ -1,11 +1,14 @@
--- services/quests/info.lua
+-- game/services/quests/info.lua
 local logs = require("luhtp.logs")
 local sqlite = require("db.sqlite.sqlite")
 local transaction = require("services.transaction")
 local defs = require("states.quests.defs")
-local grant = require("services.quests.grant")
-local daily = require("services.quests.daily")
-local state = require("services.quests.state")
+local grant_fill = require("services.quests.grant.fill")
+local grant_new_context = require("services.quests.grant.new_context")
+local daily_day_now = require("services.quests.daily.day_now")
+local daily_run_user = require("services.quests.daily.run_user")
+local quest_state_get = require("services.quests.state.get")
+local quest_state_create = require("services.quests.state.create")
 
 local quest_row = function (row, is_daily)
     local quest_key = row.quest_key
@@ -67,7 +70,7 @@ local info = function (user_id)
     local tx_error
 
     local tx_callback = function ()
-        local current, get_err = state.get(user_id)
+        local current, get_err = quest_state_get(user_id)
 
         if not current then
             if get_err ~= "quests.state_not_found" then
@@ -75,7 +78,7 @@ local info = function (user_id)
                 error(tx_error)
             end
 
-            local created, create_err = state.create(user_id, os.time())
+            local created, create_err = quest_state_create(user_id, os.time())
 
             if not created then
                 tx_error = create_err or "quests.state_failed"
@@ -83,19 +86,19 @@ local info = function (user_id)
             end
         end
 
-        local ctx = grant.new_context(user_id)
+        local ctx = grant_new_context(user_id)
 
         if not ctx then
             tx_error = "quests.info_failed"
             error(tx_error)
         end
 
-        grant.fill(user_id, ctx)
+        grant_fill(user_id, ctx)
 
-        local day = daily.day_now()
+        local day = daily_day_now()
 
         if not current or current ~= day then
-            local granted, daily_err = daily.run_user(user_id, day)
+            local granted, daily_err = daily_run_user(user_id, day)
 
             if not granted then
                 tx_error = daily_err or "quests.daily_failed"
@@ -119,9 +122,7 @@ local info = function (user_id)
 
         local now = os.time()
         local midnight = os.time({
----@diagnostic disable-next-line: assign-type-mismatch
             year = tonumber(os.date("%Y", now)),
----@diagnostic disable-next-line: assign-type-mismatch
             month = tonumber(os.date("%m", now)),
             day = tonumber(os.date("%d", now)) + 1,
             hour = 0,

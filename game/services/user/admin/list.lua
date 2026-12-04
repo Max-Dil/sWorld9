@@ -1,6 +1,7 @@
 -- game/services/user/admin/list.lua
 local logs = require("luhtp.logs")
-local online = require("services.user.admin.online")
+local online_get_sessions = require("services.user.admin.online.get_sessions")
+local online_count = require("services.user.admin.online.count")
 
 local compare_users = function (a, b)
     if a.user_id ~= b.user_id then
@@ -40,7 +41,7 @@ local list = function (page, limit, query)
         filter_lower = query:lower()
     end
 
-    local sessions = online.get_sessions()
+    local sessions = online_get_sessions()
     local now = os.time()
 
     local matched, l_matched = {}, 0
@@ -90,7 +91,7 @@ local list = function (page, limit, query)
     end
 
     return {
-        count = online.count(),
+        count = online_count(),
         total = total,
         pages = pages,
         page = page,

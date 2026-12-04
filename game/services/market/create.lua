@@ -4,7 +4,7 @@ local sqlite = require("db.sqlite.sqlite")
 local resource_type_id = require("states.resource.type_id")
 local user_get_key = require("services.user.get_key")
 local user_set_key = require("services.user.set_key")
-local user_fields = require("services.user.fields")
+local user_fields = require("services.user.fields.constants")
 local transaction = require("services.transaction")
 
 local create = function (user_id, resource, amount, price)

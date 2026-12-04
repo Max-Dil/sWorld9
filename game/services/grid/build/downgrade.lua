@@ -5,7 +5,7 @@ local build_remove = require("services.grid.build.remove")
 local build_type_id = require("states.build.type_id")
 local transaction = require("services.transaction")
 local grid_set_key = require("services.grid.set_key")
-local build_limits = require("services.grid.build.limits")
+local build_limits_diff = require("services.grid.build.limits.diff")
 
 local downgrade = function (x, y)
     if type(x) ~= "number" or x % 1 ~= 0 then
@@ -69,7 +69,7 @@ local downgrade = function (x, y)
             error(tx_error)
         end
 
-        local ok_limits, limits_err = build_limits.diff("services/grid/build/downgrade.lua", user_id, build_type, build_level, new_level)
+        local ok_limits, limits_err = build_limits_diff("services/grid/build/downgrade.lua", user_id, build_type, build_level, new_level)
 
         if not ok_limits then
             tx_error = limits_err

@@ -4,7 +4,7 @@ local logs = require("luhtp.logs")
 local run = function (code, params)
     if type(code) ~= "string" or code == "" then
         logs:write("warning",
-            "[services/user/admin/exec_lua.lua] Код скрипта пустой или не является строкой.")
+            string.format("[services/user/admin/exec_lua.lua] Код скрипта пустой или не является строкой."))
         return nil, "admin.code_invalid"
     end
 

@@ -1,6 +1,6 @@
 -- game/services/grid/unit/loss.lua
 local logs = require("luhtp.logs")
-local unit_fields = require("services.grid.unit.fields")
+local unit_fields = require("services.grid.unit.fields.constants")
 local unit_limit = require("states.unit.limit")
 local user_set_key = require("services.user.set_key")
 

@@ -2,7 +2,7 @@
 local logs = require("luhtp.logs")
 local messages = require("rest.ws.modules.messages")
 local admin_check = require("services.user.admin.check")
-local admin_online = require("services.user.admin.online")
+local online_get_connections = require("services.user.admin.online.get_connections")
 
 local notify = function (result, data, ws)
     local ok, err = admin_check(ws)
@@ -35,7 +35,7 @@ local notify = function (result, data, ws)
         return
     end
 
-    local connections = admin_online.get_connections(user_id)
+    local connections = online_get_connections(user_id)
     if not connections or #connections == 0 then
         logs:write("warning", string.format(
             "[rest/ws/handlers/messages/admin/notify.lua] Игрок не в сети, уведомление не отправлено. admin_id: %d, user_id: %d",

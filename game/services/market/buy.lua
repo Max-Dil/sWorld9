@@ -6,9 +6,9 @@ local resource_id_type = require("states.resource.id_type")
 local user_pay = require("services.user.pay")
 local user_get_key = require("services.user.get_key")
 local user_set_key = require("services.user.set_key")
-local user_fields = require("services.user.fields")
+local user_fields = require("services.user.fields.constants")
 local transaction = require("services.transaction")
-local quest_progress = require("services.quests.progress")
+local quest_progress_add = require("services.quests.progress.add")
 
 local buy = function (buyer_id, lot_id, amount)
     if type(buyer_id) ~= "number" or buyer_id % 1 ~= 0 or buyer_id == 0 then
@@ -168,10 +168,10 @@ local buy = function (buyer_id, lot_id, amount)
 
         local buy_key = "market_buy_" .. resource_name
 
-        quest_progress.add(buyer_id, buy_key, amount)
-        quest_progress.add(buyer_id, "market_buy_any", amount)
-        quest_progress.add(seller_id, "market_sell_" .. resource_name, amount)
-        quest_progress.add(seller_id, "market_sell_any", amount)
+        quest_progress_add(buyer_id, buy_key, amount)
+        quest_progress_add(buyer_id, "market_buy_any", amount)
+        quest_progress_add(seller_id, "market_sell_" .. resource_name, amount)
+        quest_progress_add(seller_id, "market_sell_any", amount)
     end
 
     local ok, tx_err = transaction("services/market/buy.lua", tx_callback)

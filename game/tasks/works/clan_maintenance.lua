@@ -1,10 +1,11 @@
 -- game/tasks/works/clan_maintenance.lua
 local logs = require("luhtp.logs")
 local make_task = require("tasks.lib.loop")
-local maintenance = require("services.clans.maintenance")
+local maintenance_run = require("services.clans.maintenance.run")
+local maintenance_set_next = require("services.clans.maintenance.set_next")
 
 local process = function ()
-    local updated, err = maintenance.run()
+    local updated, err = maintenance_run()
 
     if not updated then
         logs:write("error", string.format(
@@ -19,7 +20,7 @@ local task = make_task({
     default_interval = 604800,
     state_key = "CLAN_MAINTENANCE_STATE_PATH",
     default_state_path = "data/clan_maintenance.txt",
-    on_schedule = maintenance.set_next,
+    on_schedule = maintenance_set_next,
     process = process
 })
 

@@ -39,6 +39,7 @@ local register = function (req, res)
         return res:status(500):json({code = limit_err or "user.create_failed"})
     end
 
+---@diagnostic disable-next-line: redundant-parameter
     local result, err = user_create(body.username, body.password, host)
     if not result then
         local code = tostring(err)

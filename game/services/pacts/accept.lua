@@ -6,8 +6,8 @@ local transaction = require("services.transaction")
 local user_pay = require("services.user.pay")
 local user_get_key = require("services.user.get_key")
 local pact_notify = require("services.mail.pact_notify")
-local insert = require("services.mail.insert")
-local quest_progress = require("services.quests.progress")
+local mail_insert_push_mail_new = require("services.mail.insert.push_mail_new")
+local quest_progress_add = require("services.quests.progress.add")
 
 local accept = function (user_id, request_id)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id == 0 then
@@ -163,7 +163,7 @@ local accept = function (user_id, request_id)
     end
 
     for i = 1, #pushes do
-        insert.push_mail_new(pushes[i].user_id, pushes[i].payload)
+        mail_insert_push_mail_new(pushes[i].user_id, pushes[i].payload)
     end
 
     logs:write("info", string.format(
@@ -181,12 +181,12 @@ local accept = function (user_id, request_id)
     end
 
     if day_key then
-        quest_progress.add(user_id, day_key, 1)
-        quest_progress.add(sender_id, day_key, 1)
+        quest_progress_add(user_id, day_key, 1)
+        quest_progress_add(sender_id, day_key, 1)
     end
 
-    quest_progress.add(user_id, "pact_any", 1)
-    quest_progress.add(sender_id, "pact_any", 1)
+    quest_progress_add(user_id, "pact_any", 1)
+    quest_progress_add(sender_id, "pact_any", 1)
 
     return true
 end

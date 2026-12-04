@@ -1,11 +1,11 @@
 -- game/rest/http/routers/game/endpoints/online.lua
 local logs = require("luhtp.logs")
-local admin_online = require("services.user.admin.online")
+local online_count_users = require("services.user.admin.online.count_users")
 
 local online = function (req, res)
     local host = req.headers["x-real-ip"] or "unknown"
 
-    local count = admin_online.count_users()
+    local count = online_count_users()
 
     logs:write("info",
         string.format("[game/rest/http/routers/game/endpoints/online.lua] Запрос количества активных игроков. online: %d, Host: %s",

@@ -5,7 +5,7 @@ local sqlite = require("db.sqlite.sqlite")
 local transaction = require("services.transaction")
 local user_set_key = require("services.user.set_key")
 local pact_notify = require("services.mail.pact_notify")
-local insert = require("services.mail.insert")
+local mail_insert_push_mail_new = require("services.mail.insert.push_mail_new")
 
 local process = function ()
     local now = os.time()
@@ -174,7 +174,7 @@ local process = function ()
     end
 
     for i = 1, #pushes do
-        insert.push_mail_new(pushes[i].user_id, pushes[i].payload)
+        mail_insert_push_mail_new(pushes[i].user_id, pushes[i].payload)
     end
 
     if expired > 0 or ended > 0 then

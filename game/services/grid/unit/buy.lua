@@ -5,8 +5,8 @@ local unit_price = require("services.grid.unit.price")
 local resource_type_id = require("states.resource.type_id")
 local user_get_key = require("services.user.get_key")
 local user_pay = require("services.user.pay")
-local progress = require("services.clans.progress")
-local quest_progress = require("services.quests.progress")
+local clans_progress_add = require("services.clans.progress.add")
+local quest_progress_add = require("services.quests.progress.add")
 
 local buy = function (user_id, army_type, army_count)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 then
@@ -88,9 +88,9 @@ local buy = function (user_id, army_type, army_count)
         return nil, pay_err
     end
 
-    progress.add(user_id, "unit_military", army_count * unit_space)
+    clans_progress_add(user_id, "unit_military", army_count * unit_space)
 
-    quest_progress.add(user_id, "recruit_units", army_count)
+    quest_progress_add(user_id, "recruit_units", army_count)
 
     logs:write("info",
         string.format("[services/grid/unit/buy.lua] Ресурсы и энергия списаны. user_id: %d, army_type: %d, army_count: %d",

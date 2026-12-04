@@ -2,7 +2,9 @@
 local logs = require("luhtp.logs")
 local cjson = require("cjson")
 local transaction = require("services.transaction")
-local mail_insert = require("services.mail.insert")
+local mail_insert_insert_message = require("services.mail.insert.insert_message")
+local mail_insert_mark_unread = require("services.mail.insert.mark_unread")
+local mail_insert_push_mail_new = require("services.mail.insert.push_mail_new")
 local states_ai_models = require("states.ai.models")
 local ai_generate_constants = require("services.ai.generate.constants")
 
@@ -57,7 +59,7 @@ local insert_limit_message = function (user_id, conversation_id, model_id, limit
     local created_at
 
     local tx_callback = function ()
-        local msg_id, ins_err = mail_insert.insert_message(
+        local msg_id, ins_err = mail_insert_insert_message(
             conversation_id, nil, model_name, "ai", nil, body, data_json, ai_generate_constants.ai_expires_at)
 
         if not msg_id then
@@ -66,7 +68,7 @@ local insert_limit_message = function (user_id, conversation_id, model_id, limit
             error(tx_error)
         end
 
-        if not mail_insert.mark_unread(conversation_id, user_id) then
+        if not mail_insert_mark_unread(conversation_id, user_id) then
             tx_error = "ai.limit_failed"
             error(tx_error)
         end
@@ -84,7 +86,7 @@ local insert_limit_message = function (user_id, conversation_id, model_id, limit
         return nil, tx_error or "ai.limit_failed"
     end
 
-    mail_insert.push_mail_new(user_id, {
+    mail_insert_push_mail_new(user_id, {
         conversation_id = conversation_id,
         kind = "ai",
         peer_name = nil,

@@ -2,7 +2,7 @@
 local logs = require("luhtp.logs")
 local sqlite = require("db.sqlite.sqlite")
 local transaction = require("services.transaction")
-local conversations = require("services.mail.conversations")
+local conversations_is_member = require("services.mail.conversations.is_member")
 local push_messages = require("rest.ws.modules.messages")
 local ai_active_get = require("services.ai.active.get")
 
@@ -71,7 +71,7 @@ local delete = function (user_id, conversation_id)
         return nil, kind_err
     end
 
-    if not conversations.is_member(user_id, conversation_id) then
+    if not conversations_is_member(user_id, conversation_id) then
         logs:write("warning", string.format(
             "[services/mail/delete.lua] Игрок не является участником диалога. user_id: %d, conversation_id: %d",
                 user_id, conversation_id))

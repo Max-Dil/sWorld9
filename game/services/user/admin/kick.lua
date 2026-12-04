@@ -1,6 +1,6 @@
 -- game/services/user/admin/kick.lua
 local logs = require("luhtp.logs")
-local online = require("services.user.admin.online")
+local online_get_connections = require("services.user.admin.online.get_connections")
 
 local kick = function (user_id)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 then
@@ -10,7 +10,7 @@ local kick = function (user_id)
         return nil, "user.id_invalid"
     end
 
-    local connections, conn_err = online.get_connections(user_id)
+    local connections, conn_err = online_get_connections(user_id)
     if not connections then
         return nil, conn_err or "user.id_invalid"
     end

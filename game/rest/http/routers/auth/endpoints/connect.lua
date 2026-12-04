@@ -1,5 +1,5 @@
 -- game/rest/http/routers/auth/endpoints/connect.lua
-local session = require("services.main.session")
+local session_exchange_code = require("services.main.session.exchange_code")
 local logs = require("luhtp.logs")
 
 local connect = function (req, res)
@@ -13,7 +13,7 @@ local connect = function (req, res)
         return res:status(400):json({code = "auth.invalid_code"})
     end
 
-    local token, user, err = session.exchange_code(code)
+    local token, user, err = session_exchange_code(code)
 
     if not token or not user then
         logs:write("warning",

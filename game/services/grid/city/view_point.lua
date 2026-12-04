@@ -26,7 +26,7 @@ local view_point = function ()
 
         if not row then
             logs:write("error",
-                "[services/grid/city/view_point.lua] SQLite вернул ROW, но строка не получена")
+                string.format("[services/grid/city/view_point.lua] SQLite вернул ROW, но строка не получена"))
             return nil, nil, "grid.view_point_failed"
         end
 
@@ -45,7 +45,7 @@ local view_point = function ()
 
     if res == sqlite.DONE then
         logs:write("warning",
-            "[services/grid/city/view_point.lua] В мире нет городов, гостю отправляется центр карты")
+            string.format("[services/grid/city/view_point.lua] В мире нет городов, гостю отправляется центр карты"))
         return WORLD_CENTER, WORLD_CENTER, nil
     end
 

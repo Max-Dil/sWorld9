@@ -1,4 +1,4 @@
--- services/quests/special.lua
+-- game/services/quests/special.lua
 local logs = require("luhtp.logs")
 local sqlite = require("db.sqlite.sqlite")
 

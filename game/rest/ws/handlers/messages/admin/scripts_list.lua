@@ -1,7 +1,7 @@
 -- game/rest/ws/handlers/messages/admin/scripts_list.lua
 local logs = require("luhtp.logs")
 local admin_check = require("services.user.admin.check")
-local admin_scripts = require("services.user.admin.scripts")
+local admin_scripts_list = require("services.user.admin.scripts.list")
 
 local scripts_list = function (result, data, ws)
     local ok, err = admin_check(ws)
@@ -23,7 +23,7 @@ local scripts_list = function (result, data, ws)
         return
     end
 
-    local items = admin_scripts.list(kind)
+    local items = admin_scripts_list(kind)
 
     result.data = items
 end

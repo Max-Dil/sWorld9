@@ -124,7 +124,7 @@ end
 local run = function (code)
     if type(code) ~= "string" or code == "" then
         logs:write("warning",
-            "[services/user/admin/exec_sql.lua] Код запроса пустой или не является строкой.")
+            string.format("[services/user/admin/exec_sql.lua] Код запроса пустой или не является строкой."))
         return nil, "admin.code_invalid"
     end
 

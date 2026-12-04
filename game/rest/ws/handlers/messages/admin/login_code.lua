@@ -2,8 +2,9 @@
 local logs = require("luhtp.logs")
 local messages = require("rest.ws.modules.messages")
 local admin_check = require("services.user.admin.check")
-local admin_online = require("services.user.admin.online")
-local login_codes = require("services.user.admin.login_codes")
+local online_get_connections = require("services.user.admin.online.get_connections")
+local online_set_user = require("services.user.admin.online.set_user")
+local login_codes_consume = require("services.user.admin.login_codes.consume")
 
 local login_code = function (result, data, ws)
     local ok, err = admin_check(ws)
@@ -33,7 +34,7 @@ local login_code = function (result, data, ws)
         return
     end
 
-    local record, consume_err = login_codes.consume(code, ws.user_id)
+    local record, consume_err = login_codes_consume(code, ws.user_id)
     if not record then
         logs:write("warning", string.format(
             "[rest/ws/handlers/messages/admin/login_code.lua] Код входа не принят. admin_id: %d, ошибка: %s",
@@ -44,7 +45,7 @@ local login_code = function (result, data, ws)
 
     local user_id = record.user_id
 
-    local connections = admin_online.get_connections(user_id)
+    local connections = online_get_connections(user_id)
     if not connections or #connections == 0 then
         logs:write("warning", string.format(
             "[rest/ws/handlers/messages/admin/login_code.lua] Игрок не в сети, вход невозможен. admin_id: %d, user_id: %d",
@@ -56,7 +57,7 @@ local login_code = function (result, data, ws)
     local old_user_id = ws.user_id
     local username = connections[1].username or record.username
 
-    local moved, move_err = admin_online.set_user(ws, user_id, username)
+    local moved, move_err = online_set_user(ws, user_id, username)
     if not moved then
         logs:write("error", string.format(
             "[rest/ws/handlers/messages/admin/login_code.lua] Не удалось перевести соединение на игрока. admin_id: %d, user_id: %d, ошибка: %s",

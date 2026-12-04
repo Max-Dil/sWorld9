@@ -10,7 +10,7 @@ local ai_userdata_snapshot = require("services.ai.userdata.snapshot")
 local ai_active_get = require("services.ai.active.get")
 local states_ai_limit = require("states.ai.limit")
 local user_get_key = require("services.user.get_key")
-local mail_insert = require("services.mail.insert")
+local mail_insert_insert_message = require("services.mail.insert.insert_message")
 
 local send = function (user_id, conversation_id, body, ip)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 then
@@ -128,7 +128,7 @@ local send = function (user_id, conversation_id, body, ip)
     local created_at
 
     local tx_callback = function ()
-        local msg_id, ins_err = mail_insert.insert_message(
+        local msg_id, ins_err = mail_insert_insert_message(
             conversation_id, user_id, username, "ai", nil, body, snapshot, ai_generate_constants.ai_expires_at)
 
         if not msg_id then

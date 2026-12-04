@@ -1,9 +1,11 @@
 -- game/services/mail/revolt_notify.lua
 local logs = require("luhtp.logs")
 local cjson = require("cjson")
-local conversations = require("services.mail.conversations")
-local insert = require("services.mail.insert")
-local settings = require("services.mail.settings")
+local conversations_get_or_create_direct = require("services.mail.conversations.get_or_create_direct")
+local mail_insert_insert_message = require("services.mail.insert.insert_message")
+local mail_insert_mark_unread = require("services.mail.insert.mark_unread")
+local mail_insert_push_mail_new = require("services.mail.insert.push_mail_new")
+local mail_settings_expires_at = require("services.mail.settings.expires_at")
 
 local revolt_notify = function (revolter_id, capturer_id, revolter_name, x, y)
     if type(revolter_id) ~= "number" or revolter_id % 1 ~= 0 or type(capturer_id) ~= "number" or capturer_id % 1 ~= 0 then
@@ -24,7 +26,7 @@ local revolt_notify = function (revolter_id, capturer_id, revolter_name, x, y)
         revolter_name = tostring(revolter_id)
     end
 
-    local conversation_id, conv_err = conversations.get_or_create_direct(revolter_id, capturer_id)
+    local conversation_id, conv_err = conversations_get_or_create_direct(revolter_id, capturer_id)
 
     if not conversation_id then
         logs:write("error", string.format(
@@ -46,8 +48,8 @@ local revolt_notify = function (revolter_id, capturer_id, revolter_name, x, y)
         end
     end
 
-    local message_id, ins_err = insert.insert_message(
-        conversation_id, revolter_id, revolter_name, "revolt", nil, nil, data, settings.expires_at())
+    local message_id, ins_err = mail_insert_insert_message(
+        conversation_id, revolter_id, revolter_name, "revolt", nil, nil, data, mail_settings_expires_at())
 
     if not message_id then
         logs:write("error", string.format(
@@ -56,7 +58,7 @@ local revolt_notify = function (revolter_id, capturer_id, revolter_name, x, y)
         return nil, "mail.send_failed"
     end
 
-    local ok_unread, unread_err = insert.mark_unread(conversation_id, capturer_id)
+    local ok_unread, unread_err = mail_insert_mark_unread(conversation_id, capturer_id)
 
     if not ok_unread then
         logs:write("error", string.format(
@@ -65,7 +67,7 @@ local revolt_notify = function (revolter_id, capturer_id, revolter_name, x, y)
         return nil, "mail.send_failed"
     end
 
-    insert.push_mail_new(capturer_id, {
+    mail_insert_push_mail_new(capturer_id, {
         conversation_id = conversation_id,
         kind = "direct",
         peer_name = revolter_name,
@@ -86,4 +88,4 @@ local revolt_notify = function (revolter_id, capturer_id, revolter_name, x, y)
     return conversation_id
 end
 
-return revolt_notify
+return revolt_notify

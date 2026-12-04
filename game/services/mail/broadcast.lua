@@ -11,7 +11,7 @@ end
 local broadcast = function (opts)
     if type(opts) ~= "table" then
         logs:write("warning",
-            "[services/mail/broadcast.lua] Опции рассылки не являются таблицей")
+            string.format("[services/mail/broadcast.lua] Опции рассылки не являются таблицей"))
         return nil, "mail.broadcast_filter_invalid"
     end
 
@@ -19,7 +19,7 @@ local broadcast = function (opts)
 
     if type(subject) ~= "string" or subject == "" then
         logs:write("warning",
-            "[services/mail/broadcast.lua] Некорректная тема рассылки")
+            string.format("[services/mail/broadcast.lua] Некорректная тема рассылки"))
         return nil, "mail.broadcast_subject_invalid"
     end
 
@@ -34,7 +34,7 @@ local broadcast = function (opts)
 
     if type(body) ~= "string" or body == "" then
         logs:write("warning",
-            "[services/mail/broadcast.lua] Некорректное тело рассылки")
+            string.format("[services/mail/broadcast.lua] Некорректное тело рассылки"))
         return nil, "mail.broadcast_body_invalid"
     end
 
@@ -129,8 +129,8 @@ local broadcast = function (opts)
         end
     end
 
-    logs:write("admin", string.format(
-        "[admin/broadcast] Выполнена рассылка. получателей: %d, отправлено: %d, тема: '%s'",
+    logs:write("info", string.format(
+        "[services/mail/broadcast.lua] Выполнена рассылка. получателей: %d, отправлено: %d, тема: '%s'",
             #recipients, sent, subject))
 
     return sent

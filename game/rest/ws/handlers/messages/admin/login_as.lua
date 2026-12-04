@@ -1,8 +1,8 @@
 -- game/rest/ws/handlers/messages/admin/login_as.lua
 local logs = require("luhtp.logs")
 local admin_check = require("services.user.admin.check")
-local admin_online = require("services.user.admin.online")
-local login_codes = require("services.user.admin.login_codes")
+local online_get_connections = require("services.user.admin.online.get_connections")
+local login_codes_issue = require("services.user.admin.login_codes.issue")
 
 local login_as = function (result, data, ws)
     local ok, err = admin_check(ws)
@@ -40,7 +40,7 @@ local login_as = function (result, data, ws)
         return
     end
 
-    local connections = admin_online.get_connections(user_id)
+    local connections = online_get_connections(user_id)
     if not connections or #connections == 0 then
         logs:write("warning", string.format(
             "[rest/ws/handlers/messages/admin/login_as.lua] Игрок не в сети, вход невозможен. admin_id: %d, user_id: %d",
@@ -62,7 +62,7 @@ local login_as = function (result, data, ws)
         return
     end
 
-    local code, code_err = login_codes.issue(ws.user_id, user_id, username, incognito)
+    local code, code_err = login_codes_issue(ws.user_id, user_id, username, incognito)
     if not code then
         logs:write("warning", string.format(
             "[rest/ws/handlers/messages/admin/login_as.lua] Не удалось создать код входа. admin_id: %d, user_id: %d, ошибка: %s",

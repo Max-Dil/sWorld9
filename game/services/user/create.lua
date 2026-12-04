@@ -3,7 +3,7 @@ local sqlite = require("db.sqlite.sqlite")
 local logs = require("luhtp.logs")
 local hex_color = require("libs.hex_color")
 local defaults = require("services.user.defaults")
-local protection = require("services.user.protection")
+local user_protection_constants = require("services.user.protection.constants")
 
 local create = function (user_id)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 then
@@ -58,7 +58,7 @@ local create = function (user_id)
         defaults.count_build_gold, defaults.count_build_bank, defaults.count_build_warehouse,
         defaults.count_build_housing, defaults.count_build_fortress, defaults.count_build_barracks,
         defaults.count_build_tank, defaults.count_build_gunner, defaults.count_build_capital,
-        os.time() + protection.duration,
+        os.time() + user_protection_constants.duration,
         os.time()
     )
 

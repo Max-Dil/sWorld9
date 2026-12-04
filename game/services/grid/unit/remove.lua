@@ -2,10 +2,10 @@
 local sqlite = require("db.sqlite.sqlite")
 local logs = require("luhtp.logs")
 local unit_check = require("services.grid.unit.check")
-local unit_fields = require("services.grid.unit.fields")
+local unit_fields = require("services.grid.unit.fields.constants")
 local transaction = require("services.transaction")
 local unit_limit = require("states.unit.limit")
-local squads_sub = require("services.user.squads").sub
+local squads_sub = require("services.user.squads.sub")
 local user_set_key = require("services.user.set_key")
 
 local remove = function (x, y)

@@ -2,7 +2,7 @@
 local logs = require("luhtp.logs")
 local unit_price= require("states.unit.price")
 local unit_growth = require("states.unit.growth")
-local unit_fields = require("services.grid.unit.fields")
+local unit_fields = require("services.grid.unit.fields.constants")
 local user_get_key = require("services.user.get_key")
 
 local get_price = function (user_id, army_type, army_count)

@@ -3,7 +3,7 @@ local logs = require("luhtp.logs")
 local sqlite = require("db.sqlite.sqlite")
 local cjson = require("cjson")
 local system_send = require("services.mail.system_send")
-local user_all = require("services.user.all")
+local user_all_ids = require("services.user.all.ids")
 
 local get_last_two = function (user_id)
     local stmt, err = sqlite:prepare([[
@@ -43,7 +43,7 @@ local build_delta = function (cur, prev)
 end
 
 local report = function ()
-    local user_ids, ids_err = user_all.ids()
+    local user_ids, ids_err = user_all_ids()
 
     if not user_ids then
         return nil, ids_err

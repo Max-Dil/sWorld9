@@ -24,7 +24,7 @@ local get_random = function ()
 
         if not row then
             logs:write("error",
-                "[services/grid/spawn/get_random.lua] SQLite вернул ROW, но строка не получена")
+                string.format("[services/grid/spawn/get_random.lua] SQLite вернул ROW, но строка не получена"))
             return nil, "grid.spawn_random_failed"
         end
 
@@ -43,7 +43,7 @@ local get_random = function ()
 
     if res == sqlite.DONE then
         logs:write("warning",
-            "[services/grid/spawn/get_random.lua] Нет доступных мест для спавна")
+            string.format("[services/grid/spawn/get_random.lua] Нет доступных мест для спавна"))
         return nil, "grid.spawn_not_found"
     end
 

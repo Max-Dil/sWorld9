@@ -38,8 +38,9 @@ local price = function (user_id, target_user_id)
     end
 
     if user_id == target_user_id then
-        logs:write("warning", string.format(
-            "[services/mail/price.lua] Расчёт цены для самого себя. user_id: %d", user_id))
+        logs:write("warning",
+            string.format("[services/mail/price.lua] Расчёт цены для самого себя. user_id: %d",
+                user_id))
         return nil, "mail.self_send"
     end
 
@@ -56,14 +57,16 @@ local price = function (user_id, target_user_id)
     end
 
     if type(ax) ~= "number" or type(ay) ~= "number" then
-        logs:write("warning", string.format(
-            "[services/mail/price.lua] У отправителя нет столицы. user_id: %d", user_id))
+        logs:write("warning",
+            string.format("[services/mail/price.lua] У отправителя нет столицы. user_id: %d",
+                user_id))
         return nil, "mail.capital_required"
     end
 
     if type(bx) ~= "number" or type(by) ~= "number" then
-        logs:write("warning", string.format(
-            "[services/mail/price.lua] У получателя нет столицы. user_id: %d", target_user_id))
+        logs:write("warning",
+            string.format("[services/mail/price.lua] У получателя нет столицы. user_id: %d",
+                target_user_id))
         return nil, "mail.capital_required"
     end
 

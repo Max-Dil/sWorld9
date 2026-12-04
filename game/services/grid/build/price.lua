@@ -2,7 +2,7 @@
 local logs = require("luhtp.logs")
 local build_price = require("states.build.price")
 local build_growth = require("states.build.growth")
-local build_fields = require("services.grid.build.fields")
+local build_fields = require("services.grid.build.fields.constants")
 local user_get_key = require("services.user.get_key")
 
 local get_price = function (user_id, build_type, build_level)

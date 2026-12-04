@@ -1,6 +1,6 @@
 -- game/services/grid/destroy.lua
 local logs = require("luhtp.logs")
-local delay = require("services.grid.delay")
+local delay_seconds = require("services.grid.delay.seconds")
 local cell_check = require("services.grid.cell.check")
 local build_get = require("services.grid.build.get")
 local build_type_id = require("states.build.type_id")
@@ -10,7 +10,7 @@ local user_get_key = require("services.user.get_key")
 local user_set_key = require("services.user.set_key")
 local user_pay_energy = require("services.user.energy")
 local transaction = require("services.transaction")
-local quest_progress = require("services.quests.progress")
+local quest_progress_add = require("services.quests.progress.add")
 
 local destroy = function (user_id, x, y)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 then
@@ -92,7 +92,7 @@ local destroy = function (user_id, x, y)
 
         local last_remove = user_row[1]
 
-        if type(last_remove) == "number" and last_remove > 0 and os.time() - last_remove < delay.seconds() then
+        if type(last_remove) == "number" and last_remove > 0 and os.time() - last_remove < delay_seconds() then
             tx_error = "grid.cell_remove_cooldown"
             logs:write("warning",
                 string.format("[services/grid/destroy.lua] Кулдаун удаления клетки ещё не прошёл. user_id: %d, последнее удаление: %d, X: %d, Y: %d",
@@ -143,7 +143,7 @@ local destroy = function (user_id, x, y)
         string.format("[services/grid/destroy.lua] Клетка уничтожена. user_id: %d, X: %d, Y: %d",
             user_id, x, y))
 
-    quest_progress.add(user_id, "destroy_cell", 1)
+    quest_progress_add(user_id, "destroy_cell", 1)
 
     return true
 end

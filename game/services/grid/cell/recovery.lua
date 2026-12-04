@@ -2,7 +2,7 @@
 local sqlite = require("db.sqlite.sqlite")
 local logs = require("luhtp.logs")
 local grid_set_key = require("services.grid.set_key")
-local cell_fields = require("services.grid.cell.fields")
+local cell_fields = require("services.grid.cell.fields.constants")
 local resource_recovery = require("states.resource.recovery")
 local resource_type_id = require("states.resource.type_id")
 

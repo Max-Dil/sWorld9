@@ -1,7 +1,7 @@
 -- game/rest/ws/handlers/messages/admin/scripts_get.lua
 local logs = require("luhtp.logs")
 local admin_check = require("services.user.admin.check")
-local admin_scripts = require("services.user.admin.scripts")
+local admin_scripts_get = require("services.user.admin.scripts.get")
 
 local scripts_get = function (result, data, ws)
     local ok, err = admin_check(ws)
@@ -14,7 +14,7 @@ local scripts_get = function (result, data, ws)
     end
 
     local id = data.id
-    local record, get_err = admin_scripts.get(id)
+    local record, get_err = admin_scripts_get(id)
 
     if not record then
         logs:write("warning", string.format(

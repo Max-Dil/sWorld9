@@ -1,13 +1,13 @@
 -- game/services/grid/unit/split.lua
 local logs = require("luhtp.logs")
-local delay = require("services.grid.delay")
+local delay_next_unlock_time = require("services.grid.delay.next_unlock_time")
 local transaction = require("services.transaction")
 local grid_get_key = require("services.grid.get_key")
 local grid_set_key = require("services.grid.set_key")
 local user_pay_energy = require("services.user.energy")
-local squads_check_add = require("services.user.squads").check_add
+local squads_check_add = require("services.user.squads.check_add")
 local member_clan = require("services.clans.member_clan")
-local quest_progress = require("services.quests.progress")
+local quest_progress_add = require("services.quests.progress.add")
 
 local directions = {
     { 1, 0 },
@@ -164,7 +164,7 @@ local split = function (x, y, amount, user_id)
         return nil, "unit.split_no_free_cells"
     end
 
-    local unlock_time = delay.next_unlock_time()
+    local unlock_time = delay_next_unlock_time()
 
     local tx_error
 
@@ -227,7 +227,7 @@ local split = function (x, y, amount, user_id)
         "[services/grid/unit/split.lua] Отряд разделён. user_id: %d, x: %d, y: %d, tx: %d, ty: %d, amount: %d, army_type: %d",
             user_id, x, y, target_x, target_y, amount, army_type))
 
-    quest_progress.add(user_id, "split_unit", 1)
+    quest_progress_add(user_id, "split_unit", 1)
 
     return true, target_x, target_y
 end

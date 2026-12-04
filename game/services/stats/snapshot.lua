@@ -2,10 +2,10 @@
 local logs = require("luhtp.logs")
 local sqlite = require("db.sqlite.sqlite")
 local wealth = require("services.stats.wealth")
-local user_all = require("services.user.all")
+local user_all_stats_rows = require("services.user.all.stats_rows")
 
 local snapshot = function ()
-    local rows, rows_err = user_all.stats_rows()
+    local rows, rows_err = user_all_stats_rows()
 
     if not rows then
         return nil, rows_err

@@ -3,7 +3,7 @@ local sqlite = require("db.sqlite.sqlite")
 local logs = require("luhtp.logs")
 local hex_color = require("libs.hex_color")
 local defaults = require("services.user.defaults")
-local quest_state = require("services.quests.state")
+local quest_state_clear = require("services.quests.state.clear")
 
 local release_captures = function (user_id)
     local stmt, err = sqlite:prepare("SELECT x, y FROM cells WHERE invader_id = ?")
@@ -135,7 +135,7 @@ local reset = function (user_id)
         return nil, "user.not_found"
     end
 
-    local quests_cleared, quests_err = quest_state.clear(user_id)
+    local quests_cleared, quests_err = quest_state_clear(user_id)
 
     if not quests_cleared then
         logs:write("error", string.format(

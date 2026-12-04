@@ -6,7 +6,7 @@ local cell_price = require("services.grid.cell.price")
 local user_get_key = require("services.user.get_key")
 local user_set_key = require("services.user.set_key")
 local transaction = require("services.transaction")
-local progress = require("services.clans.progress")
+local clans_progress_add = require("services.clans.progress.add")
 
 local read_neighbors = function (x, y)
     local stmt, err = sqlite:prepare([[
@@ -185,7 +185,7 @@ local buy = function (user_id, x, y)
         return nil, message
     end
 
-    progress.add(user_id, "buy_cells", 1)
+    clans_progress_add(user_id, "buy_cells", 1)
 
     logs:write("info",
         string.format("[services/grid/cell/buy.lua] Ресурсы за клетку списаны. user_id: %d, X: %d, Y: %d, invader_id: %s",

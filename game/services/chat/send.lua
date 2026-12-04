@@ -5,7 +5,7 @@ local sqlite = require("db.sqlite.sqlite")
 local messages = require("rest.ws.modules.messages")
 local chat_cleanup = require("services.chat.cleanup")
 local profanity = require("libs.profanity")
-local quest_progress = require("services.quests.progress")
+local quest_progress_add = require("services.quests.progress.add")
 local user_get_key = require("services.user.get_key")
 
 local get_cooldown = function ()
@@ -107,7 +107,7 @@ local insert_message = function (user_id, message, msg_type, created_at)
 
     if type(message_id) ~= "number" then
         logs:write("error",
-            "[services/chat/send.lua] Не удалось получить id сообщения")
+            string.format("[services/chat/send.lua] Не удалось получить id сообщения"))
         return nil, "chat.send_failed"
     end
 
@@ -201,7 +201,7 @@ local send = function (user_id, message, msg_type)
         "[services/chat/send.lua] Сообщение отправлено. user_id: %d, message_id: %d, длина: %d",
             user_id, message_id, #message))
 
-    quest_progress.add(user_id, "global_chat", 1)
+    quest_progress_add(user_id, "global_chat", 1)
 
     return message_id
 end

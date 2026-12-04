@@ -3,10 +3,12 @@ local logs = require("luhtp.logs")
 local sqlite = require("db.sqlite.sqlite")
 local transaction = require("services.transaction")
 local user_get_key = require("services.user.get_key")
-local insert = require("services.mail.insert")
-local settings = require("services.mail.settings")
+local mail_insert_insert_message = require("services.mail.insert.insert_message")
+local mail_insert_mark_unread = require("services.mail.insert.mark_unread")
+local mail_insert_push_mail_new = require("services.mail.insert.push_mail_new")
+local mail_settings_expires_at = require("services.mail.settings.expires_at")
 local profanity = require("libs.profanity")
-local quest_progress = require("services.quests.progress")
+local quest_progress_add = require("services.quests.progress.add")
 
 local check_cooldown = function (user_id)
     local stmt, err = sqlite:prepare([[
@@ -153,8 +155,8 @@ local chat_send = function (user_id, message)
 
         created_at = os.time()
 
-        local ins_res, ins_err = insert.insert_message(
-            conversation_id, user_id, sender_name, "clan", nil, body, nil, settings.expires_at())
+        local ins_res, ins_err = mail_insert_insert_message(
+            conversation_id, user_id, sender_name, "clan", nil, body, nil, mail_settings_expires_at())
 
         if not ins_res then
             tx_error = "clans.chat_failed"
@@ -191,7 +193,7 @@ local chat_send = function (user_id, message)
         end
 
         for i = 1, #member_ids do
-            local ok_unread, unread_err = insert.mark_unread(conversation_id, member_ids[i])
+            local ok_unread, unread_err = mail_insert_mark_unread(conversation_id, member_ids[i])
 
             if not ok_unread then
                 tx_error = "clans.chat_failed"
@@ -230,14 +232,14 @@ local chat_send = function (user_id, message)
     end
 
     for i = 1, #pushes do
-        insert.push_mail_new(pushes[i].user_id, pushes[i].payload)
+        mail_insert_push_mail_new(pushes[i].user_id, pushes[i].payload)
     end
 
     logs:write("info", string.format(
         "[services/clans/chat_send.lua] Сообщение в чат клана отправлено. user_id: %d, conversation_id: %d, message_id: %d, длина: %d",
             user_id, conversation_id, message_id, #body))
 
-    quest_progress.add(user_id, "clan_chat", 1)
+    quest_progress_add(user_id, "clan_chat", 1)
 
     return {
         conversation_id = conversation_id,

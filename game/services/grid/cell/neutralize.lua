@@ -5,12 +5,12 @@ local transaction = require("services.transaction")
 local grid_get_key = require("services.grid.get_key")
 local grid_set_key = require("services.grid.set_key")
 local user_set_key = require("services.user.set_key")
-local squads_sub = require("services.user.squads").sub
-local squads_bump_limit = require("services.user.squads").bump_limit
-local build_fields = require("services.grid.build.fields")
-local build_limits = require("services.grid.build.limits")
+local squads_sub = require("services.user.squads.sub")
+local squads_bump_limit = require("services.user.squads.bump_limit")
+local build_fields = require("services.grid.build.fields.constants")
+local build_limits_diff = require("services.grid.build.limits.diff")
 local build_type_id = require("states.build.type_id")
-local unit_fields = require("services.grid.unit.fields")
+local unit_fields = require("services.grid.unit.fields.constants")
 local unit_limit = require("states.unit.limit")
 local city_check = require("services.grid.city.check")
 local city_remove = require("services.grid.city.remove")
@@ -161,7 +161,7 @@ local neutralize = function (x, y)
             end
 
             if type(build_level) == "number" then
-                local ok_limits, limits_err = build_limits.diff("services/grid/cell/neutralize.lua", owner, build_type, build_level, 0)
+                local ok_limits, limits_err = build_limits_diff("services/grid/cell/neutralize.lua", owner, build_type, build_level, 0)
 
                 if not ok_limits then
                     tx_error = limits_err or "user.update_failed"

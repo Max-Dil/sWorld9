@@ -4,10 +4,10 @@ local build_check = require("services.grid.build.check")
 local build_get = require("services.grid.build.get")
 local transaction = require("services.transaction")
 local grid_set_key = require("services.grid.set_key")
-local build_limits = require("services.grid.build.limits")
+local build_limits_diff = require("services.grid.build.limits.diff")
 local build_price = require("services.grid.build.price")
-local progress = require("services.clans.progress")
-local quest_progress = require("services.quests.progress")
+local clans_progress_add = require("services.clans.progress.add")
+local quest_progress_add = require("services.quests.progress.add")
 local quest_defs = require("states.quests.defs")
 local build_type_id = require("states.build.type_id")
 
@@ -95,24 +95,24 @@ local upgrade = function (x, y)
             error(tx_error)
         end
 
-        local ok_limits, limits_err = build_limits.diff("services/grid/build/upgrade.lua", user_id, build_type, build_level, new_level)
+        local ok_limits, limits_err = build_limits_diff("services/grid/build/upgrade.lua", user_id, build_type, build_level, new_level)
 
         if not ok_limits then
             tx_error = limits_err
             error(tx_error)
         end
 
-        progress.add(user_id, "upgrade", 1)
+        clans_progress_add(user_id, "upgrade", 1)
 
-        quest_progress.add(user_id, "upgrade_any", 1)
+        quest_progress_add(user_id, "upgrade_any", 1)
 
         if build_type == build_type_id.capital then
-            quest_progress.add(user_id, "upgrade_capital", 1)
+            quest_progress_add(user_id, "upgrade_capital", 1)
         else
             local quest_key = quest_defs.upgrade_quest_by_type[build_type]
 
             if quest_key then
-                quest_progress.add(user_id, quest_key, 1)
+                quest_progress_add(user_id, quest_key, 1)
             end
         end
     end

@@ -1,8 +1,9 @@
 -- game/services/mail/pact_notify.lua
 local logs = require("luhtp.logs")
-local conversations = require("services.mail.conversations")
-local insert = require("services.mail.insert")
-local settings = require("services.mail.settings")
+local conversations_get_or_create_direct = require("services.mail.conversations.get_or_create_direct")
+local mail_insert_insert_message = require("services.mail.insert.insert_message")
+local mail_insert_mark_unread = require("services.mail.insert.mark_unread")
+local mail_settings_expires_at = require("services.mail.settings.expires_at")
 
 local notify = function (from_id, to_id, from_name, data)
     if type(from_id) ~= "number" or from_id % 1 ~= 0 or type(to_id) ~= "number" or to_id % 1 ~= 0 then
@@ -23,7 +24,7 @@ local notify = function (from_id, to_id, from_name, data)
         from_name = tostring(from_id)
     end
 
-    local conversation_id, conv_err = conversations.get_or_create_direct(from_id, to_id)
+    local conversation_id, conv_err = conversations_get_or_create_direct(from_id, to_id)
 
     if not conversation_id then
         logs:write("error", string.format(
@@ -32,8 +33,8 @@ local notify = function (from_id, to_id, from_name, data)
         return nil, conv_err or "mail.send_failed"
     end
 
-    local message_id, ins_err = insert.insert_message(
-        conversation_id, from_id, from_name, "pact", nil, nil, data, settings.expires_at())
+    local message_id, ins_err = mail_insert_insert_message(
+        conversation_id, from_id, from_name, "pact", nil, nil, data, mail_settings_expires_at())
 
     if not message_id then
         logs:write("error", string.format(
@@ -42,7 +43,7 @@ local notify = function (from_id, to_id, from_name, data)
         return nil, "mail.send_failed"
     end
 
-    local ok_unread, unread_err = insert.mark_unread(conversation_id, to_id)
+    local ok_unread, unread_err = mail_insert_mark_unread(conversation_id, to_id)
 
     if not ok_unread then
         logs:write("error", string.format(

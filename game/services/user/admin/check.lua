@@ -5,7 +5,7 @@ local logs = require("luhtp.logs")
 local check = function (ws)
     if type(ws) ~= "table" or type(ws.user_id) ~= "number" or ws.is_admin ~= true then
         logs:write("warning",
-            "[services/user/admin/check.lua] Попытка обращения к админ API без прав администратора.")
+            string.format("[services/user/admin/check.lua] Попытка обращения к админ API без прав администратора."))
         return nil, "admin.access_denied"
     end
 

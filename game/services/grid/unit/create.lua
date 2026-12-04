@@ -2,13 +2,13 @@
 local logs = require("luhtp.logs")
 local cell_check = require("services.grid.cell.check")
 local unit_get = require("services.grid.unit.get")
-local unit_fields = require("services.grid.unit.fields")
+local unit_fields = require("services.grid.unit.fields.constants")
 local unit_limit = require("states.unit.limit")
 local transaction = require("services.transaction")
 local grid_set_key = require("services.grid.set_key")
 local user_get_key = require("services.user.get_key")
 local user_set_key = require("services.user.set_key")
-local squads_check_add = require("services.user.squads").check_add
+local squads_check_add = require("services.user.squads.check_add")
 
 local create = function (x, y, army_type, army_count, user_id)
     if type(x) ~= "number" or x % 1 ~= 0 then

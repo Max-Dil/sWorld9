@@ -3,7 +3,7 @@ local logs = require("luhtp.logs")
 local cjson = require("cjson")
 local sqlite = require("db.sqlite.sqlite")
 local transaction = require("services.transaction")
-local conversations = require("services.mail.conversations")
+local conversations_is_member = require("services.mail.conversations.is_member")
 local push_messages = require("rest.ws.modules.messages")
 local ai_edit = require("services.ai.edit")
 
@@ -160,7 +160,7 @@ local edit = function (user_id, message_id, body, ip)
         return nil, "mail.message_invalid"
     end
 
-    if not conversations.is_member(user_id, message.conversation_id) then
+    if not conversations_is_member(user_id, message.conversation_id) then
         logs:write("warning", string.format(
             "[services/mail/edit.lua] Игрок не является участником диалога. user_id: %d, conversation_id: %d",
                 user_id, message.conversation_id))

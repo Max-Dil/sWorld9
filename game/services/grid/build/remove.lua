@@ -3,8 +3,8 @@ local sqlite = require("db.sqlite.sqlite")
 local logs = require("luhtp.logs")
 local build_check = require("services.grid.build.check")
 local build_get = require("services.grid.build.get")
-local build_fields = require("services.grid.build.fields")
-local build_limits = require("services.grid.build.limits")
+local build_fields = require("services.grid.build.fields.constants")
+local build_limits_diff = require("services.grid.build.limits.diff")
 local build_type_id = require("states.build.type_id")
 local transaction = require("services.transaction")
 local user_set_key = require("services.user.set_key")
@@ -97,7 +97,7 @@ local remove = function (x, y)
             end
 
             if build_level then
-                local ok_limits, limits_err = build_limits.diff("services/grid/build/remove.lua", user_id, build_type, build_level, 0)
+                local ok_limits, limits_err = build_limits_diff("services/grid/build/remove.lua", user_id, build_type, build_level, 0)
 
                 if not ok_limits then
                     tx_error = limits_err

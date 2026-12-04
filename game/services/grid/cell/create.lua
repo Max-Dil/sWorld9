@@ -3,7 +3,7 @@ local sqlite = require("db.sqlite.sqlite")
 local logs = require("luhtp.logs")
 local cell_check = require("services.grid.cell.check")
 local spawn_on_create = require("services.grid.spawn.on_create")
-local squads_bump_limit = require("services.user.squads").bump_limit
+local squads_bump_limit = require("services.user.squads.bump_limit")
 local transaction = require("services.transaction")
 
 local create = function(x, y, user_id, wood, stone, iron, gold, invader_id)
@@ -21,16 +21,14 @@ local create = function(x, y, user_id, wood, stone, iron, gold, invader_id)
     end
     if type(user_id) ~= "number" or user_id % 1 ~= 0 then
         logs:write("warning",
-            string.format(
-                "[services/grid/cell/create.lua] id игрока должен быть целым числом. ID: %s, Тип: %s",
-                    tostring(user_id), type(user_id)))
+            string.format("[services/grid/cell/create.lua] id игрока должен быть целым числом. ID: %s, Тип: %s",
+                tostring(user_id), type(user_id)))
         return nil, "common.user_id_invalid"
     end
     if invader_id ~= nil and (type(invader_id) ~= "number" or invader_id % 1 ~= 0 or invader_id == user_id) then
         logs:write("warning",
-            string.format(
-                "[services/grid/cell/create.lua] id захватчика должен быть целым числом и не совпадать с владельцем. Invader_ID: %s, User_ID: %d",
-                    tostring(invader_id), user_id))
+            string.format("[services/grid/cell/create.lua] id захватчика должен быть целым числом и не совпадать с владельцем. Invader_ID: %s, User_ID: %d",
+                tostring(invader_id), user_id))
         return nil, "common.user_id_invalid"
     end
 
@@ -38,9 +36,8 @@ local create = function(x, y, user_id, wood, stone, iron, gold, invader_id)
 
     if is_exists then
         logs:write("warning",
-            string.format(
-                "[services/grid/cell/create.lua] На этом месте пытались создать клетку, но место занято. X: %d, Y: %d, User_ID: %d",
-                    x, y, user_id))
+            string.format("[services/grid/cell/create.lua] На этом месте пытались создать клетку, но место занято. X: %d, Y: %d, User_ID: %d",
+                x, y, user_id))
         return nil, "grid.cell_exists"
     end
 
@@ -152,9 +149,8 @@ local create = function(x, y, user_id, wood, stone, iron, gold, invader_id)
         if not ok_spawn then
             tx_error = "grid.spawn_update_failed"
             logs:write("error",
-                string.format(
-                    "[services/grid/cell/create.lua] Ошибка пересчёта мест спавна после создания клетки. X: %d, Y: %d, ошибка: %s",
-                        x, y, tostring(spawn_err)))
+                string.format("[services/grid/cell/create.lua] Ошибка пересчёта мест спавна после создания клетки. X: %d, Y: %d, ошибка: %s",
+                    x, y, tostring(spawn_err)))
             error(tx_error)
         end
     end
@@ -165,9 +161,8 @@ local create = function(x, y, user_id, wood, stone, iron, gold, invader_id)
         local message = tx_error or tostring(err)
 
         logs:write("error",
-            string.format(
-                "[services/grid/cell/create.lua] Ошибка создания клетки. Ошибка: %s, User_ID: %d, X: %d, Y: %d",
-                    message, user_id, x, y))
+            string.format("[services/grid/cell/create.lua] Ошибка создания клетки. Ошибка: %s, User_ID: %d, X: %d, Y: %d",
+                message, user_id, x, y))
 
         return nil, message
     end

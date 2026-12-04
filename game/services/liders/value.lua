@@ -1,7 +1,7 @@
 -- game/services/liders/value.lua
 local weights = require("states.liders.weights")
-local prices = require("services.liders.prices")
-local unit_fields = require("services.grid.unit.fields")
+local prices = require("services.liders.prices.constants")
+local unit_fields = require("services.grid.unit.fields.constants")
 
 local num = function (value)
     if type(value) == "number" and value > 0 then

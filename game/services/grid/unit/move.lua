@@ -1,6 +1,6 @@
 -- game/services/grid/unit/move.lua
 local logs = require("luhtp.logs")
-local delay = require("services.grid.delay")
+local delay_next_unlock_time = require("services.grid.delay.next_unlock_time")
 local transaction = require("services.transaction")
 local unit_stat = require("states.unit.stat")
 local unit_in_range = require("services.grid.unit.range")
@@ -198,7 +198,7 @@ local move = function (x, y, tx, ty, user_id)
         final_count = target_army_count + army_count
     end
 
-    local unlock_time = delay.next_unlock_time()
+    local unlock_time = delay_next_unlock_time()
 
     local tx_error
 

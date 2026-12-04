@@ -34,7 +34,7 @@ local energy_add = function ()
 
     if type(amounts) ~= "table" then
         logs:write("error",
-            "[services/user/energy_add.lua] В states/build/energy.lua нет значений для Мэрии")
+            string.format("[services/user/energy_add.lua] В states/build/energy.lua нет значений для Мэрии"))
         return nil, "common.states_invalid"
     end
 

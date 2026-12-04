@@ -1,8 +1,8 @@
 -- game/services/grid/build/upgrade_all.lua
 local logs = require("luhtp.logs")
 local sqlite = require("db.sqlite.sqlite")
-local build_fields = require("services.grid.build.fields")
-local cell_fields = require("services.grid.cell.fields")
+local build_fields = require("services.grid.build.fields.constants")
+local cell_fields = require("services.grid.cell.fields.constants")
 local build_factory = require("states.build.factory")
 local build_buy = require("services.grid.build.buy")
 local build_upgrade = require("services.grid.build.upgrade")

@@ -1,7 +1,7 @@
 -- game/services/mail/history.lua
 local logs = require("luhtp.logs")
 local sqlite = require("db.sqlite.sqlite")
-local conversations = require("services.mail.conversations")
+local conversations_is_member = require("services.mail.conversations.is_member")
 local user_get_key = require("services.user.get_key")
 local ai_prompt = require("services.ai.prompt")
 local ai_userdata_snapshot = require("services.ai.userdata.snapshot")
@@ -77,7 +77,7 @@ local history = function (user_id, conversation_id, page, limit)
         return nil, "mail.conversation_invalid"
     end
 
-    if not conversations.is_member(user_id, conversation_id) then
+    if not conversations_is_member(user_id, conversation_id) then
         logs:write("warning", string.format(
             "[services/mail/history.lua] Игрок не является участником диалога. user_id: %d, conversation_id: %d",
                 user_id, conversation_id))

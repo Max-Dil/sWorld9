@@ -6,12 +6,14 @@ local transaction = require("services.transaction")
 local user_pay = require("services.user.pay")
 local resolve = require("services.mail.resolve")
 local price = require("services.mail.price")
-local conversations = require("services.mail.conversations")
-local insert = require("services.mail.insert")
-local settings = require("services.mail.settings")
+local conversations_get_or_create_direct = require("services.mail.conversations.get_or_create_direct")
+local mail_insert_insert_message = require("services.mail.insert.insert_message")
+local mail_insert_mark_unread = require("services.mail.insert.mark_unread")
+local mail_insert_push_mail_new = require("services.mail.insert.push_mail_new")
+local mail_settings_expires_at = require("services.mail.settings.expires_at")
 local user_get_key = require("services.user.get_key")
 local profanity = require("libs.profanity")
-local quest_progress = require("services.quests.progress")
+local quest_progress_add = require("services.quests.progress.add")
 
 local get_cooldown = function ()
     local cooldown = config.get_number("MAIL_SEND_COOLDOWN") or 3
@@ -153,7 +155,7 @@ local send = function (user_id, recipient, body)
             error(tx_error)
         end
 
-        local conv_id, conv_err = conversations.get_or_create_direct(user_id, peer_id)
+        local conv_id, conv_err = conversations_get_or_create_direct(user_id, peer_id)
 
         if not conv_id then
             tx_error = conv_err or "mail.send_failed"
@@ -163,8 +165,8 @@ local send = function (user_id, recipient, body)
             error(tx_error)
         end
 
-        local msg_id, ins_err = insert.insert_message(
-            conv_id, user_id, sender_name, "message", nil, body, nil, settings.expires_at())
+        local msg_id, ins_err = mail_insert_insert_message(
+            conv_id, user_id, sender_name, "message", nil, body, nil, mail_settings_expires_at())
 
         if not msg_id then
             tx_error = "mail.send_failed"
@@ -174,7 +176,7 @@ local send = function (user_id, recipient, body)
             error(tx_error)
         end
 
-        local ok_unread, unread_err = insert.mark_unread(conv_id, peer_id)
+        local ok_unread, unread_err = mail_insert_mark_unread(conv_id, peer_id)
 
         if not ok_unread then
             tx_error = "mail.send_failed"
@@ -201,7 +203,7 @@ local send = function (user_id, recipient, body)
         return nil, "mail.send_failed"
     end
 
-    insert.push_mail_new(peer_id, {
+    mail_insert_push_mail_new(peer_id, {
         conversation_id = conversation_id,
         kind = "direct",
         peer_name = sender_name,
@@ -219,7 +221,7 @@ local send = function (user_id, recipient, body)
         "[services/mail/send.lua] Сообщение отправлено. user_id: %d, peer_id: %d, conversation_id: %d, cost: %d",
             user_id, peer_id, conversation_id, cost))
 
-    quest_progress.add(user_id, "private_message", 1)
+    quest_progress_add(user_id, "private_message", 1)
 
     return conversation_id, peer_id, cost, message_id, created_at
 end

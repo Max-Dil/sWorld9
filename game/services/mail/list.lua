@@ -5,8 +5,9 @@ local utf8 = require("libs.utf8")
 
 local list = function (user_id, page, limit)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 then
-        logs:write("warning", string.format(
-            "[services/mail/list.lua] Некорректный id игрока. user_id: %s", tostring(user_id)))
+        logs:write("warning",
+            string.format("[services/mail/list.lua] Некорректный id игрока. user_id: %s",
+                tostring(user_id)))
         return nil, "mail.list_failed"
     end
 

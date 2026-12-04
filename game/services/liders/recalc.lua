@@ -3,7 +3,7 @@ local logs = require("luhtp.logs")
 local sqlite = require("db.sqlite.sqlite")
 local transaction = require("services.transaction")
 local value = require("services.liders.value")
-local prices = require("services.liders.prices")
+local prices = require("services.liders.prices.constants")
 local unit_type_id = require("states.unit.type_id")
 local unit_id_type = require("states.unit.id_type")
 

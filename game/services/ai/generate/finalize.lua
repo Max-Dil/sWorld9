@@ -14,7 +14,9 @@ local ai_conversation_get_row = require("services.ai.conversation.get_row")
 local ai_conversation_add_spent = require("services.ai.conversation.add_spent")
 local user_pay = require("services.user.pay")
 local user_get_key = require("services.user.get_key")
-local mail_insert = require("services.mail.insert")
+local mail_insert_insert_message = require("services.mail.insert.insert_message")
+local mail_insert_mark_unread = require("services.mail.insert.mark_unread")
+local mail_insert_push_mail_new = require("services.mail.insert.push_mail_new")
 local ws_messages = require("rest.ws.modules.messages")
 local ws_constants = require("rest.ws.modules.constants")
 local states_ai_models = require("states.ai.models")
@@ -136,7 +138,7 @@ local finalize = function (user_id, conversation_id, model_id, req, body_text, a
                 return
             end
 
-            local msg_id, ins_err = mail_insert.insert_message(
+            local msg_id, ins_err = mail_insert_insert_message(
                 conversation_id, nil, model_name, "ai", nil, body_text, data_json, ai_generate_constants.ai_expires_at)
 
             if not msg_id then
@@ -145,7 +147,7 @@ local finalize = function (user_id, conversation_id, model_id, req, body_text, a
                 error(tx_error)
             end
 
-            if not mail_insert.mark_unread(conversation_id, user_id) then
+            if not mail_insert_mark_unread(conversation_id, user_id) then
                 tx_error = "ai.response_failed"
                 error(tx_error)
             end
@@ -262,7 +264,7 @@ local finalize = function (user_id, conversation_id, model_id, req, body_text, a
     })
 
     if message_id then
-        mail_insert.push_mail_new(user_id, {
+        mail_insert_push_mail_new(user_id, {
             conversation_id = conversation_id,
             kind = "ai",
             peer_name = nil,

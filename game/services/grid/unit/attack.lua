@@ -1,6 +1,6 @@
 -- game/services/grid/unit/attack.lua
 local logs = require("luhtp.logs")
-local delay = require("services.grid.delay")
+local delay_next_unlock_time = require("services.grid.delay.next_unlock_time")
 local transaction = require("services.transaction")
 local round = require("libs.round")
 local unit_stat = require("states.unit.stat")
@@ -11,7 +11,7 @@ local grid_get_key = require("services.grid.get_key")
 local grid_set_key = require("services.grid.set_key")
 local user_pay = require("services.user.pay")
 local user_set_key = require("services.user.set_key")
-local squads_bump_limit = require("services.user.squads").bump_limit
+local squads_bump_limit = require("services.user.squads.bump_limit")
 local resource_id_type = require("states.resource.id_type")
 local cell_defense = require("services.grid.cell.defense")
 local unit_loss = require("services.grid.unit.loss")
@@ -22,9 +22,10 @@ local build_downgrade = require("services.grid.build.downgrade")
 local build_type_id = require("states.build.type_id")
 local pact_blocked = require("services.pacts.blocked")
 local clan_blocked = require("services.clans.blocked")
-local user_protection = require("services.user.protection")
-local progress = require("services.clans.progress")
-local quest_progress = require("services.quests.progress")
+local user_protection_is_protected = require("services.user.protection.is_protected")
+local clans_progress_add = require("services.clans.progress.add")
+local quest_progress_add = require("services.quests.progress.add")
+local quest_progress_add_kill = require("services.quests.progress.add_kill")
 local neutral_id = require("states.grid.neutral").id
 
 local has_ability = function (army_type, ability)
@@ -121,7 +122,7 @@ local attack = function (x, y, tx, ty, user_id)
         return nil, "unit.attack_own"
     end
 
-    local attacker_protected, attacker_prot_err = user_protection.is_protected(user_id)
+    local attacker_protected, attacker_prot_err = user_protection_is_protected(user_id)
 
     if not attacker_protected and attacker_prot_err then
         logs:write("error", string.format(
@@ -248,7 +249,7 @@ local attack = function (x, y, tx, ty, user_id)
         if type(party_id) == "number" and party_id % 1 == 0 and not protection_seen[party_id] then
             protection_seen[party_id] = true
 
-            local is_protected, protected_err = user_protection.is_protected(party_id)
+            local is_protected, protected_err = user_protection_is_protected(party_id)
 
             if not is_protected and protected_err then
                 logs:write("error", string.format(
@@ -427,7 +428,7 @@ local attack = function (x, y, tx, ty, user_id)
         end
     end
 
-    local unlock_time = delay.next_unlock_time()
+    local unlock_time = delay_next_unlock_time()
     local outcome = {
         x = x,
         y = y,
@@ -469,11 +470,11 @@ local attack = function (x, y, tx, ty, user_id)
                 local def_stat_nuclear = unit_stat[target_army_type]
 
                 if type(def_stat_nuclear) == "table" then
-                    progress.add(user_id, "damage", target_army_count * (def_stat_nuclear.hp or 1))
+                    clans_progress_add(user_id, "damage", target_army_count * (def_stat_nuclear.hp or 1))
                 end
 
-                progress.add(user_id, "destroy_units", target_army_count)
-                quest_progress.add_kill(user_id, target_army_type, target_army_count)
+                clans_progress_add(user_id, "destroy_units", target_army_count)
+                quest_progress_add_kill(user_id, target_army_type, target_army_count)
             end
 
             local ok_rm, rm_err = grid_remove(tx, ty, user_id)
@@ -486,7 +487,7 @@ local attack = function (x, y, tx, ty, user_id)
                 error(tx_error)
             end
 
-            quest_progress.add(user_id, "destroy_cell", 1)
+            quest_progress_add(user_id, "destroy_cell", 1)
 
             outcome.cell_removed = true
             outcome.defender_died = target_has_army
@@ -524,7 +525,7 @@ local attack = function (x, y, tx, ty, user_id)
             outcome.defense_damage = def_value
 
             if target_player_id then
-                progress.add(target_player_id, "damage", def_value)
+                clans_progress_add(target_player_id, "damage", def_value)
             end
 
             local hp = stat.hp or 1
@@ -559,8 +560,8 @@ local attack = function (x, y, tx, ty, user_id)
                 end
 
                 if target_player_id then
-                    progress.add(target_player_id, "destroy_units", losses)
-                    quest_progress.add_kill(target_player_id, army_type, losses)
+                    clans_progress_add(target_player_id, "destroy_units", losses)
+                    quest_progress_add_kill(target_player_id, army_type, losses)
                 end
             end
 
@@ -629,7 +630,7 @@ local attack = function (x, y, tx, ty, user_id)
                     error(tx_error)
                 end
 
-                quest_progress.add(user_id, "revolt_cells", 1)
+                quest_progress_add(user_id, "revolt_cells", 1)
             else
                 if type(target_invader_id) == "number" and target_invader_id ~= credit then
                     local ok_old, old_err = user_set_key(target_invader_id, "captured_territories = MAX(captured_territories - 1, 0)")
@@ -710,10 +711,10 @@ local attack = function (x, y, tx, ty, user_id)
             outcome.captured = true
             outcome.attacker_count = new_count
 
-            progress.add(user_id, "capture", 1)
+            clans_progress_add(user_id, "capture", 1)
 
             if target_player_id ~= nil then
-                quest_progress.add(user_id, "capture_cells", 1)
+                quest_progress_add(user_id, "capture_cells", 1)
             end
 
             return
@@ -752,8 +753,8 @@ local attack = function (x, y, tx, ty, user_id)
                                 error(tx_error)
                             end
 
-                            progress.add(user_id, "demolish", 1)
-                            quest_progress.add(user_id, "demolish_any", 1)
+                            clans_progress_add(user_id, "demolish", 1)
+                            quest_progress_add(user_id, "demolish_any", 1)
                             break
                         end
                     end
@@ -789,11 +790,11 @@ local attack = function (x, y, tx, ty, user_id)
         local damage = (stat.damage or 0) * army_count
         local def_new_count = damage_count(target_army_count, def_hp, damage)
 
-        progress.add(user_id, "damage", damage)
+        clans_progress_add(user_id, "damage", damage)
 
         if def_new_count <= 0 then
-            progress.add(user_id, "destroy_units", target_army_count)
-            quest_progress.add_kill(user_id, target_army_type, target_army_count)
+            clans_progress_add(user_id, "destroy_units", target_army_count)
+            quest_progress_add_kill(user_id, target_army_type, target_army_count)
 
             local ok_rm, rm_err = unit_remove(tx, ty)
 
@@ -834,7 +835,7 @@ local attack = function (x, y, tx, ty, user_id)
                     end
 
                     outcome.cell_removed = true
-                    quest_progress.add(user_id, "destroy_cell", 1)
+                    quest_progress_add(user_id, "destroy_cell", 1)
                 end
             end
 
@@ -864,8 +865,8 @@ local attack = function (x, y, tx, ty, user_id)
                 error(tx_error)
             end
 
-            progress.add(user_id, "destroy_units", def_losses)
-            quest_progress.add_kill(user_id, target_army_type, def_losses)
+            clans_progress_add(user_id, "destroy_units", def_losses)
+            quest_progress_add_kill(user_id, target_army_type, def_losses)
         end
 
         local ok_def, def_err = grid_set_key(tx, ty, "army_count = ?", { def_new_count })
@@ -889,11 +890,11 @@ local attack = function (x, y, tx, ty, user_id)
             local hp = stat.hp or 1
             local att_new_count = damage_count(army_count, hp, counter_damage)
 
-            progress.add(target_army_id, "damage", counter_damage)
+            clans_progress_add(target_army_id, "damage", counter_damage)
 
             if att_new_count <= 0 then
-                progress.add(target_army_id, "destroy_units", army_count)
-                quest_progress.add_kill(target_army_id, army_type, army_count)
+                clans_progress_add(target_army_id, "destroy_units", army_count)
+                quest_progress_add_kill(target_army_id, army_type, army_count)
 
                 local ok_rm, rm_err = unit_remove(x, y)
 
@@ -953,8 +954,8 @@ local attack = function (x, y, tx, ty, user_id)
                     error(tx_error)
                 end
 
-                progress.add(target_army_id, "destroy_units", att_losses)
-                quest_progress.add_kill(target_army_id, army_type, att_losses)
+                clans_progress_add(target_army_id, "destroy_units", att_losses)
+                quest_progress_add_kill(target_army_id, army_type, att_losses)
             end
 
             local ok_att, att_err = grid_set_key(x, y, "army_count = ?, unit_timer = ?",

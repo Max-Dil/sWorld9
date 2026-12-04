@@ -9,7 +9,7 @@ local get_secret = function ()
 
     if type(secret) ~= "string" or secret == "" then
         logs:write("error",
-            "[services/liders/send.lua] Не задан INTERNAL_SECRET, отправка невозможна")
+            string.format("[services/liders/send.lua] Не задан INTERNAL_SECRET, отправка невозможна"))
         return nil, "liders.secret_not_set"
     end
 
@@ -74,7 +74,7 @@ local send = function (players, updated_at)
 
     if type(players) ~= "table" or #players == 0 then
         logs:write("info",
-            "[services/liders/send.lua] Нет игроков для отправки")
+            string.format("[services/liders/send.lua] Нет игроков для отправки"))
         return 0
     end
 

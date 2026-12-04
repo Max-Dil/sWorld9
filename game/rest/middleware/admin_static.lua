@@ -1,5 +1,5 @@
 -- game/rest/middleware/admin_static.lua
-local session = require("services.main.session")
+local session_get_profile = require("services.main.session.get_profile")
 local logs = require("luhtp.logs")
 
 local ADMIN_FILES = {
@@ -56,7 +56,7 @@ local deny = function (res)
 end
 
 local check_admin = function (token)
-    local user, err = session.get_profile(token)
+    local user, err = session_get_profile(token)
 
     if not user then
         return nil, err

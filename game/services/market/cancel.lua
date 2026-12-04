@@ -6,7 +6,7 @@ local resource_id_type = require("states.resource.id_type")
 local user_pay = require("services.user.pay")
 local user_get_key = require("services.user.get_key")
 local user_set_key = require("services.user.set_key")
-local user_fields = require("services.user.fields")
+local user_fields = require("services.user.fields.constants")
 local transaction = require("services.transaction")
 
 local cancel = function (user_id, lot_id)

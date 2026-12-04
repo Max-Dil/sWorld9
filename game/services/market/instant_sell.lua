@@ -6,10 +6,10 @@ local resource_price = require("states.resource.price")
 local user_pay = require("services.user.pay")
 local user_get_key = require("services.user.get_key")
 local user_set_key = require("services.user.set_key")
-local user_fields = require("services.user.fields")
+local user_fields = require("services.user.fields.constants")
 local transaction = require("services.transaction")
-local progress = require("services.clans.progress")
-local quest_progress = require("services.quests.progress")
+local clans_progress_add = require("services.clans.progress.add")
+local quest_progress_add = require("services.quests.progress.add")
 
 local instant_sell = function (user_id, amounts)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id == 0 then
@@ -115,13 +115,13 @@ local instant_sell = function (user_id, amounts)
         pieces = pieces + value
     end
 
-    progress.add(user_id, "instant_sell", pieces)
+    clans_progress_add(user_id, "instant_sell", pieces)
 
     for name, value in pairs(need) do
-        quest_progress.add(user_id, "instant_sell_" .. name, value)
+        quest_progress_add(user_id, "instant_sell_" .. name, value)
     end
 
-    quest_progress.add(user_id, "instant_sell_any", pieces)
+    quest_progress_add(user_id, "instant_sell_any", pieces)
 
     logs:write("info", string.format(
         "[services/market/instant_sell.lua] Мгновенная продажа выполнена. user_id: %d, wood: %d, stone: %d, iron: %d, gold: %d, заработок: %d",

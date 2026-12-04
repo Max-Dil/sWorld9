@@ -2,7 +2,7 @@
 local logs = require("luhtp.logs")
 local config = require("libs.config")
 local messages = require("rest.ws.modules.messages")
-local admin_online = require("services.user.admin.online")
+local admin_online_unregister = require("services.user.admin.online.unregister")
 
 local max_connections_per_ip = config.get_number("WS_MAX_CONNECTIONS_PER_IP") or 4
 
@@ -28,7 +28,7 @@ end
 
 local close = function (self, code, reason)
     if self.user_id then
-        admin_online.unregister(self)
+        admin_online_unregister(self)
         messages.close_client(self, self.user_id)
         if self.token then
             sessions[self.token] = nil

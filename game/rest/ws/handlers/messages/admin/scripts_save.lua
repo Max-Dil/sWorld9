@@ -1,7 +1,9 @@
 -- game/rest/ws/handlers/messages/admin/scripts_save.lua
 local logs = require("luhtp.logs")
 local admin_check = require("services.user.admin.check")
-local admin_scripts = require("services.user.admin.scripts")
+local admin_scripts_is_id = require("services.user.admin.scripts.is_id")
+local admin_scripts_extract_params = require("services.user.admin.scripts.extract_params")
+local admin_scripts_save = require("services.user.admin.scripts.save")
 local uuid = require("libs.uuid")
 
 local scripts_save = function (result, data, ws)
@@ -62,7 +64,7 @@ local scripts_save = function (result, data, ws)
 
     local id = data.id
 
-    if id ~= nil and not admin_scripts.is_id(id) then
+    if id ~= nil and not admin_scripts_is_id(id) then
         logs:write("warning", string.format(
             "[rest/ws/handlers/messages/admin/scripts_save.lua] Некорректный id скрипта. admin_id: %d, id: %s",
                 admin_id, tostring(id)))
@@ -97,13 +99,13 @@ local scripts_save = function (result, data, ws)
     }
 
     if kind == "lua" and script_type == "block" then
-        local params = admin_scripts.extract_params(code)
+        local params = admin_scripts_extract_params(code)
         if #params > 0 then
             record.params = params
         end
     end
 
-    local saved, save_err = admin_scripts.save(record)
+    local saved, save_err = admin_scripts_save(record)
     if not saved then
         logs:write("error", string.format(
             "[rest/ws/handlers/messages/admin/scripts_save.lua] Не удалось сохранить скрипт. admin_id: %d, id: %s, ошибка: %s",

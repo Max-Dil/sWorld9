@@ -14,8 +14,9 @@ local unit_type_id = require("states.unit.type_id")
 local user_get_key = require("services.user.get_key")
 local user_set_key = require("services.user.set_key")
 local normalize_language = require("libs.language")
-local quest_state = require("services.quests.state")
-local quest_grant = require("services.quests.grant")
+local quest_state_create = require("services.quests.state.create")
+local quest_grant_fill = require("services.quests.grant.fill")
+local quest_grant_new_context = require("services.quests.grant.new_context")
 
 local directions = {
     { 1, 0 },
@@ -141,7 +142,7 @@ local spawn = function (user_id, language)
             if type(capital_type) ~= "number" then
                 tx_error = "spawn.capital_failed"
                 logs:write("error",
-                    "[services/grid/spawn/spawn.lua] Не удалось получить тип здания capital")
+                    string.format("[services/grid/spawn/spawn.lua] Не удалось получить тип здания capital"))
                 error(tx_error)
             end
 
@@ -162,7 +163,7 @@ local spawn = function (user_id, language)
             if type(tank_type) ~= "number" then
                 tx_error = "spawn.army_failed"
                 logs:write("error",
-                    "[services/grid/spawn/spawn.lua] Не удалось получить тип юнита tank")
+                    string.format("[services/grid/spawn/spawn.lua] Не удалось получить тип юнита tank"))
                 error(tx_error)
             end
 
@@ -238,7 +239,7 @@ local spawn = function (user_id, language)
         end
 
         do
-            local ok, err = quest_state.create(user_id, os.time())
+            local ok, err = quest_state_create(user_id, os.time())
 
             if not ok then
                 tx_error = err or "quests.state_failed"
@@ -248,7 +249,7 @@ local spawn = function (user_id, language)
                 error(tx_error)
             end
 
-            local ctx = quest_grant.new_context(user_id)
+            local ctx = quest_grant_new_context(user_id)
 
             if not ctx then
                 tx_error = "quests.fill_failed"
@@ -258,7 +259,7 @@ local spawn = function (user_id, language)
                 error(tx_error)
             end
 
-            quest_grant.fill(user_id, ctx)
+            quest_grant_fill(user_id, ctx)
         end
     end
 

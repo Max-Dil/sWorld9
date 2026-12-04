@@ -1,7 +1,7 @@
 -- game/services/vassals/list.lua
 local logs = require("luhtp.logs")
 local sqlite = require("db.sqlite.sqlite")
-local online = require("services.user.admin.online")
+local online_get_connections = require("services.user.admin.online.get_connections")
 local user_get_key = require("services.user.get_key")
 
 local list = function (user_id)
@@ -74,7 +74,7 @@ local list = function (user_id)
                 username = type(row.username) == "string" and row.username or nil,
                 territories = territories,
                 tax = tax,
-                online = online.get_connections(vassal_id) ~= nil
+                online = online_get_connections(vassal_id) ~= nil
             }
         else
             logs:write("warning", string.format(

@@ -2,8 +2,9 @@
 local logs = require("luhtp.logs")
 local sqlite = require("db.sqlite.sqlite")
 local bonus = require("services.clans.bonus")
-local progress = require("services.clans.progress")
-local maintenance = require("services.clans.maintenance")
+local clans_progress_constants = require("services.clans.progress.constants")
+local clans_progress_quest_row = require("services.clans.progress.quest_row")
+local maintenance_next = require("services.clans.maintenance.next")
 
 local info = function (user_id)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 or user_id == 0 then
@@ -191,7 +192,7 @@ local info = function (user_id)
         local quest_data = {}
 
         for row in quest_stmt:nrows() do
-            if type(row.quest_key) == "string" and progress.REQUIREMENTS[row.quest_key] then
+            if type(row.quest_key) == "string" and clans_progress_constants.REQUIREMENTS[row.quest_key] then
                 quest_data[row.quest_key] = {
                     level = row.level,
                     progress = row.progress
@@ -199,14 +200,14 @@ local info = function (user_id)
             end
         end
 
-        for i = 1, #progress.QUEST_ORDER do
-            local quest_key = progress.QUEST_ORDER[i]
+        for i = 1, #clans_progress_constants.QUEST_ORDER do
+            local quest_key = clans_progress_constants.QUEST_ORDER[i]
             local data = quest_data[quest_key]
 
             if data then
-                quests[#quests + 1] = progress.quest_row(quest_key, data.level, data.progress)
+                quests[#quests + 1] = clans_progress_quest_row(quest_key, data.level, data.progress)
             else
-                quests[#quests + 1] = progress.quest_row(quest_key, 0, 0)
+                quests[#quests + 1] = clans_progress_quest_row(quest_key, 0, 0)
             end
         end
     end
@@ -216,7 +217,7 @@ local info = function (user_id)
         members = members,
         quests = quests,
         deposits = deposits,
-        next_maintenance_at = maintenance.next()
+        next_maintenance_at = maintenance_next()
     }
 end
 

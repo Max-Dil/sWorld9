@@ -1,13 +1,14 @@
--- services/quests/claim.lua
+-- game/services/quests/claim.lua
 local logs = require("luhtp.logs")
 local sqlite = require("db.sqlite.sqlite")
 local transaction = require("services.transaction")
 local defs = require("states.quests.defs")
 local resource_type_id = require("states.resource.type_id")
 local resource_id_type = require("states.resource.id_type")
-local grant = require("services.quests.grant")
+local grant_fill = require("services.quests.grant.fill")
+local grant_new_context = require("services.quests.grant.new_context")
 local special = require("services.quests.special")
-local user_fields = require("services.user.fields")
+local user_fields = require("services.user.fields.constants")
 local user_get_key = require("services.user.get_key")
 local user_set_key = require("services.user.set_key")
 local grid_get = require("services.grid.get")
@@ -195,14 +196,14 @@ local claim = function (user_id, quest_id)
         end
 
         if is_daily ~= 1 then
-            local ctx = grant.new_context(user_id)
+            local ctx = grant_new_context(user_id)
 
             if not ctx then
                 tx_error = "quests.fill_failed"
                 error(tx_error)
             end
 
-            grant.fill(user_id, ctx)
+            grant_fill(user_id, ctx)
         end
     end
 

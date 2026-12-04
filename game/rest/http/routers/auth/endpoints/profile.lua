@@ -1,5 +1,5 @@
 -- game/rest/http/routers/auth/endpoints/profile.lua
-local session = require("services.main.session")
+local session_get_profile = require("services.main.session.get_profile")
 local logs = require("luhtp.logs")
 
 local profile = function (req, res)
@@ -29,7 +29,7 @@ local profile = function (req, res)
         return res:status(401):json({code = "common.not_authorized"})
     end
 
-    local user, err = session.get_profile(token)
+    local user, err = session_get_profile(token)
 
     if not user then
         logs:write("warning",

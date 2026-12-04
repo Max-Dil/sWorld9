@@ -67,7 +67,7 @@ local resolve = function (sender_id, recipient)
 
     if recipient == nil then
         logs:write("warning",
-            "[services/mail/resolve.lua] Получатель не задан")
+            string.format("[services/mail/resolve.lua] Получатель не задан"))
         return nil, nil, "mail.recipient_invalid"
     end
 
@@ -86,7 +86,7 @@ local resolve = function (sender_id, recipient)
 
         if name == "" then
             logs:write("warning",
-                "[services/mail/resolve.lua] Пустой ник получателя")
+                string.format("[services/mail/resolve.lua] Пустой ник получателя"))
             return nil, nil, "mail.recipient_invalid"
         end
 

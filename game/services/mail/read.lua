@@ -1,7 +1,7 @@
 -- game/services/mail/read.lua
 local logs = require("luhtp.logs")
 local sqlite = require("db.sqlite.sqlite")
-local conversations = require("services.mail.conversations")
+local conversations_is_member = require("services.mail.conversations.is_member")
 
 local read = function (user_id, conversation_id)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 or type(conversation_id) ~= "number" or conversation_id % 1 ~= 0 then
@@ -11,7 +11,7 @@ local read = function (user_id, conversation_id)
         return nil, "mail.conversation_invalid"
     end
 
-    if not conversations.is_member(user_id, conversation_id) then
+    if not conversations_is_member(user_id, conversation_id) then
         logs:write("warning", string.format(
             "[services/mail/read.lua] Игрок не является участником диалога. user_id: %d, conversation_id: %d",
                 user_id, conversation_id))

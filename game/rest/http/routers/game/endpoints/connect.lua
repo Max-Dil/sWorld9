@@ -4,15 +4,15 @@ local websocket = require("luhtp.ws")
 local messages = require("rest.ws.modules.messages")
 local handle_message = require("rest.ws.modules.handle_message")
 local luaser = require("libs.luaser")
-local delay = require("services.grid.delay")
+local delay_seconds = require("services.grid.delay.seconds")
 local view_point = require("services.grid.city.view_point")
-local session = require("services.main.session")
+local session_get_profile = require("services.main.session.get_profile")
 local user_update_auth = require("services.user.update_auth")
 local connections = require("rest.ws.modules.connections")
 local constants = require("rest.ws.modules.constants")
 local user_check = require("services.user.check")
 local user_create = require("services.user.create")
-local admin_online = require("services.user.admin.online")
+local admin_online_register = require("services.user.admin.online.register")
 local tick = require("tasks.works.tick")
 
 local connect = function (req, res, client_data)
@@ -46,7 +46,7 @@ local connect = function (req, res, client_data)
     if opcode and opcode == websocket.TEXT and token and #token == 43 then
         connections.drop(token)
 
-        local user, err = session.get_profile(token)
+        local user, err = session_get_profile(token)
 
         if not user then
             logs:write("warning",
@@ -112,9 +112,9 @@ local connect = function (req, res, client_data)
 
         messages.new_client(ws, user_id)
 
-        admin_online.register(ws, user.username or "Unknown")
+        admin_online_register(ws, user.username or "Unknown")
 
-        local move_duration = delay.seconds()
+        local move_duration = delay_seconds()
         local last_move = tick.get_last_move()
 
         local view_x, view_y, view_err

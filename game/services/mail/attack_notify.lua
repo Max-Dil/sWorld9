@@ -1,9 +1,11 @@
 -- game/services/mail/attack_notify.lua
 local logs = require("luhtp.logs")
 local cjson = require("cjson")
-local conversations = require("services.mail.conversations")
-local insert = require("services.mail.insert")
-local settings = require("services.mail.settings")
+local conversations_get_or_create_direct = require("services.mail.conversations.get_or_create_direct")
+local mail_insert_insert_message = require("services.mail.insert.insert_message")
+local mail_insert_mark_unread = require("services.mail.insert.mark_unread")
+local mail_insert_push_mail_new = require("services.mail.insert.push_mail_new")
+local mail_settings_expires_at = require("services.mail.settings.expires_at")
 
 local attack_notify = function (attacker_id, defender_id, attacker_name, tx, ty, unit_name)
     if type(attacker_id) ~= "number" or attacker_id % 1 ~= 0 or type(defender_id) ~= "number" or defender_id % 1 ~= 0 then
@@ -24,7 +26,7 @@ local attack_notify = function (attacker_id, defender_id, attacker_name, tx, ty,
         attacker_name = tostring(attacker_id)
     end
 
-    local conversation_id, conv_err = conversations.get_or_create_direct(attacker_id, defender_id)
+    local conversation_id, conv_err = conversations_get_or_create_direct(attacker_id, defender_id)
 
     if not conversation_id then
         logs:write("error", string.format(
@@ -47,8 +49,8 @@ local attack_notify = function (attacker_id, defender_id, attacker_name, tx, ty,
         end
     end
 
-    local message_id, ins_err = insert.insert_message(
-        conversation_id, attacker_id, attacker_name, "attack", nil, nil, data, settings.expires_at())
+    local message_id, ins_err = mail_insert_insert_message(
+        conversation_id, attacker_id, attacker_name, "attack", nil, nil, data, mail_settings_expires_at())
 
     if not message_id then
         logs:write("error", string.format(
@@ -57,7 +59,7 @@ local attack_notify = function (attacker_id, defender_id, attacker_name, tx, ty,
         return nil, "mail.send_failed"
     end
 
-    local ok_unread, unread_err = insert.mark_unread(conversation_id, defender_id)
+    local ok_unread, unread_err = mail_insert_mark_unread(conversation_id, defender_id)
 
     if not ok_unread then
         logs:write("error", string.format(
@@ -66,7 +68,7 @@ local attack_notify = function (attacker_id, defender_id, attacker_name, tx, ty,
         return nil, "mail.send_failed"
     end
 
-    insert.push_mail_new(defender_id, {
+    mail_insert_push_mail_new(defender_id, {
         conversation_id = conversation_id,
         kind = "direct",
         peer_name = attacker_name,

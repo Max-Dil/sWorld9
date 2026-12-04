@@ -1,10 +1,10 @@
 -- tasks/works/quests_daily.lua
 local logs = require("luhtp.logs")
 local make_task = require("tasks.lib.loop")
-local daily = require("services.quests.daily")
+local daily_run = require("services.quests.daily.run")
 
 local process = function ()
-    local updated, err = daily.run()
+    local updated, err = daily_run()
 
     if not updated then
         logs:write("error", string.format(

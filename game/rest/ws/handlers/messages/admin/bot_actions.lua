@@ -15,8 +15,8 @@ local build_check = require("services.grid.build.check")
 local build_get = require("services.grid.build.get")
 local build_create = require("services.grid.build.create")
 local build_remove = require("services.grid.build.remove")
-local build_limits = require("services.grid.build.limits")
-local unit_fields = require("services.grid.unit.fields")
+local build_limits_diff = require("services.grid.build.limits.diff")
+local unit_fields = require("services.grid.unit.fields.constants")
 local unit_limit = require("states.unit.limit")
 local city_remove = require("services.grid.city.remove")
 local city_restore = require("services.grid.city.restore")
@@ -338,7 +338,7 @@ local bot_actions = function (result, data, ws)
                             error(tx_error)
                         end
 
-                        local lim_ok, lim_err = build_limits.diff("rest/ws/handlers/messages/admin/bot_actions.lua",
+                        local lim_ok, lim_err = build_limits_diff("rest/ws/handlers/messages/admin/bot_actions.lua",
                             bdata.user_id, bdata.build_type, bdata.build_level, prev_level)
 
                         if not lim_ok then

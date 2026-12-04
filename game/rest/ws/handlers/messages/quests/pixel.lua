@@ -1,6 +1,6 @@
 -- game/rest/ws/handlers/messages/quests/pixel.lua
 local logs = require("luhtp.logs")
-local progress = require("services.quests.progress")
+local progress_add = require("services.quests.progress.add")
 
 local pixel = function (result, _, ws)
     local user_id = ws.user_id
@@ -13,7 +13,7 @@ local pixel = function (result, _, ws)
         return
     end
 
-    progress.add(user_id, "pixel_graphics", 1)
+    progress_add(user_id, "pixel_graphics", 1)
 
     logs:write("info", string.format(
         "[rest/ws/handlers/messages/quests/pixel.lua] Включена пиксельная графика. user_id: %d",

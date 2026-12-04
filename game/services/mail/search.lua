@@ -21,7 +21,7 @@ local search = function (user_id, name)
 
     if name == "" then
         logs:write("warning",
-            "[services/mail/search.lua] Пустое имя для поиска")
+            string.format("[services/mail/search.lua] Пустое имя для поиска"))
         return nil, "mail.recipient_invalid"
     end
 

@@ -6,8 +6,8 @@ local transaction = require("services.transaction")
 local user_pay = require("services.user.pay")
 local user_get_key = require("services.user.get_key")
 local pact_notify = require("services.mail.pact_notify")
-local insert = require("services.mail.insert")
-local quest_progress = require("services.quests.progress")
+local mail_insert_push_mail_new = require("services.mail.insert.push_mail_new")
+local quest_progress_add = require("services.quests.progress.add")
 
 local DAYS = { [1] = true, [3] = true, [7] = true }
 
@@ -181,14 +181,14 @@ local create = function (user_id, target_id, days)
     end
 
     for i = 1, #pushes do
-        insert.push_mail_new(pushes[i].user_id, pushes[i].payload)
+        mail_insert_push_mail_new(pushes[i].user_id, pushes[i].payload)
     end
 
     logs:write("info", string.format(
         "[services/pacts/create.lua] Заявка на пакт отправлена. user_id: %d, target_id: %d, days: %d, request_id: %d",
             user_id, target_id, days, request_id))
 
-    quest_progress.add(user_id, "pact_any", 1)
+    quest_progress_add(user_id, "pact_any", 1)
 
     return request_id
 end

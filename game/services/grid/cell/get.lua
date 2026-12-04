@@ -37,7 +37,8 @@ local get = function (x, y)
         return stmt:get_named_values()
     elseif res == sqlite.DONE then
         logs:write("warning",
-            string.format("[services/grid/cell/get.lua] Клетка не найдена. X: %d, Y: %d", x, y))
+            string.format("[services/grid/cell/get.lua] Клетка не найдена. X: %d, Y: %d",
+                x, y))
         return nil, "grid.cell_not_found"
     else
         logs:write("error",

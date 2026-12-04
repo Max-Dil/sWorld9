@@ -1,10 +1,10 @@
 -- game/services/user/pay.lua
 local logs = require("luhtp.logs")
 local resource_type_id = require("states.resource.type_id")
-local user_fields = require("services.user.fields")
+local user_fields = require("services.user.fields.constants")
 local user_get_key = require("services.user.get_key")
 local user_set_key = require("services.user.set_key")
-local progress = require("services.clans.progress")
+local clans_progress_add = require("services.clans.progress.add")
 
 local resource_ids = {}
 for id in pairs(user_fields.columns) do
@@ -152,7 +152,7 @@ local pay = function (user_id, resources, energy_cost)
             user_id, table.concat(paid_parts, ", ")))
 
     if energy_cost ~= nil then
-        progress.add(user_id, "spend_energy", energy_cost)
+        clans_progress_add(user_id, "spend_energy", energy_cost)
     end
 
     return true

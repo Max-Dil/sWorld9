@@ -2,7 +2,7 @@
 local logs = require("luhtp.logs")
 local grid_set_key = require("services.grid.set_key")
 local build_get = require("services.grid.build.get")
-local build_limits = require("services.grid.build.limits")
+local build_limits_diff = require("services.grid.build.limits.diff")
 local good_constants = require("services.bots.good.constants")
 local good_user_bot_id = require("services.bots.good.user_bot_id")
 local good_log_action = require("services.bots.good.log_action")
@@ -67,7 +67,7 @@ local downgrade_building = function (user_id, action)
         return false, set_err or "build.downgrade_failed"
     end
 
-    local ok_limits, limits_err = build_limits.diff("services/bots/good/downgrade_building.lua", data.user_id, data.build_type, data.build_level, new_level)
+    local ok_limits, limits_err = build_limits_diff("services/bots/good/downgrade_building.lua", data.user_id, data.build_type, data.build_level, new_level)
 
     if not ok_limits then
         logs:write("error",
