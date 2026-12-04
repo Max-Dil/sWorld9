@@ -191,29 +191,63 @@ logs:write("info",
         x, y, user_id, tostring(invader_id)))
 
 ## Тестирование
-Тестируй только синтаксис, клиента через node --check, бекенд через luajit -bl (luajit и node установлены в Windows, wsl не используется).
-Не делай release сборки клиента, код клиента пиши по правилам написания кода на фронтенде.
+Основной способ проверки — тестовый модуль `tests/`. Он сам поднимает изолированный
+стенд: контейнеры PostgreSQL и Redis (tests/deploy/docker-compose.test.yml), стабы
+captcha и email, сервисы main и game на тестовых портах, затем прогоняет сценарии
+из `tests/scenarios` через `node --test`. После прогона стенд автоматически
+останавливается, `.env` сервисов восстанавливаются.
 
-Все команды запускай в PowerShell из корня репозитория (папка, где лежат AGENTS.md, game, main).
+Правила работы с тестами:
+- Код тестов — JavaScript, используется только `node:test` и хелперы `tests/lib` (`assert.js`, `fixtures.js`, `http.js`, `ws.js`, `luaser.js`). Новые npm-зависимости без разрешения не добавлять.
+- Новое поведение обязательно покрывается сценарием: файл `tests/scenarios/<домен>.test.js`.
+- Оформление файлов тестов такое же, как у игрового кода: первая строка — путь к файлу, в конце файла нет пустой строки.
+- Сценарии выполняются строго последовательно, один прогон — один стенд, параллельные прогоны запрещены.
+- Тесты фиксируют контракт, а не подгоняются под сломанный код игры.
 
-Проверка синтаксиса бэкенда (все .lua в game и main, кроме luhtp):
+Команды запускать из корня репозитория в PowerShell (node установлен в Windows, wsl не используется). Docker должен быть запущен. Если `tests/node_modules` отсутствует, сначала выполнить `npm install` в папке `tests`.
+
+Список сценариев:
 ```
-$bad = 0; Get-ChildItem game, main -Recurse -Filter *.lua | Where-Object { $_.FullName -notmatch '[\\/]luhtp[\\/]' } | ForEach-Object { luajit -bl $_.FullName | Out-Null; if ($LASTEXITCODE -ne 0) { Write-Host "ERROR: $($_.FullName)"; $bad++ } }; if ($bad -eq 0) { 'LUA_OK' } else { "LUA_FAIL: $bad" }
+node tests/run.js --list
 ```
 
-Проверка синтаксиса клиента (все .js в game/client/js и main/client/js):
+Прогон всех сценариев (синтаксис tests -> БД -> стабы -> main -> game -> сценарии -> teardown):
 ```
-$bad = 0; Get-ChildItem game/client/js, main/client/js -Recurse -Filter *.js | ForEach-Object { node --check $_.FullName; if ($LASTEXITCODE -ne 0) { Write-Host "ERROR: $($_.FullName)"; $bad++ } }; if ($bad -eq 0) { 'JS_OK' } else { "JS_FAIL: $bad" }
+node tests/run.js
 ```
 
-Проверка синтаксиса всего проекта одной командой:
+Прогон выбранных сценариев:
+```
+node tests/run.js auth grid
+```
+
+Оставить стенд запущенным после прогона для ручной проверки (адреса main и game выводятся, остановка по Ctrl+C):
+```
+node tests/run.js --keep
+```
+
+Каждый сценарий в отчёте печатает PASS или FAIL, при ошибке выводятся последние 30 строк логов сервисов. Итог прогона — строка вида `Итого: N/M прошло`. Прогон считается пройденным только при `N == M`; любой FAIL обязателен к разбору и исправлению до полного прогона.
+
+Быстрая проверка синтаксиса без стенда (перед прогоном тестов), одной командой:
 ```
 $bad = 0; Get-ChildItem game, main -Recurse -Filter *.lua | Where-Object { $_.FullName -notmatch '[\\/]luhtp[\\/]' } | ForEach-Object { luajit -bl $_.FullName | Out-Null; if ($LASTEXITCODE -ne 0) { Write-Host "ERROR: $($_.FullName)"; $bad++ } }; Get-ChildItem game/client/js, main/client/js -Recurse -Filter *.js | ForEach-Object { node --check $_.FullName; if ($LASTEXITCODE -ne 0) { Write-Host "ERROR: $($_.FullName)"; $bad++ } }; if ($bad -eq 0) { 'SYNTAX_OK' } else { "SYNTAX_FAIL: $bad" }
 ```
 
-Если ошибок нет, команды выводят строку LUA_OK, JS_OK или SYNTAX_OK.
-Если есть синтаксическая ошибка, выводятся строки ERROR с путём к файлу, затем итог LUA_FAIL, JS_FAIL или SYNTAX_FAIL с числом файлов с ошибками. Строку и причину показывает вывод luajit или node.
-Ошибку обязательно исправляй до получения строки с суффиксом _OK.
+Не делай release сборки клиента, код клиента пиши по правилам написания кода на фронтенде.
+
+Шаблон нового сценария:
+```
+// tests/scenarios/example.test.js
+import { test } from "node:test";
+import { createMainClient, uniqueName, captchaHeaders } from "../lib/fixtures.js";
+import { assertStatus, assertCode } from "../lib/assert.js";
+
+test("example: <что проверяет>", async () => {
+    const client = createMainClient();
+    const response = await client.post("/<путь>", { <поля> }, { headers: captchaHeaders() });
+    assertStatus(response, 200, "<метка>");
+});
+```
 
 ## Правила написания кода на фронтенде
 Фронтенд пишем на HTML5, CSS3, Javascript ECMAScript 2024/2026.
