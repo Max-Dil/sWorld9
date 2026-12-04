@@ -9,12 +9,13 @@ local admin_is_admin = require("services.admin.is_admin")
 local admin_verify_key = require("services.admin.verify_key")
 local captcha_guard = require("rest.http.captcha_guard")
 local session_constants = require("services.user.session.constants")
+local read_json = require("libs.json_body")
 
 local login = function (req, res)
     local host = req.headers["x-real-ip"] or "unknown"
-    local body = req:json()
+    local body = read_json(req)
 
-    if not body.identifier or not body.password then
+    if type(body) ~= "table" or not body.identifier or not body.password then
         logs:write("warning",
             string.format("[main/rest/http/routers/auth/endpoints/login.lua] Логин и пароль обязательны Host: %s",
                 host))

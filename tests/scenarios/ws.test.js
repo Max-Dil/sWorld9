@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import WebSocket from "ws";
 import { createMainClient, createGuest, connectGameWs } from "../lib/fixtures.js";
-import { assertOk, assertEqual, assertCode } from "../lib/assert.js";
+import { assertOk, assertEqual, assertCode, assertWsError } from "../lib/assert.js";
 import { gameWsUrl } from "../infra/env.js";
 
 test("ws: вход с токеном неверной длины", async () => {
@@ -103,6 +103,24 @@ test("ws: гостевой tick_info содержит точку обзора", 
         assertEqual(connection.tickInfo.guest, true, "гостевой флаг");
         assertEqual(typeof connection.tickInfo.server_id, "number", "server_id в tick_info");
         assertEqual(typeof connection.tickInfo.move_duration, "number", "move_duration в tick_info");
+    } finally {
+        await connection.close();
+    }
+});
+
+test("ws: гостю запрещены сообщения игрока", async () => {
+    const mainClient = createMainClient();
+    const token = await createGuest(mainClient);
+    const connection = await connectGameWs(token);
+    try {
+        for (const type of ["user_get_data", "user_spawn", "user_tutorial", "chat_send", "chat_history", "quests_info", "mail_list", "clans_list", "market_list", "pacts_outgoing", "vassals_list"]) {
+            const response = await connection.request(type, {});
+            assertWsError(response, "ws.guest_forbidden", `${type} от гостя`);
+        }
+        await connection.sendOnly("user_camera", { x: 0, y: 0, scale: 1, width: 800, height: 600 });
+        assertEqual(connection.closed, false, "соединение гостя живо после user_camera");
+        const states = await connection.request("default_states");
+        assertOk(!states.error, "справочник состояний доступен гостю");
     } finally {
         await connection.close();
     }

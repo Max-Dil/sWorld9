@@ -7,6 +7,7 @@ local unit_in_range = require("services.grid.unit.range")
 local grid_get_key = require("services.grid.get_key")
 local grid_set_key = require("services.grid.set_key")
 local user_pay_energy = require("services.user.energy")
+local squads_sub = require("services.user.squads.sub")
 local member_clan = require("services.clans.member_clan")
 local neutral_id = require("states.grid.neutral").id
 
@@ -223,6 +224,16 @@ local move = function (x, y, tx, ty, user_id)
                 logs:write("error", string.format(
                     "[services/grid/unit/move.lua] Ошибка слияния армий. tx: %d, ty: %d",
                         tx, ty))
+                error(tx_error)
+            end
+
+            local ok_squads, squads_err = squads_sub(user_id)
+
+            if not ok_squads then
+                tx_error = squads_err or "user.update_failed"
+                logs:write("error", string.format(
+                    "[services/grid/unit/move.lua] Ошибка уменьшения счётчика отрядов при слиянии. user_id: %d, tx: %d, ty: %d, ошибка: %s",
+                        user_id, tx, ty, tostring(squads_err)))
                 error(tx_error)
             end
         else

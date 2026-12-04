@@ -7,7 +7,7 @@ export function createHttpClient(baseUrl) {
     const request = async (method, path, options = {}) => {
         const { body, headers = {}, timeoutMs = 15000 } = options;
         const requestHeaders = { "user-agent": DEFAULT_UA, connection: "close", ...headers };
-        if (cookie) requestHeaders.cookie = cookie;
+        if (cookie && requestHeaders.cookie === undefined) requestHeaders.cookie = cookie;
         let payload;
         if (body !== undefined) {
             payload = JSON.stringify(body);
@@ -20,11 +20,11 @@ export function createHttpClient(baseUrl) {
             signal: AbortSignal.timeout(timeoutMs)
         });
         for (const raw of response.headers.getSetCookie()) {
-            const pair = raw.split(";")[0];
+            const pair = raw.split(";")[0].trim();
             const eq = pair.indexOf("=");
             const name = pair.slice(0, eq).trim();
             const value = pair.slice(eq + 1).trim();
-            if (name === "auth_token") cookie = value === "" ? null : value;
+            if (name === "auth_token") cookie = value === "" ? null : pair;
         }
         const text = await response.text();
         let data = null;

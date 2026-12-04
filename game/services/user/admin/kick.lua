@@ -11,11 +11,15 @@ local kick = function (user_id)
     end
 
     local connections, conn_err = online_get_connections(user_id)
-    if not connections then
-        return nil, conn_err or "user.id_invalid"
+
+    if conn_err then
+        logs:write("warning", string.format(
+            "[services/user/admin/kick.lua] Не удалось получить соединения игрока. user_id: %d, ошибка: %s",
+                user_id, tostring(conn_err)))
+        return nil, conn_err
     end
 
-    if #connections == 0 then
+    if not connections or #connections == 0 then
         logs:write("warning", string.format(
             "[services/user/admin/kick.lua] Игрок не в сети, выкидывание невозможно. user_id: %d",
                 user_id))

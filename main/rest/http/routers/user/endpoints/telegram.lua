@@ -1,6 +1,7 @@
 -- main/rest/http/routers/user/endpoints/telegram.lua
 local user_telegram_update = require("services.user.telegram_update")
 local logs = require("luhtp.logs")
+local read_json = require("libs.json_body")
 
 local telegram = function (req, res)
     local host = req.headers["x-real-ip"] or "unknown"
@@ -13,9 +14,9 @@ local telegram = function (req, res)
         return res:status(401):json({code = "common.not_authorized"})
     end
 
-    local body = req:json()
+    local body = read_json(req)
 
-    if not body then
+    if type(body) ~= "table" then
         logs:write("warning",
             string.format("[main/rest/http/routers/user/endpoints/telegram.lua] Пустое тело запроса. user_id: %d, Host: %s",
                 user_id, host))

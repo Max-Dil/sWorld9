@@ -78,6 +78,7 @@ local delete = function (user_id, conversation_id)
         return nil, "mail.conversation_invalid"
     end
 
+    local recipients = load_recipients(conversation_id, user_id)
     local tx_error
     local is_clan = kind == "clan"
 
@@ -185,8 +186,6 @@ local delete = function (user_id, conversation_id)
             req.cancelled = true
         end
     end
-
-    local recipients = load_recipients(conversation_id, user_id)
 
     for i = 1, #recipients do
         push_messages.send(recipients[i], {

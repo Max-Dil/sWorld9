@@ -6,10 +6,10 @@ local trusted_ip_add = require("services.captcha.trusted_ip.add")
 local browser = require("libs.browser")
 local user_constants = require("services.user.constants")
 local logs = require("luhtp.logs")
+local read_json = require("libs.json_body")
 
 local register = function (req, res)
     local host = req.headers["x-real-ip"] or "unknown"
-    local body = req:json()
 
     local ok_browser, browser_reason = browser(req.headers)
     if not ok_browser then
@@ -22,6 +22,15 @@ local register = function (req, res)
 
     if not captcha_guard(req, res, host, true) then
         return
+    end
+
+    local body = read_json(req)
+
+    if type(body) ~= "table" then
+        logs:write("warning",
+            string.format("[main/rest/http/routers/auth/endpoints/register.lua] Пустое или некорректное тело запроса. Host: %s",
+                host))
+        return res:status(400):json({code = "common.empty_body"})
     end
 
     local allowed, limit_err = register_limit(host)

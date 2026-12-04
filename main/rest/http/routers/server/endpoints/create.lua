@@ -1,12 +1,13 @@
 -- main/rest/http/routers/server/endpoints/create.lua
 local server_create = require("services.server.create")
 local logs = require("luhtp.logs")
+local read_json = require("libs.json_body")
 
 local create = function (req, res)
     local host = req.headers["x-real-ip"] or "unknown"
-    local body = req:json()
+    local body = read_json(req)
 
-    if not body then
+    if type(body) ~= "table" then
         logs:write("warning",
             string.format("[main/rest/http/routers/server/endpoints/create.lua] Пустое тело запроса. Host: %s",
                 host))

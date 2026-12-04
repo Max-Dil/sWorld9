@@ -1,8 +1,9 @@
 // tests/scenarios/user.test.js
 import { test } from "node:test";
-import { createFullUser, finishUser, createMainClient, createGameClient } from "../lib/fixtures.js";
+import { createFullUser, finishUser, createMainClient, createGameClient, createMainUser, createGuest, registerUser, loginUser, captchaHeaders, fetchRaw } from "../lib/fixtures.js";
 import { assertStatus, assertCode, assertEqual, assertOk, assertWsError, assertHasField } from "../lib/assert.js";
 import { toPlain } from "../lib/luaser.js";
+import { mainBaseUrl } from "../infra/env.js";
 
 test("user: профиль по Bearer токену", async () => {
     const context = await createFullUser();
@@ -160,4 +161,101 @@ test("user: WS вход с неверным токеном закрываетс�
     }
     assertOk(failure !== null, "соединение должно быть отклонено");
     assertOk(/код 4001/.test(failure.message), `ожидалось закрытие 4001, факт: ${failure.message}`);
+});
+
+test("user: поля профиля main", async () => {
+    const context = await createMainUser();
+    const response = await context.mainClient.get("/user/profile", { headers: context.mainClient.bearer(context.mainToken) });
+    assertStatus(response, 200, "профиль main");
+    assertEqual(response.body.id > 0, true, "id игрока положительный");
+    assertEqual(response.body.username, context.credentials.username, "username в профиле");
+    assertEqual(response.body.is_admin, false, "is_admin у обычного игрока");
+    assertEqual(response.body.is_premium, false, "is_premium у обычного игрока");
+    assertOk(response.body.created_at !== undefined, "created_at в профиле");
+    assertOk(response.body.email === null || response.body.email === undefined, "email до привязки отсутствует");
+    assertOk(response.body.is_guest === null || response.body.is_guest === undefined, "is_guest отсутствует у обычного игрока");
+    assertEqual(response.headers.get("cache-control"), "no-store", "профиль не кэшируется");
+});
+
+test("user: telegram без авторизации", async () => {
+    const client = createMainClient();
+    const response = await client.post("/user/telegram", { telegram: "handle" });
+    assertStatus(response, 401, "telegram без токена");
+    assertCode(response, "common.not_authorized", "telegram без токена");
+});
+
+test("user: валидация telegram", async () => {
+    const { mainClient, mainToken } = await createMainUser();
+    const cases = [
+        [undefined, "common.empty_body", "telegram без тела"],
+        [{}, "user.telegram_required", "telegram без полей"],
+        [{ telegram: 123 }, "user.telegram_not_string", "telegram не строка"],
+        [{ telegram: "bad name!" }, "user.telegram_invalid", "telegram с недопустимыми символами"],
+        [{ telegram: "a".repeat(65) }, "user.telegram_too_long", "слишком длинный telegram"],
+        [{ tg_chat_id: "abc" }, "user.tg_chat_id_number", "tg_chat_id не число"],
+        [{ tg_chat_id: 0 }, "user.tg_chat_id_positive", "tg_chat_id равен нулю"],
+        [{ tg_chat_id: -5 }, "user.tg_chat_id_positive", "tg_chat_id отрицательный"]
+    ];
+    for (const [body, code, label] of cases) {
+        const response = await mainClient.post("/user/telegram", body, { headers: mainClient.bearer(mainToken) });
+        assertStatus(response, 400, label);
+        assertCode(response, code, label);
+    }
+    const broken = await fetchRaw(mainBaseUrl, "POST", "/user/telegram", "{\"telegram\":", mainClient.bearer(mainToken));
+    assertStatus(broken, 400, "telegram с битым JSON");
+    assertCode(broken, "common.empty_body", "telegram с битым JSON");
+});
+
+test("user: telegram обновляется", async () => {
+    const { mainClient, mainToken } = await createMainUser();
+    const headers = mainClient.bearer(mainToken);
+    const response = await mainClient.post("/user/telegram", { telegram: "  @handle  ", tg_chat_id: "12345" }, { headers });
+    assertStatus(response, 200, "обновление telegram");
+    assertHasField(response.body, "user", "обновление telegram вернуло игрока");
+    assertEqual(response.body.user.telegram, "handle", "символ @ и пробелы обрезаются");
+    assertEqual(response.body.user.tg_chat_id, 12345, "tg_chat_id приводится к числу");
+    assertEqual(response.body.user.is_admin, false, "is_admin в ответе");
+    const profile = await mainClient.get("/user/profile", { headers });
+    assertEqual(profile.body.telegram, "handle", "telegram в профиле");
+    assertEqual(profile.body.tg_chat_id, 12345, "tg_chat_id в профиле");
+    const chatOnly = await mainClient.post("/user/telegram", { tg_chat_id: 54321 }, { headers });
+    assertStatus(chatOnly, 200, "обновление только tg_chat_id");
+    assertEqual(chatOnly.body.user.telegram, "handle", "telegram сохраняется при обновлении tg_chat_id");
+    assertEqual(chatOnly.body.user.tg_chat_id, 54321, "tg_chat_id обновлён");
+    const blank = await mainClient.post("/user/telegram", { telegram: "   " }, { headers });
+    assertStatus(blank, 200, "пустой telegram");
+    assertEqual(blank.body.user.telegram, "handle", "пустой telegram не стирает прежнее значение");
+});
+
+test("user: telegram гостевого аккаунта", async () => {
+    const client = createMainClient();
+    const token = await createGuest(client);
+    const response = await client.post("/user/telegram", { telegram: "handle" }, { headers: client.bearer(token) });
+    assertStatus(response, 400, "telegram гостя");
+    assertCode(response, "user.not_found", "telegram гостя");
+});
+
+test("user: выход без авторизации", async () => {
+    const client = createMainClient();
+    const response = await client.post("/user/logout", {});
+    assertStatus(response, 401, "выход без токена");
+    assertCode(response, "common.not_authorized", "выход без токена");
+});
+
+test("user: выход из сессии", async () => {
+    const client = createMainClient();
+    const credentials = await registerUser(client);
+    const token = await loginUser(client, credentials);
+    const logout = await client.post("/user/logout", {}, { headers: client.bearer(token) });
+    assertStatus(logout, 200, "выход");
+    assertEqual(logout.body.ok, true, "выход вернул ok");
+    assertEqual(client.cookie, null, "cookie сессии очищена после выхода");
+    const profile = await client.get("/user/profile", { headers: client.bearer(token) });
+    assertStatus(profile, 401, "профиль после logout");
+    assertCode(profile, "common.not_authorized", "профиль после logout");
+    const again = await client.post("/user/logout", {}, { headers: client.bearer(token) });
+    assertStatus(again, 401, "повторный выход тем же токеном");
+    assertCode(again, "common.not_authorized", "повторный выход тем же токеном");
+    const relogin = await client.post("/auth/login", { identifier: credentials.username, password: credentials.password }, { headers: captchaHeaders() });
+    assertStatus(relogin, 200, "вход после выхода");
 });

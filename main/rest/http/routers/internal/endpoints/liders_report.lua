@@ -3,6 +3,7 @@ local config = require("libs.config")
 local mask = require("libs.mask")
 local liders_report = require("services.liders.report.report")
 local logs = require("luhtp.logs")
+local read_json = require("libs.json_body")
 
 local liders_report_endpoint = function (req, res)
     local host = req.headers["x-real-ip"] or "unknown"
@@ -24,7 +25,7 @@ local liders_report_endpoint = function (req, res)
         return res:status(401):json({code = "common.not_authorized"})
     end
 
-    local body = req:json()
+    local body = read_json(req)
 
     if type(body) ~= "table" then
         logs:write("warning",

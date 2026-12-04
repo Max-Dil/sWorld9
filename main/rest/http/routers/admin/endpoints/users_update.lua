@@ -2,6 +2,7 @@
 local user_set_flags = require("services.user.set_flags")
 local user_telegram_update = require("services.user.telegram_update")
 local logs = require("luhtp.logs")
+local read_json = require("libs.json_body")
 
 local users_update = function (req, res)
     local host = req.headers["x-real-ip"] or "unknown"
@@ -14,9 +15,9 @@ local users_update = function (req, res)
         return res:status(400):json({code = "user.id_invalid"})
     end
 
-    local body = req:json()
+    local body = read_json(req)
 
-    if not body then
+    if type(body) ~= "table" then
         logs:write("warning",
             string.format("[main/rest/http/routers/admin/endpoints/users_update.lua] Пустое тело запроса. user_id: %d, Host: %s",
                 user_id, host))
