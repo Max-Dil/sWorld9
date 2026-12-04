@@ -13,7 +13,17 @@ local unban = function (result, data, ws)
         return
     end
 
-    local res, err = clans_unban(user_id, data.user_id)
+    local target_id = data.user_id
+
+    if type(target_id) ~= "number" or target_id % 1 ~= 0 or target_id == 0 then
+        logs:write("warning", string.format(
+            "[rest/ws/handlers/messages/clans/unban.lua] Некорректный id цели. user_id: %d, target_id: %s",
+                user_id, tostring(target_id)))
+        result.error = "clans.target_invalid"
+        return
+    end
+
+    local res, err = clans_unban(user_id, target_id)
 
     if not res then
         logs:write("error", string.format(
@@ -27,7 +37,7 @@ local unban = function (result, data, ws)
 
     logs:write("info", string.format(
         "[rest/ws/handlers/messages/clans/unban.lua] Игрок разбанен. user_id: %d, target_id: %d",
-            user_id, data.user_id))
+            user_id, target_id))
 end
 
 return unban

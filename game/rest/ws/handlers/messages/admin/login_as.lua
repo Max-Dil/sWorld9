@@ -67,14 +67,14 @@ local login_as = function (result, data, ws)
         logs:write("warning", string.format(
             "[rest/ws/handlers/messages/admin/login_as.lua] Не удалось создать код входа. admin_id: %d, user_id: %d, ошибка: %s",
                 ws.user_id, user_id, tostring(code_err)))
-        result.error = code_err
+        result.error = code_err or "admin.login_code_failed"
         return
     end
 
     result.data = code
 
     logs:write("admin", string.format(
-        "[admin/login_as] Администратор user_id: %d запросил вход на аккаунт игрока user_id: %d, выдан код входа, режим: %s",
+        "[rest/ws/handlers/messages/admin/login_as.lua] Администратор user_id: %d запросил вход на аккаунт игрока user_id: %d, выдан код входа, режим: %s",
             ws.user_id, user_id, incognito and "инкогнито" or "обычный"))
 end
 

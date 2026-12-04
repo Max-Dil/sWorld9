@@ -13,6 +13,8 @@ local scripts_list = function (result, data, ws)
         return
     end
 
+    local admin_id = ws.incognito and ws.original_user_id or ws.user_id
+
     local kind = data.kind
 
     if kind ~= "lua" and kind ~= "sql" then
@@ -26,6 +28,10 @@ local scripts_list = function (result, data, ws)
     local items = admin_scripts_list(kind)
 
     result.data = items
+
+    logs:write("info", string.format(
+        "[rest/ws/handlers/messages/admin/scripts_list.lua] Список скриптов получен. admin_id: %d, kind: %s, количество: %d",
+            admin_id, kind, #items))
 end
 
 return scripts_list

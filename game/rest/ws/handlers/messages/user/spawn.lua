@@ -1,4 +1,4 @@
--- game/rest/ws/handlers/user/spawn.lua
+-- game/rest/ws/handlers/messages/user/spawn.lua
 local logs = require("luhtp.logs")
 local spawn_spawn = require("services.grid.spawn.spawn")
 local user_get_key = require("services.user.get_key")
@@ -12,7 +12,7 @@ local spawn = function (result, data, ws)
 
     if not ok then
         logs:write("warning",
-            string.format("[rest/ws/handlers/user/spawn.lua] Спавн не выполнен. user_id: %d, ошибка: %s",
+            string.format("[rest/ws/handlers/messages/user/spawn.lua] Спавн не выполнен. user_id: %d, ошибка: %s",
                 user_id, tostring(released)))
         result.error = released
         return
@@ -20,7 +20,7 @@ local spawn = function (result, data, ws)
 
     if not released then
         logs:write("warning",
-            string.format("[rest/ws/handlers/user/spawn.lua] Спавн не выполнен. user_id: %d, ошибка: %s",
+            string.format("[rest/ws/handlers/messages/user/spawn.lua] Спавн не выполнен. user_id: %d, ошибка: %s",
                 user_id, tostring(err)))
         result.error = err
         return
@@ -52,27 +52,27 @@ local spawn = function (result, data, ws)
 
     local cell = grid_get(x, y)
     if cell then
-        messages.send_visible("cell_update", grid_get(x, y), x, y)
+        messages.send_visible("cell_update", cell, x, y)
     end
 
     cell = grid_get(x - 1, y)
     if cell then
-        messages.send_visible("cell_update", grid_get(x - 1, y), x - 1, y)
+        messages.send_visible("cell_update", cell, x - 1, y)
     end
 
     cell = grid_get(x, y - 1)
     if cell then
-        messages.send_visible("cell_update", grid_get(x, y - 1), x, y - 1)
+        messages.send_visible("cell_update", cell, x, y - 1)
     end
 
     cell = grid_get(x + 1, y)
     if cell then
-        messages.send_visible("cell_update", grid_get(x + 1, y), x + 1, y)
+        messages.send_visible("cell_update", cell, x + 1, y)
     end
 
     cell = grid_get(x, y + 1)
     if cell then
-        messages.send_visible("cell_update", grid_get(x, y + 1), x, y + 1)
+        messages.send_visible("cell_update", cell, x, y + 1)
     end
 
     for i = 1, #released do

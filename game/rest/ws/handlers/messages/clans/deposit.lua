@@ -13,7 +13,17 @@ local deposit = function (result, data, ws)
         return
     end
 
-    local res, err = clans_deposit(user_id, data.amount)
+    local amount = data.amount
+
+    if type(amount) ~= "number" or amount % 1 ~= 0 or amount < 1 or amount > 1000000000 then
+        logs:write("warning", string.format(
+            "[rest/ws/handlers/messages/clans/deposit.lua] Некорректная сумма вклада. user_id: %d, amount: %s",
+                user_id, tostring(amount)))
+        result.error = "clans.amount_invalid"
+        return
+    end
+
+    local res, err = clans_deposit(user_id, amount)
 
     if not res then
         logs:write("error", string.format(
@@ -26,8 +36,8 @@ local deposit = function (result, data, ws)
     result.data = res
 
     logs:write("info", string.format(
-        "[rest/ws/handlers/messages/clans/deposit.lua] Вклад внесён. user_id: %d, amount: %s",
-            user_id, tostring(data.amount)))
+        "[rest/ws/handlers/messages/clans/deposit.lua] Вклад внесён. user_id: %d, amount: %d",
+            user_id, amount))
 end
 
 return deposit

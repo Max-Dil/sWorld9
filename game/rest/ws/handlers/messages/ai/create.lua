@@ -32,6 +32,10 @@ local create = function (result, data, ws)
         spent = 0,
         context_limit = states_limit.context
     }
+
+    logs:write("info",
+        string.format("[rest/ws/handlers/messages/ai/create.lua] ИИ-чат создан. user_id: %d, conversation_id: %s, model_id: %d",
+            user_id, tostring(conversation_id), model_id))
 end
 
 return create

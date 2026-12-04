@@ -107,16 +107,25 @@ local create = function (result, data, ws)
     local name = validate_name(data.name)
 
     if not name then
+        logs:write("warning", string.format(
+            "[rest/ws/handlers/messages/admin/bots_create.lua] Некорректное имя бота. admin_id: %d, тип: %s",
+                admin_id, type(data.name)))
         result.error = "bots.name_invalid"
         return
     end
 
     if type(data.model_slug) ~= "string" or data.model_slug == "" or #data.model_slug > 128 then
+        logs:write("warning", string.format(
+            "[rest/ws/handlers/messages/admin/bots_create.lua] Некорректная модель бота. admin_id: %d, тип: %s",
+                admin_id, type(data.model_slug)))
         result.error = "bots.model_invalid"
         return
     end
 
     if not provider_valid(data.model_provider) then
+        logs:write("warning", string.format(
+            "[rest/ws/handlers/messages/admin/bots_create.lua] Некорректный провайдер модели. admin_id: %d, провайдер: %s",
+                admin_id, tostring(data.model_provider)))
         result.error = "bots.provider_invalid"
         return
     end
@@ -124,16 +133,25 @@ local create = function (result, data, ws)
     local thinking = type(data.thinking) == "string" and data.thinking or ""
 
     if not thinking_valid[thinking] then
+        logs:write("warning", string.format(
+            "[rest/ws/handlers/messages/admin/bots_create.lua] Некорректный режим мышления. admin_id: %d, thinking: %s",
+                admin_id, tostring(data.thinking)))
         result.error = "bots.thinking_invalid"
         return
     end
 
     if type(data.notes) ~= "string" or #data.notes > 4000 then
+        logs:write("warning", string.format(
+            "[rest/ws/handlers/messages/admin/bots_create.lua] Некорректные заметки бота. admin_id: %d, тип: %s, размер: %s",
+                admin_id, type(data.notes), tostring(type(data.notes) == "string" and #data.notes or nil)))
         result.error = "bots.notes_too_long"
         return
     end
 
     if bots_store_count() >= bots_config.max_bots() then
+        logs:write("warning", string.format(
+            "[rest/ws/handlers/messages/admin/bots_create.lua] Достигнут лимит ботов. admin_id: %d",
+                admin_id))
         result.error = "bots.limit_reached"
         return
     end
@@ -146,6 +164,9 @@ local create = function (result, data, ws)
     end
 
     if taken then
+        logs:write("warning", string.format(
+            "[rest/ws/handlers/messages/admin/bots_create.lua] Имя бота уже занято. admin_id: %d, имя: %s",
+                admin_id, name))
         result.error = "bots.name_taken"
         return
     end
@@ -216,7 +237,7 @@ local create = function (result, data, ws)
     result.data = { id = bot_id, user_id = user_id }
 
     logs:write("admin", string.format(
-        "[admin/bots_create] Администратор user_id: %d создал бота. bot_id: %d, user_id: %d, имя: %s, модель: %s (%s), мышление: %s",
+        "[rest/ws/handlers/messages/admin/bots_create.lua] Администратор user_id: %d создал бота. bot_id: %d, user_id: %d, имя: %s, модель: %s (%s), мышление: %s",
             admin_id, bot_id, user_id, name,
             tostring(data.model_slug), tostring(data.model_provider), thinking))
 end

@@ -64,9 +64,9 @@ local buy = function (result, data, ws)
             user_id, x, y))
 
     local cell = grid_get(x, y)
-    
+
     if cell then
-        messages.send_visible("cell_update", grid_get(x, y), x, y)
+        messages.send_visible("cell_update", cell, x, y)
     end
 end
 

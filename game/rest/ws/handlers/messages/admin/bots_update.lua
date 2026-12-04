@@ -24,8 +24,7 @@ local update = function(result, data, ws)
 
     if type(data) ~= "table" then
         logs:write("warning",
-            string.format(
-                "[rest/ws/handlers/messages/admin/bots_update.lua] Некорректный формат данных. admin_id: %d, type: %s",
+            string.format("[rest/ws/handlers/messages/admin/bots_update.lua] Некорректный формат данных. admin_id: %d, type: %s",
                 admin_id, type(data)))
         result.error = "common.data_invalid"
         return
@@ -33,8 +32,7 @@ local update = function(result, data, ws)
 
     if type(data.id) ~= "number" or data.id % 1 ~= 0 or data.id < 1 then
         logs:write("warning",
-            string.format(
-                "[rest/ws/handlers/messages/admin/bots_update.lua] Некорректный id бота. admin_id: %d, bot_id: %s",
+            string.format("[rest/ws/handlers/messages/admin/bots_update.lua] Некорректный id бота. admin_id: %d, bot_id: %s",
                 admin_id, tostring(data.id)))
         result.error = "bots.id_invalid"
         return
@@ -44,8 +42,7 @@ local update = function(result, data, ws)
 
     if not bot then
         logs:write("warning",
-            string.format(
-                "[rest/ws/handlers/messages/admin/bots_update.lua] Не удалось получить бота. admin_id: %d, bot_id: %d, ошибка: %s",
+            string.format("[rest/ws/handlers/messages/admin/bots_update.lua] Не удалось получить бота. admin_id: %d, bot_id: %d, ошибка: %s",
                 admin_id, data.id, tostring(bot_err)))
         result.error = bot_err or "bots.not_found"
         return
@@ -56,8 +53,7 @@ local update = function(result, data, ws)
     if data.enabled ~= nil then
         if type(data.enabled) ~= "boolean" then
             logs:write("warning",
-                string.format(
-                    "[rest/ws/handlers/messages/admin/bots_update.lua] Некорректное значение enabled. admin_id: %d, bot_id: %d, type: %s",
+                string.format("[rest/ws/handlers/messages/admin/bots_update.lua] Некорректное значение enabled. admin_id: %d, bot_id: %d, type: %s",
                     admin_id, data.id, type(data.enabled)))
             result.error = "bots.enabled_invalid"
             return
@@ -69,8 +65,7 @@ local update = function(result, data, ws)
     if data.model_provider ~= nil then
         if type(data.model_provider) ~= "string" or data.model_provider == "" or ai_config_get(data.model_provider) == nil then
             logs:write("warning",
-                string.format(
-                    "[rest/ws/handlers/messages/admin/bots_update.lua] Некорректный провайдер модели. admin_id: %d, bot_id: %d, provider: %s",
+                string.format("[rest/ws/handlers/messages/admin/bots_update.lua] Некорректный провайдер модели. admin_id: %d, bot_id: %d, provider: %s",
                     admin_id, data.id, tostring(data.model_provider)))
             result.error = "bots.provider_invalid"
             return
@@ -82,8 +77,7 @@ local update = function(result, data, ws)
     if data.model_slug ~= nil then
         if type(data.model_slug) ~= "string" or data.model_slug == "" or #data.model_slug > 128 then
             logs:write("warning",
-                string.format(
-                    "[rest/ws/handlers/messages/admin/bots_update.lua] Некорректный model_slug. admin_id: %d, bot_id: %d, type: %s",
+                string.format("[rest/ws/handlers/messages/admin/bots_update.lua] Некорректный model_slug. admin_id: %d, bot_id: %d, type: %s",
                     admin_id, data.id, type(data.model_slug)))
             result.error = "bots.model_invalid"
             return
@@ -96,8 +90,7 @@ local update = function(result, data, ws)
         if type(data.thinking) ~= "string"
             or (data.thinking ~= "" and data.thinking ~= "low" and data.thinking ~= "medium" and data.thinking ~= "high") then
             logs:write("warning",
-                string.format(
-                    "[rest/ws/handlers/messages/admin/bots_update.lua] Некорректное значение thinking. admin_id: %d, bot_id: %d, thinking: %s",
+                string.format("[rest/ws/handlers/messages/admin/bots_update.lua] Некорректное значение thinking. admin_id: %d, bot_id: %d, thinking: %s",
                     admin_id, data.id, tostring(data.thinking)))
             result.error = "bots.thinking_invalid"
             return
@@ -109,8 +102,7 @@ local update = function(result, data, ws)
     if data.notes ~= nil then
         if type(data.notes) ~= "string" or #data.notes > 4000 then
             logs:write("warning",
-                string.format(
-                    "[rest/ws/handlers/messages/admin/bots_update.lua] Некорректное поле notes. admin_id: %d, bot_id: %d, type: %s",
+                string.format("[rest/ws/handlers/messages/admin/bots_update.lua] Некорректное поле notes. admin_id: %d, bot_id: %d, type: %s",
                     admin_id, data.id, type(data.notes)))
             result.error = "bots.notes_too_long"
             return
@@ -122,8 +114,7 @@ local update = function(result, data, ws)
     if data.modules ~= nil then
         if type(data.modules) ~= "table" then
             logs:write("warning",
-                string.format(
-                    "[rest/ws/handlers/messages/admin/bots_update.lua] Некорректное состояние модулей. admin_id: %d, bot_id: %d, type: %s",
+                string.format("[rest/ws/handlers/messages/admin/bots_update.lua] Некорректное состояние модулей. admin_id: %d, bot_id: %d, type: %s",
                     admin_id, data.id, type(data.modules)))
             result.error = "bots.modules_invalid"
             return
@@ -133,8 +124,7 @@ local update = function(result, data, ws)
 
         if not encoded_modules then
             logs:write("warning",
-                string.format(
-                    "[rest/ws/handlers/messages/admin/bots_update.lua] Ошибка кодирования модулей бота. admin_id: %d, bot_id: %d, ошибка: %s",
+                string.format("[rest/ws/handlers/messages/admin/bots_update.lua] Ошибка кодирования модулей бота. admin_id: %d, bot_id: %d, ошибка: %s",
                     admin_id, data.id, tostring(encode_err)))
             result.error = encode_err or "bots.modules_invalid"
             return
@@ -149,8 +139,7 @@ local update = function(result, data, ws)
     if data.name ~= nil then
         if type(data.name) ~= "string" then
             logs:write("warning",
-                string.format(
-                    "[rest/ws/handlers/messages/admin/bots_update.lua] Некорректный тип имени бота. admin_id: %d, bot_id: %d, type: %s",
+                string.format("[rest/ws/handlers/messages/admin/bots_update.lua] Некорректный тип имени бота. admin_id: %d, bot_id: %d, type: %s",
                     admin_id, data.id, type(data.name)))
             result.error = "bots.name_invalid"
             return
@@ -160,8 +149,7 @@ local update = function(result, data, ws)
 
         if not validated_name then
             logs:write("warning",
-                string.format(
-                    "[rest/ws/handlers/messages/admin/bots_update.lua] Некорректное имя бота. admin_id: %d, bot_id: %d, ошибка: %s",
+                string.format("[rest/ws/handlers/messages/admin/bots_update.lua] Некорректное имя бота. admin_id: %d, bot_id: %d, ошибка: %s",
                     admin_id, data.id, tostring(name_err)))
             result.error = name_err or "bots.name_invalid"
             return
@@ -172,8 +160,7 @@ local update = function(result, data, ws)
 
             if taken == nil then
                 logs:write("error",
-                    string.format(
-                        "[rest/ws/handlers/messages/admin/bots_update.lua] Ошибка проверки имени бота. admin_id: %d, bot_id: %d, ошибка: %s",
+                    string.format("[rest/ws/handlers/messages/admin/bots_update.lua] Ошибка проверки имени бота. admin_id: %d, bot_id: %d, ошибка: %s",
                         admin_id, data.id, tostring(taken_err)))
                 result.error = taken_err or "bots.name_check_failed"
                 return
@@ -181,8 +168,7 @@ local update = function(result, data, ws)
 
             if taken then
                 logs:write("warning",
-                    string.format(
-                        "[rest/ws/handlers/messages/admin/bots_update.lua] Имя бота уже занято. admin_id: %d, bot_id: %d, name: %s",
+                    string.format("[rest/ws/handlers/messages/admin/bots_update.lua] Имя бота уже занято. admin_id: %d, bot_id: %d, name: %s",
                         admin_id, data.id, validated_name))
                 result.error = "bots.name_taken"
                 return
@@ -194,8 +180,7 @@ local update = function(result, data, ws)
 
     if not fields and not new_name then
         logs:write("warning",
-            string.format(
-                "[rest/ws/handlers/messages/admin/bots_update.lua] Нет полей для обновления бота. admin_id: %d, bot_id: %d",
+            string.format("[rest/ws/handlers/messages/admin/bots_update.lua] Нет полей для обновления бота. admin_id: %d, bot_id: %d",
                 admin_id, data.id))
         result.error = "bots.nothing_to_update"
         return
@@ -206,8 +191,7 @@ local update = function(result, data, ws)
 
         if not updated then
             logs:write("error",
-                string.format(
-                    "[rest/ws/handlers/messages/admin/bots_update.lua] Обновление бота не выполнено. admin_id: %d, bot_id: %d, ошибка: %s",
+                string.format("[rest/ws/handlers/messages/admin/bots_update.lua] Обновление бота не выполнено. admin_id: %d, bot_id: %d, ошибка: %s",
                     admin_id, data.id, tostring(update_err)))
             result.error = update_err or "bots.update_failed"
             return
@@ -219,8 +203,7 @@ local update = function(result, data, ws)
 
         if not name_updated then
             logs:write("error",
-                string.format(
-                    "[rest/ws/handlers/messages/admin/bots_update.lua] Обновление имени бота не выполнено. admin_id: %d, user_id: %d, ошибка: %s",
+                string.format("[rest/ws/handlers/messages/admin/bots_update.lua] Обновление имени бота не выполнено. admin_id: %d, user_id: %d, ошибка: %s",
                     admin_id, bot.user_id, tostring(set_err)))
             result.error = set_err or "bots.name_update_failed"
             return
@@ -228,8 +211,7 @@ local update = function(result, data, ws)
     end
 
     logs:write("admin",
-        string.format(
-            "[rest/ws/handlers/messages/admin/bots_update.lua] Администратор обновил бота. admin_id: %d, bot_id: %d",
+        string.format("[rest/ws/handlers/messages/admin/bots_update.lua] Администратор обновил бота. admin_id: %d, bot_id: %d",
             admin_id, data.id))
 end
 

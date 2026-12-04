@@ -13,12 +13,40 @@ local create = function (result, data, ws)
         return
     end
 
-    local res, err = market_create(user_id, data.resource, data.amount, data.price)
+    local resource = data.resource
+    local amount = data.amount
+    local price = data.price
+
+    if type(resource) ~= "string" then
+        logs:write("warning", string.format(
+            "[rest/ws/handlers/messages/market/create.lua] Некорректный ресурс. user_id: %d, ресурс: %s",
+                user_id, tostring(resource)))
+        result.error = "market.resource_invalid"
+        return
+    end
+
+    if type(amount) ~= "number" or amount % 1 ~= 0 or amount < 1 or amount > 1000000000 then
+        logs:write("warning", string.format(
+            "[rest/ws/handlers/messages/market/create.lua] Некорректное количество товара. user_id: %d, amount: %s",
+                user_id, tostring(amount)))
+        result.error = "market.amount_invalid"
+        return
+    end
+
+    if type(price) ~= "number" or price % 1 ~= 0 or price < 1 or price > 1000000 then
+        logs:write("warning", string.format(
+            "[rest/ws/handlers/messages/market/create.lua] Некорректная цена товара. user_id: %d, price: %s",
+                user_id, tostring(price)))
+        result.error = "market.price_invalid"
+        return
+    end
+
+    local res, err = market_create(user_id, resource, amount, price)
 
     if not res then
         logs:write("error", string.format(
             "[rest/ws/handlers/messages/market/create.lua] Выставление товара не выполнено. user_id: %d, ресурс: %s, amount: %s, price: %s, код: %s",
-                user_id, tostring(data.resource), tostring(data.amount), tostring(data.price), tostring(err)))
+                user_id, tostring(resource), tostring(amount), tostring(price), tostring(err)))
         result.error = err or "market.create_failed"
         return
     end

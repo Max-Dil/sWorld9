@@ -25,6 +25,10 @@ local read = function (result, data, ws)
     end
 
     result.data = conversation_id
+
+    logs:write("info",
+        string.format("[rest/ws/handlers/messages/mail/read.lua] Диалог помечен прочитанным. user_id: %d, conversation_id: %d",
+            user_id, conversation_id))
 end
 
 return read

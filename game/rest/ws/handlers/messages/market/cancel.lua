@@ -13,12 +13,22 @@ local cancel = function (result, data, ws)
         return
     end
 
-    local res, err = market_cancel(user_id, data.lot_id)
+    local lot_id = data.lot_id
+
+    if type(lot_id) ~= "number" or lot_id % 1 ~= 0 or lot_id < 1 then
+        logs:write("warning", string.format(
+            "[rest/ws/handlers/messages/market/cancel.lua] Некорректный id лота. user_id: %d, lot_id: %s",
+                user_id, tostring(lot_id)))
+        result.error = "market.lot_invalid"
+        return
+    end
+
+    local res, err = market_cancel(user_id, lot_id)
 
     if not res then
         logs:write("error", string.format(
             "[rest/ws/handlers/messages/market/cancel.lua] Отмена лота не выполнена. user_id: %d, lot_id: %s, код: %s",
-                user_id, tostring(data.lot_id), tostring(err)))
+                user_id, tostring(lot_id), tostring(err)))
         result.error = err or "market.cancel_failed"
         return
     end
@@ -27,7 +37,7 @@ local cancel = function (result, data, ws)
 
     logs:write("info", string.format(
         "[rest/ws/handlers/messages/market/cancel.lua] Лот отменён. user_id: %d, lot_id: %d, возврат: %d",
-            user_id, data.lot_id, res))
+            user_id, lot_id, res))
 end
 
 return cancel

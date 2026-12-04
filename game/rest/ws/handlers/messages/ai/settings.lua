@@ -30,7 +30,12 @@ local settings = function (result, data, ws)
             "[rest/ws/handlers/messages/ai/settings.lua] Не удалось изменить настройку. user_id: %d, conversation_id: %d, код: %s",
                 user_id, conversation_id, tostring(err)))
         result.error = err or "ai.settings_failed"
+        return
     end
+
+    logs:write("info",
+        string.format("[rest/ws/handlers/messages/ai/settings.lua] Настройка ИИ-чата изменена. user_id: %d, conversation_id: %d, include_userdata: %s",
+            user_id, conversation_id, tostring(include_userdata)))
 end
 
 return settings

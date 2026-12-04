@@ -30,12 +30,12 @@ local kick = function (result, data, ws)
         logs:write("warning", string.format(
             "[rest/ws/handlers/messages/admin/kick.lua] Не удалось выкинуть игрока. admin_id: %d, user_id: %d, ошибка: %s",
                 admin_id, user_id, tostring(kick_err)))
-        result.error = kick_err
+        result.error = kick_err or "admin.kick_failed"
         return
     end
 
     logs:write("admin", string.format(
-        "[admin/kick] Администратор user_id: %d выкинул игрока user_id: %d в main сервис",
+        "[rest/ws/handlers/messages/admin/kick.lua] Администратор user_id: %d выкинул игрока user_id: %d в main сервис",
             admin_id, user_id))
 end
 

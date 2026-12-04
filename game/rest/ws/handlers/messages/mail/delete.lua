@@ -21,7 +21,12 @@ local delete = function (result, data, ws)
             "[rest/ws/handlers/messages/mail/delete.lua] Не удалось удалить чат. user_id: %d, conversation_id: %d, код: %s",
                 user_id, conversation_id, tostring(err)))
         result.error = err or "mail.delete_failed"
+        return
     end
+
+    logs:write("info",
+        string.format("[rest/ws/handlers/messages/mail/delete.lua] Диалог удалён. user_id: %d, conversation_id: %d",
+            user_id, conversation_id))
 end
 
 return delete

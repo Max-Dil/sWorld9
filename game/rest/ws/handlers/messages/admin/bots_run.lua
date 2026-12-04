@@ -28,8 +28,7 @@ local bots_run = function(result, data, ws)
 
     if type(data.id) ~= "number" or data.id % 1 ~= 0 or data.id < 1 then
         logs:write("warning",
-            string.format(
-                "[rest/ws/handlers/messages/admin/bots_run.lua] Некорректный id бота. admin_id: %d, id: %s, Тип: %s",
+            string.format("[rest/ws/handlers/messages/admin/bots_run.lua] Некорректный id бота. admin_id: %d, id: %s, Тип: %s",
                 admin_id, tostring(data.id), type(data.id)))
         result.error = "bots.id_invalid"
         return
@@ -39,8 +38,7 @@ local bots_run = function(result, data, ws)
 
     if not bot then
         logs:write("warning",
-            string.format(
-                "[rest/ws/handlers/messages/admin/bots_run.lua] Бот не найден. admin_id: %d, bot_id: %d, ошибка: %s",
+            string.format("[rest/ws/handlers/messages/admin/bots_run.lua] Бот не найден. admin_id: %d, bot_id: %d, ошибка: %s",
                 admin_id, data.id, tostring(bot_err)))
         result.error = bot_err or "bots.not_found"
         return
@@ -59,16 +57,14 @@ local bots_run = function(result, data, ws)
 
     if not spawned then
         logs:write("error",
-            string.format(
-                "[rest/ws/handlers/messages/admin/bots_run.lua] Не удалось запустить тик бота. admin_id: %d, bot_id: %d, ошибка: %s",
+            string.format("[rest/ws/handlers/messages/admin/bots_run.lua] Не удалось запустить тик бота. admin_id: %d, bot_id: %d, ошибка: %s",
                 admin_id, bot.id, tostring(spawn_err)))
         result.error = spawn_err or "bots.run_failed"
         return
     end
 
     logs:write("admin",
-        string.format(
-            "[rest/ws/handlers/messages/admin/bots_run.lua] Администратор запустил тик бота вручную. admin_id: %d, bot_id: %d, user_id: %d",
+        string.format("[rest/ws/handlers/messages/admin/bots_run.lua] Администратор запустил тик бота вручную. admin_id: %d, bot_id: %d, user_id: %d",
             admin_id, bot.id, bot.user_id))
 end
 

@@ -46,6 +46,10 @@ local edit = function (result, data, ws)
     elseif type(response) == "string" then
         result.data = response
     end
+
+    logs:write("info",
+        string.format("[rest/ws/handlers/messages/mail/edit.lua] Сообщение отредактировано. user_id: %d, message_id: %d",
+            user_id, message_id))
 end
 
 return edit

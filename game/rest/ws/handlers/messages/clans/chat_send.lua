@@ -13,7 +13,17 @@ local chat_send = function (result, data, ws)
         return
     end
 
-    local res, err = clans_chat_send(user_id, data.message)
+    local message = data.message
+
+    if type(message) ~= "string" or message == "" then
+        logs:write("warning", string.format(
+            "[rest/ws/handlers/messages/clans/chat_send.lua] Некорректный текст сообщения. user_id: %d, тип: %s",
+                user_id, type(message)))
+        result.error = "clans.chat_message_invalid"
+        return
+    end
+
+    local res, err = clans_chat_send(user_id, message)
 
     if not res then
         logs:write("error", string.format(

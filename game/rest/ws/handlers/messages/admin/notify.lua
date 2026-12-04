@@ -58,7 +58,7 @@ local notify = function (result, data, ws)
     end
 
     logs:write("admin", string.format(
-        "[admin/notify] Администратор user_id: %d отправил уведомление игроку user_id: %d, текст: '%s'",
+        "[rest/ws/handlers/messages/admin/notify.lua] Администратор user_id: %d отправил уведомление игроку user_id: %d, текст: '%s'",
             admin_id, user_id, text))
 end
 

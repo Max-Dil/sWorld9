@@ -34,6 +34,10 @@ local send = function (result, data, ws)
     end
 
     result.data = response
+
+    logs:write("info",
+        string.format("[rest/ws/handlers/messages/ai/send.lua] Ответ ИИ получен. user_id: %d, conversation_id: %d",
+            user_id, conversation_id))
 end
 
 return send

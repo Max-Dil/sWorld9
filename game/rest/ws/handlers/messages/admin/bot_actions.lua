@@ -71,13 +71,32 @@ local bot_actions = function (result, data, ws)
     end
 
     if op == nil or op == "list" then
-        local entries, list_err = good_list(bot.id, data.page, data.limit)
+        local page = data.page
+        local limit = data.limit
+
+        if page ~= nil and (type(page) ~= "number" or page % 1 ~= 0 or page < 1) then
+            logs:write("warning",
+                string.format("[rest/ws/handlers/messages/admin/bot_actions.lua] Некорректный номер страницы. admin_id: %d, page: %s",
+                    admin_id, tostring(page)))
+            result.error = "admin.page_invalid"
+            return
+        end
+
+        if limit ~= nil and (type(limit) ~= "number" or limit % 1 ~= 0 or limit < 1) then
+            logs:write("warning",
+                string.format("[rest/ws/handlers/messages/admin/bot_actions.lua] Некорректный лимит страницы. admin_id: %d, limit: %s",
+                    admin_id, tostring(limit)))
+            result.error = "admin.limit_invalid"
+            return
+        end
+
+        local entries, list_err = good_list(bot.id, page, limit)
 
         if not entries then
             logs:write("warning",
                 string.format("[rest/ws/handlers/messages/admin/bot_actions.lua] Не удалось прочитать действия бота. admin_id: %d, bot_id: %d, ошибка: %s",
                     admin_id, bot.id, tostring(list_err)))
-            result.error = list_err
+            result.error = list_err or "bots.log_read_failed"
             return
         end
 

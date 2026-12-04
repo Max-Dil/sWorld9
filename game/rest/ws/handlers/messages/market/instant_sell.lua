@@ -20,6 +20,16 @@ local instant_sell = function (result, data, ws)
         gold = data.gold
     }
 
+    for resource_name, value in pairs(amounts) do
+        if type(value) ~= "number" or value % 1 ~= 0 or value < 0 or value > 1000000000 then
+            logs:write("warning", string.format(
+                "[rest/ws/handlers/messages/market/instant_sell.lua] Некорректное количество ресурса. user_id: %d, ресурс: %s, значение: %s",
+                    user_id, resource_name, tostring(value)))
+            result.error = "market.amount_invalid"
+            return
+        end
+    end
+
     local earned, err = market_instant_sell(user_id, amounts)
 
     if not earned then

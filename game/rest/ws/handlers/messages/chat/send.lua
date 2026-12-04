@@ -7,8 +7,7 @@ local send = function (result, data, ws)
     local message = data.message
 
     if type(user_id) ~= "number" then
-        logs:write("warning",
-            "[rest/ws/handlers/messages/chat/send.lua] Отсутствует user_id в сессии")
+        logs:write("warning", "[rest/ws/handlers/messages/chat/send.lua] Отсутствует user_id в сессии")
         result.error = "chat.message_invalid"
         return
     end
@@ -40,6 +39,10 @@ local send = function (result, data, ws)
     end
 
     result.data = res
+
+    logs:write("info",
+        string.format("[rest/ws/handlers/messages/chat/send.lua] Сообщение отправлено в общий чат. user_id: %d",
+            user_id))
 end
 
 return send

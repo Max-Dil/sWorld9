@@ -30,7 +30,7 @@ local sql_run = function (result, data, ws)
         logs:write("error", string.format(
             "[rest/ws/handlers/messages/admin/sql_run.lua] Не удалось выполнить запрос. admin_id: %d, ошибка: %s",
                 admin_id, tostring(exec_err)))
-        result.error = exec_err
+        result.error = exec_err or "admin.exec_failed"
         return
     end
 
@@ -40,11 +40,11 @@ local sql_run = function (result, data, ws)
 
     if res.ok then
         logs:write("admin", string.format(
-            "[admin/sql_run] Администратор user_id: %d выполнил sql запрос. длина: %d, время: %d мс, строк: %d, изменений: %d, запрос:\n%s",
+            "[rest/ws/handlers/messages/admin/sql_run.lua] Администратор user_id: %d выполнил sql запрос. длина: %d, время: %d мс, строк: %d, изменений: %d, запрос:\n%s",
                 admin_id, #code, res.duration, res.n_rows, res.changes, log_sql))
     else
         logs:write("admin", string.format(
-            "[admin/sql_run] Ошибка выполнения sql запроса. Администратор user_id: %d, время: %d мс, ошибка: %s, запрос:\n%s",
+            "[rest/ws/handlers/messages/admin/sql_run.lua] Ошибка выполнения sql запроса. Администратор user_id: %d, время: %d мс, ошибка: %s, запрос:\n%s",
                 admin_id, res.duration, tostring(res.error), log_sql))
     end
 end

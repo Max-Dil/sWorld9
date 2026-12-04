@@ -47,6 +47,10 @@ local send = function (result, data, ws)
         message_id = message_id,
         created_at = created_at
     }
+
+    logs:write("info",
+        string.format("[rest/ws/handlers/messages/mail/send.lua] Сообщение отправлено. user_id: %d, conversation_id: %s, peer_id: %s",
+            user_id, tostring(conversation_id), tostring(peer_id)))
 end
 
 return send

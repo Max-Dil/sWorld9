@@ -40,7 +40,7 @@ local lua_run = function (result, data, ws)
         logs:write("error", string.format(
             "[rest/ws/handlers/messages/admin/lua_run.lua] Не удалось выполнить скрипт. admin_id: %d, ошибка: %s",
                 admin_id, tostring(exec_err)))
-        result.error = exec_err
+        result.error = exec_err or "admin.exec_failed"
         return
     end
 
@@ -50,11 +50,11 @@ local lua_run = function (result, data, ws)
 
     if res.ok then
         logs:write("admin", string.format(
-            "[admin/lua_run] Администратор user_id: %d выполнил lua скрипт. длина: %d, время: %d мс, строк вывода: %d, скрипт:\n%s",
+            "[rest/ws/handlers/messages/admin/lua_run.lua] Администратор user_id: %d выполнил lua скрипт. длина: %d, время: %d мс, строк вывода: %d, скрипт:\n%s",
                 admin_id, #code, res.duration, #res.output, log_code))
     else
         logs:write("admin", string.format(
-            "[admin/lua_run] Ошибка выполнения lua скрипта. Администратор user_id: %d, время: %d мс, ошибка: %s, скрипт:\n%s",
+            "[rest/ws/handlers/messages/admin/lua_run.lua] Ошибка выполнения lua скрипта. Администратор user_id: %d, время: %d мс, ошибка: %s, скрипт:\n%s",
                 admin_id, res.duration, tostring(res.error), log_code))
     end
 end

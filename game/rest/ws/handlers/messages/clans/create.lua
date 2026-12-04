@@ -13,7 +13,17 @@ local create = function (result, data, ws)
         return
     end
 
-    local res, err = clans_create(user_id, data.name)
+    local name = data.name
+
+    if type(name) ~= "string" then
+        logs:write("warning", string.format(
+            "[rest/ws/handlers/messages/clans/create.lua] Некорректное название клана. user_id: %d, тип: %s",
+                user_id, type(name)))
+        result.error = "clans.name_invalid"
+        return
+    end
+
+    local res, err = clans_create(user_id, name)
 
     if not res then
         logs:write("error", string.format(

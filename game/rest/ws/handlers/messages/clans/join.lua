@@ -13,7 +13,17 @@ local join = function (result, data, ws)
         return
     end
 
-    local res, err = clans_join(user_id, data.clan_id)
+    local clan_id = data.clan_id
+
+    if type(clan_id) ~= "number" or clan_id % 1 ~= 0 or clan_id < 1 then
+        logs:write("warning", string.format(
+            "[rest/ws/handlers/messages/clans/join.lua] Некорректный id клана. user_id: %d, clan_id: %s",
+                user_id, tostring(clan_id)))
+        result.error = "clans.clan_invalid"
+        return
+    end
+
+    local res, err = clans_join(user_id, clan_id)
 
     if not res then
         logs:write("error", string.format(

@@ -31,7 +31,12 @@ local model = function (result, data, ws)
             "[rest/ws/handlers/messages/ai/model.lua] Не удалось сменить модель. user_id: %d, conversation_id: %d, model_id: %d, код: %s",
                 user_id, conversation_id, model_id, tostring(err)))
         result.error = err or "ai.model_failed"
+        return
     end
+
+    logs:write("info",
+        string.format("[rest/ws/handlers/messages/ai/model.lua] Модель ИИ-чата изменена. user_id: %d, conversation_id: %d, model_id: %d",
+            user_id, conversation_id, model_id))
 end
 
 return model

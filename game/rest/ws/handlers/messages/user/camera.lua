@@ -1,4 +1,4 @@
--- game/rest/ws/handlers/user/camera.lua
+-- game/rest/ws/handlers/messages/user/camera.lua
 local logs = require("luhtp.logs")
 local websocket = require("luhtp.ws")
 local luaser = require("libs.luaser")
@@ -86,7 +86,7 @@ local camera = function (result, data, ws)
         or type(height) ~= "number" or height ~= height
     then
         logs:write("warning",
-            string.format("[rest/ws/handlers/user/camera.lua] Некорректные данные камеры. x: %s, y: %s, scale: %s, width: %s, height: %s, user_id: %s",
+            string.format("[rest/ws/handlers/messages/user/camera.lua] Некорректные данные камеры. x: %s, y: %s, scale: %s, width: %s, height: %s, user_id: %s",
                 tostring(x), tostring(y), tostring(scale), tostring(width), tostring(height), tostring(ws.user_id)))
         result.error = "user.camera_invalid"
         return
@@ -99,6 +99,11 @@ local camera = function (result, data, ws)
     ws.height = math.max(1, math.min(height, MAX_SIZE))
 
     load_visible_chunks(ws)
+
+    logs:write("info",
+        string.format("[rest/ws/handlers/messages/user/camera.lua] Камера обновлена. user_id: %s, X: %s, Y: %s, scale: %s",
+            tostring(ws.user_id), tostring(x), tostring(y), tostring(ws.scale)))
+
     result.not_send = true
 end
 

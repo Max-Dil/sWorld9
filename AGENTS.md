@@ -191,30 +191,29 @@ logs:write("info",
         x, y, user_id, tostring(invader_id)))
 
 ## Тестирование
-Тестируй только синтаксис, клиента через node js --check, бекенд через luajit -bl через wsl.
+Тестируй только синтаксис, клиента через node --check, бекенд через luajit -bl (luajit и node установлены в Windows, wsl не используется).
 Не делай release сборки клиента, код клиента пиши по правилам написания кода на фронтенде.
 
-Все команды запускай из корня репозитория (папка, где лежат AGENTS.md, game, main).
+Все команды запускай в PowerShell из корня репозитория (папка, где лежат AGENTS.md, game, main).
 
 Проверка синтаксиса бэкенда (все .lua в game и main, кроме luhtp):
 ```
-wsl bash -lc 'find game main -name "*.lua" -not -path "*/luhtp/*" -print0 | xargs -0 -n1 luajit -bl > /dev/null && echo LUA_OK'
+$bad = 0; Get-ChildItem game, main -Recurse -Filter *.lua | Where-Object { $_.FullName -notmatch '[\\/]luhtp[\\/]' } | ForEach-Object { luajit -bl $_.FullName | Out-Null; if ($LASTEXITCODE -ne 0) { Write-Host "ERROR: $($_.FullName)"; $bad++ } }; if ($bad -eq 0) { 'LUA_OK' } else { "LUA_FAIL: $bad" }
 ```
 
 Проверка синтаксиса клиента (все .js в game/client/js и main/client/js):
 ```
-wsl bash -lc 'find game/client/js main/client/js -name "*.js" -print0 | xargs -0 -n1 node --check > /dev/null && echo JS_OK'
+$bad = 0; Get-ChildItem game/client/js, main/client/js -Recurse -Filter *.js | ForEach-Object { node --check $_.FullName; if ($LASTEXITCODE -ne 0) { Write-Host "ERROR: $($_.FullName)"; $bad++ } }; if ($bad -eq 0) { 'JS_OK' } else { "JS_FAIL: $bad" }
 ```
 
 Проверка синтаксиса всего проекта одной командой:
 ```
-wsl bash -lc 'find game main -name "*.lua" -not -path "*/luhtp/*" -print0 | xargs -0 -n1 luajit -bl > /dev/null && find game/client/js main/client/js -name "*.js" -print0 | xargs -0 -n1 node --check > /dev/null && echo SYNTAX_OK'
+$bad = 0; Get-ChildItem game, main -Recurse -Filter *.lua | Where-Object { $_.FullName -notmatch '[\\/]luhtp[\\/]' } | ForEach-Object { luajit -bl $_.FullName | Out-Null; if ($LASTEXITCODE -ne 0) { Write-Host "ERROR: $($_.FullName)"; $bad++ } }; Get-ChildItem game/client/js, main/client/js -Recurse -Filter *.js | ForEach-Object { node --check $_.FullName; if ($LASTEXITCODE -ne 0) { Write-Host "ERROR: $($_.FullName)"; $bad++ } }; if ($bad -eq 0) { 'SYNTAX_OK' } else { "SYNTAX_FAIL: $bad" }
 ```
 
-Команды возвращают код 0 и строку LUA_OK, JS_OK или SYNTAX_OK, если ошибок нет.
-Ненулевой код возврата (обычно 123) означает синтаксическую ошибку, а вывод
-luajit или node показывает файл и строку. Ошибку обязательно исправляй до
-получения кода 0.
+Если ошибок нет, команды выводят строку LUA_OK, JS_OK или SYNTAX_OK.
+Если есть синтаксическая ошибка, выводятся строки ERROR с путём к файлу, затем итог LUA_FAIL, JS_FAIL или SYNTAX_FAIL с числом файлов с ошибками. Строку и причину показывает вывод luajit или node.
+Ошибку обязательно исправляй до получения строки с суффиксом _OK.
 
 ## Правила написания кода на фронтенде
 Фронтенд пишем на HTML5, CSS3, Javascript ECMAScript 2024/2026.

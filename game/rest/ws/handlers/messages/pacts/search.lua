@@ -13,7 +13,17 @@ local search = function (result, data, ws)
         return
     end
 
-    local res, err = pacts_search(user_id, data.name)
+    local name = data.name
+
+    if type(name) ~= "string" or name:match("^%s*(.-)%s*$") == "" then
+        logs:write("warning", string.format(
+            "[rest/ws/handlers/messages/pacts/search.lua] Некорректное имя для поиска. user_id: %d, тип: %s",
+                user_id, type(name)))
+        result.error = "pacts.name_invalid"
+        return
+    end
+
+    local res, err = pacts_search(user_id, name)
 
     if not res then
         logs:write("error", string.format(

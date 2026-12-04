@@ -31,12 +31,12 @@ local scripts_delete = function (result, data, ws)
         logs:write("warning", string.format(
             "[rest/ws/handlers/messages/admin/scripts_delete.lua] Не удалось удалить скрипт. admin_id: %d, id: %s, ошибка: %s",
                 admin_id, id, tostring(remove_err)))
-        result.error = remove_err
+        result.error = remove_err or "admin.delete_failed"
         return
     end
 
     logs:write("admin", string.format(
-        "[admin/scripts_delete] Администратор user_id: %d удалил скрипт. id: %s",
+        "[rest/ws/handlers/messages/admin/scripts_delete.lua] Администратор user_id: %d удалил скрипт. id: %s",
             admin_id, id))
 end
 

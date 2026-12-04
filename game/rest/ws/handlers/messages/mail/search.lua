@@ -25,6 +25,10 @@ local search = function (result, data, ws)
     end
 
     result.data = res
+
+    logs:write("info",
+        string.format("[rest/ws/handlers/messages/mail/search.lua] Поиск игроков выполнен. user_id: %d",
+            user_id))
 end
 
 return search

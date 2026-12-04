@@ -11,7 +11,12 @@ local get_data = function (result, _, ws)
             string.format("[rest/ws/handlers/messages/user/get_data.lua] Не удалось получить данные пользователя: %s",
                 tostring(err)))
         result.error = err
+        return
     end
+
+    logs:write("info",
+        string.format("[rest/ws/handlers/messages/user/get_data.lua] Данные пользователя отправлены. user_id: %s",
+            tostring(user_id)))
 
     result.data = user_data
 end

@@ -54,13 +54,13 @@ local move = function (result, data, ws)
     local cell = grid_get(x, y)
 
     if cell then
-        messages.send_visible("cell_update", grid_get(x, y), x, y)
+        messages.send_visible("cell_update", cell, x, y)
     end
 
     local target_cell = grid_get(tx, ty)
 
     if target_cell then
-        messages.send_visible("cell_update", grid_get(tx, ty), tx, ty)
+        messages.send_visible("cell_update", target_cell, tx, ty)
     end
 end
 

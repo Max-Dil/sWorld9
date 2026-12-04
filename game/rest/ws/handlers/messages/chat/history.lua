@@ -25,6 +25,10 @@ local history = function (result, data, ws)
     end
 
     result.data = res
+
+    logs:write("info",
+        string.format("[rest/ws/handlers/messages/chat/history.lua] История чата получена. user_id: %d",
+            user_id))
 end
 
 return history

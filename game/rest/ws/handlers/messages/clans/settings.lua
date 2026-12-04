@@ -21,7 +21,26 @@ local settings = function (result, data, ws)
         return
     end
 
-    local res, err = clans_settings(user_id, data.name, data.private)
+    local name = data.name
+    local private = data.private
+
+    if name ~= nil and type(name) ~= "string" then
+        logs:write("warning", string.format(
+            "[rest/ws/handlers/messages/clans/settings.lua] Некорректное название клана. user_id: %d, тип: %s",
+                user_id, type(name)))
+        result.error = "clans.name_invalid"
+        return
+    end
+
+    if private ~= nil and type(private) ~= "boolean" then
+        logs:write("warning", string.format(
+            "[rest/ws/handlers/messages/clans/settings.lua] Некорректный флаг приватности. user_id: %d, тип: %s",
+                user_id, type(private)))
+        result.error = "clans.private_invalid"
+        return
+    end
+
+    local res, err = clans_settings(user_id, name, private)
 
     if not res then
         logs:write("error", string.format(

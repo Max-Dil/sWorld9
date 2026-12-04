@@ -35,6 +35,10 @@ local list = function (result, data, ws)
     end
 
     result.data = res
+
+    logs:write("info",
+        string.format("[rest/ws/handlers/messages/mail/list.lua] Список диалогов получен. user_id: %d",
+            user_id))
 end
 
 return list

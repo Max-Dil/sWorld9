@@ -21,7 +21,12 @@ local cancel = function (result, data, ws)
             "[rest/ws/handlers/messages/ai/cancel.lua] Не удалось остановить генерацию. user_id: %d, conversation_id: %d, код: %s",
                 user_id, conversation_id, tostring(err)))
         result.error = err or "ai.cancel_failed"
+        return
     end
+
+    logs:write("info",
+        string.format("[rest/ws/handlers/messages/ai/cancel.lua] Генерация остановлена. user_id: %d, conversation_id: %d",
+            user_id, conversation_id))
 end
 
 return cancel

@@ -36,6 +36,10 @@ local price = function (result, data, ws)
     end
 
     result.data = cost
+
+    logs:write("info",
+        string.format("[rest/ws/handlers/messages/mail/price.lua] Цена сообщения рассчитана. user_id: %d, cost: %s",
+            user_id, tostring(cost)))
 end
 
 return price

@@ -110,7 +110,7 @@ local scripts_save = function (result, data, ws)
         logs:write("error", string.format(
             "[rest/ws/handlers/messages/admin/scripts_save.lua] Не удалось сохранить скрипт. admin_id: %d, id: %s, ошибка: %s",
                 admin_id, id, tostring(save_err)))
-        result.error = save_err
+        result.error = save_err or "admin.save_failed"
         return
     end
 
@@ -121,7 +121,7 @@ local scripts_save = function (result, data, ws)
     }
 
     logs:write("admin", string.format(
-        "[admin/scripts_save] Администратор user_id: %d сохранил %s скрипт. id: %s, название: '%s'",
+        "[rest/ws/handlers/messages/admin/scripts_save.lua] Администратор user_id: %d сохранил %s скрипт. id: %s, название: '%s'",
             admin_id, kind, saved.id, name))
 end
 

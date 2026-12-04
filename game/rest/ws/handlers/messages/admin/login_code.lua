@@ -39,7 +39,7 @@ local login_code = function (result, data, ws)
         logs:write("warning", string.format(
             "[rest/ws/handlers/messages/admin/login_code.lua] Код входа не принят. admin_id: %d, ошибка: %s",
                 ws.user_id, tostring(consume_err)))
-        result.error = consume_err
+        result.error = consume_err or "admin.login_failed"
         return
     end
 
@@ -73,7 +73,7 @@ local login_code = function (result, data, ws)
     ws.incognito = record.incognito ~= false
 
     logs:write("admin", string.format(
-        "[admin/login_code] Администратор user_id: %d вошёл на аккаунт игрока user_id: %d, режим: %s",
+        "[rest/ws/handlers/messages/admin/login_code.lua] Администратор user_id: %d вошёл на аккаунт игрока user_id: %d, режим: %s",
             old_user_id, user_id, ws.incognito and "инкогнито" or "обычный"))
 end
 

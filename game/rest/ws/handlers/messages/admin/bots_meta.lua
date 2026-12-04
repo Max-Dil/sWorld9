@@ -8,7 +8,7 @@ local bots_config = require("services.bots.config")
 local bots_store_count = require("services.bots.store.count")
 local bots_modules = require("services.bots.modules.init")
 
-local meta = function (result, data, ws)
+local bots_meta = function (result, data, ws)
     local ok, err = admin_check(ws)
 
     if not ok then
@@ -61,8 +61,8 @@ local meta = function (result, data, ws)
     }
 
     logs:write("admin", string.format(
-        "[admin/bots_meta] Администратор user_id: %d запросил метаданные ботов. моделей: %d, провайдеров: %d",
+        "[rest/ws/handlers/messages/admin/bots_meta.lua] Администратор user_id: %d запросил метаданные ботов. моделей: %d, провайдеров: %d",
             admin_id, #models, count))
 end
 
-return meta
+return bots_meta
