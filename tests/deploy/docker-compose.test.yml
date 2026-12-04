@@ -1,0 +1,59 @@
+# tests/deploy/docker-compose.test.yml
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: sworld_test_db
+    restart: "no"
+    environment:
+      POSTGRES_DB: ${TEST_POSTGRES_DB}
+      POSTGRES_USER: ${TEST_POSTGRES_USER}
+      POSTGRES_PASSWORD: ${TEST_POSTGRES_PASSWORD}
+    ports:
+      - "127.0.0.1:${TEST_POSTGRES_PORT}:5432"
+    volumes:
+      - sworld_test_pg_data:/var/lib/postgresql/data
+    command:
+      - "postgres"
+      - "-c"
+      - "max_connections=25"
+      - "-c"
+      - "synchronous_commit=off"
+      - "-c"
+      - "shared_buffers=64MB"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${TEST_POSTGRES_USER} -d ${TEST_POSTGRES_DB}"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+      start_period: 3s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "5m"
+        max-file: "1"
+  redis:
+    image: redis:7-alpine
+    container_name: sworld_test_redis
+    restart: "no"
+    ports:
+      - "127.0.0.1:${TEST_REDIS_PORT}:6379"
+    command:
+      - "redis-server"
+      - "--save"
+      - ""
+      - "--appendonly"
+      - "no"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+      start_period: 3s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "5m"
+        max-file: "1"
+volumes:
+  sworld_test_pg_data:
+    name: sworld_test_pg_data

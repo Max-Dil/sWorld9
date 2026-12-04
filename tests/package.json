@@ -1,0 +1,12 @@
+{
+    "name": "sworld-tests",
+    "version": "1.0.0",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "test": "node run.js"
+    },
+    "dependencies": {
+        "ws": "^8.23.1"
+    }
+}
