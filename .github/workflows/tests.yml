@@ -6,45 +6,92 @@ on:
       - develop
       - main
   pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: tests-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
         with:
-          submodules: recursive
           fetch-depth: 0
+
+      - name: Install runtime libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libuv1t64 libcurl4t64 libhiredis1.1.0 libluajit-5.1-2 \
+            libpq5 libsqlite3-0 psmisc luajit
+
+      - name: Verify lunet and native modules
+        run: |
+          for file in main/lunet game/lunet main/bin/*.so game/bin/*.so; do
+            if [ ! -f "$file" ]; then
+              echo "Нет файла $file" >&2
+              exit 1
+            fi
+            if [ ! -x "$file" ] && [ "${file##*.}" != "so" ]; then
+              echo "Нет бита выполнения у $file" >&2
+              exit 1
+            fi
+            missing=$(ldd "$file" | grep "not found" || true)
+            if [ -n "$missing" ]; then
+              echo "Не найдены библиотеки для $file:" >&2
+              echo "$missing" >&2
+              exit 1
+            fi
+          done
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
-
-      - name: Cache node_modules
-        uses: actions/cache@v4
-        with:
-          path: tests/node_modules
-          key: tests-node-modules-${{ hashFiles('tests/package-lock.json') }}
-          restore-keys: tests-node-modules-
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tests/package-lock.json
 
       - name: Install dependencies
-        run: npm install --prefix tests
+        working-directory: tests
+        run: npm ci
 
-      - name: Start Docker
+      - name: Lua syntax check
         run: |
-          sudo systemctl start docker
-          docker version
+          bad=0
+          while IFS= read -r file; do
+            if ! luajit -bl "$file" >/dev/null 2>&1; then
+              echo "ERROR: $file" >&2
+              bad=$((bad + 1))
+            fi
+          done < <(find game main -name '*.lua' -not -path '*/luhtp/*')
+          if [ "$bad" -ne 0 ]; then
+            echo "Синтаксических ошибок: $bad" >&2
+            exit 1
+          fi
 
-      - name: Syntax check
+      - name: Scenario selection
         run: node tests/run.js --plan
 
       - name: Run tests
         run: node tests/run.js
         env:
           CI: true
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-logs
+          path: |
+            tests/tmp/logs
+            main/logs
+            game/logs
+          if-no-files-found: ignore
+          retention-days: 7

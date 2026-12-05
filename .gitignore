@@ -1,10 +1,18 @@
 .env
 *.log
 *.env
+!tests/deploy/docker.test.env
 
 bin
 lunet
 lunet.rel
+
+!main/bin/
+!main/bin/**
+!game/bin/
+!game/bin/**
+!main/lunet
+!game/lunet
 
 main/client/release
 game/client/release
