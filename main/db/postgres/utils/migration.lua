@@ -2,35 +2,23 @@
 local migration = function (postgres)
     local ok, err, state = postgres:query([[
         CREATE TABLE IF NOT EXISTS users (
-            id            BIGINT      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-            username      TEXT        NOT NULL UNIQUE,
-            password_hash TEXT        NOT NULL,
-            salt          TEXT        NOT NULL,
-            telegram      TEXT,
-            email         TEXT,
-            tg_chat_id    BIGINT,
-            is_premium    BOOLEAN     NOT NULL DEFAULT FALSE,
-            premium_until TIMESTAMPTZ,
-            is_admin      BOOLEAN     NOT NULL DEFAULT FALSE,
-            last_login    TIMESTAMPTZ,
-            created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+            id                     BIGINT      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+            username               TEXT        NOT NULL UNIQUE,
+            password_hash          TEXT        NOT NULL,
+            salt                   TEXT        NOT NULL,
+            telegram               TEXT,
+            email                  TEXT,
+            tg_chat_id             BIGINT,
+            is_premium             BOOLEAN     NOT NULL DEFAULT FALSE,
+            premium_until          TIMESTAMPTZ,
+            is_admin               BOOLEAN     NOT NULL DEFAULT FALSE,
+            last_login             TIMESTAMPTZ,
+            consent_at             TIMESTAMPTZ,
+            consent_policy_version TEXT,
+            birth_date             DATE,
+            created_at             TIMESTAMPTZ NOT NULL DEFAULT now()
         )
     ]])
-    if not ok then
-        return nil, err, state
-    end
-
-    ok, err, state = postgres:query("ALTER TABLE users ADD COLUMN IF NOT EXISTS birth_date DATE")
-    if not ok then
-        return nil, err, state
-    end
-
-    ok, err, state = postgres:query("ALTER TABLE users ADD COLUMN IF NOT EXISTS consent_policy_version TEXT")
-    if not ok then
-        return nil, err, state
-    end
-
-    ok, err, state = postgres:query("ALTER TABLE users ADD COLUMN IF NOT EXISTS consent_at TIMESTAMPTZ")
     if not ok then
         return nil, err, state
     end
