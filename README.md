@@ -44,7 +44,8 @@ main и game.
  браузер ───────▶ ┌──────────────────────────────────┐
  (main/client)   │ main             HTTP :8080      │
                  │ аккаунты, сессии, капча, почта,  │
-                 │ реестр миров, рейтинг, админка   │
+                 │ реестр миров, рейтинг, админка,  │
+                 │ согласия 152-ФЗ, премиум         │
                  └──┬────────────┬────────────┬─────┘
                     │            │            │ HTTP
                PostgreSQL      Redis          ▼
@@ -56,7 +57,7 @@ main и game.
  браузер ───────▶ ┌──────────────────────────────────┐
  (game/client)   │ game          HTTP + WS :8081    │  один экземпляр —
                  │ клетки, здания, юниты, кланы,    │  один мир
-                 │ рынок, почта, квесты, ИИ         │
+                 │ рынок, почта, квесты, ИИ, премиум│
                  └──┬───────────────────────┬───────┘
                     │ SQLite                │ HTTP, токен игрока
                     ▼                       ▼
@@ -64,12 +65,13 @@ main и game.
 ```
 
 - **main** — общий сервис. Аккаунты, сессии, капча, привязка почты и сброс
-  пароля, реестр миров, рейтинг игроков, админ-панель. Может запускаться в
-  нескольких экземплярах: состояние хранится в PostgreSQL и Redis, а не в
-  памяти процесса.
+  пароля, реестр миров, рейтинг игроков, админ-панель, согласия 152-ФЗ,
+  премиум на срок. Может запускаться в нескольких экземплярах: состояние
+  хранится в PostgreSQL и Redis, а не в памяти процесса.
 - **game** — игровой сервис. Каждый экземпляр обслуживает один мир и хранит
   его в собственной SQLite. Собственной аутентификации нет: токен игрока
-  проверяется запросом к main.
+  проверяется запросом к main. Проверяет тип премиум-сервера через внутренний
+  эндпоинт main с `x-internal-token`.
 - **email** — микросервис на Rust. Отправляет письма через SMTP по запросу
   main (коды подтверждения).
 - **captcha** — закрытый сервис капчи на LuaJIT и luhtp, подключён как
@@ -87,7 +89,7 @@ main и game.
   `./lunet main.lua`.
 - **luhtp** — маршрутизация, middleware, запросы и ответы, WebSocket, пулы,
   клиенты PostgreSQL и Redis, логирование.
-- **PostgreSQL** — хранилище main: пользователи, миры, рейтинги.
+- **PostgreSQL** — хранилище main: пользователи, миры, рейтинги, consents.
 - **Redis** — сессии, одноразовые коды, лимиты, кэш списка миров.
 - **SQLite** (lsqlite3) — хранилище мира в game: режим WAL, одна длинная
   транзакция с коммитом раз в `SQLITE_SAVE_TIME` секунд, пул подготовленных
@@ -107,20 +109,23 @@ main и game.
 sWorld9/
 ├── main/                  общий сервис (LuaJIT)
 │   ├── main.lua           точка входа
-│   ├── client/            клиент main: HTML, CSS, JS, i18n, res/
+│   ├── client/            клиент main: HTML, CSS, JS, i18n, res/, privacy.html, term.html, robots.txt, sitemap.xml
+│   ├── config/            legal.lua, legal/privacy.txt, legal/terms.txt, retention.lua
 │   ├── db/                postgres/ и redis/
 │   ├── deploy/            .env.example и docker-compose для PostgreSQL
-│   ├── libs/              конфиг, env, uuid, xss, random_code и др.
+│   ├── libs/              конфиг, env, uuid, xss, random_code, cookie, fingerprint и др.
 │   ├── logs/              журналы
 │   ├── luhtp/             копия веб-фреймворка
 │   ├── rest/              HTTP-сервер, роутеры, middleware
-│   ├── services/          бизнес-логика по доменам
-│   ├── tasks/             очистка неактивных аккаунтов
+│   ├── services/          бизнес-логика: user, server, admin, consent, email, captcha, liders, logs
+│   ├── tasks/             очистка неактивных аккаунтов, очистка журналов, premium_expire
+│   ├── tools/legal/       render.lua — сборка privacy.html и term.html
 │   ├── bin/               нативные модули
 │   └── lunet              бинарник lunet
 ├── game/                  игровой сервис (LuaJIT)
 │   ├── main.lua           точка входа
-│   ├── client/            игровой клиент: index, game, admin-*, res/
+│   ├── client/            игровой клиент: index, game, admin-*, res/, premium.css/js
+│   ├── config/            retention.lua
 │   ├── db/sqlite/         обёртка SQLite и миграции
 │   ├── deploy/            .env.example
 │   ├── libs/              конфиг, env, luaser, uuid, language и др.
@@ -129,7 +134,7 @@ sWorld9/
 │   ├── rest/http/         вход в мир и WebSocket /game/connect
 │   ├── rest/ws/           обработчики сообщений и модули WebSocket
 │   ├── scripts/           Lua-скрипты, сохранённые из админ-панели мира
-│   ├── services/          grid, user, clans, mail, market, pacts, quests, ai, bots
+│   ├── services/          grid, user, clans, mail, market, pacts, quests, ai, bots, premium
 │   ├── states/            таблицы баланса
 │   ├── tasks/             фоновые задачи мира
 │   ├── data/              база мира и файлы состояния задач
@@ -166,12 +171,15 @@ sWorld9/
 - `rest/http/captcha_guard.lua` — общая проверка капчи для эндпоинтов.
 - `rest/http/error_status.lua` — соответствие кодов ошибки и HTTP-статусов.
 - `rest/http/routers/auth/` — регистрация, вход, гостевая сессия, статус
-  капчи, сброс пароля.
+  капчи, сброс пароля, выдача сессионного `admin_key`.
 - `rest/http/routers/server/` — список миров, код входа в мир, обмен кода на
-  токен, рейтинг игроков.
+  токен, рейтинг игроков, гейт премиум-сервера (`server.premium_required`).
 - `rest/http/routers/user/` — профиль, Telegram, выход, привязка почты.
 - `rest/http/routers/admin/` — управление пользователями и мирами.
-- `rest/http/routers/internal/` — приём отчётов рейтинга от сервисов game.
+- `rest/http/routers/consent/` — `/consent/cookie`, `/consent/status`,
+  `/consent/accept`.
+- `rest/http/routers/internal/` — приём отчётов рейтинга от сервисов game,
+  `server_info` (тип премиум-сервера, `x-internal-token`).
 
 ### Middleware
 
@@ -180,33 +188,39 @@ sWorld9/
   пределы каталога (`..`, `\`) и проверяет MIME-тип. При `RELEASE_CLIENT=true`
   сначала ищет файл в `client/release/`.
 - `rest/middleware/admin_static.lua` — отдаёт `admin.html` и его JS и CSS
-  только администраторам (по `Authorization: Bearer` или cookie `auth_token`),
-  остальным отвечает 404.
+  только администраторам (по cookie `auth_token`), остальным отвечает 404.
 - `rest/middleware/authorization.lua` — читает `Authorization: Bearer <token>`,
   проверяет сессию в Redis и заполняет `req.user_id` и `req.token`.
 - `rest/middleware/admin.lua` — для путей `/admin` и `/admin/...` требует
-  авторизацию, флаг `is_admin` и заголовок `X-Admin-Key` с ключом `ADMIN_KEY`.
+  авторизацию, флаг `is_admin` и сессионный `admin_key` из cookie;
+  заголовок `X-Admin-Key` и localStorage больше не работают.
 
 ### Сервисы
 
 - `services/user/` — регистрация, проверка пароля (PBKDF2-SHA256, 6767
   итераций), профиль, email, Telegram, флаги, удаление, список для админки,
-  лимиты регистраций и гостевых сессий. `services/user/session/` — сессии в
-  Redis: одна активная сессия на пользователя.
+  лимиты регистраций и гостевых сессий, `age_check` (16 лет), `premium/expire`.
+  `services/user/session/` — сессии в Redis: одна активная сессия на пользователя.
 - `services/server/` — реестр миров, одноразовый код входа, обмен кода на токен,
-  кэш списка миров в Redis на 60 секунд.
-- `services/admin/` — проверка флага администратора и ключа админки.
+  кэш списка миров в Redis на 60 секунд, `server/premium.lua` (гейт премиум-сервера).
+- `services/admin/` — проверка флага администратора, `issue_key` (сессионный
+  `admin_key` в HttpOnly cookie), `verify_key` (привязка к user_id/IP/User-Agent),
+  `verify_master` (проверка `ADMIN_KEY` при входе).
+- `services/consent/` — запись, статус, отзыв согласия, гостевая запись,
+  cookie, версия политики, согласие на телеметрию капчи.
 - `services/captcha/` — проверка токена капчи и доверенные адреса.
 - `services/email/` — коды подтверждения, тикеты, лимиты, отправка писем через
   сервис email.
 - `services/liders/` — приём отчётов рейтинга (`report/`) и доска лидеров
   (`board/`).
+- `services/logs/cleanup.lua` — очистка журналов по `retention.lua`.
 
 ### База данных
 
 - `db/postgres/postgres.lua` — пул соединений, `query`, `query_one`, `prepare`,
   `execute`, `acquire`, `transaction`, `ping`, `close`.
-- `db/postgres/utils/migration.lua` — идемпотентные миграции при старте.
+- `db/postgres/utils/migration.lua` — идемпотентные миграции при старте
+  (таблица `consents`, поля `consent_*` в `users`, `premium_until` с индексом).
 - `db/redis/redis.lua` — подключение к Redis, команда `command` и `close`.
 
 ### Библиотеки
@@ -218,6 +232,8 @@ sWorld9/
 - `libs/json_body.lua` — разбор JSON-тела запроса.
 - `libs/browser.lua` — проверка, что запрос похож на браузер.
 - `libs/parse_id.lua` — разбор целого идентификатора из строки запроса.
+- `libs/cookie.lua` — установка HttpOnly/Secure/SameSite cookie.
+- `libs/fingerprint.lua` — отпечаток User-Agent для привязки админ-ключа.
 - `libs/uuid.lua`, `libs/base64.lua`, `libs/xss.lua`, `libs/safe_equal.lua`,
   `libs/mask.lua`, `libs/mask_email.lua`, `libs/validate_email.lua`.
 
@@ -226,14 +242,19 @@ sWorld9/
 - `tasks/workers/cleanup_inactive.lua` — удаляет неактивные аккаунты. Период
   `CLEANUP_INTERVAL` секунд, порциями по `CLEANUP_BATCH_SIZE`, неактивным
   считается аккаунт без входа дольше `CLEANUP_INACTIVE_DAYS` дней.
+- `tasks/workers/cleanup_logs.lua` — очистка журналов по срокам из `retention.lua`.
+- `tasks/workers/premium_expire.lua` — раз в час снимает истёкший премиум.
 
 ### Клиент
 
 `client/index.html` — лендинг, `login.html` — вход, `register.html` —
-регистрация, `menu.html` — выбор мира, профиль, привязка почты и Telegram,
-`admin.html` — админ-панель, `developers.html` — разработчики. Скрипты страниц
-лежат в `client/js/pages/`, виджет капчи — в `client/js/captcha.js`. Клиент
-обращается к API main по относительным путям.
+регистрация (дата рождения), `menu.html` — выбор мира, профиль, привязка почты
+и Telegram, `admin.html` — админка (премиум на срок), `developers.html` —
+разработчики, `privacy.html` и `term.html` — юридические страницы. Скрипты
+страниц лежат в `client/js/pages/`, виджет капчи — в `client/js/captcha.js`.
+Клиент обращается к API main по относительным путям. В подвалах и меню —
+ссылки на политику, условия и порядок возврата; реклама премиума гостям не
+показывается.
 
 ## Сервис game
 
@@ -247,7 +268,8 @@ sWorld9/
   через main и возвращает профиль.
 - `rest/http/routers/game/endpoints/online.lua` — количество игроков онлайн.
 - `rest/http/routers/game/endpoints/connect.lua` — WebSocket-соединение
-  `/game/connect`.
+  `/game/connect`; при премиум-сервере без премиума закрывает WS кодом
+  `4003 premium_required`.
 - `rest/middleware/admin_static.lua` — отдаёт страницы `admin.html`,
   `admin-bots.html`, `admin-lua.html`, `admin-sql.html` и их JS и CSS только
   администраторам, остальным отвечает 404.
@@ -307,7 +329,8 @@ sWorld9/
 |---|---|
 | `services/transaction.lua` | Транзакции через SAVEPOINT |
 | `services/grid/` | Карта мира: `cell/`, `build/`, `unit/`, `city/`, `spawn/`, `delay/`, чтение и запись клеток, распад и удаление |
-| `services/user/` | Данные игрока, энергия, оплата, отряды, защита новичка; `admin/` — онлайн, кик, коды входа, Lua- и SQL-консоль, скрипты |
+| `services/user/` | Данные игрока, энергия, оплата, отряды, защита новичка; `admin/` — онлайн, кик, коды входа, Lua- и SQL-консоль, скрипты; `is_premium.lua` — эффективный статус с учётом срока |
+| `services/premium/` | `active.lua`, `constants.lua` — премиум на срок |
 | `services/clans/` | Кланы, содержание кланов (`maintenance/`), прогресс клана (`progress/`) |
 | `services/mail/` | Внутриигровая почта: диалоги, системные письма, уведомления об атаках и пактах |
 | `services/market/` | Рынок ресурсов |
@@ -317,7 +340,7 @@ sWorld9/
 | `services/chat/` | Общий чат мира |
 | `services/liders/` | Ценность игроков и отправка рейтинга в main |
 | `services/stats/` | Снимки статистики мира |
-| `services/main/` | HTTP-клиент к main, обмен кода на токен, профиль игрока |
+| `services/main/` | HTTP-клиент к main, обмен кода на токен, профиль игрока, `server/premium.lua` |
 | `services/ai/` | ИИ-помощник: провайдеры, диалоги, лимиты, тарификация, запросы к LLM |
 | `services/bots/` | ИИ-боты: хранение, запуск, исполнение действий, контекст, модули поведения |
 
@@ -329,8 +352,8 @@ sWorld9/
 
 `states/` — таблицы без логики: здания (`build/`), юниты (`unit/`), ресурсы
 (`resource/`), кланы (`clans/`), квесты (`quests/`), веса рейтинга (`liders/`),
-нейтральные клетки (`grid/`), настройки ИИ и ботов (`ai/`, `bots/`).
-Клиент получает их одним сообщением `default_states`.
+нейтральные клетки (`grid/`), настройки ИИ и ботов (`ai/`, `bots/`), премиум
+(`ai/premium.lua`). Клиент получает их одним сообщением `default_states`.
 
 ### Фоновые задачи
 
@@ -339,7 +362,7 @@ sWorld9/
 
 | Задача | Период | Что делает |
 |---|---|---|
-| `tasks/works/tick.lua` | `MOVE_DELAY_HOURS` | Тик мира: добыча ресурсов, восстановление месторождений, начисление энергии, распад клеток неактивных игроков, удаление нейтральных клеток, запуск ИИ-ботов, рассылка `cell_update` |
+| `tasks/works/tick.lua` | `MOVE_DELAY_HOURS` | Тик мира: добыча ресурсов (+20% для премиума в `factory.lua`), восстановление месторождений, начисление энергии, распад клеток неактивных игроков, удаление нейтральных клеток, запуск ИИ-ботов, рассылка `cell_update` |
 | `tasks/works/unit_unlocks.lua` | `UNIT_UNLOCK_INTERVAL_SEC` | Снимает истёкшие таймеры отрядов |
 | `tasks/works/build_unlocks.lua` | `BUILD_UNLOCK_INTERVAL_SEC` | Завершает строительство и улучшение зданий |
 | `tasks/works/stats.lua` | `STATS_INTERVAL_HOURS` | Снимки статистики и отчёты |
@@ -353,17 +376,19 @@ sWorld9/
 - `db/sqlite/sqlite.lua` — обёртка над lsqlite3: PRAGMA из `SQLITE_PRAGMA_*`,
   кеш подготовленных запросов по тексту SQL (`finalize` вызывать не нужно),
   большая транзакция с периодическим коммитом.
-- `db/sqlite/utils/migration.lua` — идемпотентные миграции при старте.
+- `db/sqlite/utils/migration.lua` — идемпотентные миграции при старте
+  (поле `premium_until`).
 
 ### Клиент
 
 `client/index.html` — вход в мир, `client/game.html` — игровой клиент,
 `client/admin.html`, `client/admin-bots.html`, `client/admin-lua.html`,
 `client/admin-sql.html` — админ-панель мира. Скрипты страниц — в
-`client/js/pages/`, модули игры (сеть, интерфейс, звук, панели) — в
+`client/js/pages/`, модули игры (сеть, интерфейс, звук, панели, премиум) — в
 `client/js/game/`. Адрес main задаётся константой `MAIN_URL` в
 `client/js/pages/index.js` и `client/js/game/websockets.js`: для localhost это
-`http://127.0.0.1:8080`, иначе `https://nesworld.ru`.
+`http://127.0.0.1:8080`, иначе `https://nesworld.ru`. Панель рекламы премиума —
+в `client/js/game/premium.js`, стили — `client/css/game/premium.css`.
 
 ## Сервис email
 
@@ -399,19 +424,24 @@ main проверяет токены запросами `POST /api/captcha/valid
 После успешной регистрации адрес становится доверенным на
 `CAPTCHA_TRUSTED_TTL_HOURS`: для него капча на входе не запрашивается.
 Регистрация, привязка почты и запрос сброса пароля требуют капчу всегда.
+Согласие на телеметрию капчи — отдельный флажок в окне согласия; при отказе
+используется упрощённая капча без сбора координат и нажатий.
 
 ## Поток авторизации и входа в мир
 
 1. Игрок регистрируется в main: `POST /auth/register`. Проверяются заголовки
-   браузера и капча, действует лимит `REGISTER_LIMIT_PER_DAY` регистраций с
-   адреса за сутки.
+   браузера, капча и возраст (16 лет), действует лимит `REGISTER_LIMIT_PER_DAY`
+   регистраций с адреса за сутки.
 2. Игрок входит в main: `POST /auth/login` с `identifier` и `password`, получает
-   токен сессии и cookie `auth_token`. Капча нужна, если адрес ещё не
-   доверенный. Администратор дополнительно передаёт `admin_key`.
+   токен сессии и cookie `auth_token`; администратор дополнительно проходит
+   проверку `ADMIN_KEY` (мастер-ключ из localStorage `adminMasterKey`), после
+   чего сервер выдаёт сессионный `admin_key` в HttpOnly cookie. Капча нужна,
+   если адрес ещё не доверенный.
 3. Без аккаунта можно войти гостем: `POST /auth/guest` создаёт сессию
    пользователя с id 0. Гость смотрит мир, но не играет.
 4. В меню игрок выбирает мир и нажимает «Играть».
 5. Клиент вызывает `GET /server/connect` с `Authorization: Bearer <token>`.
+   Для премиум-сервера без премиума main возвращает `server.premium_required`.
 6. main создаёт одноразовый код в Redis с TTL `SERVER_AUTH_CODE_TTL` и
    возвращает его клиенту.
 7. Клиент открывает игровой сервер по адресу `/index.html?code=<code>`.
@@ -420,7 +450,9 @@ main проверяет токены запросами `POST /api/captcha/valid
    отдаёт клиенту токен и профиль.
 9. Клиент сохраняет токен в `localStorage` и открывает `game.html`.
 10. Клиент открывает WebSocket `GET /game/connect` и первым кадром отправляет
-    токен.
+    токен. game дополнительно проверяет тип премиум-сервера через внутренний
+    эндпоинт main с `x-internal-token`; при отсутствии премиума закрывает WS
+    кодом `4003 premium_required`.
 
 Код одноразовый: повторный обмен завершится ошибкой. При новом входе старый
 токен пользователя удаляется, поэтому активна только одна сессия. Ответы
@@ -467,15 +499,15 @@ main проверяет токены запросами `POST /api/captcha/valid
 | Метод | Путь | Доступ | Описание |
 |---|---|---|---|
 | GET | `/health` | нет | Проверка живости сервиса |
-| POST | `/auth/register` | капча | Регистрация: `username`, `password` |
-| POST | `/auth/login` | капча для недоверенных адресов | Вход: `identifier`, `password`; возвращает `token` |
+| POST | `/auth/register` | капча, возраст | Регистрация: `username`, `password`, `birth_date` |
+| POST | `/auth/login` | капча для недоверенных адресов | Вход: `identifier`, `password`; для админа — `admin_key` (мастер-ключ); возвращает `token` и cookie `admin_key` |
 | POST | `/auth/guest` | нет | Гостевая сессия |
 | POST | `/auth/captcha/status` | нет | Нужна ли капча для адреса |
 | POST | `/auth/password/reset/request` | капча | Отправить код сброса: `identifier` |
 | POST | `/auth/password/reset/verify` | нет | Проверить код: `identifier`, `code`; возвращает `ticket` |
 | POST | `/auth/password/reset/confirm` | нет | Задать пароль: `ticket`, `password` |
 | GET | `/server/all` | нет | Список миров |
-| GET | `/server/connect` | Bearer | Создать одноразовый код для входа в мир |
+| GET | `/server/connect` | Bearer | Создать одноразовый код для входа в мир; премиум-сервер без премиума → `server.premium_required` |
 | GET | `/server/auth/:code` | нет | Обменять код на токен сессии |
 | GET | `/server/liders` | Bearer | Рейтинг мира: `server_id`, `offset`, `limit`, `around_rank` |
 | GET | `/user/profile` | Bearer | Профиль текущего пользователя |
@@ -484,16 +516,21 @@ main проверяет токены запросами `POST /api/captcha/valid
 | GET | `/user/email` | Bearer | Привязанная почта в замаскированном виде |
 | POST | `/user/email/bind` | Bearer, капча | Отправить код привязки: `email` |
 | POST | `/user/email/bind/confirm` | Bearer | Подтвердить привязку: `code` |
-| GET, POST | `/admin/servers` | Bearer, admin | Список миров, создание мира |
-| PUT, DELETE | `/admin/servers/:id` | Bearer, admin | Изменить или удалить мир |
-| GET | `/admin/users` | Bearer, admin | Список пользователей с фильтрами |
-| PUT, DELETE | `/admin/users/:id` | Bearer, admin | Изменить флаги или Telegram, удалить пользователя |
-| GET, DELETE | `/admin/users/:id/session` | Bearer, admin | Активная сессия пользователя, завершение сессии |
+| GET, POST | `/admin/servers` | Bearer, admin (cookie) | Список миров, создание мира |
+| PUT, DELETE | `/admin/servers/:id` | Bearer, admin (cookie) | Изменить или удалить мир |
+| GET | `/admin/users` | Bearer, admin (cookie) | Список пользователей с фильтрами |
+| PUT, DELETE | `/admin/users/:id` | Bearer, admin (cookie) | Изменить флаги или Telegram, удалить пользователя |
+| GET, DELETE | `/admin/users/:id/session` | Bearer, admin (cookie) | Активная сессия пользователя, завершение сессии |
 | POST | `/internal/liders/report` | `X-Internal-Token` | Приём отчёта рейтинга от game |
+| POST | `/internal/server_info` | `X-Internal-Token` | Тип премиум-сервера для game |
+| POST | `/consent/cookie` | нет | Запись согласия на cookie |
+| POST | `/consent/status` | нет | Текущая версия политики и статус согласия |
+| POST | `/consent/accept` | Bearer | Принятие версии политики |
 
-Доступ `admin` означает флаг `is_admin` у пользователя и заголовок
-`X-Admin-Key` с ключом `ADMIN_KEY`. `GET /admin/users` поддерживает параметры
-`page`, `limit`, `search`, `sort_by`, `sort_order`, `is_admin`, `is_premium`.
+Доступ `admin` означает флаг `is_admin` у пользователя и сессионный `admin_key`
+в cookie (HttpOnly, Secure, SameSite=Strict, привязан к user_id/IP/User-Agent).
+`GET /admin/users` поддерживает параметры `page`, `limit`, `search`, `sort_by`,
+`sort_order`, `is_admin`, `is_premium`.
 
 ### game
 
@@ -503,7 +540,7 @@ main проверяет токены запросами `POST /api/captcha/valid
 | GET | `/auth/connect/:code` | нет | Обмен кода main на токен и профиль |
 | GET | `/auth/profile` | Bearer | Профиль игрока через main |
 | GET | `/game/online` | нет | Количество игроков онлайн |
-| GET | `/game/connect` | WebSocket | Игровое соединение |
+| GET | `/game/connect` | WebSocket | Игровое соединение; премиум-сервер без премиума → 4003 |
 
 ## WebSocket-протокол
 
@@ -515,8 +552,8 @@ main проверяет токены запросами `POST /api/captcha/valid
   Превышение возвращает `ws.message_too_large`.
 - Неизвестный `type` возвращает `ws.handler_not_found`, исключение в
   обработчике — `ws.handler_error`.
-- Коды закрытия: `1000` — штатно, `4001` — ошибка аутентификации, `1011` —
-  внутренняя ошибка.
+- Коды закрытия: `1000` — штатно, `4001` — ошибка аутентификации,
+  `4003` — премиум-сервер без премиума, `1011` — внутренняя ошибка.
 
 ## Данные и Redis
 
@@ -526,7 +563,8 @@ main проверяет токены запросами `POST /api/captcha/valid
 
 - `id`, `username`, `password_hash`, `salt`
 - `telegram`, `email`, `tg_chat_id`
-- `is_premium`, `is_admin`
+- `is_premium`, `premium_until` (индекс), `is_admin`
+- `consent_*` (версия, дата, флаги cookie/капча-телеметрии)
 - `last_login`, `created_at`
 
 Таблица `servers`:
@@ -540,6 +578,8 @@ main проверяет токены запросами `POST /api/captcha/valid
 - `player_id`, `server_id`
 - `value`, `captured_territories`
 - `updated_at`
+
+Таблица `consents` — фиксация согласий (пользователь, версия, дата, флаги).
 
 Миграции идемпотентны и выполняются автоматически при успешном подключении main
 к PostgreSQL.
@@ -560,6 +600,7 @@ main проверяет токены запросами `POST /api/captcha/valid
 - Статистика: `user_stats`
 - ИИ-помощник: `ai_conversations`, `ai_usage`, `ai_usage_ip`
 - ИИ-боты: `bots`, `bot_logs`, `bot_state`
+- Премиум: поле `premium_until` в `users`
 
 ### Ключи Redis (main)
 
@@ -610,8 +651,8 @@ cp game/deploy/.env.example game/deploy/.env
 | `SESSION_KEY_PREFIX_USER` | Префикс ключа пользователя |
 | `SESSION_KEY_PREFIX_TOKEN` | Префикс ключа токена |
 | `SERVER_AUTH_CODE_TTL` | Время жизни кода перехода в мир, секунды |
-| `ADMIN_KEY` | Ключ админ-панели (заголовок `X-Admin-Key`) |
-| `INTERNAL_SECRET` | Секрет приёма отчётов рейтинга от game |
+| `ADMIN_KEY` | Мастер-ключ входа администратора (localStorage `adminMasterKey`) |
+| `INTERNAL_SECRET` | Секрет приёма отчётов рейтинга и `server_info` от game |
 | `CAPTCHA_URL` | Адрес капчи для проверки токенов; пусто — капча выключена |
 | `CAPTCHA_PUBLIC_URL` | Адрес капчи для клиентского скрипта |
 | `CAPTCHA_TIMEOUT_MS` | Таймаут запроса к капче |
@@ -659,7 +700,7 @@ cp game/deploy/.env.example game/deploy/.env
 | `CHAT_SEND_COOLDOWN` | Пауза между сообщениями чата, секунды |
 | `CHAT_RETENTION_HOURS` | Срок жизни сообщений чата, часы |
 | `SERVER_ID` | Идентификатор мира в реестре main |
-| `INTERNAL_SECRET` | Токен для отчётов рейтинга в main |
+| `INTERNAL_SECRET` | Токен для отчётов рейтинга и `server_info` в main |
 | `LIDERS_INTERVAL_HOURS`, `LIDERS_STATE_PATH` | Задача рейтинга |
 | `CLAN_MAINTENANCE_INTERVAL_SEC`, `CLAN_MAINTENANCE_STATE_PATH` | Задача содержания кланов |
 | `CLAN_MAINTENANCE_RATE_PERCENT` | Ставка содержания клана |
@@ -677,6 +718,10 @@ cp game/deploy/.env.example game/deploy/.env
 | `BOTS_MAX_ACTIONS` | Максимум действий бота за тик |
 | `BOTS_TICK_BUDGET` | Бюджет времени на тик ботов, секунды |
 | `BOTS_RESUME_DELAY` | Задержка возобновления прерванного бота, секунды |
+
+Сроки хранения (журналы, письма, чат, неактивные аккаунты) — в
+`main/config/retention.lua` и `game/config/retention.lua`; те же числа попадают
+в документы, фоновые задачи и сервисы.
 
 В `game/deploy/.env.example` приведён провайдер `wellflow`: для него ключи
 записываются как `AI_PROVIDER_WELLFLOW_URL`, `AI_PROVIDER_WELLFLOW_KEY` и
@@ -813,7 +858,8 @@ docker exec -it sworld_db psql -U sworld_admin -d sworld \
 ```
 
 После этого пользователь сможет войти в `admin.html`. Для входа ему нужно
-каждый раз вводить ключ `ADMIN_KEY`.
+каждый раз вводить мастер-ключ `ADMIN_KEY` (сохраняется в localStorage
+`adminMasterKey`); сессионный `admin_key` сервер выдаёт в HttpOnly cookie.
 
 ### 8. Запуск сервисов
 
@@ -844,12 +890,13 @@ curl http://127.0.0.1:9087/health
 ### 9. Добавление игрового мира
 
 1. Откройте `http://127.0.0.1:8080/admin.html`.
-2. Войдите под администратором, введя ключ `ADMIN_KEY`.
+2. Войдите под администратором, введя мастер-ключ `ADMIN_KEY`.
 3. Создайте сервер с типом `local`:
    - `name` — произвольное имя мира;
    - `host` — адрес, доступный из браузера (например, `127.0.0.1`);
    - `port` — порт game (например, `8081`);
-   - `max_players` — лимит игроков.
+   - `max_players` — лимит игроков;
+   - `is_premium` — закрыть вход игрокам без премиума.
 4. Для типа `public` дополнительно нужен домен. Он используется для HTTPS и
    проверки `/health` из меню.
 5. Пропишите id созданного мира в `game/deploy/.env` переменной `SERVER_ID`.
@@ -882,7 +929,7 @@ curl http://127.0.0.1:9087/health
 ```text
 tests/
 ├── run.js                 точка входа: стенд, сценарии, остановка стенда
-├── scenarios/*.test.js    сценарии, обнаруживаются автоматически
+├── scenarios/*.test.js    сценарии, обнаруживаются автоматически (20 шт.)
 ├── lib/                   ассерты, фикстуры, HTTP и WS-клиенты, LuaSer, доступ к PostgreSQL
 ├── infra/                 окружение, compose, процессы, стабы, очистка
 ├── deploy/                docker-compose.test.yml и docker.test.env
@@ -920,11 +967,17 @@ TEST_ADMIN_KEY=sworld_test_admin_key
 # список сценариев
 node tests/run.js --list
 
+# группы сценариев
+node tests/run.js --groups
+
 # все сценарии: синтаксис tests, БД, стабы, main, game, сценарии, остановка стенда
 node tests/run.js
 
 # выбранные сценарии
 node tests/run.js auth grid
+
+# затронутые группы по изменённым файлам (без запуска стенда)
+node tests/run.js --changed --plan
 
 # оставить стенд запущенным после прогона для ручной проверки
 node tests/run.js --keep
@@ -940,6 +993,10 @@ node tests/run.js --keep
 ИИ-помощник, ИИ-боты и сервис captcha сценариями не покрываются, captcha и
 email заменены стабами. Состояние игры в тестах готовится через админ-канал
 (`admin_sql_run`, `admin_lua_run`), а не правкой файла базы.
+
+В `tests/lib/http.js` используется единый User-Agent: сессионный админ-ключ
+привязан к отпечатку UA. Новые пути сервисов и миграций добавлены в
+`tests/groups.js` (включая `globalAreas` для миграций и `.env`).
 
 ## Запуск нескольких игровых серверов
 
@@ -1066,6 +1123,7 @@ server {
 - WebSocket мира (`/game/connect`) работает через заголовки `Upgrade` и
   `Connection` из примера;
 - в админке main укажите мир с `mode=public` и нужным `domain`;
+- `privacy.html` и `term.html` отдаются из `main/client/` как обычная статика;
 - в `HTTP_CORS` для production лучше поставить `false`, а CORS настроить на
   прокси;
 - для HTTPS используйте `certbot` или другой менеджер сертификатов;
@@ -1081,7 +1139,8 @@ server {
 - `error.log` — ошибки БД, Redis, HTTP и внутренние исключения.
 
 При достижении 5 МБ файл переименовывается в `*.bak.log`, а запись начинается
-заново.
+заново. Сроки хранения журналов — в `config/retention.lua`, очистка —
+`main/tasks/workers/cleanup_logs.lua` и `game/services/chat/cleanup.lua`.
 
 Типовые проблемы:
 
@@ -1098,16 +1157,18 @@ server {
 | `503` с `captcha.unavailable` | Сервис капчи недоступен, проверьте `CAPTCHA_URL` |
 | `email.not_configured` | Не задан `EMAIL_URL` в main |
 | `email.send_failed` | Сервис email не отправил письмо: смотрите его вывод и `config.env` |
-| `401` при входе администратора | Не передан или неверен `admin_key`, он равен `ADMIN_KEY` |
-| `401 admin.key_required`, `403 admin.key_invalid` | Запрос к `/admin` без заголовка `X-Admin-Key` или с неверным ключом |
+| `401` при входе администратора | Не передан или неверен мастер-ключ `ADMIN_KEY` |
+| `401 admin.key_required`, `403 admin.key_invalid` | Запрос к `/admin` без сессионного `admin_key` в cookie или с неверным ключом |
 | `admin.html` отвечает 404 | Пользователь не администратор, админ-статика скрыта |
 | `401` при `/server/connect` | Токен отсутствует, истёк или заменён новым входом |
 | `429` при `/game/connect` | Превышен `WS_MAX_CONNECTIONS_PER_IP`; за прокси проверьте передачу `X-Real-IP` |
+| `4003 premium_required` | Премиум-сервер, у игрока нет активного премиума |
 | WebSocket закрывается с `4001` | main не подтвердил токен: истёк, заменён новым входом или main недоступен |
 | `main.unavailable` в игре | main недоступен, проверьте `MAIN_SERVER_*` в game |
 | Рейтинг не обновляется | `INTERNAL_SECRET` в main и game различается или `SERVER_ID` не совпадает с id мира |
 | Клиент игры обращается не к тому main | Проверьте `MAIN_URL` в `game/client/js/pages/index.js` и `game/client/js/game/websockets.js` |
 | Порты тестового стенда заняты | Идёт другой прогон `tests/` или стенд оставлен с `--keep` |
+| `legal: реквизиты не заполнены` | Проверьте `main/config/legal.lua` (ИНН 12 цифр, e-mail с доменом) |
 
 ## Разработка
 
@@ -1146,22 +1207,40 @@ cd game/client && ./build.sh
 
 Чтобы сервис раздавал сборку вместо исходников, установите `RELEASE_CLIENT=true`.
 
+Юридические страницы собираются из `main/config/legal/*.txt` генератором
+`main/tools/legal/render.lua` (из папки `main`):
+
+```bash
+luajit tools/legal/render.lua
+luajit tools/legal/render.lua --check
+```
+
 ## Текущее состояние
 
 Реализовано:
 
 - регистрация, вход, гостевой вход, выход и сброс пароля по почте;
+- возрастная проверка 16 лет при регистрации и гостевом входе;
 - сессии в Redis, одна активная сессия на пользователя;
-- капча, привязка почты, письма с кодами;
+- капча, привязка почты, письма с кодами, согласие на телеметрию капчи;
 - реестр миров, одноразовые коды входа, рейтинг игроков;
-- админ-панель main, защищённая ключом;
+- админ-панель main: сессионный `admin_key` в HttpOnly cookie, мастер-ключ
+  `ADMIN_KEY` только для входа, привязка к user_id/IP/User-Agent;
+- юридический блок 152-ФЗ: `privacy.html` и `term.html` из генератора,
+  `robots.txt`, `sitemap.xml`, ссылки в подвалах и меню, окно повторного
+  согласия при смене версии политики;
 - игровой мир: клетки, здания, юниты, города, вассалы и налог, восстание, пакты;
 - кланы, внутриигровая почта, чат, рынок, квесты, обучение;
+- премиум на срок (1–24 месяца): выдача в админке, `premium_until`, фоновый
+  worker, гейт премиум-серверов в main и game, WS-код `4003`;
+- бонусы премиума: +20% добычи в `factory.lua`, увеличенные лимиты ИИ,
+  панель рекламы с тремя бонусами (RU/EN), гостям не показывается;
 - WebSocket-протокол на LuaSer с push-обновлениями карты;
 - ИИ-помощник и ИИ-боты;
-- админ-панель мира: онлайн, кик, рассылка, вход от имени игрока, Lua- и SQL-консоль, скрипты, боты;
-- фоновые задачи мира и очистка неактивных аккаунтов;
-- стенд интеграционных тестов `tests/`: 19 сценариев, 205 тестов;
+- админ-панель мира: онлайн, кик, рассылка, вход от имени игрока, Lua- и
+  SQL-консоль, скрипты, боты;
+- фоновые задачи мира, очистка неактивных аккаунтов и журналов по retention;
+- стенд интеграционных тестов `tests/`: 20 сценариев, 225 тестов;
 - клиент с локализацией ru и en, звуком и минифицированной сборкой.
 
 Ограничения:
