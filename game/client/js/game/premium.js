@@ -2,8 +2,17 @@
 import { createPanel, el, svgEl, t } from '/js/game/panels.js';
 
 const PANEL_WIDTH = 420;
+const PLANS_WIDTH = 470;
+const BUY_URL = 'https://boosty.to/maxdil/single-payment/donation/639892/target?share=target_link';
+const PLANS = [
+    { months: 1, price: 100, nameKey: 'premium.plan.m1' },
+    { months: 3, price: 250, nameKey: 'premium.plan.m3' },
+    { months: 6, price: 500, nameKey: 'premium.plan.m6' },
+    { months: 12, price: 1000, nameKey: 'premium.plan.m12' }
+];
 
 let ctrl = null;
+let plansCtrl = null;
 
 function glyph() {
     return [
@@ -62,6 +71,61 @@ function perkCard(icon, titleKey, descKey) {
     return card;
 }
 
+function planCard(plan, index) {
+    const saving = PLANS[0].price * plan.months - plan.price;
+    const card = el('div', index === PLANS.length - 1 ? 'premium-plan premium-plan-featured' : 'premium-plan');
+    const head = el('div', 'premium-plan-head');
+    head.appendChild(el('span', 'premium-plan-name', t(plan.nameKey)));
+    if (index === PLANS.length - 1) head.appendChild(el('span', 'premium-plan-badge', t('premium.plan.best')));
+    card.appendChild(head);
+    card.appendChild(el('div', 'premium-plan-price', t('premium.plan.price', { price: plan.price })));
+    const meta = el('div', 'premium-plan-meta');
+    meta.appendChild(el('span', null, t('premium.plan.per_month', { price: Math.round(plan.price / plan.months) })));
+    if (saving > 0) meta.appendChild(el('span', 'premium-plan-saving', t('premium.plan.saving', { amount: saving })));
+    else meta.appendChild(el('span', 'premium-plan-saving-none', t('premium.plan.no_saving')));
+    card.appendChild(meta);
+    const buy = el('a', 'premium-plan-buy', t('premium.plan.buy'));
+    buy.href = BUY_URL;
+    buy.target = '_blank';
+    buy.rel = 'noopener noreferrer';
+    card.appendChild(buy);
+    return card;
+}
+
+function buildPlansScreen() {
+    const screen = el('div', 'panel-screen premium-plans-screen');
+    screen.appendChild(el('p', 'premium-plans-lead', t('premium.plans.lead')));
+    const grid = el('div', 'premium-plans-grid');
+    for (let i = 0; i < PLANS.length; i++) grid.appendChild(planCard(PLANS[i], i));
+    screen.appendChild(grid);
+    screen.appendChild(el('p', 'premium-plans-note', t('premium.plans.note')));
+    const back = el('button', 'premium-plans-back', t('premium.plans.back'));
+    back.type = 'button';
+    back.addEventListener('click', function () {
+        if (plansCtrl) plansCtrl.close();
+    });
+    screen.appendChild(back);
+    return screen;
+}
+
+function resetPlans() {
+    plansCtrl = null;
+}
+
+function openPlans() {
+    if (plansCtrl) return;
+    plansCtrl = createPanel({
+        width: PLANS_WIDTH,
+        title: t('premium.plans.title'),
+        subtitle: t('premium.plans.subtitle'),
+        id: 'premium-plans-title',
+        glyph,
+        onClose: resetPlans
+    });
+    plansCtrl.addScreen(buildPlansScreen());
+    plansCtrl.open();
+}
+
 function buildScreen() {
     const screen = el('div', 'panel-screen premium-screen');
 
@@ -82,6 +146,10 @@ function buildScreen() {
     screen.appendChild(el('p', 'premium-note', t('premium.note')));
 
     const actions = el('div', 'premium-actions');
+    const buyBtn = el('button', 'premium-buy', t('premium.buy'));
+    buyBtn.type = 'button';
+    buyBtn.addEventListener('click', openPlans);
+    actions.appendChild(buyBtn);
     const closeBtn = el('button', 'premium-close', t('premium.close'));
     closeBtn.type = 'button';
     closeBtn.addEventListener('click', function () {
