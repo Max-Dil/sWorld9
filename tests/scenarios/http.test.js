@@ -44,6 +44,15 @@ test("http: статика main отдаётся из каталога client", 
     assertEqual(style.text, clientFile("main", "css/pages/index.css"), "стиль совпадает с файлом");
 });
 
+test("http: имя гостя не сохраняется и не мешает регистрации", async () => {
+    const guestScript = clientFile("main", "js/pages/index.js");
+    assertOk(!guestScript.includes("sessionStorage.setItem('username'"), "гость не сохраняет username в sessionStorage");
+    assertOk(guestScript.includes("sessionStorage.removeItem('username')"), "старое имя гостя удаляется из sessionStorage");
+    const registerScript = clientFile("main", "js/pages/register.js");
+    assertOk(registerScript.includes("GUEST_USERNAME"), "форма регистрации знает имя гостя");
+    assertOk(registerScript.includes("localStorage.removeItem(USERNAME_KEY)"), "форма регистрации удаляет старое имя гостя");
+});
+
 test("http: отсутствующие и запрещённые статические файлы", async () => {
     const client = createMainClient();
     for (const [path, label] of [["/nothing_here.js", "отсутствующий файл"], ["/nothing_here.xyz", "неизвестное расширение"], ["/nothing_here", "путь без расширения"], ["/deploy/.env", "конфигурация сервиса"]]) {

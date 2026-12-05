@@ -20,13 +20,13 @@ const consentCount = (username) => {
     return Number(output);
 };
 
-test("consent: новый пользователь получает актуальную версию и отсутствие телеметрии", async () => {
+test("consent: новый пользователь получает актуальную версию и согласие на телеметрию", async () => {
     const user = await createMainUser();
     const response = await user.mainClient.get("/consent/status", { headers: user.mainClient.bearer(user.mainToken) });
     assertStatus(response, 200, "статус согласия");
     assertEqual(response.body.version, policyVersion, "версия документа совпадает с config/legal.lua");
     assertEqual(response.body.required, false, "повторное согласие не требуется");
-    assertEqual(response.body.captcha_telemetry, false, "телеметрия по умолчанию выключена");
+    assertEqual(response.body.captcha_telemetry, true, "согласие на телеметрию выдано при регистрации");
     assertEqual(response.body.guest, false, "пользователь не гость");
 });
 
@@ -108,15 +108,15 @@ test("consent: принятие cookie фиксируется для анони�
 
 test("consent: регистрация фиксирует согласие с условиями и капчей", async () => {
     const client = createMainClient();
-    const credentials = await registerUser(client, { birthDate: "1990-01-01" });
+    const credentials = await registerUser(client);
     const kinds = postgresExec(
         `SELECT kind FROM consents WHERE user_id = (SELECT id FROM users WHERE username = '${credentials.username}') ORDER BY id;`
     ).trim().split(/\r?\n/);
     assertOk(kinds.includes("terms"), "запись о согласии с условиями");
-    assertOk(kinds.includes("captcha_telemetry_revoke"), "запись об отказе от телеметрии");
+    assertOk(kinds.includes("captcha_telemetry"), "запись о согласии на телеметрию");
 
-    const birth = postgresExec(`SELECT birth_date FROM users WHERE username = '${credentials.username}';`).trim();
-    assertEqual(birth, "1990-01-01", "дата рождения сохранена");
+    const birth = postgresExec(`SELECT count(*) FROM users WHERE username = '${credentials.username}' AND birth_date IS NULL;`).trim();
+    assertEqual(birth, "1", "дата рождения не сохраняется");
 
     const login = await loginUser(client, credentials);
     assertOk(typeof login === "string" && login.length > 0, "вход после регистрации");

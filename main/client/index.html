@@ -67,11 +67,13 @@
 
     <aside class="guest-modal hidden" id="guestModal">
         <div class="guest-card">
-            <h3 data-i18n="guest.age_title">Сколько вам лет?</h3>
-            <p data-i18n="guest.age_text">Сервис доступен только с 16 лет. Укажите дату рождения, чтобы продолжить.
-            </p>
-            <label for="guestBirthDate" data-i18n="guest.age_label">Дата рождения</label>
-            <input type="date" id="guestBirthDate" required>
+            <h3 data-i18n="guest.age_title">Вам исполнилось 16 лет?</h3>
+            <p data-i18n="guest.age_text">Сервис доступен только с 16 лет. Подтвердите возраст, чтобы продолжить —
+                дату рождения вводить не нужно.</p>
+            <label class="guest-check-label">
+                <input type="checkbox" id="guestAgeConfirm">
+                <span data-i18n="guest.age_confirm">Да, мне исполнилось 16 лет</span>
+            </label>
             <div class="guest-actions">
                 <button type="button" class="btn" id="guestCancel" data-i18n="guest.cancel">Отмена</button>
                 <button type="button" class="btn" id="guestContinue" data-i18n="guest.age_submit">Продолжить</button>

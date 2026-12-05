@@ -487,26 +487,24 @@ footer {
     line-height: 1.6;
 }
 
-.guest-card label {
-    display: block;
+.guest-card .guest-check-label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
     margin-bottom: 8px;
-    font-size: 0.8rem;
-    letter-spacing: 1px;
-    text-transform: uppercase;
-    color: var(--accent-dim);
+    font-size: 0.9rem;
+    letter-spacing: 0.3px;
+    color: var(--text-soft);
+    cursor: pointer;
 }
 
-.guest-card input[type="date"] {
-    width: 100%;
-    padding: 14px 18px;
-    background: rgba(0, 0, 0, 0.35);
-    border: 1px solid var(--border-subtle);
-    border-radius: 30px;
-    color: var(--text-primary);
-    font-family: inherit;
-    font-size: 1rem;
-    color-scheme: dark;
-    outline: none;
+.guest-card .guest-check-label input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--accent-steel);
+    cursor: pointer;
+    flex-shrink: 0;
 }
 
 .guest-actions {

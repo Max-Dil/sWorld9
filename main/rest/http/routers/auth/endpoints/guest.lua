@@ -17,7 +17,7 @@ local guest = function (req, res)
         body = {}
     end
 
-    local age_ok, age_err = age_check(body.birth_date, host)
+    local age_ok, age_err = age_check(body.age_confirmed, host)
     if not age_ok then
         if age_err == "user.age_too_young" then
             logs:write("warning",
@@ -27,7 +27,7 @@ local guest = function (req, res)
         end
 
         logs:write("warning",
-            string.format("[main/rest/http/routers/auth/endpoints/guest.lua] Некорректная дата рождения для гостевой сессии: %s. Host: %s",
+            string.format("[main/rest/http/routers/auth/endpoints/guest.lua] Некорректное подтверждение возраста для гостевой сессии: %s. Host: %s",
                 tostring(age_err), host))
         return res:status(400):json({code = age_err})
     end

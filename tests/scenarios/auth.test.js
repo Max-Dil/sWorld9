@@ -5,13 +5,13 @@ import { assertStatus, assertCode, assertEqual, assertOk, assertHasField } from 
 import { mainBaseUrl, ports, secrets } from "../infra/env.js";
 
 const PASSWORD = "Password12345";
-const BIRTH = "1990-01-01";
+const AGE_CONFIRMED = true;
 const captcha = { headers: captchaHeaders() };
 const withIp = (ip, headers = {}) => ({ "x-real-ip": ip, ...captchaHeaders(), ...headers });
 
 test("auth: регистрация нового пользователя", async () => {
     const client = createMainClient();
-    const response = await client.post("/auth/register", { birth_date: BIRTH, username: uniqueName("authreg"), password: PASSWORD }, captcha);
+    const response = await client.post("/auth/register", { age_confirmed: AGE_CONFIRMED, captcha_telemetry: true, username: uniqueName("authreg"), password: PASSWORD }, captcha);
     assertStatus(response, 200, "регистрация");
     assertEqual(response.body.ok, true, "регистрация вернула ok");
     assertEqual(client.cookie, null, "регистрация не устанавливает cookie сессии");
@@ -20,7 +20,7 @@ test("auth: регистрация нового пользователя", async
 test("auth: регистрация обрезает пробелы вокруг никнейма", async () => {
     const client = createMainClient();
     const username = uniqueName("authtrim");
-    const response = await client.post("/auth/register", { birth_date: BIRTH, username: `  ${username}  `, password: PASSWORD }, captcha);
+    const response = await client.post("/auth/register", { age_confirmed: AGE_CONFIRMED, captcha_telemetry: true, username: `  ${username}  `, password: PASSWORD }, captcha);
     assertStatus(response, 200, "регистрация с пробелами вокруг никнейма");
     const login = await client.post("/auth/login", { identifier: `  ${username}  `, password: PASSWORD }, captcha);
     assertStatus(login, 200, "вход с пробелами вокруг логина");
@@ -29,9 +29,9 @@ test("auth: регистрация обрезает пробелы вокруг 
 test("auth: повторная регистрация занятого никнейма", async () => {
     const client = createMainClient();
     const username = uniqueName("authdup");
-    const first = await client.post("/auth/register", { birth_date: BIRTH, username, password: PASSWORD }, captcha);
+    const first = await client.post("/auth/register", { age_confirmed: AGE_CONFIRMED, captcha_telemetry: true, username, password: PASSWORD }, captcha);
     assertStatus(first, 200, "первая регистрация");
-    const second = await client.post("/auth/register", { birth_date: BIRTH, username, password: PASSWORD }, captcha);
+    const second = await client.post("/auth/register", { age_confirmed: AGE_CONFIRMED, captcha_telemetry: true, username, password: PASSWORD }, captcha);
     assertStatus(second, 409, "повторная регистрация");
     assertCode(second, "user.nickname_taken", "повторная регистрация");
 });
@@ -49,7 +49,7 @@ test("auth: валидация никнейма и пароля при реги�
         [uniqueName("authnotstr"), 12345678, "user.password_not_string"]
     ];
     for (const [username, password, code] of cases) {
-        const response = await client.post("/auth/register", { birth_date: BIRTH, username, password }, captcha);
+        const response = await client.post("/auth/register", { age_confirmed: AGE_CONFIRMED, captcha_telemetry: true, username, password }, captcha);
         assertStatus(response, 400, `регистрация ${JSON.stringify(username)}`);
         assertCode(response, code, `регистрация ${JSON.stringify(username)}`);
     }
@@ -73,23 +73,23 @@ test("auth: регистрация с пустым, битым и не объе�
 
 test("auth: регистрация без капчи", async () => {
     const client = createMainClient();
-    const response = await client.post("/auth/register", { birth_date: BIRTH, username: uniqueName("authcap"), password: PASSWORD });
+    const response = await client.post("/auth/register", { age_confirmed: AGE_CONFIRMED, captcha_telemetry: true, username: uniqueName("authcap"), password: PASSWORD });
     assertStatus(response, 403, "регистрация без капчи");
     assertCode(response, "captcha.required", "регистрация без капчи");
 });
 
 test("auth: запрос от не-браузерного клиента", async () => {
     const client = createMainClient();
-    const curl = await client.post("/auth/register", { birth_date: BIRTH, username: uniqueName("authbot"), password: PASSWORD }, { headers: { "user-agent": "curl/8.0.1" } });
+    const curl = await client.post("/auth/register", { age_confirmed: AGE_CONFIRMED, captcha_telemetry: true, username: uniqueName("authbot"), password: PASSWORD }, { headers: { "user-agent": "curl/8.0.1" } });
     assertStatus(curl, 403, "заблокированный user-agent");
     assertCode(curl, "common.browser_only", "заблокированный user-agent");
-    const noMozilla = await client.post("/auth/register", { birth_date: BIRTH, username: uniqueName("authbot"), password: PASSWORD }, { headers: { "user-agent": "sWorldIntegrationTests/1.0" } });
+    const noMozilla = await client.post("/auth/register", { age_confirmed: AGE_CONFIRMED, captcha_telemetry: true, username: uniqueName("authbot"), password: PASSWORD }, { headers: { "user-agent": "sWorldIntegrationTests/1.0" } });
     assertStatus(noMozilla, 403, "user-agent без Mozilla");
     assertCode(noMozilla, "common.browser_only", "user-agent без Mozilla");
-    const shortAgent = await client.post("/auth/register", { birth_date: BIRTH, username: uniqueName("authbot"), password: PASSWORD }, { headers: { "user-agent": "Mozilla/5.0" } });
+    const shortAgent = await client.post("/auth/register", { age_confirmed: AGE_CONFIRMED, captcha_telemetry: true, username: uniqueName("authbot"), password: PASSWORD }, { headers: { "user-agent": "Mozilla/5.0" } });
     assertStatus(shortAgent, 403, "слишком короткий user-agent");
     assertCode(shortAgent, "common.browser_only", "слишком короткий user-agent");
-    const noAccept = await client.post("/auth/register", { birth_date: BIRTH, username: uniqueName("authbot"), password: PASSWORD }, { headers: { accept: "" } });
+    const noAccept = await client.post("/auth/register", { age_confirmed: AGE_CONFIRMED, captcha_telemetry: true, username: uniqueName("authbot"), password: PASSWORD }, { headers: { accept: "" } });
     assertStatus(noAccept, 403, "запрос без заголовка accept");
     assertCode(noAccept, "common.browser_only", "запрос без заголовка accept");
 });
@@ -161,7 +161,7 @@ test("auth: повторный вход заменяет сессию", async ()
 
 test("auth: гостевая сессия", async () => {
     const client = createMainClient();
-    const response = await client.post("/auth/guest", { birth_date: BIRTH });
+    const response = await client.post("/auth/guest", { age_confirmed: AGE_CONFIRMED });
     assertStatus(response, 200, "гостевая сессия");
     assertEqual(response.body.token.length, 43, "длина гостевого токена");
     assertEqual(response.body.username, "Guest", "имя гостя");
@@ -185,7 +185,7 @@ test("auth: статус капчи и доверенный адрес", async (
     assertStatus(fresh, 200, "статус капчи для нового адреса");
     assertEqual(fresh.body.required, true, "новому адресу нужна капча");
     assertEqual(fresh.body.api_base, `http://127.0.0.1:${ports.captchaStub}`, "адрес сервиса капчи");
-    const credentials = { username: uniqueName("authtrust"), password: PASSWORD, birth_date: BIRTH };
+    const credentials = { username: uniqueName("authtrust"), password: PASSWORD, age_confirmed: AGE_CONFIRMED, captcha_telemetry: true };
     const registered = await client.post("/auth/register", credentials, { headers: withIp(ip) });
     assertStatus(registered, 200, "регистрация с капчи");
     const trusted = await client.post("/auth/captcha/status", undefined, { headers: { "x-real-ip": ip } });
@@ -340,55 +340,58 @@ test("auth: список игровых серверов", async () => {
     assertOk(Array.isArray(response.body), "список серверов является массивом");
 });
 
-test("auth: регистрация без даты рождения отклоняется", async () => {
+test("auth: регистрация без согласия на телеметрию капчи отклоняется", async () => {
     const client = createMainClient();
-    const response = await client.post("/auth/register", { username: uniqueName("authnobirth"), password: PASSWORD }, captcha);
-    assertStatus(response, 400, "регистрация без даты рождения");
-    assertCode(response, "user.birth_date_required", "регистрация без даты рождения");
+    const response = await client.post("/auth/register", { username: uniqueName("authnotelemetry"), password: PASSWORD, age_confirmed: true }, captcha);
+    assertStatus(response, 400, "регистрация без согласия на телеметрию");
+    assertCode(response, "consent.telemetry_required", "регистрация без согласия на телеметрию");
+    const wrongType = await client.post("/auth/register", { username: uniqueName("authbadtelemetry"), password: PASSWORD, age_confirmed: true, captcha_telemetry: "true" }, captcha);
+    assertStatus(wrongType, 400, "регистрация с некорректным согласием на телеметрию");
+    assertCode(wrongType, "consent.telemetry_required", "регистрация с некорректным согласием на телеметрию");
 });
 
-test("auth: регистрация с некорректной датой рождения отклоняется", async () => {
+test("auth: регистрация без подтверждения возраста отклоняется", async () => {
     const client = createMainClient();
-    for (const birthDate of ["1990-13-01", "1990-02-32", "abcd-ef-gh", "2999-01-01"]) {
-        const response = await client.post("/auth/register", { username: uniqueName("authbadbirth"), password: PASSWORD, birth_date: birthDate }, captcha);
-        assertStatus(response, 400, `регистрация с датой ${birthDate}`);
-        assertCode(response, "user.birth_date_invalid", `регистрация с датой ${birthDate}`);
+    const response = await client.post("/auth/register", { username: uniqueName("authnoage"), password: PASSWORD, captcha_telemetry: true }, captcha);
+    assertStatus(response, 400, "регистрация без подтверждения возраста");
+    assertCode(response, "user.age_confirm_required", "регистрация без подтверждения возраста");
+});
+
+test("auth: регистрация с некорректным подтверждением возраста отклоняется", async () => {
+    const client = createMainClient();
+    for (const ageConfirmed of ["true", 1, null, {}]) {
+        const response = await client.post("/auth/register", { username: uniqueName("authbadage"), password: PASSWORD, age_confirmed: ageConfirmed, captcha_telemetry: true }, captcha);
+        assertStatus(response, 400, `регистрация с подтверждением ${JSON.stringify(ageConfirmed)}`);
+        assertCode(response, "user.age_confirm_required", `регистрация с подтверждением ${JSON.stringify(ageConfirmed)}`);
     }
 });
 
-test("auth: регистрация младше 16 лет отклоняется", async () => {
+test("auth: регистрация с отказом подтвердить возраст отклоняется", async () => {
     const client = createMainClient();
-    const year = new Date().getFullYear() - 10;
-    const response = await client.post("/auth/register", { username: uniqueName("authyoung"), password: PASSWORD, birth_date: `${year}-01-01` }, captcha);
-    assertStatus(response, 403, "регистрация младше 16 лет");
-    assertCode(response, "user.age_too_young", "регистрация младше 16 лет");
+    const response = await client.post("/auth/register", { username: uniqueName("authyoung"), password: PASSWORD, age_confirmed: false, captcha_telemetry: true }, captcha);
+    assertStatus(response, 403, "регистрация с отказом подтвердить возраст");
+    assertCode(response, "user.age_too_young", "регистрация с отказом подтвердить возраст");
 });
 
-test("auth: регистрация ровно с 16 лет разрешена", async () => {
+test("auth: регистрация с подтверждённым возрастом разрешена", async () => {
     const client = createMainClient();
-    const now = new Date();
-    const year = now.getFullYear() - 16;
-    const month = String(now.getMonth() + 1).padStart(2, "0");
-    const day = String(now.getDate()).padStart(2, "0");
-    const response = await client.post("/auth/register", {
-        username: uniqueName("authsixteen"),
-        password: PASSWORD,
-        birth_date: `${year}-${month}-${day}`
-    }, captcha);
-    assertStatus(response, 200, "регистрация ровно с 16 лет");
+    const response = await client.post("/auth/register", { username: uniqueName("authconfirmed"), password: PASSWORD, age_confirmed: true, captcha_telemetry: true }, captcha);
+    assertStatus(response, 200, "регистрация с подтверждённым возрастом");
 });
 
-test("auth: гостевая сессия без даты рождения отклоняется", async () => {
+test("auth: гостевая сессия без подтверждения возраста отклоняется", async () => {
     const client = createMainClient();
     const noBody = await client.post("/auth/guest", {});
-    assertStatus(noBody, 400, "гостевая сессия без даты рождения");
-    assertCode(noBody, "user.birth_date_required", "гостевая сессия без даты рождения");
+    assertStatus(noBody, 400, "гостевая сессия без подтверждения возраста");
+    assertCode(noBody, "user.age_confirm_required", "гостевая сессия без подтверждения возраста");
+    const wrongType = await client.post("/auth/guest", { age_confirmed: "true" });
+    assertStatus(wrongType, 400, "гостевая сессия с некорректным подтверждением");
+    assertCode(wrongType, "user.age_confirm_required", "гостевая сессия с некорректным подтверждением");
 });
 
-test("auth: гостевая сессия младше 16 лет отклоняется", async () => {
+test("auth: гостевая сессия с отказом подтвердить возраст отклоняется", async () => {
     const client = createMainClient();
-    const year = new Date().getFullYear() - 12;
-    const response = await client.post("/auth/guest", { birth_date: `${year}-05-05` });
-    assertStatus(response, 403, "гостевая сессия младше 16 лет");
-    assertCode(response, "user.age_too_young", "гостевая сессия младше 16 лет");
+    const response = await client.post("/auth/guest", { age_confirmed: false });
+    assertStatus(response, 403, "гостевая сессия с отказом подтвердить возраст");
+    assertCode(response, "user.age_too_young", "гостевая сессия с отказом подтвердить возраст");
 });

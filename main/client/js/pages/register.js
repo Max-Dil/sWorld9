@@ -145,7 +145,7 @@ const form = document.getElementById('registerForm');
 const submitBtn = document.getElementById('submitBtn');
 const messageContainer = document.getElementById('messageContainer');
 const captchaRoot = document.getElementById('captchaRoot');
-const birthInput = document.getElementById('birthDate');
+const ageConfirm = document.getElementById('ageConfirm');
 const telemetryInput = document.getElementById('agreeTelemetry');
 let captcha = null;
 
@@ -163,20 +163,6 @@ if (telemetryInput) {
             captcha = widget;
         }).catch(() => {});
     });
-}
-
-function calcAge(value) {
-    if (!value) return -1;
-    const parts = value.split('-');
-    if (parts.length !== 3) return -1;
-    const year = Number(parts[0]);
-    const month = Number(parts[1]);
-    const day = Number(parts[2]);
-    if (!year || !month || !day) return -1;
-    const now = new Date();
-    let age = now.getFullYear() - year;
-    if (now.getMonth() + 1 < month || (now.getMonth() + 1 === month && now.getDate() < day)) age--;
-    return age;
 }
 
 async function prepareCaptchaData() {
@@ -208,7 +194,7 @@ function setLoading(isLoading) {
     submitBtn.textContent = isLoading ? i18n.t('register.submit_loading') : i18n.t('register.submit');
 }
 
-function validateForm(nickname, password, confirm, agreeTerms, birthDate) {
+function validateForm(nickname, password, confirm, agreeTerms, ageConfirmed, captchaTelemetry) {
     if (!/^[a-zA-Z0-9_]+$/.test(nickname)) {
         showMessage(i18n.t('register.err_nick_format'), 'error');
         return false;
@@ -229,22 +215,23 @@ function validateForm(nickname, password, confirm, agreeTerms, birthDate) {
         showMessage(i18n.t('register.err_mismatch'), 'error');
         return false;
     }
-    if (!birthDate) {
-        showMessage(i18n.t('register.err_birth_date'), 'error');
-        return false;
-    }
-    if (calcAge(birthDate) < 16) {
-        showMessage(i18n.t('register.err_age'), 'error');
+    if (!ageConfirmed) {
+        showMessage(i18n.t('register.err_age_confirm'), 'error');
         return false;
     }
     if (!agreeTerms) {
         showMessage(i18n.t('register.err_terms'), 'error');
         return false;
     }
+    if (!captchaTelemetry) {
+        showMessage(i18n.t('consent.telemetry_required'), 'error');
+        return false;
+    }
     return true;
 }
 
 const USERNAME_KEY = 'username';
+const GUEST_USERNAME = 'Guest';
 const IDB_NAME = 'sworld';
 const IDB_STORE = 'account';
 
@@ -294,10 +281,23 @@ function sessionStorageUsername() {
 
 async function getStoredUsername() {
     const local = localStorageUsername();
-    if (local) return local;
+    if (local === GUEST_USERNAME) {
+        try {
+            localStorage.removeItem(USERNAME_KEY);
+        } catch (err) { }
+    } else if (local) {
+        return local;
+    }
     const session = sessionStorageUsername();
-    if (session) return session;
+    if (session === GUEST_USERNAME) {
+        try {
+            sessionStorage.removeItem(USERNAME_KEY);
+        } catch (err) { }
+    } else if (session) {
+        return session;
+    }
     const stored = await idbGetUsername();
+    if (stored === GUEST_USERNAME) return null;
     return stored || null;
 }
 
@@ -318,12 +318,12 @@ form.addEventListener('submit', async function (e) {
     const password = document.getElementById('password').value;
     const confirm = document.getElementById('confirm-password').value;
     const agreeTerms = document.getElementById('agreeTerms').checked;
-    const birthDate = birthInput ? birthInput.value : '';
+    const ageConfirmed = !!(ageConfirm && ageConfirm.checked);
     const captchaTelemetry = !!(telemetryInput && telemetryInput.checked);
 
     messageContainer.innerHTML = '';
 
-    if (!validateForm(nickname, password, confirm, agreeTerms, birthDate)) return;
+    if (!validateForm(nickname, password, confirm, agreeTerms, ageConfirmed, captchaTelemetry)) return;
 
     let storedUsername = null;
     try {
@@ -360,7 +360,7 @@ form.addEventListener('submit', async function (e) {
             body: JSON.stringify({
                 username: nickname,
                 password,
-                birth_date: birthDate,
+                age_confirmed: ageConfirmed,
                 captcha_telemetry: captchaTelemetry
             })
         });

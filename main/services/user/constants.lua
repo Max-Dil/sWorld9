@@ -22,8 +22,8 @@ constants.validation_codes = {
     ["user.password_not_string"] = true,
     ["user.password_min_length"] = true,
     ["user.password_max_length"] = true,
-    ["user.birth_date_required"] = true,
-    ["user.birth_date_invalid"] = true,
+    ["consent.telemetry_required"] = true,
+    ["user.age_confirm_required"] = true,
     ["user.age_too_young"] = true
 }
 

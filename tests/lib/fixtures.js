@@ -32,13 +32,12 @@ export function createGameClient() {
     return createHttpClient(gameBaseUrl);
 }
 
-export async function registerUser(mainClient, { username, password, birthDate } = {}) {
+export async function registerUser(mainClient, { username, password } = {}) {
     const name = username || uniqueName("tester");
     const pass = password || `Pass${name}12345`;
-    const birth_date = birthDate || "1990-01-01";
-    const response = await mainClient.post("/auth/register", { username: name, password: pass, birth_date }, { headers: captchaHeaders() });
+    const response = await mainClient.post("/auth/register", { username: name, password: pass, age_confirmed: true, captcha_telemetry: true }, { headers: captchaHeaders() });
     assertStatus(response, 200, `регистрация ${name}`);
-    return { username: name, password: pass, birth_date };
+    return { username: name, password: pass };
 }
 
 export async function loginUser(mainClient, { username, password }) {
@@ -49,7 +48,7 @@ export async function loginUser(mainClient, { username, password }) {
 }
 
 export async function createGuest(mainClient) {
-    const response = await mainClient.post("/auth/guest", { birth_date: "1990-01-01" });
+    const response = await mainClient.post("/auth/guest", { age_confirmed: true });
     assertStatus(response, 200, "гостевая сессия");
     assertHasField(response.body, "token", "гостевая сессия");
     return response.body.token;

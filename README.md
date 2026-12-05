@@ -499,9 +499,9 @@ main проверяет токены запросами `POST /api/captcha/valid
 | Метод | Путь | Доступ | Описание |
 |---|---|---|---|
 | GET | `/health` | нет | Проверка живости сервиса |
-| POST | `/auth/register` | капча, возраст | Регистрация: `username`, `password`, `birth_date` |
+| POST | `/auth/register` | капча, возраст | Регистрация: `username`, `password`, `age_confirmed` |
 | POST | `/auth/login` | капча для недоверенных адресов | Вход: `identifier`, `password`; для админа — `admin_key` (мастер-ключ); возвращает `token` и cookie `admin_key` |
-| POST | `/auth/guest` | нет | Гостевая сессия |
+| POST | `/auth/guest` | нет | Гостевая сессия: `age_confirmed` |
 | POST | `/auth/captcha/status` | нет | Нужна ли капча для адреса |
 | POST | `/auth/password/reset/request` | капча | Отправить код сброса: `identifier` |
 | POST | `/auth/password/reset/verify` | нет | Проверить код: `identifier`, `code`; возвращает `ticket` |

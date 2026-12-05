@@ -7,7 +7,7 @@ local base64 = require("libs.base64")
 local user_constants = require("services.user.constants")
 local age_check = require("services.user.age_check")
 
-local create = function (username, password, ip, birth_date)
+local create = function (username, password, ip, age_confirmed, captcha_telemetry)
     if type(username) ~= "string" then
         logs:write("warning",
             string.format("[main/services/user/create.lua] Никнейм не является строкой. username: %s, тип: %s",
@@ -61,7 +61,14 @@ local create = function (username, password, ip, birth_date)
         return nil, "user.password_max_length"
     end
 
-    local age_ok, age_err = age_check(birth_date, ip)
+    if captcha_telemetry ~= true then
+        logs:write("warning",
+            string.format("[main/services/user/create.lua] Требуется согласие на обработку телеметрии капчи. username: %s",
+                username))
+        return nil, "consent.telemetry_required"
+    end
+
+    local age_ok, age_err = age_check(age_confirmed, ip)
     if not age_ok then
         return nil, age_err
     end
@@ -79,10 +86,10 @@ local create = function (username, password, ip, birth_date)
     password_hash = base64.encode(password_hash)
 
     local row, err, state = postgres:query_one([[
-        INSERT INTO users (username, password_hash, salt, birth_date)
-        VALUES ($1, $2, $3, $4::date)
+        INSERT INTO users (username, password_hash, salt)
+        VALUES ($1, $2, $3)
         RETURNING id, username, telegram, tg_chat_id, is_premium, created_at
-    ]], username, password_hash, salt, birth_date)
+    ]], username, password_hash, salt)
 
     if not row then
         if tostring(state) == "23505" then

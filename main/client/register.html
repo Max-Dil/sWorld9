@@ -52,18 +52,23 @@
                         placeholder="ещё раз то же самое" required>
                 </div>
 
-                <div class="form-group">
-                    <label for="birthDate" data-i18n="register.birth_date">Дата рождения</label>
-                    <input type="date" id="birthDate" required>
-                    <div class="field-hint" data-i18n="register.birth_date_hint">Сервис доступен только с 16 лет
-                    </div>
+                <div class="form-group checkbox-group">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="ageConfirm" required>
+                        <span class="checkmark"></span>
+                        <span class="checkbox-text">
+                            <span data-i18n="register.age_confirm">Мне исполнилось 16 лет</span>
+                            <span class="field-hint" data-i18n="register.age_confirm_hint">Сервис доступен только с 16
+                                лет</span>
+                        </span>
+                    </label>
                 </div>
 
                 <div id="captchaRoot"></div>
 
                 <div class="form-group checkbox-group">
                     <label class="checkbox-label">
-                        <input type="checkbox" id="agreeTelemetry">
+                        <input type="checkbox" id="agreeTelemetry" required>
                         <span class="checkmark"></span>
                         <span class="checkbox-text" data-i18n="register.telemetry">Согласен на обработку телеметрии
                             капчи</span>

@@ -141,7 +141,7 @@
 
 const guestBtn = document.getElementById('guestBtn');
 const guestModal = document.getElementById('guestModal');
-const guestBirthDate = document.getElementById('guestBirthDate');
+const guestAgeConfirm = document.getElementById('guestAgeConfirm');
 const guestContinue = document.getElementById('guestContinue');
 const guestCancel = document.getElementById('guestCancel');
 const guestError = document.getElementById('guestError');
@@ -153,8 +153,9 @@ const closeGuestModal = function () {
 if (guestBtn && guestModal) {
     guestBtn.addEventListener('click', function () {
         if (guestError) guestError.textContent = '';
+        if (guestAgeConfirm) guestAgeConfirm.checked = false;
         guestModal.classList.remove('hidden');
-        if (guestBirthDate) guestBirthDate.focus();
+        if (guestAgeConfirm) guestAgeConfirm.focus();
     });
 }
 
@@ -170,10 +171,10 @@ if (guestModal) {
 
 if (guestContinue) {
     guestContinue.addEventListener('click', async function () {
-        const birthDate = guestBirthDate ? guestBirthDate.value : '';
+        const ageConfirmed = !!(guestAgeConfirm && guestAgeConfirm.checked);
 
-        if (!birthDate) {
-            if (guestError) guestError.textContent = i18n.t('register.err_birth_date');
+        if (!ageConfirmed) {
+            if (guestError) guestError.textContent = i18n.t('register.err_age_confirm');
             return;
         }
 
@@ -183,7 +184,7 @@ if (guestContinue) {
             const response = await fetch('/auth/guest', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ birth_date: birthDate, captcha_telemetry: false })
+                body: JSON.stringify({ age_confirmed: ageConfirmed, captcha_telemetry: false })
             });
             const data = await response.json().catch(() => null);
 
@@ -198,7 +199,7 @@ if (guestContinue) {
             localStorage.removeItem('authToken');
             localStorage.removeItem('username');
             sessionStorage.setItem('authToken', data.token);
-            sessionStorage.setItem('username', data.username || 'Guest');
+            sessionStorage.removeItem('username');
 
             window.location.href = 'menu.html';
         } catch (err) {
