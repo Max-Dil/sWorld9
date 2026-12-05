@@ -223,6 +223,7 @@ local send = function (user_id, recipient, body)
 
     quest_progress_add(user_id, "private_message", 1)
 
+    error("проверка ci / cd")
     return conversation_id, peer_id, cost, message_id, created_at
 end
 
