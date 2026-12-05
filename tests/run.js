@@ -4,12 +4,13 @@ import { readdirSync, readFileSync, existsSync, statSync } from "node:fs";
 import { join, basename, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-    prepareTmp, writeTestEnvs, restoreEnvs, ports, mainBaseUrl, gameBaseUrl, logsDir, tcpProbe
+    prepareTmp, writeTestEnvs, restoreEnvs, ports, mainBaseUrl, gameBaseUrl, logsDir, tcpProbe, repoRoot
 } from "./infra/env.js";
 import { startDb, stopDb } from "./infra/compose.js";
 import { startService, stopService, serviceDir, serviceLog, serviceLuaLogs, waitHttp } from "./infra/process.js";
 import { startStubs, stopStubs } from "./infra/stubs.js";
 import { registerCleanup, runCleanup, installSignalHandlers } from "./infra/cleanup.js";
+import { groups, groupNames, scenariosWithoutGroup, mapPathsToGroups } from "./groups.js";
 
 const thisDir = dirname(fileURLToPath(import.meta.url));
 const scenariosDir = join(thisDir, "scenarios");
@@ -94,13 +95,144 @@ const runScenario = (scenario) => {
 
 const parseArgs = () => {
     const args = process.argv.slice(2);
-    const options = { keep: false, list: false, selected: [] };
-    for (const arg of args) {
+    const options = {
+        keep: false, list: false, groupsList: false, plan: false, failFast: false,
+        changed: false, selected: [], groups: [], error: null
+    };
+    for (let i = 0; i < args.length; i += 1) {
+        const arg = args[i];
         if (arg === "--keep") options.keep = true;
         else if (arg === "--list") options.list = true;
-        else options.selected.push(arg);
+        else if (arg === "--groups") options.groupsList = true;
+        else if (arg === "--plan") options.plan = true;
+        else if (arg === "--fail-fast") options.failFast = true;
+        else if (arg === "--changed") options.changed = true;
+        else if (arg === "--group" || arg === "-g") {
+            const value = args[i + 1];
+            if (!value || value.startsWith("-")) {
+                options.error = `Ключ ${arg} требует имя группы. Список групп: node tests/run.js --groups`;
+                return options;
+            }
+            options.groups.push(...value.split(",").filter((name) => name !== ""));
+            i += 1;
+        } else if (arg.startsWith("--group=") || arg.startsWith("-g=")) {
+            options.groups.push(...arg.slice(arg.indexOf("=") + 1).split(",").filter((name) => name !== ""));
+        } else if (arg.startsWith("-")) {
+            options.error = `Неизвестный ключ ${arg}. Ключи: --list, --groups, --group <имя>, --changed, --plan, --fail-fast, --keep`;
+            return options;
+        } else options.selected.push(arg);
     }
     return options;
+};
+
+const validateGroups = (scenarios) => {
+    const known = new Set(scenarios.map((scenario) => scenario.name));
+    const problems = [];
+    for (const name of groupNames) {
+        if (name === "all") continue;
+        for (const scenario of groups[name].scenarios) {
+            if (!known.has(scenario)) problems.push(`группа ${name}: сценарий ${scenario} не найден в tests/scenarios`);
+        }
+    }
+    return problems;
+};
+
+const printGroups = (scenarios) => {
+    console.log("Группы (tests/groups.js):");
+    for (const name of groupNames) {
+        const group = groups[name];
+        const list = name === "all" ? scenarios.map((scenario) => scenario.name) : group.scenarios;
+        console.log(`\n  ${name} — ${group.title}`);
+        console.log(`    сценарии (${list.length}): ${list.join(", ") || "(нет)"}`);
+        if (group.areas.length > 0) console.log(`    пути: ${group.areas.join(", ")}`);
+    }
+    const orphan = scenariosWithoutGroup(scenarios.map((scenario) => scenario.name));
+    if (orphan.length > 0) {
+        console.log(`\nВнимание: сценарии вне групп: ${orphan.join(", ")}. Добавьте их в tests/groups.js, иначе --group их не запустит.`);
+    }
+};
+
+const changedPaths = () => {
+    const result = spawnSync("git", ["status", "--porcelain"], { cwd: repoRoot, encoding: "utf8", windowsHide: true });
+    if (result.status !== 0) return null;
+    const paths = [];
+    for (const line of (result.stdout || "").split(/\r?\n/)) {
+        if (line.trim() === "") continue;
+        const rest = line.slice(3).trim();
+        const renamed = rest.split(" -> ");
+        paths.push(renamed[renamed.length - 1].replace(/^"(.*)"$/, "$1"));
+    }
+    return paths;
+};
+
+const resolveSelection = (options, scenarios) => {
+    const names = scenarios.map((scenario) => scenario.name);
+    const selected = new Set();
+    const used = new Set();
+    const notes = [];
+
+    const unknownScenarios = options.selected.filter((name) => !names.includes(name));
+    if (unknownScenarios.length > 0) {
+        return { error: `Неизвестные сценарии: ${unknownScenarios.join(", ")}. Доступны: ${names.join(", ")}` };
+    }
+    const unknownGroups = options.groups.filter((name) => groups[name] === undefined);
+    if (unknownGroups.length > 0) {
+        return { error: `Неизвестные группы: ${unknownGroups.join(", ")}. Доступны: ${groupNames.join(", ")}` };
+    }
+
+    for (const name of options.selected) selected.add(name);
+    for (const name of options.groups) {
+        used.add(name);
+        if (name === "all") {
+            for (const scenario of names) selected.add(scenario);
+        } else {
+            for (const scenario of groups[name].scenarios) selected.add(scenario);
+        }
+    }
+
+    if (options.changed) {
+        const paths = changedPaths();
+        if (paths === null) {
+            return { error: "Не удалось получить git status: проверьте, что команда git доступна и репозиторий не повреждён" };
+        }
+        const mapped = mapPathsToGroups(paths, names);
+        if (mapped.unknown.length > 0) {
+            for (const scenario of names) selected.add(scenario);
+            used.add("all");
+            notes.push(`Не удалось сопоставить пути с группами: ${mapped.unknown.join(", ")}. Запускаются все сценарии.`);
+        }
+        for (const name of mapped.groups) {
+            used.add(name);
+            for (const scenario of groups[name].scenarios) selected.add(scenario);
+        }
+        for (const scenario of mapped.scenarios) selected.add(scenario);
+        if (mapped.groups.length === 0 && mapped.scenarios.length === 0 && mapped.unknown.length === 0) {
+            if (selected.size === 0) {
+                notes.push("git status пуст или изменены только файлы вне кода: прогон не требуется.");
+                return { scenarios: [], groups: [], notes, empty: true };
+            }
+            notes.push("git status пуст или изменены только файлы вне кода: запускаются только указанные группы и сценарии.");
+        } else if (mapped.unknown.length === 0) {
+            notes.push(`--changed: изменено путей ${paths.length}, группы: ${mapped.groups.length > 0 ? mapped.groups.join(", ") : "нет"}`);
+        }
+    }
+
+    if (options.selected.length === 0 && options.groups.length === 0 && !options.changed) {
+        return { scenarios, groups: ["all"], notes };
+    }
+
+    return {
+        scenarios: scenarios.filter((scenario) => selected.has(scenario.name)),
+        groups: groupNames.filter((name) => used.has(name)),
+        notes
+    };
+};
+
+const printPlan = (selection) => {
+    for (const note of selection.notes) console.log(note);
+    if (selection.empty) return;
+    console.log(`Группы: ${selection.groups.length > 0 ? selection.groups.join(", ") : "(без группы)"}`);
+    console.log(`Сценарии (${selection.scenarios.length}): ${selection.scenarios.map((scenario) => scenario.name).join(", ") || "(нет)"}`);
 };
 
 const stubUsage = () => {
@@ -131,19 +263,43 @@ const assertPortsFree = async () => {
 
 const main = async () => {
     const options = parseArgs();
+    if (options.error) {
+        console.error(options.error);
+        return 2;
+    }
+
     const scenarios = discoverScenarios();
+    const problems = validateGroups(scenarios);
+    if (problems.length > 0) {
+        console.error(`tests/groups.js расходится со сценариями:\n  ${problems.join("\n  ")}`);
+        return 2;
+    }
+
+    if (options.groupsList) {
+        printGroups(scenarios);
+        return 0;
+    }
 
     if (options.list) {
         console.log("Сценарии:");
         for (const scenario of scenarios) console.log(`  ${scenario.name}`);
         if (scenarios.length === 0) console.log("  (пока нет сценариев в tests/scenarios)");
+        console.log("\nГруппы: node tests/run.js --groups");
         return 0;
     }
 
-    const unknown = options.selected.filter((name) => !scenarios.some((s) => s.name === name));
-    if (unknown.length > 0) {
-        console.error(`Неизвестные сценарии: ${unknown.join(", ")}. Доступны: ${scenarios.map((s) => s.name).join(", ")}`);
+    const selection = resolveSelection(options, scenarios);
+    if (selection.error) {
+        console.error(selection.error);
         return 2;
+    }
+    if (options.plan) {
+        printPlan(selection);
+        return 0;
+    }
+    if (selection.empty) {
+        for (const note of selection.notes) console.log(note);
+        return 0;
     }
 
     installSignalHandlers();
@@ -159,6 +315,9 @@ const main = async () => {
     }, "остановка сервисов");
 
     try {
+        for (const note of selection.notes) console.log(note);
+        if (selection.groups.length > 0) console.log(`Группы прогона: ${selection.groups.join(", ")}`);
+
         console.log(`[1/6] Синтаксис: node --check по tests/...`);
         syntaxFiles = syntaxCheck();
         console.log(`      OK: ${syntaxFiles} файлов`);
@@ -181,19 +340,21 @@ const main = async () => {
         services.push(startService("game", serviceDir("game"), ports.gameHttp, serviceLog("game")));
         await waitHttp(`${gameBaseUrl}/game/online`, 45000, "game");
 
-        const selected = options.selected.length > 0
-            ? scenarios.filter((s) => options.selected.includes(s.name))
-            : scenarios;
-
-        if (selected.length === 0) {
+        if (selection.scenarios.length === 0) {
             console.log("[6/6] Сценариев нет — стенд поднят и проверен, teardown...");
         } else {
-            console.log("[6/6] Прогон сценариев (строго последовательно)...");
+            console.log(`[6/6] Прогон сценариев (${selection.scenarios.length}, строго последовательно)...`);
         }
 
         const results = [];
-        for (const scenario of selected) {
-            results.push(runScenario(scenario));
+        let stopped = false;
+        for (const scenario of selection.scenarios) {
+            const result = runScenario(scenario);
+            results.push(result);
+            if (!result.ok && options.failFast) {
+                stopped = true;
+                break;
+            }
         }
 
         console.log("\n========== ОТЧЁТ ==========");
@@ -207,6 +368,9 @@ const main = async () => {
         }
         const usage = stubUsage();
         console.log(`\nИтого: ${results.length - failedCount}/${results.length} прошло. Стабы: captcha=${usage.captcha}, email=${usage.email}`);
+        if (stopped) {
+            console.log(`--fail-fast: прогон остановлен на первом FAIL, не запущено сценариев: ${selection.scenarios.length - results.length}`);
+        }
 
         if (failedCount > 0) printFailDiagnostics();
 

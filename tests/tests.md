@@ -4,8 +4,9 @@
 `game/services/**`, `main/services/**`, `game/rest/**`, `main/rest/**` со
 сценариями в `tests/scenarios/*.test.js` и инфраструктурой `tests/infra`.
 
-Состояние на 04.12.2026: 19 сценариев, 205 тестов, полный прогон
-`node tests/run.js` с чистого стенда — `Итого: 19/19 прошло`.
+Состояние на 04.12.2026: 19 сценариев, 205 тестов, 11 групп плюс
+псевдогруппа `all`; полный прогон `node tests/run.js` с чистого стенда —
+`Итого: 19/19 прошло`.
 
 ---
 
@@ -37,9 +38,11 @@
 ## 3. Как устроен тестовый стенд
 
 - Точка входа: `node tests/run.js` из корня репозитория (на Windows сервисы
-  и docker запускаются через WSL). Ключи: `--list` — показать сценарии,
-  `--keep` — оставить стенд после прогона, имена сценариев через пробел —
-  запустить только выбранные.
+  и docker запускаются через WSL). Ключи: `--list` — сценарии, `--groups` —
+  группы, `--group <имя>` (или `-g`) — запустить группу, `--changed` — группы
+  по изменённым файлам из `git status`, `--plan` — показать выбор без запуска
+  стенда, `--fail-fast` — остановиться на первом FAIL, `--keep` — оставить
+  стенд после прогона. Имена сценариев через пробел — запустить только их.
 - Порядок прогона: `node --check` всех js → проверка свободных портов →
   генерация tmp-окружения и подмена `.env` (`tests/infra/env.js`) →
   docker postgres + redis (`tests/infra/compose.js`, база создаётся с нуля) →
@@ -54,7 +57,45 @@
   `assertWsError`, `assertEqual`, `assertOk`, `assertHasField`.
   Все ответы бэкенда — i18n-коды ошибок, сверяй их с кодами из сервисов.
 
-### 3.1 Фикстуры (`tests/lib/fixtures.js`)
+### 3.1 Группы сценариев
+
+Группы описаны в `tests/groups.js`: имя, заголовок, список сценариев и префиксы
+путей, правки в которых эту группу требуют. На итерациях запускается только
+нужная группа, полный прогон — перед передачей работы и перед коммитом.
+
+`--changed` берёт изменённые файлы из `git status`, выбирает группу по самому
+длинному совпавшему префиксу пути и печатает решение. Если путь не сопоставлен
+(новый каталог, правка `tests/run.js`), запускаются все сценарии — защита от
+пропуска. Документация, `.agents/`, `captcha/`, `email/`, `sound_source/` и
+`tests/tmp/` прогон не запускают.
+
+| Группа | Сценарии | Когда запускать |
+|---|---|---|
+| `smoke` | `server`, `http`, `ws` | транспорт, статика, WS-вход, `tests/infra`, `tests/lib`, `tests/deploy`, клиент |
+| `auth` | `auth`, `email` | регистрация, вход, сессии, капча, почта, коды авторизации |
+| `user` | `user`, `vassals` | профиль, telegram, камера, туториал, вассалы |
+| `grid` | `grid`, `grid_build`, `grid_unit` | клетки, здания, юниты, `states/build`, `states/unit` |
+| `clans` | `clans`, `pacts` | кланы и пакты |
+| `social` | `chat`, `mail` | чат и внутриигровая почта |
+| `market` | `market` | рынок |
+| `quests` | `quests` | квесты |
+| `tasks` | `tasks` | тик, фоновые задачи, `states/resource` |
+| `admin` | `admin`, `main_admin` | админка game и main |
+| `ai` | `quests`, `ws`, `admin` | AI и боты (сами `ai/*` и `bots/*` вне покрытия) |
+| `all` | все сценарии | полный прогон, рефакторинг, правки `tests/run.js` и `tests/groups.js` |
+
+Правила:
+
+- Новый сценарий обязательно добавляется в группу в `tests/groups.js`, иначе
+  `--group` его не запустит; `--groups` печатает предупреждение о сценариях вне
+  групп, `run.js` падает с кодом 2, если группа ссылается на несуществующий
+  сценарий.
+- Один сценарий может входить в несколько групп; пересечения допустимы.
+- Правки в `main` и `game` проверяются своей группой, а не полным прогоном.
+- Полный прогон обязателен перед вызовом `tester` и перед коммитом; в отчёте
+  указывается группа и её итог, а не только общий `N/M`.
+
+### 3.2 Фикстуры (`tests/lib/fixtures.js`)
 
 Авторизация в main:
 
@@ -113,27 +154,27 @@
 Все WS-обработчики game (кроме `ai/*` и `admin/bots_*`, `admin/bot_actions`)
 и все HTTP-эндпоинты main и game вызываются хотя бы из одного сценария.
 
-| Файл | Тестов | Что проверяет |
-|---|---|---|
-| `admin.test.js` | 10 | game WS `admin_*`: запрет обычному игроку, `admin_online`, `admin_notify`, `admin_kick` (закрытие 4004, оффлайн → `admin.user_not_online`), `admin_login_code`, `admin_login_as` с инкогнито и без, `admin_lua_run`, `admin_sql_run`, сохранённые скрипты, лимит сообщения 131072 |
-| `auth.test.js` | 19 | `/auth/register`, `/auth/login`, `/auth/guest`, `/auth/captcha/status` и доверенный адрес, вход администратора с ключом, полный сброс пароля (request → verify → confirm), лимит сброса 3/ч на адрес, лимит попыток кода 5, замена сессии при повторном входе, `/server/all` |
-| `chat.test.js` | 8 | `chat_send`, `chat_history` |
-| `clans.test.js` | 12 | все обработчики `clans_*`: создание, вступление, приглашения и их лимит, роли, кик, бан-лист, передача главы, роспуск, вклад в казну, чат клана, настройки, лимит 20 участников |
-| `email.test.js` | 14 | `/user/email`, `/user/email/bind`, `/user/email/bind/confirm`: полный флоу, валидация, `user.email_taken`, лимит запросов 3/ч, лимит попыток 5, нижний регистр адреса |
-| `grid.test.js` | 8 | `user_spawn`, `grid_cell_buy`, подписка камеры на чанки |
-| `grid_build.test.js` | 7 | `grid_build_buy`, `grid_build_upgrade`, `grid_build_upgrade_all`, `grid_build_destroy`, `grid_destroy`, `grid_cell_revolt` |
-| `grid_unit.test.js` | 7 | `grid_unit_buy`, `grid_unit_move` (включая слияние), `grid_unit_split`, `grid_unit_attack`: захват клетки, бой, защита новичка, запреты клана и пакта |
-| `http.test.js` | 13 | `/health` main и game, статика и админ-статика (Bearer и cookie), обход каталога, `/game/online`, `/auth/profile`, `/auth/connect/:code`, `/game/connect` без upgrade, 404 и методы, CORS preflight |
-| `mail.test.js` | 14 | `mail_list`, `mail_price`, `mail_send`, `mail_read`, `mail_history`, `mail_search`, `mail_edit`, `mail_delete` |
-| `main_admin.test.js` | 10 | права (`x-admin-key`, не-админ), `/admin/servers` CRUD и валидация, публичные серверы и домены, `/admin/users` список/обновление/сессия/удаление |
-| `market.test.js` | 12 | `market_list`, `market_create`, `market_my`, `market_buy`, `market_cancel`, `market_instant_sell`, конкурентные покупки одного лота |
-| `pacts.test.js` | 11 | `pact_create`, `pact_accept`, `pact_decline`, `pact_active`, `pact_incoming`, `pact_outgoing`, `pact_search` |
-| `quests.test.js` | 8 | `quests_info`, `quests_claim`, `quests_pixel`, награды и лимиты наград |
-| `server.test.js` | 7 | `/server/connect`, `/server/auth/:code`, `/server/liders` (валидация, окно, пустая доска), `/internal/liders/report` |
-| `tasks.test.js` | 13 | фоновые задачи game: тик (добыча, бонус клана и квесты клана, восстановление месторождений, энергия, монеты, цена клетки, рассылка `cell_update`), распад неактивных, удаление нейтральных, разблокировки зданий и юнитов, ежедневные квесты, содержание кланов, снапшоты и отчёты, очистка почты и чата, ценность игроков и отправка рейтинга в main, очистка пактов, рассылка и системные письма |
-| `user.test.js` | 22 | `/user/profile`, `/user/telegram`, `/user/logout`, WS `user_get_data`, `default_states`, `user_tutorial`, `user_camera`, ошибки ws |
-| `vassals.test.js` | 3 | `vassal_list`, `vassal_tax` |
-| `ws.test.js` | 7 | токен-валидации (4001), текстовый кадр, замена сессии, лимит 16 соединений на IP, гостевой `tick_info`, запреты гостю (`ws.guest_forbidden`) |
+| Файл | Группа | Тестов | Что проверяет |
+|---|---|---|---|
+| `admin.test.js` | `admin` | 10 | game WS `admin_*`: запрет обычному игроку, `admin_online`, `admin_notify`, `admin_kick` (закрытие 4004, оффлайн → `admin.user_not_online`), `admin_login_code`, `admin_login_as` с инкогнито и без, `admin_lua_run`, `admin_sql_run`, сохранённые скрипты, лимит сообщения 131072 |
+| `auth.test.js` | `auth` | 19 | `/auth/register`, `/auth/login`, `/auth/guest`, `/auth/captcha/status` и доверенный адрес, вход администратора с ключом, полный сброс пароля (request → verify → confirm), лимит сброса 3/ч на адрес, лимит попыток кода 5, замена сессии при повторном входе, `/server/all` |
+| `chat.test.js` | `social` | 8 | `chat_send`, `chat_history` |
+| `clans.test.js` | `clans` | 12 | все обработчики `clans_*`: создание, вступление, приглашения и их лимит, роли, кик, бан-лист, передача главы, роспуск, вклад в казну, чат клана, настройки, лимит 20 участников |
+| `email.test.js` | `auth` | 14 | `/user/email`, `/user/email/bind`, `/user/email/bind/confirm`: полный флоу, валидация, `user.email_taken`, лимит запросов 3/ч, лимит попыток 5, нижний регистр адреса |
+| `grid.test.js` | `grid` | 8 | `user_spawn`, `grid_cell_buy`, подписка камеры на чанки |
+| `grid_build.test.js` | `grid` | 7 | `grid_build_buy`, `grid_build_upgrade`, `grid_build_upgrade_all`, `grid_build_destroy`, `grid_destroy`, `grid_cell_revolt` |
+| `grid_unit.test.js` | `grid` | 7 | `grid_unit_buy`, `grid_unit_move` (включая слияние), `grid_unit_split`, `grid_unit_attack`: захват клетки, бой, защита новичка, запреты клана и пакта |
+| `http.test.js` | `smoke` | 13 | `/health` main и game, статика и админ-статика (Bearer и cookie), обход каталога, `/game/online`, `/auth/profile`, `/auth/connect/:code`, `/game/connect` без upgrade, 404 и методы, CORS preflight |
+| `mail.test.js` | `social` | 14 | `mail_list`, `mail_price`, `mail_send`, `mail_read`, `mail_history`, `mail_search`, `mail_edit`, `mail_delete` |
+| `main_admin.test.js` | `admin` | 10 | права (`x-admin-key`, не-админ), `/admin/servers` CRUD и валидация, публичные серверы и домены, `/admin/users` список/обновление/сессия/удаление |
+| `market.test.js` | `market` | 12 | `market_list`, `market_create`, `market_my`, `market_buy`, `market_cancel`, `market_instant_sell`, конкурентные покупки одного лота |
+| `pacts.test.js` | `clans` | 11 | `pact_create`, `pact_accept`, `pact_decline`, `pact_active`, `pact_incoming`, `pact_outgoing`, `pact_search` |
+| `quests.test.js` | `quests` | 8 | `quests_info`, `quests_claim`, `quests_pixel`, награды и лимиты наград |
+| `server.test.js` | `smoke` | 7 | `/server/connect`, `/server/auth/:code`, `/server/liders` (валидация, окно, пустая доска), `/internal/liders/report` |
+| `tasks.test.js` | `tasks` | 13 | фоновые задачи game: тик (добыча, бонус клана и квесты клана, восстановление месторождений, энергия, монеты, цена клетки, рассылка `cell_update`), распад неактивных, удаление нейтральных, разблокировки зданий и юнитов, ежедневные квесты, содержание кланов, снапшоты и отчёты, очистка почты и чата, ценность игроков и отправка рейтинга в main, очистка пактов, рассылка и системные письма |
+| `user.test.js` | `user` | 22 | `/user/profile`, `/user/telegram`, `/user/logout`, WS `user_get_data`, `default_states`, `user_tutorial`, `user_camera`, ошибки ws |
+| `vassals.test.js` | `user` | 3 | `vassal_list`, `vassal_tax` |
+| `ws.test.js` | `smoke` | 7 | токен-валидации (4001), текстовый кадр, замена сессии, лимит 16 соединений на IP, гостевой `tick_info`, запреты гостю (`ws.guest_forbidden`) |
 
 ## 5. Что осталось за пределами стенда
 
@@ -185,11 +226,14 @@
 
 ## 7. Регламент работы
 
-1. Прогон: `node tests/run.js --list`, затем `node tests/run.js имя_сценария`
-   точечно, полный прогон — перед завершением. Стенд требует WSL, docker и
-   свободных портов; параллельные прогоны запрещены.
+1. Прогон: `node tests/run.js --groups`, затем `node tests/run.js -g <группа>`
+   на итерациях, полный прогон (`node tests/run.js` или `-g all`) — перед
+   завершением и перед передачей работы. `--changed --plan` — быстрая проверка
+   выбора без стенда. Стенд требует WSL, docker и свободных портов; параллельные
+   прогоны запрещены.
 2. Новый сценарий — сначала свериться с кодом сервиса (валидации и коды
-   ошибок), затем писать тест. Тесты фиксируют контракт: если тест вскрыл
+   ошибок), затем писать тест и сразу добавить его имя в группу в
+   `tests/groups.js`. Тесты фиксируют контракт: если тест вскрыл
    сломанное поведение, исправляется код сервиса, а не ожидание теста.
 3. Не менять инфраструктуру (`infra/`, `lib/`) без необходимости; правки
    фикстур — только добавлением новых экспортов.
