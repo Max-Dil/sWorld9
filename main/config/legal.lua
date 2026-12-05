@@ -2,7 +2,7 @@
 local retention = require("config.retention")
 
 local exports = {
-    policy_version = "1.1",
+    policy_version = "1.2",
     policy_date = "05.12.2026",
     age_min = 16,
     site_url = "https://nesworld.ru",
@@ -25,8 +25,7 @@ local exports = {
         payment = "Boosty — сервис приёма платежей при оплате премиум-статуса; платёжные данные вводятся на стороне Boosty и Оператору не передаются, Оператор получает только сведения о факте, дате и сумме платежа"
     },
     refund = {
-        days = 14,
-        payout_days = 10
+        provider = "Boosty"
     },
     retention = retention
 }

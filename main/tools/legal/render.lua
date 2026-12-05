@@ -56,8 +56,7 @@ local fill = function ()
         tokens["third_parties." .. key] = value
     end
 
-    tokens["refund.days"] = tostring(legal.refund.days)
-    tokens["refund.payout_days"] = tostring(legal.refund.payout_days)
+    tokens["refund.provider"] = legal.refund.provider
 
     tokens["retention.log_retention_days"] = tostring(retention.log_retention_days)
     tokens["retention.backup_retention_days"] = tostring(retention.backup_retention_days)
