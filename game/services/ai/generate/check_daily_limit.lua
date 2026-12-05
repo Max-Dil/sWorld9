@@ -4,7 +4,7 @@ local ai_usage_get = require("services.ai.usage.get")
 local ai_usage_limit_for = require("services.ai.usage.limit_for")
 local ai_usage_is_valid_ip = require("services.ai.usage.is_valid_ip")
 local ai_usage_get_ip = require("services.ai.usage.get_ip")
-local user_get_key = require("services.user.get_key")
+local user_is_premium = require("services.user.is_premium")
 local states_ai_limit = require("states.ai.limit")
 local ai_generate_insert_limit_message = require("services.ai.generate.insert_limit_message")
 
@@ -42,7 +42,15 @@ local check_daily_limit = function (user_id, conversation_id, model_id, ip)
         return nil, usage_err or "ai.limit_failed"
     end
 
-    local is_premium = user_get_key(user_id, "is_premium") == 1
+    local is_premium, premium_err = user_is_premium(user_id)
+
+    if is_premium == nil then
+        logs:write("error",
+            string.format("[services/ai/generate/check_daily_limit.lua] Не удалось получить статус премиума. User_ID: %d, Ошибка: %s",
+                user_id, tostring(premium_err)))
+        return nil, premium_err or "ai.usage_failed"
+    end
+
     local limit, limit_err = ai_usage_limit_for(is_premium)
     if not limit then
         logs:write("error",

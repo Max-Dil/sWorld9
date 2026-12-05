@@ -2,6 +2,7 @@
 local logs = require("luhtp.logs")
 local cjson = require("cjson")
 local user_get = require("services.user.get")
+local premium_active = require("services.premium.active")
 local ai_userdata_load_clan = require("services.ai.userdata.load_clan")
 local ai_userdata_load_quests = require("services.ai.userdata.load_quests")
 local ai_userdata_load_market = require("services.ai.userdata.load_market")
@@ -43,10 +44,19 @@ local snapshot = function (user_id)
                 user_id, tostring(market_err)))
     end
 
+    local premium, premium_err = premium_active(user.is_premium == 1, user.premium_until)
+
+    if premium == nil then
+        logs:write("warning",
+            string.format("[services/ai/userdata/snapshot.lua] Не удалось определить статус премиума. User_ID: %d, Ошибка: %s",
+                user_id, tostring(premium_err)))
+        premium = false
+    end
+
     local data = {
         id = user.id,
         username = user.username,
-        premium = user.is_premium == 1,
+        premium = premium,
         tutorial = user.tutorial,
         money = user.money,
         limit_money = user.limit_money,

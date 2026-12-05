@@ -145,6 +145,29 @@
         </section>
     </main>
 
+    <div class="modal hidden" id="premiumModal">
+        <div class="modal-card">
+            <h3 class="modal-title" id="premiumModalTitle" data-i18n="admin.grant_premium">Дать премиум</h3>
+            <p class="modal-hint" data-i18n="admin.premium_months_hint">От 1 до 24 месяцев.</p>
+            <div class="form-group">
+                <label for="premiumMonths" data-i18n="admin.premium_months">На сколько месяцев</label>
+                <select id="premiumMonths">
+                    <option value="1">1</option>
+                    <option value="3">3</option>
+                    <option value="6">6</option>
+                    <option value="12">12</option>
+                    <option value="24">24</option>
+                </select>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn submit-btn" id="premiumGrantBtn"
+                    data-i18n="admin.premium_grant">Выдать</button>
+                <button type="button" class="btn reset-btn" id="premiumCancelBtn"
+                    data-i18n="admin.premium_cancel">Отмена</button>
+            </div>
+        </div>
+    </div>
+
     <footer>
         <div class="copyright">© 2026 sWorld</div>
         <div class="footer-links">

@@ -3,7 +3,7 @@ local sqlite = require("db.sqlite.sqlite")
 local logs = require("luhtp.logs")
 local set_key = require("services.user.set_key")
 
-local update_auth = function (user_id, telegram, tg_chat_id, is_admin, is_premium, username)
+local update_auth = function (user_id, telegram, tg_chat_id, is_admin, is_premium, username, premium_until)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 then
         logs:write("warning", string.format(
             "[services/user/update_auth.lua] user_id не является целым числом. user_id: %s, тип: %s",
@@ -46,14 +46,22 @@ local update_auth = function (user_id, telegram, tg_chat_id, is_admin, is_premiu
         return nil, "user.is_premium_invalid"
     end
 
-    local ok, err = set_key(user_id, "telegram = ?, tg_chat_id = ?, is_admin = ?, is_premium = ?, username = ?, last_active_at = ?", {
+    if premium_until ~= nil and (type(premium_until) ~= "number" or premium_until % 1 ~= 0) then
+        logs:write("warning", string.format(
+            "[services/user/update_auth.lua] premium_until не является целым числом. user_id: %d, тип: %s",
+                user_id, type(premium_until)))
+        return nil, "user.premium_until_invalid"
+    end
+
+    local ok, err = set_key(user_id, "telegram = ?, tg_chat_id = ?, is_admin = ?, is_premium = ?, username = ?, premium_until = ?, last_active_at = ?", {
         telegram,
         tg_chat_id,
         is_admin and 1 or 0,
         is_premium and 1 or 0,
         username,
+        premium_until,
         os.time()
-    })
+    }, 7)
 
     if not ok then
         logs:write("error", string.format(
@@ -69,8 +77,8 @@ local update_auth = function (user_id, telegram, tg_chat_id, is_admin, is_premiu
     end
 
     logs:write("info", string.format(
-        "[services/user/update_auth.lua] Данные пользователя обновлены. user_id: %d, telegram: %s, tg_chat_id: %s, is_admin: %s, is_premium: %s, username: %s, last_active_at: %d",
-            user_id, tostring(telegram), tostring(tg_chat_id), tostring(is_admin), tostring(is_premium), tostring(username), os.time()))
+        "[services/user/update_auth.lua] Данные пользователя обновлены. user_id: %d, telegram: %s, tg_chat_id: %s, is_admin: %s, is_premium: %s, premium_until: %s, username: %s, last_active_at: %d",
+            user_id, tostring(telegram), tostring(tg_chat_id), tostring(is_admin), tostring(is_premium), tostring(premium_until), tostring(username), os.time()))
 
     return true
 end

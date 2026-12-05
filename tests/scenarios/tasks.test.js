@@ -52,6 +52,37 @@ test("tasks: тик начисляет добычу, энергию и моне�
     }
 });
 
+test("tasks: премиум даёт +20% к добыче ресурсов", async () => {
+    const context = await createRichUser(RICH);
+    try {
+        const admin = await getAdmin();
+        const userId = context.user.id;
+        const { free } = await spawnCells(admin, userId);
+        await requestOk(context.connection, "grid_build_buy", { x: free[0].x, y: free[0].y, build_type: LOGGER }, "покупка лесопилки");
+        await clearTimers(admin, free[0]);
+        await setUserState(admin, userId, { creation_cost: 100 });
+        const before = await findCell(admin, free[0].x, free[0].y);
+        assertOk(Number(before.wood) >= 5006, "запас дерева клетки не восстанавливается");
+
+        await setUserState(admin, userId, { is_premium: 1, premium_until: nowSeconds() + 86400 });
+        await runTask(admin, "tick");
+        const premiumCell = await findCell(admin, free[0].x, free[0].y);
+        assertEqual(Number(premiumCell.wood), Number(before.wood) - 7, "премиум лесопилка добыла 7 дерева вместо 6");
+        const premiumState = await getState(context.connection);
+        assertEqual(premiumState.wood, 2007, "премиум игрок получил 7 дерева");
+
+        await setUserState(admin, userId, { is_premium: 1, premium_until: nowSeconds() - 60 });
+        await setCellState(admin, free[0].x, free[0].y, { wood: Number(before.wood) });
+        await runTask(admin, "tick");
+        const expiredCell = await findCell(admin, free[0].x, free[0].y);
+        assertEqual(Number(expiredCell.wood), Number(before.wood) - 6, "истёкший премиум не даёт бонуса");
+        const expiredState = await getState(context.connection);
+        assertEqual(expiredState.wood, 2013, "истёкший премиум оставил обычную добычу");
+    } finally {
+        await finishUser(context);
+    }
+});
+
 test("tasks: тик восстанавливает месторождения до предела", async () => {
     const context = await createRichUser(RICH);
     try {

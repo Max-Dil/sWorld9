@@ -50,6 +50,64 @@ test("server: гостевой код авторизации", async () => {
     assertEqual(exchanged.body.token, guestToken, "обмен возвращает гостевый токен");
 });
 
+test("server: премиум сервер закрыт для обычных игроков", async () => {
+    const admin = await createMainAdmin();
+    const headers = adminHeaders(admin.mainToken);
+    const created = await admin.mainClient.post("/admin/servers", { mode: "local", name: uniqueName("prem"), host: "127.0.0.1", port: 18082, is_premium: true }, { headers });
+    assertStatus(created, 200, "создание премиум сервера");
+    const serverId = created.body.server.id;
+    try {
+        const user = await createMainUser();
+        const bearer = user.mainClient.bearer(user.mainToken);
+        const denied = await user.mainClient.get(`/server/connect?server_id=${serverId}`, { headers: bearer });
+        assertStatus(denied, 403, "код для премиум сервера без премиума");
+        assertCode(denied, "server.premium_required", "код для премиум сервера без премиума");
+        const profile = await user.mainClient.get("/user/profile", { headers: bearer });
+        const granted = await fetchRaw(mainBaseUrl, "PUT", `/admin/users/${profile.body.id}`, JSON.stringify({ is_premium: true, premium_months: 1 }), headers);
+        assertStatus(granted, 200, "выдача премиума игроку");
+        const allowed = await user.mainClient.get(`/server/connect?server_id=${serverId}`, { headers: bearer });
+        assertStatus(allowed, 200, "код для премиум сервера с премиумом");
+        assertEqual(allowed.body.code.length, 36, "код авторизации для премиум сервера");
+        const invalidId = await user.mainClient.get("/server/connect?server_id=abc", { headers: bearer });
+        assertStatus(invalidId, 400, "код с не числовым server_id");
+        assertCode(invalidId, "server.server_id_invalid", "код с не числовым server_id");
+        const missing = await user.mainClient.get("/server/connect?server_id=999999999", { headers: bearer });
+        assertStatus(missing, 400, "код для несуществующего сервера");
+        assertCode(missing, "server.not_found", "код для несуществующего сервера");
+    } finally {
+        const removed = await fetchRaw(mainBaseUrl, "DELETE", `/admin/servers/${serverId}`, undefined, headers);
+        assertStatus(removed, 200, "удаление премиум сервера");
+    }
+});
+
+test("server: внутренние данные сервера отдаются только с секретом", async () => {
+    const admin = await createMainAdmin();
+    const created = await admin.mainClient.post("/admin/servers", { mode: "local", name: uniqueName("info"), host: "127.0.0.1", port: 18082, is_premium: true }, { headers: adminHeaders(admin.mainToken) });
+    assertStatus(created, 200, "создание сервера для внутреннего запроса");
+    const serverId = created.body.server.id;
+    try {
+        const noToken = await fetchRaw(mainBaseUrl, "GET", `/internal/server/${serverId}`);
+        assertStatus(noToken, 401, "внутренние данные без токена");
+        assertCode(noToken, "common.not_authorized", "внутренние данные без токена");
+        const wrongToken = await fetchRaw(mainBaseUrl, "GET", `/internal/server/${serverId}`, undefined, { "x-internal-token": "wrong-secret" });
+        assertStatus(wrongToken, 401, "внутренние данные с неверным токеном");
+        assertCode(wrongToken, "common.not_authorized", "внутренние данные с неверным токеном");
+        const info = await fetchRaw(mainBaseUrl, "GET", `/internal/server/${serverId}`, undefined, internal);
+        assertStatus(info, 200, "внутренние данные сервера");
+        assertEqual(info.body.id, serverId, "id сервера во внутреннем ответе");
+        assertEqual(info.body.is_premium, true, "премиум во внутреннем ответе");
+        const unknown = await fetchRaw(mainBaseUrl, "GET", "/internal/server/999999999", undefined, internal);
+        assertStatus(unknown, 404, "внутренние данные несуществующего сервера");
+        assertCode(unknown, "server.not_found", "внутренние данные несуществующего сервера");
+        const invalid = await fetchRaw(mainBaseUrl, "GET", "/internal/server/abc", undefined, internal);
+        assertStatus(invalid, 400, "внутренние данные с не числовым id");
+        assertCode(invalid, "server.server_id_invalid", "внутренние данные с не числовым id");
+    } finally {
+        const removed = await fetchRaw(mainBaseUrl, "DELETE", `/admin/servers/${serverId}`, undefined, adminHeaders(admin.mainToken));
+        assertStatus(removed, 200, "удаление сервера внутреннего запроса");
+    }
+});
+
 test("server: рейтинг требует авторизацию и корректные параметры", async () => {
     const anonymous = createMainClient();
     const noAuth = await anonymous.get("/server/liders?server_id=1");

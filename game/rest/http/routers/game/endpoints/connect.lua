@@ -7,6 +7,8 @@ local luaser = require("libs.luaser")
 local delay_seconds = require("services.grid.delay.seconds")
 local view_point = require("services.grid.city.view_point")
 local session_get_profile = require("services.main.session.get_profile")
+local main_server_premium = require("services.main.server.premium")
+local premium_active = require("services.premium.active")
 local user_update_auth = require("services.user.update_auth")
 local connections = require("rest.ws.modules.connections")
 local constants = require("rest.ws.modules.constants")
@@ -60,9 +62,34 @@ local connect = function (req, res, client_data)
         local telegram = type(user.telegram) == "string" and user.telegram or nil
         local tg_chat_id = type(user.tg_chat_id) == "number" and user.tg_chat_id or nil
         local is_admin = user.is_admin == true
-        local is_premium = user.is_premium == true or user.is_premium == 1
+        local premium_flag = user.is_premium == true or user.is_premium == 1
+        local premium_until = tonumber(user.premium_until)
+        local is_premium, premium_err = premium_active(premium_flag, premium_until)
         local is_guest = user.is_guest == true or user.is_guest == 1
         local username = type(user.username) == "string" and user.username or nil
+
+        if is_premium == nil then
+            logs:write("error",
+                string.format("[game/rest/http/routers/game/endpoints/connect.lua] Не удалось определить статус премиума. user_id: %s, ошибка: %s, Host: %s",
+                    tostring(user_id), tostring(premium_err), host))
+            return ws:__close_handler(1011, "internal_error")
+        end
+
+        local server_premium, server_premium_err = main_server_premium()
+
+        if server_premium == nil then
+            logs:write("error",
+                string.format("[game/rest/http/routers/game/endpoints/connect.lua] Не удалось определить тип сервера, вход считается свободным. user_id: %s, ошибка: %s, Host: %s",
+                    tostring(user_id), tostring(server_premium_err), host))
+            server_premium = false
+        end
+
+        if server_premium and not is_premium then
+            logs:write("warning",
+                string.format("[game/rest/http/routers/game/endpoints/connect.lua] Премиум сервер закрыт для игрока. user_id: %s, premium_until: %s, Host: %s",
+                    tostring(user_id), tostring(premium_until), host))
+            return ws:__close_handler(4003, "premium_required")
+        end
 
         if is_guest then
             logs:write("info",
@@ -90,7 +117,7 @@ local connect = function (req, res, client_data)
                         tostring(user_id), host))
             end
 
-            local ok_update, update_err = user_update_auth(user_id, telegram, tg_chat_id, is_admin, is_premium, username)
+            local ok_update, update_err = user_update_auth(user_id, telegram, tg_chat_id, is_admin, is_premium, username, premium_until)
             if not ok_update then
                 logs:write("error",
                     string.format("[game/rest/http/routers/game/endpoints/connect.lua] Не удалось обновить данные пользователя. user_id: %s, ошибка: %s, Host: %s",

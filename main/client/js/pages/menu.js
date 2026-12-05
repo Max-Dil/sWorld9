@@ -238,7 +238,7 @@ async function connectToServer(server, playBtn) {
     }
 
     try {
-        const response = await fetch(API_BASE + '/server/connect', {
+        const response = await fetch(API_BASE + '/server/connect?server_id=' + encodeURIComponent(server.id), {
             headers: { 'Authorization': 'Bearer ' + token }
         });
 
@@ -613,6 +613,12 @@ async function confirmEmailCode() {
     }
 }
 
+function formatDate(seconds) {
+    const value = Number(seconds);
+    if (!Number.isFinite(value) || value <= 0) return '';
+    return new Date(value * 1000).toLocaleDateString();
+}
+
 async function loadProfile() {
     const token = getToken();
     if (!token) {
@@ -647,7 +653,8 @@ async function loadProfile() {
 
         const premiumEl = document.getElementById('profilePremium');
         if (user.is_premium) {
-            premiumEl.textContent = i18n.t('menu.premium');
+            const until = formatDate(user.premium_until);
+            premiumEl.textContent = until ? i18n.t('menu.premium_until', { date: until }) : i18n.t('menu.premium');
             premiumEl.className = 'profile-status premium';
         } else {
             premiumEl.textContent = i18n.t('menu.basic');

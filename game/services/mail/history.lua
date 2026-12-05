@@ -2,7 +2,7 @@
 local logs = require("luhtp.logs")
 local sqlite = require("db.sqlite.sqlite")
 local conversations_is_member = require("services.mail.conversations.is_member")
-local user_get_key = require("services.user.get_key")
+local user_is_premium = require("services.user.is_premium")
 local ai_prompt = require("services.ai.prompt")
 local ai_userdata_snapshot = require("services.ai.userdata.snapshot")
 local ai_usage_get = require("services.ai.usage.get")
@@ -151,8 +151,14 @@ local history = function (user_id, conversation_id, page, limit)
             local usage_row, usage_err = ai_usage_get(user_id)
 
             if usage_row then
-                local is_premium = user_get_key(user_id, "is_premium") == 1
+                local is_premium, premium_err = user_is_premium(user_id)
                 local usage_limit, usage_limit_err = ai_usage_limit_for(is_premium)
+
+                if is_premium == nil then
+                    logs:write("warning",
+                        string.format("[services/mail/history.lua] Не удалось получить статус премиума. User_ID: %d, Ошибка: %s",
+                            user_id, tostring(premium_err)))
+                end
                 if not usage_limit then
                     logs:write("warning",
                         string.format("[services/mail/history.lua] Не удалось получить лимит использования. User_ID: %d, Ошибка: %s",

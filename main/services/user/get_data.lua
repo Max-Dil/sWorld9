@@ -16,12 +16,17 @@ local get_data = function (user_id)
         return {
             id = user_constants.GUEST_USER_ID,
             username = user_constants.GUEST_USERNAME,
+            is_premium = false,
+            is_admin = false,
             is_guest = true
         }
     end
 
     local row, err, state = postgres:query_one([[
-        SELECT id, username, email, telegram, tg_chat_id, is_premium, is_admin, created_at
+        SELECT id, username, email, telegram, tg_chat_id,
+            (is_premium AND (premium_until IS NULL OR premium_until > now())) AS is_premium,
+            EXTRACT(EPOCH FROM premium_until)::BIGINT AS premium_until,
+            is_admin, created_at
         FROM users WHERE id = $1
     ]], user_id)
 
@@ -40,8 +45,8 @@ local get_data = function (user_id)
     end
 
     logs:write("info",
-        string.format("[main/services/user/get_data.lua] Данные пользователя получены. user_id: %d, username: %s",
-            user_id, tostring(row.username)))
+        string.format("[main/services/user/get_data.lua] Данные пользователя получены. user_id: %d, username: %s, is_premium: %s",
+            user_id, tostring(row.username), tostring(row.is_premium)))
 
     return row
 end

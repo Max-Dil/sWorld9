@@ -38,6 +38,19 @@ local users_update = function (req, res)
         return res:status(400):json({code = "user.flags_invalid_premium"})
     end
 
+    if body.premium_months ~= nil then
+        local premium_months = tonumber(body.premium_months)
+
+        if not premium_months or premium_months % 1 ~= 0 then
+            logs:write("warning",
+                string.format("[main/rest/http/routers/admin/endpoints/users_update.lua] Не валидные месяцы премиума. user_id: %d, months: %s, Host: %s",
+                    user_id, tostring(body.premium_months), host))
+            return res:status(400):json({code = "user.premium_months_invalid"})
+        end
+
+        body.premium_months = premium_months
+    end
+
     if body.tg_chat_id ~= nil then
         local tg_chat_id = tonumber(body.tg_chat_id)
         if not tg_chat_id then
@@ -50,7 +63,7 @@ local users_update = function (req, res)
     end
 
     if body.is_admin ~= nil or body.is_premium ~= nil then
-        local user, err = user_set_flags(user_id, body.is_admin, body.is_premium)
+        local user, err = user_set_flags(user_id, body.is_admin, body.is_premium, body.premium_months)
         if not user then
             logs:write("error",
                 string.format("[main/rest/http/routers/admin/endpoints/users_update.lua] Не удалось обновить флаги. user_id: %d, error: %s, Host: %s",

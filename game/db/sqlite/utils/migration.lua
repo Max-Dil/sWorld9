@@ -22,6 +22,7 @@ local migration = function (sqlite)
             tg_chat_id                BIGINT,
             is_admin                  INTEGER NOT NULL DEFAULT 0,
             is_premium                INTEGER NOT NULL DEFAULT 0,
+            premium_until             INTEGER, -- время окончания премиума, NULL если срок не задан
             username                  TEXT,
             is_bot                    INTEGER NOT NULL DEFAULT 0,
 

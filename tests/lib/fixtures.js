@@ -197,7 +197,7 @@ export async function adminLuaJson(admin, code, params = {}, label = "admin_lua_
 }
 
 const USER_COLUMNS = [
-    "telegram", "tg_chat_id", "is_admin", "is_premium", "username", "creation_cost", "color",
+    "telegram", "tg_chat_id", "is_admin", "is_premium", "premium_until", "username", "creation_cost", "color",
     "capital_X", "capital_Y", "money", "limit_money", "energy", "wood", "stone", "iron", "gold",
     "limit_resources", "military", "limit_military", "count_cells", "ideology", "count_squads",
     "limit_squads", "captured_territories", "value", "count_unit", "count_tank", "count_artillery",

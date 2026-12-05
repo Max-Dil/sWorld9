@@ -191,11 +191,17 @@ const userSort = document.getElementById('userSort');
 const userFilterAdmin = document.getElementById('userFilterAdmin');
 const userFilterPremium = document.getElementById('userFilterPremium');
 const applyUserFiltersBtn = document.getElementById('applyUserFilters');
+const premiumModal = document.getElementById('premiumModal');
+const premiumModalTitle = document.getElementById('premiumModalTitle');
+const premiumMonthsInput = document.getElementById('premiumMonths');
+const premiumGrantBtn = document.getElementById('premiumGrantBtn');
+const premiumCancelBtn = document.getElementById('premiumCancelBtn');
 const tabButtons = document.querySelectorAll('.tab-btn');
 const tabPanels = document.querySelectorAll('.tab-panel');
 
 let currentUsersPage = 1;
 let usersTotal = 0;
+let premiumTarget = null;
 
 function showMessage(text, type) {
     messageContainer.innerHTML = '';
@@ -234,6 +240,12 @@ function handleAccessDenied(code) {
         return;
     }
     showMessage(i18n.t('admin.err_admin_only'), 'error');
+}
+
+function formatDate(seconds) {
+    const value = Number(seconds);
+    if (!Number.isFinite(value) || value <= 0) return '';
+    return new Date(value * 1000).toLocaleDateString();
 }
 
 function updateDomainVisibility() {
@@ -415,6 +427,38 @@ function createMenuButton(label, className, onClick) {
     return btn;
 }
 
+function openPremiumModal(user) {
+    premiumTarget = user;
+    premiumModalTitle.textContent = i18n.t('admin.premium_grant_title', { name: user.username || ('#' + user.id) });
+    premiumMonthsInput.value = '1';
+    premiumModal.classList.remove('hidden');
+    premiumMonthsInput.focus();
+}
+
+function closePremiumModal() {
+    premiumTarget = null;
+    premiumModal.classList.add('hidden');
+}
+
+async function grantPremium() {
+    if (!premiumTarget) return;
+
+    const months = parseInt(premiumMonthsInput.value, 10);
+
+    if (!months || months < 1 || months > 24) {
+        showMessage(i18n.t('admin.premium_months_invalid'), 'error');
+        return;
+    }
+
+    premiumGrantBtn.disabled = true;
+
+    const ok = await updateUser(premiumTarget.id, { is_premium: true, premium_months: months });
+
+    premiumGrantBtn.disabled = false;
+
+    if (ok) closePremiumModal();
+}
+
 function createUserCard(user) {
     const card = document.createElement('div');
     card.className = 'user-card';
@@ -435,8 +479,21 @@ function createUserCard(user) {
     meta.appendChild(adminBadge);
 
     const premiumBadge = document.createElement('span');
-    premiumBadge.className = 'badge ' + (user.is_premium ? 'premium' : 'public');
-    premiumBadge.textContent = user.is_premium ? i18n.t('admin.premium') : i18n.t('admin.basic');
+    const premiumUntil = Number(user.premium_until);
+
+    if (user.is_premium) {
+        if (Number.isFinite(premiumUntil) && premiumUntil > 0) {
+            const expired = premiumUntil * 1000 <= Date.now();
+            premiumBadge.className = 'badge ' + (expired ? 'premium-expired' : 'premium');
+            premiumBadge.textContent = i18n.t(expired ? 'admin.premium_expired' : 'admin.premium_until', { date: formatDate(premiumUntil) });
+        } else {
+            premiumBadge.className = 'badge premium';
+            premiumBadge.textContent = i18n.t('admin.premium_forever');
+        }
+    } else {
+        premiumBadge.className = 'badge public';
+        premiumBadge.textContent = i18n.t('admin.basic');
+    }
     meta.appendChild(premiumBadge);
 
     const sessionBadge = document.createElement('span');
@@ -472,7 +529,10 @@ function createUserCard(user) {
     dropdown.appendChild(createMenuButton(
         user.is_premium ? i18n.t('admin.revoke_premium') : i18n.t('admin.grant_premium'),
         user.is_premium ? 'danger' : 'success',
-        function () { updateUser(user.id, { is_premium: !user.is_premium }); }
+        function () {
+            if (user.is_premium) updateUser(user.id, { is_premium: false });
+            else openPremiumModal(user);
+        }
     ));
 
     dropdown.appendChild(createMenuButton(i18n.t('admin.edit_tg'), '', function () {
@@ -614,14 +674,16 @@ async function updateUser(id, payload) {
 
         if (!response.ok) {
             showMessage((data && data.code) ? i18n.t(data.code) : i18n.t('admin.err_update'), 'error');
-            return;
+            return false;
         }
 
         showMessage(i18n.t('admin.done'), 'success');
         loadUsers();
+        return true;
     } catch (err) {
         console.error('[admin] updateUser error:', err);
         showMessage(i18n.t('admin.err_no_connection'), 'error');
+        return false;
     }
 }
 
@@ -729,10 +791,19 @@ tabButtons.forEach(btn => {
 
 document.addEventListener('click', closeAllMenus);
 document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') closeAllMenus();
+    if (e.key === 'Escape') {
+        closeAllMenus();
+        if (!premiumModal.classList.contains('hidden')) closePremiumModal();
+    }
 });
 window.addEventListener('scroll', closeAllMenus, true);
 window.addEventListener('resize', closeAllMenus);
+
+premiumGrantBtn.addEventListener('click', grantPremium);
+premiumCancelBtn.addEventListener('click', closePremiumModal);
+premiumModal.addEventListener('click', function (e) {
+    if (e.target === premiumModal) closePremiumModal();
+});
 
 if (applyUserFiltersBtn) {
     applyUserFiltersBtn.addEventListener('click', function () {

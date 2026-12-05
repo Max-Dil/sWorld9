@@ -5,6 +5,9 @@ constants.GUEST_USER_ID = 0
 constants.GUEST_USERNAME = "Guest"
 constants.HASH_ITERATIONS = 6767
 
+constants.PREMIUM_MIN_MONTHS = 1
+constants.PREMIUM_MAX_MONTHS = 24
+
 constants.SORT_COLUMNS = {
     id = "id",
     username = "username",

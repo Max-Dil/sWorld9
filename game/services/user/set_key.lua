@@ -2,7 +2,7 @@
 local sqlite = require("db.sqlite.sqlite")
 local logs = require("luhtp.logs")
 
-local set_key = function (user_id, set_clause, value)
+local set_key = function (user_id, set_clause, value, count)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 then
         logs:write("warning", string.format(
             "[services/user/set_key.lua] user_id не является целым числом. user_id: %s, тип: %s",
@@ -21,7 +21,7 @@ local set_key = function (user_id, set_clause, value)
     local res, err
 
     if type(value) == "table" then
-        local n = #value
+        local n = count or #value
         value[n + 1] = user_id
         res, err = sqlite:execute(sql, table.unpack(value, 1, n + 1))
     elseif value == nil then

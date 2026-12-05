@@ -34,6 +34,7 @@ import { openClans } from '/js/game/clans.js';
 import { openQuests, onQuestPush } from '/js/game/quests.js';
 import { initChat, onChatPush } from '/js/game/chat.js';
 import { initTutorial, tutorialEvent, openTutorialPanel } from '/js/game/tutorial.js';
+import { openPremiumAd } from '/js/game/premium.js';
 import { playSfx, playStinger, playWorldSound, setWarMode } from '/js/game/audio.js';
 
 replaceNativeDialogs();
@@ -819,6 +820,15 @@ document.addEventListener('DOMContentLoaded', async function () {
     const exitBtn = document.getElementById('btn-exit');
     if (exitBtn) {
         exitBtn.addEventListener('click', exitGame);
+    }
+
+    const premiumBtn = document.getElementById('btn-premium');
+    if (premiumBtn) {
+        premiumBtn.addEventListener('click', function () {
+            openPremiumAd();
+            const moreMenu = document.getElementById('dropdown-more');
+            if (moreMenu) moreMenu.classList.remove('active');
+        });
     }
 
     const mailBtn = document.getElementById('btn-info');
@@ -2116,4 +2126,6 @@ document.addEventListener('DOMContentLoaded', async function () {
     }
 
     MapRenderer.start();
+
+    if (!(userData && userData.is_premium)) openPremiumAd();
 });

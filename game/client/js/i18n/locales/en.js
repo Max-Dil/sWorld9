@@ -1323,5 +1323,19 @@ I18N_LOCALES.en = {
     "tut.hint_quest_title": "Quests",
     "tut.hint_quest_text": "The quest is complete — claim the reward in the quest window: energy and resources capped by your warehouse limit. Some level 1 quests clear the timers of all buildings or squads. Reaching a new quest level also grants energy.",
     "tut.hint_ai_title": "AI advisor",
-    "tut.hint_ai_text": "There is an AI chat in your Mail. Write “where do I start?” or ask about any mechanic — the advisor sees your country and answers for your exact situation."
+    "tut.hint_ai_text": "There is an AI chat in your Mail. Write “where do I start?” or ask about any mechanic — the advisor sees your country and answers for your exact situation.",
+
+    "premium.menu": "Premium",
+    "premium.title": "Premium",
+    "premium.subtitle": "three perks that change the game",
+    "premium.hero_title": "Premium status",
+    "premium.hero_text": "Private servers, more AI and 20% more resources from every mine.",
+    "premium.server_title": "Premium servers",
+    "premium.server_desc": "Access to dedicated servers where only premium players play.",
+    "premium.ai_title": "Bigger AI limits",
+    "premium.ai_desc": "Five times the daily limit of the AI advisor and access to the top models.",
+    "premium.resources_title": "20% more resources",
+    "premium.resources_desc": "Sawmills, quarries, mines and gold mines yield 20% more resources.",
+    "premium.note": "Premium costs just 100 rubles a month.",
+    "premium.close": "Got it"
 };

@@ -76,7 +76,9 @@ local list = function (page, limit, search, sort_by, sort_order, is_admin, is_pr
     local offset_idx = param_idx
 
     local data_sql = string.format([[
-        SELECT id, username, telegram, tg_chat_id, is_premium, is_admin, created_at
+        SELECT id, username, telegram, tg_chat_id, is_premium,
+            EXTRACT(EPOCH FROM premium_until)::BIGINT AS premium_until,
+            is_admin, created_at
         FROM users
         %s
         ORDER BY %s %s

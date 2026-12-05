@@ -14,6 +14,7 @@ local ai_conversation_get_row = require("services.ai.conversation.get_row")
 local ai_conversation_add_spent = require("services.ai.conversation.add_spent")
 local user_pay = require("services.user.pay")
 local user_get_key = require("services.user.get_key")
+local user_is_premium = require("services.user.is_premium")
 local mail_insert_insert_message = require("services.mail.insert.insert_message")
 local mail_insert_mark_unread = require("services.mail.insert.mark_unread")
 local mail_insert_push_mail_new = require("services.mail.insert.push_mail_new")
@@ -223,8 +224,14 @@ local finalize = function (user_id, conversation_id, model_id, req, body_text, a
 
         local usage_row, usage_err = ai_usage_get(user_id)
         if usage_row then
-            local is_premium = user_get_key(user_id, "is_premium") == 1
+            local is_premium, premium_err = user_is_premium(user_id)
             local limit, limit_err = ai_usage_limit_for(is_premium)
+
+            if is_premium == nil then
+                logs:write("warning",
+                    string.format("[services/ai/generate/finalize.lua] Не удалось получить статус премиума для пуша. User_ID: %d, Ошибка: %s",
+                        user_id, tostring(premium_err)))
+            end
             if not limit then
                 logs:write("warning",
                     string.format("[services/ai/generate/finalize.lua] Не удалось получить лимит использования для пуша. User_ID: %d, Ошибка: %s",

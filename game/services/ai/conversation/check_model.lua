@@ -3,7 +3,7 @@ local logs = require("luhtp.logs")
 local states_ai_provider = require("states.ai.provider")
 local states_ai_premium = require("states.ai.premium")
 local ai_config_get = require("services.ai.config.get")
-local user_get_key = require("services.user.get_key")
+local user_is_premium = require("services.user.is_premium")
 
 local check_model = function (user_id, model_id)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 then
@@ -30,7 +30,7 @@ local check_model = function (user_id, model_id)
     end
 
     if states_ai_premium[model_id] then
-        local is_premium, err = user_get_key(user_id, "is_premium")
+        local is_premium, err = user_is_premium(user_id)
 
         if err then
             logs:write("error",
@@ -39,7 +39,7 @@ local check_model = function (user_id, model_id)
             return nil, err
         end
 
-        if is_premium ~= 1 and is_premium ~= true then
+        if not is_premium then
             logs:write("warning",
                 string.format("[services/ai/conversation/check_model.lua] Модель доступна только с премиумом. user_id: %d, model_id: %d",
                     user_id, model_id))

@@ -1,6 +1,7 @@
 // tests/scenarios/main_admin.test.js
 import { test } from "node:test";
 import { createMainClient, createMainUser, createMainAdmin, registerUser, fetchRaw, adminHeaders, captchaHeaders, uniqueName } from "../lib/fixtures.js";
+import { postgresUpdate } from "../lib/db.js";
 import { assertStatus, assertCode, assertEqual, assertOk } from "../lib/assert.js";
 import { mainBaseUrl } from "../infra/env.js";
 
@@ -241,11 +242,14 @@ test("main_admin: список пользователей", async () => {
     assertEqual(admins.body.total, 1, "фильтр администраторов");
     const notAdmins = await admin.mainClient.get(`/admin/users?search=${admin.credentials.username}&is_admin=false`, { headers });
     assertEqual(notAdmins.body.total, 0, "фильтр не-администраторов");
-    const premiumUpdate = await put(`/admin/users/${first.id}`, { is_premium: true }, headers);
+    const premiumUpdate = await put(`/admin/users/${first.id}`, { is_premium: true, premium_months: 1 }, headers);
     assertStatus(premiumUpdate, 200, "установка is_premium из админки");
+    assertEqual(premiumUpdate.body.user.is_premium, true, "премиум выдан из админки");
+    assertOk(Number(premiumUpdate.body.user.premium_until) > Math.floor(Date.now() / 1000), "срок премиума в будущем");
     const premium = await admin.mainClient.get(`/admin/users?search=${stem}&is_premium=true`, { headers });
     assertEqual(premium.body.total, 1, "фильтр премиум-пользователей");
     assertEqual(premium.body.users[0].username, created[0], "имя премиум-пользователя");
+    assertOk(Number(premium.body.users[0].premium_until) > Math.floor(Date.now() / 1000), "срок премиума в списке");
     const all = await admin.mainClient.get("/admin/users", { headers });
     assertOk(all.body.total >= 4, "список без фильтров содержит всех пользователей");
 });
@@ -257,15 +261,27 @@ test("main_admin: обновление пользователя", async () => {
     const profile = await user.mainClient.get("/user/profile", { headers: user.mainClient.bearer(user.mainToken) });
     const userId = profile.body.id;
     const update = (body) => put(`/admin/users/${userId}`, body, headers);
-    const premium = await update({ is_premium: true });
+    const nowSeconds = Math.floor(Date.now() / 1000);
+    const premium = await update({ is_premium: true, premium_months: 1 });
     assertStatus(premium, 200, "установка is_premium");
     assertEqual(premium.body.user.id, userId, "id пользователя в ответе");
     assertEqual(premium.body.user.is_premium, true, "is_premium в ответе");
     assertEqual(premium.body.user.is_admin, false, "is_admin в ответе");
+    const firstUntil = Number(premium.body.user.premium_until);
+    assertOk(firstUntil > nowSeconds + 27 * 86400 && firstUntil < nowSeconds + 32 * 86400, `срок премиума через месяц: ${firstUntil}`);
+    const extended = await update({ is_premium: true, premium_months: 2 });
+    assertStatus(extended, 200, "продление премиума");
+    const extendedUntil = Number(extended.body.user.premium_until);
+    assertOk(extendedUntil > firstUntil + 58 * 86400 && extendedUntil < firstUntil + 63 * 86400, `срок премиума продлевается на два месяца: ${extendedUntil}`);
     const cases = [
         [{}, "user.update_fields_required", "пустое обновление"],
         [{ is_admin: "yes" }, "user.flags_invalid_admin", "is_admin не булев"],
         [{ is_premium: 1 }, "user.flags_invalid_premium", "is_premium не булев"],
+        [{ is_premium: true }, "user.premium_months_required", "премиум без срока"],
+        [{ is_premium: true, premium_months: 0 }, "user.premium_months_invalid", "ноль месяцев"],
+        [{ is_premium: true, premium_months: 25 }, "user.premium_months_invalid", "слишком длинный срок"],
+        [{ is_premium: true, premium_months: 1.5 }, "user.premium_months_invalid", "дробные месяцы"],
+        [{ is_premium: false, premium_months: 3 }, "user.premium_months_without_grant", "месяцы без выдачи премиума"],
         [{ tg_chat_id: "abc" }, "user.tg_chat_id_number", "tg_chat_id не число"],
         [{ tg_chat_id: -1 }, "user.tg_chat_id_positive", "tg_chat_id отрицательный"],
         [{ telegram: "bad name!" }, "user.telegram_invalid", "telegram с недопустимыми символами"],
@@ -287,18 +303,27 @@ test("main_admin: обновление пользователя", async () => {
     assertEqual(userProfile.body.is_premium, true, "is_premium в профиле игрока");
     assertEqual(userProfile.body.is_admin, true, "is_admin в профиле игрока");
     assertEqual(userProfile.body.tg_chat_id, 777, "tg_chat_id в профиле игрока");
+    assertEqual(Number(userProfile.body.premium_until), extendedUntil, "срок премиума в профиле игрока");
     const flagsOnly = await update({ is_admin: false, is_premium: false });
     assertEqual(flagsOnly.body.user.telegram, "handle", "обновление флагов сохраняет telegram");
+    assertEqual(flagsOnly.body.user.is_premium, false, "премиум снят");
+    assertOk(flagsOnly.body.user.premium_until === null || flagsOnly.body.user.premium_until === undefined, "срок премиума очищен");
+    const regranted = await update({ is_premium: true, premium_months: 1 });
+    assertStatus(regranted, 200, "повторная выдача премиума");
+    postgresUpdate(`UPDATE users SET premium_until = now() - interval '1 day' WHERE id = ${userId};`);
+    const expiredProfile = await user.mainClient.get("/user/profile", { headers: user.mainClient.bearer(user.mainToken) });
+    assertEqual(expiredProfile.body.is_premium, false, "истёкший премиум не активен в профиле");
+    assertOk(Number(expiredProfile.body.premium_until) < nowSeconds, "срок истёкшего премиума в прошлом");
     const noBody = await fetchRaw(mainBaseUrl, "PUT", `/admin/users/${userId}`, undefined, headers);
     assertStatus(noBody, 400, "обновление пользователя без тела");
     assertCode(noBody, "common.empty_body", "обновление пользователя без тела");
     const broken = await fetchRaw(mainBaseUrl, "PUT", `/admin/users/${userId}`, "{\"is_admin\":", headers);
     assertStatus(broken, 400, "обновление пользователя с битым JSON");
     assertCode(broken, "common.empty_body", "обновление пользователя с битым JSON");
-    const unknown = await put("/admin/users/999999999", { is_premium: true }, headers);
+    const unknown = await put("/admin/users/999999999", { is_premium: true, premium_months: 1 }, headers);
     assertStatus(unknown, 400, "обновление несуществующего пользователя");
     assertCode(unknown, "user.not_found", "обновление несуществующего пользователя");
-    const invalidId = await put("/admin/users/abc", { is_premium: true }, headers);
+    const invalidId = await put("/admin/users/abc", { is_premium: true, premium_months: 1 }, headers);
     assertStatus(invalidId, 400, "обновление пользователя с id не числом");
     assertCode(invalidId, "user.id_invalid", "обновление пользователя с id не числом");
 });

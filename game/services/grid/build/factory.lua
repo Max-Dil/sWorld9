@@ -9,6 +9,8 @@ local cell_fields = require("services.grid.cell.fields.constants")
 local user_fields = require("services.user.fields.constants")
 local clans_bonus = require("services.clans.bonus")
 local clans_progress_add = require("services.clans.progress.add")
+local premium_active = require("services.premium.active")
+local premium_constants = require("services.premium.constants")
 
 local row_aliases = {}
 
@@ -16,7 +18,7 @@ for resource_id, column in pairs(cell_fields.columns) do
     row_aliases[resource_id] = "user_" .. column
 end
 
-local mine_resource = function (row, x, y, user_id, build_level, resource_id, amounts)
+local mine_resource = function (row, x, y, user_id, build_level, resource_id, amounts, premium_percent)
     local field = cell_fields.columns[resource_id]
     local user_field = row_aliases[resource_id]
     local cell_sub = cell_fields.sub[resource_id]
@@ -65,7 +67,7 @@ local mine_resource = function (row, x, y, user_id, build_level, resource_id, am
         return false
     end
 
-    local bonus_percent = clans_bonus(row.clan_bank)
+    local bonus_percent = clans_bonus(row.clan_bank) + premium_percent
     local mined = math.floor(amount * (100 + bonus_percent) / 100)
 
     if mined > deposit then
@@ -173,6 +175,8 @@ local factory = function ()
             users.iron AS user_iron,
             users.gold AS user_gold,
             users.limit_resources,
+            users.is_premium AS user_is_premium,
+            users.premium_until AS user_premium_until,
             invader.wood AS invader_wood,
             invader.stone AS invader_stone,
             invader.iron AS invader_iron,
@@ -236,9 +240,19 @@ local factory = function ()
                         tostring(x), tostring(y), tostring(build_level)))
             else
                 local mined_total = 0
+                local premium_percent = 0
+                local premium, premium_err = premium_active(row.user_is_premium == 1, row.user_premium_until)
+
+                if premium == nil then
+                    logs:write("warning", string.format(
+                        "[services/grid/build/factory.lua] Не удалось определить статус премиума. x: %d, y: %d, user_id: %d, ошибка: %s",
+                            x, y, user_id, tostring(premium_err)))
+                elseif premium then
+                    premium_percent = premium_constants.resources_percent
+                end
 
                 for resource_id, amounts in pairs(resources) do
-                    if mine_resource(row, x, y, user_id, build_level, resource_id, amounts) then
+                    if mine_resource(row, x, y, user_id, build_level, resource_id, amounts, premium_percent) then
                         mined_total = mined_total + 1
                     end
                 end
