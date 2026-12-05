@@ -145,11 +145,39 @@ const form = document.getElementById('registerForm');
 const submitBtn = document.getElementById('submitBtn');
 const messageContainer = document.getElementById('messageContainer');
 const captchaRoot = document.getElementById('captchaRoot');
+const birthInput = document.getElementById('birthDate');
+const telemetryInput = document.getElementById('agreeTelemetry');
 let captcha = null;
 
-CaptchaWidget.mount(captchaRoot, true).then(widget => {
+function captchaOptions() {
+    return { telemetry: !!(telemetryInput && telemetryInput.checked) };
+}
+
+CaptchaWidget.mount(captchaRoot, true, captchaOptions()).then(widget => {
     captcha = widget;
 }).catch(() => {});
+
+if (telemetryInput) {
+    telemetryInput.addEventListener('change', function () {
+        CaptchaWidget.mount(captchaRoot, true, captchaOptions()).then(widget => {
+            captcha = widget;
+        }).catch(() => {});
+    });
+}
+
+function calcAge(value) {
+    if (!value) return -1;
+    const parts = value.split('-');
+    if (parts.length !== 3) return -1;
+    const year = Number(parts[0]);
+    const month = Number(parts[1]);
+    const day = Number(parts[2]);
+    if (!year || !month || !day) return -1;
+    const now = new Date();
+    let age = now.getFullYear() - year;
+    if (now.getMonth() + 1 < month || (now.getMonth() + 1 === month && now.getDate() < day)) age--;
+    return age;
+}
 
 async function prepareCaptchaData() {
     if (!captcha) return null;
@@ -180,7 +208,7 @@ function setLoading(isLoading) {
     submitBtn.textContent = isLoading ? i18n.t('register.submit_loading') : i18n.t('register.submit');
 }
 
-function validateForm(nickname, password, confirm, agreeTerms) {
+function validateForm(nickname, password, confirm, agreeTerms, birthDate) {
     if (!/^[a-zA-Z0-9_]+$/.test(nickname)) {
         showMessage(i18n.t('register.err_nick_format'), 'error');
         return false;
@@ -199,6 +227,14 @@ function validateForm(nickname, password, confirm, agreeTerms) {
     }
     if (password !== confirm) {
         showMessage(i18n.t('register.err_mismatch'), 'error');
+        return false;
+    }
+    if (!birthDate) {
+        showMessage(i18n.t('register.err_birth_date'), 'error');
+        return false;
+    }
+    if (calcAge(birthDate) < 16) {
+        showMessage(i18n.t('register.err_age'), 'error');
         return false;
     }
     if (!agreeTerms) {
@@ -282,10 +318,12 @@ form.addEventListener('submit', async function (e) {
     const password = document.getElementById('password').value;
     const confirm = document.getElementById('confirm-password').value;
     const agreeTerms = document.getElementById('agreeTerms').checked;
+    const birthDate = birthInput ? birthInput.value : '';
+    const captchaTelemetry = !!(telemetryInput && telemetryInput.checked);
 
     messageContainer.innerHTML = '';
 
-    if (!validateForm(nickname, password, confirm, agreeTerms)) return;
+    if (!validateForm(nickname, password, confirm, agreeTerms, birthDate)) return;
 
     let storedUsername = null;
     try {
@@ -319,7 +357,12 @@ form.addEventListener('submit', async function (e) {
         const response = await fetch(API, {
             method: 'POST',
             headers,
-            body: JSON.stringify({ username: nickname, password })
+            body: JSON.stringify({
+                username: nickname,
+                password,
+                birth_date: birthDate,
+                captcha_telemetry: captchaTelemetry
+            })
         });
 
         const data = await response.json().catch(() => null);
@@ -327,7 +370,7 @@ form.addEventListener('submit', async function (e) {
         if (!response.ok) {
             const code = (data && data.code) ? data.code : '';
             if (code === 'captcha.required' || code === 'captcha.invalid') {
-                captcha = await CaptchaWidget.ensure(captchaRoot).catch(() => null);
+                captcha = await CaptchaWidget.ensure(captchaRoot, captchaOptions()).catch(() => null);
                 if (captcha) captcha.reset();
             }
             showMessage(code ? i18n.t(code) : i18n.t('register.err_server', { status: response.status }), 'error');

@@ -3,10 +3,34 @@ local guest_limit = require("services.user.guest_limit")
 local session_create = require("services.user.session.create")
 local user_constants = require("services.user.constants")
 local session_constants = require("services.user.session.constants")
+local age_check = require("services.user.age_check")
+local guest_record = require("services.consent.guest_record")
 local logs = require("luhtp.logs")
+local read_json = require("libs.json_body")
 
 local guest = function (req, res)
     local host = req.headers["x-real-ip"] or "unknown"
+
+    local body = read_json(req)
+
+    if type(body) ~= "table" then
+        body = {}
+    end
+
+    local age_ok, age_err = age_check(body.birth_date, host)
+    if not age_ok then
+        if age_err == "user.age_too_young" then
+            logs:write("warning",
+                string.format("[main/rest/http/routers/auth/endpoints/guest.lua] Гостевая сессия отклонена по возрасту. Host: %s",
+                    host))
+            return res:status(403):json({code = age_err})
+        end
+
+        logs:write("warning",
+            string.format("[main/rest/http/routers/auth/endpoints/guest.lua] Некорректная дата рождения для гостевой сессии: %s. Host: %s",
+                tostring(age_err), host))
+        return res:status(400):json({code = age_err})
+    end
 
     local allowed, limit_err = guest_limit(host)
     if not allowed then
@@ -34,6 +58,13 @@ local guest = function (req, res)
     res:set_header("Set-Cookie", string.format(
         "%s=%s; Path=/; HttpOnly; SameSite=Strict; Max-Age=%d",
             session_constants.COOKIE_NAME, token, session_constants.COOKIE_MAX_AGE))
+
+    local ok_consent, consent_err = guest_record(token, host, req.headers["user-agent"])
+    if not ok_consent then
+        logs:write("error",
+            string.format("[main/rest/http/routers/auth/endpoints/guest.lua] Не удалось зафиксировать согласие гостевой сессии: %s. Host: %s",
+                tostring(consent_err), host))
+    end
 
     logs:write("info",
         string.format("[main/rest/http/routers/auth/endpoints/guest.lua] Гостевая сессия создана. Host: %s",

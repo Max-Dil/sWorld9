@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { createMainClient, createMainUser, createMainAdmin, registerUser, fetchRaw, adminHeaders, captchaHeaders, uniqueName } from "../lib/fixtures.js";
 import { postgresUpdate } from "../lib/db.js";
 import { assertStatus, assertCode, assertEqual, assertOk } from "../lib/assert.js";
-import { mainBaseUrl } from "../infra/env.js";
+import { mainBaseUrl, secrets } from "../infra/env.js";
 
 const PASSWORD = "Password12345";
 const localServer = () => ({ mode: "local", name: uniqueName("srv"), host: "127.0.0.1", port: 18082 });
@@ -24,9 +24,12 @@ test("main_admin: доступ к админке только с токеном 
         const noKey = await anonymous.get(path, { headers: anonymous.bearer(admin.mainToken) });
         assertStatus(noKey, 401, `${path} без ключа`);
         assertCode(noKey, "admin.key_required", `${path} без ключа`);
-        const wrongKey = await anonymous.get(path, { headers: { ...anonymous.bearer(admin.mainToken), "x-admin-key": "wrong-admin-key" } });
+        const wrongKey = await anonymous.get(path, { headers: { ...anonymous.bearer(admin.mainToken), cookie: "admin_key=wrong-admin-key" } });
         assertStatus(wrongKey, 403, `${path} с неверным ключом`);
         assertCode(wrongKey, "admin.key_invalid", `${path} с неверным ключом`);
+        const headerKey = await anonymous.get(path, { headers: { ...anonymous.bearer(admin.mainToken), "x-admin-key": secrets.admin } });
+        assertStatus(headerKey, 401, `${path} с ключом в заголовке вместо cookie`);
+        assertCode(headerKey, "admin.key_required", `${path} с ключом в заголовке вместо cookie`);
         const allowed = await anonymous.get(path, { headers: adminHeaders(admin.mainToken) });
         assertStatus(allowed, 200, `${path} с токеном администратора и ключом`);
     }
@@ -379,4 +382,27 @@ test("main_admin: удаление пользователя", async () => {
     const invalidId = await remove("/admin/users/abc", headers);
     assertStatus(invalidId, 400, "удаление пользователя с id не числом");
     assertCode(invalidId, "user.id_invalid", "удаление пользователя с id не числом");
+});
+
+test("main_admin: ключ администратора выдаётся только HttpOnly-cookie с ротацией", async () => {
+    const admin = await createMainAdmin();
+    const anonymous = createMainClient();
+    const staleCookie = admin.mainClient.cookieHeader;
+
+    const first = await admin.mainClient.post("/auth/admin/key", { admin_key: secrets.admin }, { headers: admin.mainClient.bearer(admin.mainToken) });
+    assertStatus(first, 200, "повторная выдача ключа");
+    const cookies = first.headers.getSetCookie().filter((raw) => raw.startsWith("admin_key="));
+    assertEqual(cookies.length, 1, "выдана ровно одна cookie admin_key");
+    const raw = cookies[0].toLowerCase();
+    assertOk(raw.includes("httponly"), "cookie admin_key помечена HttpOnly");
+    assertOk(raw.includes("samesite=strict"), "cookie admin_key помечена SameSite=Strict");
+    assertOk(raw.includes("secure"), "cookie admin_key помечена Secure");
+    assertOk(raw.includes("path=/"), "cookie admin_key ограничена Path=/");
+
+    const rotated = await admin.mainClient.get("/admin/servers", { headers: admin.mainClient.bearer(admin.mainToken) });
+    assertStatus(rotated, 200, "доступ с новым ключом");
+
+    const stale = await anonymous.get("/admin/servers", { headers: { ...anonymous.bearer(admin.mainToken), cookie: staleCookie } });
+    assertStatus(stale, 403, "старый ключ после ротации");
+    assertCode(stale, "admin.key_invalid", "старый ключ после ротации");
 });

@@ -99,6 +99,11 @@ function buildPlansScreen() {
     for (let i = 0; i < PLANS.length; i++) grid.appendChild(planCard(PLANS[i], i));
     screen.appendChild(grid);
     screen.appendChild(el('p', 'premium-plans-note', t('premium.plans.note')));
+    const refund = el('a', 'premium-plans-refund', t('premium.plans.refund'));
+    refund.href = 'https://nesworld.ru/term.html#s7';
+    refund.target = '_blank';
+    refund.rel = 'noopener';
+    screen.appendChild(refund);
     const back = el('button', 'premium-plans-back', t('premium.plans.back'));
     back.type = 'button';
     back.addEventListener('click', function () {

@@ -4,7 +4,7 @@ import { randomBytes } from "node:crypto";
 import { request as httpRequest } from "node:http";
 import { join } from "node:path";
 import { logsDir, mainBaseUrl, gameBaseUrl, secrets, ports } from "../infra/env.js";
-import { createHttpClient } from "./http.js";
+import { createHttpClient, TEST_UA } from "./http.js";
 import { GameConnection } from "./ws.js";
 import { assertOk, assertEqual, assertStatus, assertCode, assertHasField, assertWsError } from "./assert.js";
 import { postgresExec, postgresUpdate } from "./db.js";
@@ -32,12 +32,13 @@ export function createGameClient() {
     return createHttpClient(gameBaseUrl);
 }
 
-export async function registerUser(mainClient, { username, password } = {}) {
+export async function registerUser(mainClient, { username, password, birthDate } = {}) {
     const name = username || uniqueName("tester");
     const pass = password || `Pass${name}12345`;
-    const response = await mainClient.post("/auth/register", { username: name, password: pass }, { headers: captchaHeaders() });
+    const birth_date = birthDate || "1990-01-01";
+    const response = await mainClient.post("/auth/register", { username: name, password: pass, birth_date }, { headers: captchaHeaders() });
     assertStatus(response, 200, `регистрация ${name}`);
-    return { username: name, password: pass };
+    return { username: name, password: pass, birth_date };
 }
 
 export async function loginUser(mainClient, { username, password }) {
@@ -48,7 +49,7 @@ export async function loginUser(mainClient, { username, password }) {
 }
 
 export async function createGuest(mainClient) {
-    const response = await mainClient.post("/auth/guest");
+    const response = await mainClient.post("/auth/guest", { birth_date: "1990-01-01" });
     assertStatus(response, 200, "гостевая сессия");
     assertHasField(response.body, "token", "гостевая сессия");
     return response.body.token;
@@ -60,6 +61,16 @@ export async function createMainUser(mainClient = createMainClient(), credential
     return { mainClient, credentials: creds, mainToken };
 }
 
+const adminCookies = new Map();
+
+export async function issueAdminKey(mainClient, token) {
+    const response = await mainClient.post("/auth/admin/key", { admin_key: secrets.admin }, { headers: mainClient.bearer(token) });
+    assertStatus(response, 200, "выдача ключа администратора");
+    const cookie = mainClient.cookieHeader;
+    if (cookie) adminCookies.set(token, cookie);
+    return cookie;
+}
+
 export async function loginAdmin(mainClient, credentials) {
     const response = await mainClient.post("/auth/login", {
         identifier: credentials.username,
@@ -68,6 +79,7 @@ export async function loginAdmin(mainClient, credentials) {
     }, { headers: captchaHeaders() });
     assertStatus(response, 200, `вход администратора ${credentials.username}`);
     assertHasField(response.body, "token", `вход администратора ${credentials.username}`);
+    await issueAdminKey(mainClient, response.body.token);
     return response.body.token;
 }
 
@@ -127,7 +139,12 @@ export const uniqueIp = () => {
 
 export const uniqueEmail = () => `${uniqueName("mail")}@example.com`;
 
-export const adminHeaders = (token) => ({ authorization: `Bearer ${token}`, "x-admin-key": secrets.admin });
+export const adminHeaders = (token) => {
+    const headers = { authorization: `Bearer ${token}` };
+    const cookie = adminCookies.get(token);
+    if (cookie) headers.cookie = cookie;
+    return headers;
+};
 
 export async function setMainAdminFlag(username) {
     const updated = postgresUpdate(`UPDATE users SET is_admin = TRUE WHERE username = '${username}';`);
@@ -146,6 +163,7 @@ export async function createAdminUser({ spawn = false } = {}) {
     assertStatus(response, 200, `вход администратора ${credentials.username}`);
     assertHasField(response.body, "token", `вход администратора ${credentials.username}`);
     const mainToken = response.body.token;
+    await issueAdminKey(mainClient, mainToken);
     const gameClient = createGameClient();
     const { token, user } = await exchangeCodeForToken(gameClient, mainClient, mainToken);
     const connection = await connectGameWs(token);
@@ -403,7 +421,7 @@ export async function requestPasswordReset(mainClient, identifier, email, ip) {
 }
 
 const browserHeaders = {
-    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
+    "user-agent": TEST_UA,
     accept: "application/json",
     "content-type": "application/json",
     connection: "close"

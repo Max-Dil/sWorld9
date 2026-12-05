@@ -57,13 +57,28 @@
         <a href="/developers.html" class="copyright">© 2026 sWorld</a>
         <div class="footer-links">
             <a href="/privacy.html" data-i18n="footer.privacy">Политика конфиденциальности</a>
-            <a href="/tearms.html" data-i18n="footer.terms">Условия использования</a>
+            <a href="/term.html" data-i18n="footer.terms">Условия использования</a>
         </div>
         <div class="socials">
             <a href="https://t.me/stimorWorld">Telegram</a>
             <a href="https://vk.me/join/sHYh2cyulmRZzFPprMQWugBfQiR3Yw7b8Zo=">VK</a>
         </div>
     </footer>
+
+    <aside class="guest-modal hidden" id="guestModal">
+        <div class="guest-card">
+            <h3 data-i18n="guest.age_title">Сколько вам лет?</h3>
+            <p data-i18n="guest.age_text">Сервис доступен только с 16 лет. Укажите дату рождения, чтобы продолжить.
+            </p>
+            <label for="guestBirthDate" data-i18n="guest.age_label">Дата рождения</label>
+            <input type="date" id="guestBirthDate" required>
+            <div class="guest-actions">
+                <button type="button" class="btn" id="guestCancel" data-i18n="guest.cancel">Отмена</button>
+                <button type="button" class="btn" id="guestContinue" data-i18n="guest.age_submit">Продолжить</button>
+            </div>
+            <div class="guest-error" id="guestError"></div>
+        </div>
+    </aside>
 
     <aside class="cookie-notice hidden" id="cookieNotice">
         <p class="cookie-text">

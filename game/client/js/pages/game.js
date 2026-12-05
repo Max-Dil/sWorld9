@@ -825,6 +825,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     const premiumBtn = document.getElementById('btn-premium');
     if (premiumBtn) {
         premiumBtn.addEventListener('click', function () {
+            if (isGuest) return;
             openPremiumAd();
             const moreMenu = document.getElementById('dropdown-more');
             if (moreMenu) moreMenu.classList.remove('active');
@@ -2127,5 +2128,5 @@ document.addEventListener('DOMContentLoaded', async function () {
 
     MapRenderer.start();
 
-    if (!(userData && userData.is_premium)) openPremiumAd();
+    if (!isGuest && !(userData && userData.is_premium)) openPremiumAd();
 });

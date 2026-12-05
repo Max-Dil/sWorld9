@@ -52,14 +52,30 @@
                         placeholder="ещё раз то же самое" required>
                 </div>
 
+                <div class="form-group">
+                    <label for="birthDate" data-i18n="register.birth_date">Дата рождения</label>
+                    <input type="date" id="birthDate" required>
+                    <div class="field-hint" data-i18n="register.birth_date_hint">Сервис доступен только с 16 лет
+                    </div>
+                </div>
+
                 <div id="captchaRoot"></div>
+
+                <div class="form-group checkbox-group">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="agreeTelemetry">
+                        <span class="checkmark"></span>
+                        <span class="checkbox-text" data-i18n="register.telemetry">Согласен на обработку телеметрии
+                            капчи</span>
+                    </label>
+                </div>
 
                 <div class="form-group checkbox-group">
                     <label class="checkbox-label">
                         <input type="checkbox" id="agreeTerms" required>
                         <span class="checkmark"></span>
                         <span class="checkbox-text">
-                            <span data-i18n="register.agree_prefix">Я принимаю</span> <a href="tearms.html"
+                            <span data-i18n="register.agree_prefix">Я принимаю</span> <a href="term.html"
                                 target="_blank" data-i18n="register.terms">Условия использования</a> <span
                                 data-i18n="register.agree_and">и соглашаюсь с</span> <a href="privacy.html"
                                 target="_blank" data-i18n="register.privacy">Политикой конфиденциальности</a>
@@ -82,7 +98,7 @@
         <div class="copyright">© 2026 sWorld</div>
         <div class="footer-links">
             <a href="privacy.html" data-i18n="footer.privacy">Политика конфиденциальности</a>
-            <a href="tearms.html" data-i18n="footer.terms">Условия использования</a>
+            <a href="term.html" data-i18n="footer.terms">Условия использования</a>
         </div>
         <div class="socials">
             <a href="https://t.me/stimorWorld">Telegram</a>

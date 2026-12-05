@@ -1,11 +1,12 @@
 -- main/services/user/cleanup_inactive.lua
 local postgres = require("db.postgres.postgres")
 local config = require("libs.config")
+local retention = require("config.retention")
 local logs = require("luhtp.logs")
 local user_remove = require("services.user.remove")
 
 local cleanup = function ()
-    local inactive_days = config.get_number("CLEANUP_INACTIVE_DAYS") or 40
+    local inactive_days = retention.inactive_account_days
     local batch_size = config.get_number("CLEANUP_BATCH_SIZE") or 100
 
     local rows, err, state = postgres:query([[

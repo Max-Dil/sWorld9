@@ -304,7 +304,7 @@ test("tasks: очистка просроченных писем и старых 
 local cjson = require("cjson")
 local sqlite = require("db.sqlite.sqlite")
 sqlite:execute("UPDATE messages SET expires_at = ? WHERE sender_id = ?", os.time() - 60, params.user_id)
-sqlite:execute("UPDATE chat_messages SET created_at = ? WHERE sender_id = ?", os.time() - 48 * 3600, params.user_id)
+sqlite:execute("UPDATE chat_messages SET created_at = ? WHERE sender_id = ?", os.time() - 91 * 24 * 3600, params.user_id)
 local mail = require("services.mail.cleanup")()
 local chat = require("services.chat.cleanup")()
 log(cjson.encode({ mail = mail, chat = chat }))

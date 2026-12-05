@@ -140,41 +140,74 @@
 })();
 
 const guestBtn = document.getElementById('guestBtn');
+const guestModal = document.getElementById('guestModal');
+const guestBirthDate = document.getElementById('guestBirthDate');
+const guestContinue = document.getElementById('guestContinue');
+const guestCancel = document.getElementById('guestCancel');
+const guestError = document.getElementById('guestError');
 
-guestBtn.addEventListener('click', async function () {
-    const defaultText = guestBtn.textContent;
-    guestBtn.disabled = true;
-    guestBtn.textContent = i18n.t('index.guest_loading');
+const closeGuestModal = function () {
+    if (guestModal) guestModal.classList.add('hidden');
+};
 
-    const restoreButton = () => {
-        setTimeout(() => {
-            guestBtn.textContent = defaultText;
-            guestBtn.disabled = false;
-        }, 4000);
-    };
+if (guestBtn && guestModal) {
+    guestBtn.addEventListener('click', function () {
+        if (guestError) guestError.textContent = '';
+        guestModal.classList.remove('hidden');
+        if (guestBirthDate) guestBirthDate.focus();
+    });
+}
 
-    try {
-        const response = await fetch('/auth/guest', { method: 'POST' });
-        const data = await response.json().catch(() => null);
+if (guestCancel) {
+    guestCancel.addEventListener('click', closeGuestModal);
+}
 
-        if (!response.ok || !data || !data.token) {
-            guestBtn.textContent = (data && data.code) ? i18n.t(data.code) : i18n.t('login.err_no_token');
-            restoreButton();
+if (guestModal) {
+    guestModal.addEventListener('click', function (e) {
+        if (e.target === guestModal) closeGuestModal();
+    });
+}
+
+if (guestContinue) {
+    guestContinue.addEventListener('click', async function () {
+        const birthDate = guestBirthDate ? guestBirthDate.value : '';
+
+        if (!birthDate) {
+            if (guestError) guestError.textContent = i18n.t('register.err_birth_date');
             return;
         }
 
-        localStorage.removeItem('authToken');
-        localStorage.removeItem('username');
-        sessionStorage.setItem('authToken', data.token);
-        sessionStorage.setItem('username', data.username || 'Guest');
+        guestContinue.disabled = true;
 
-        window.location.href = 'menu.html';
-    } catch (err) {
-        console.error('[index] guest fetch error:', err);
-        guestBtn.textContent = i18n.t('login.err_no_connection');
-        restoreButton();
-    }
-});
+        try {
+            const response = await fetch('/auth/guest', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ birth_date: birthDate, captcha_telemetry: false })
+            });
+            const data = await response.json().catch(() => null);
+
+            if (!response.ok || !data || !data.token) {
+                if (guestError) {
+                    guestError.textContent = (data && data.code) ? i18n.t(data.code) : i18n.t('login.err_no_token');
+                }
+                guestContinue.disabled = false;
+                return;
+            }
+
+            localStorage.removeItem('authToken');
+            localStorage.removeItem('username');
+            sessionStorage.setItem('authToken', data.token);
+            sessionStorage.setItem('username', data.username || 'Guest');
+
+            window.location.href = 'menu.html';
+        } catch (err) {
+            console.error('[index] guest fetch error:', err);
+            if (guestError) guestError.textContent = i18n.t('login.err_no_connection');
+            guestContinue.disabled = false;
+        }
+    });
+}
 
 const COOKIE_KEY = 'cookieAccepted';
 const cookieNotice = document.getElementById('cookieNotice');
@@ -194,5 +227,7 @@ if (cookieAccept) {
             localStorage.setItem(COOKIE_KEY, '1');
         } catch (err) { }
         cookieNotice.classList.add('hidden');
+
+        fetch('/consent/cookie', { method: 'POST' }).catch(() => { });
     });
 }

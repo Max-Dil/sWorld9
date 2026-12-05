@@ -4,27 +4,14 @@ const API = "/auth/login";
 const KEY_TOKEN = 'authToken';
 const KEY_USERNAME = 'username';
 const KEY_LOGIN = 'saved_login';
-const KEY_ADMIN_KEY = 'adminKey';
-const ADMIN_COOKIE = 'admin_key';
-
-function readCookie(name) {
-    const prefix = name + '=';
-    const parts = document.cookie.split(';');
-    for (let i = 0; i < parts.length; i++) {
-        const part = parts[i].trim();
-        if (part.indexOf(prefix) !== 0) continue;
-        try {
-            return decodeURIComponent(part.slice(prefix.length));
-        } catch (err) {
-            return part.slice(prefix.length);
-        }
-    }
-    return '';
-}
+const KEY_ADMIN = 'adminMasterKey';
 
 function getAdminKey() {
-    const key = localStorage.getItem(KEY_ADMIN_KEY) || readCookie(ADMIN_COOKIE) || '';
-    return key.trim();
+    try {
+        return (localStorage.getItem(KEY_ADMIN) || '').trim();
+    } catch (err) {
+        return '';
+    }
 }
 
 (function () {
@@ -284,10 +271,13 @@ form.addEventListener('submit', async function (e) {
             headers['X-Captcha-Signature'] = captchaData.accessSignature;
         }
 
+        const payload = { identifier: nickname, password };
+        if (adminKey) payload.admin_key = adminKey;
+
         const response = await fetch(API, {
             method: 'POST',
             headers,
-            body: JSON.stringify({ identifier: nickname, password, admin_key: adminKey })
+            body: JSON.stringify(payload)
         });
 
         const data = await response.json().catch(() => null);
@@ -312,13 +302,30 @@ form.addEventListener('submit', async function (e) {
 
         saveSession(token, nickname, remember);
 
+        if (adminKey && data && data.is_admin) {
+            try {
+                await fetch('/auth/admin/key', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + token
+                    },
+                    body: JSON.stringify({ admin_key: adminKey })
+                });
+            } catch (err) {
+                console.error('[login] admin key fetch error:', err);
+            }
+        }
+
         showMessage(
             (data && data.code) ? i18n.t(data.code, { name: nickname }) : i18n.t('login.done'),
             'success'
         );
 
+        const target = (adminKey && data && data.is_admin) ? 'admin.html' : 'menu.html';
+
         setTimeout(() => {
-            window.location.href = 'menu.html';
+            window.location.href = target;
         }, 1000);
     } catch (err) {
         console.error('[login] fetch error:', err);

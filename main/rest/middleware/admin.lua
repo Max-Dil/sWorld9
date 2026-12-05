@@ -1,6 +1,7 @@
 -- main/rest/middleware/admin.lua
 local admin_is_admin = require("services.admin.is_admin")
 local admin_verify_key = require("services.admin.verify_key")
+local cookie = require("libs.cookie")
 local logs = require("luhtp.logs")
 
 local admin = function (req, res, next)
@@ -35,16 +36,17 @@ local admin = function (req, res, next)
         return res:status(403):json({code = "common.access_denied"})
     end
 
-    local key = req.headers["x-admin-key"]
+    local key = cookie(req.headers.cookie, "admin_key")
 
     if type(key) ~= "string" or key == "" then
         logs:write("warning", string.format(
-            "[rest/middleware/admin] Запрос к админке без ключа. user_id: %d, path: %s",
+            "[rest/middleware/admin] Запрос к админке без cookie-ключа. user_id: %d, path: %s",
                 user_id, path))
         return res:status(401):json({code = "admin.key_required"})
     end
 
-    local key_valid, key_err = admin_verify_key(key)
+    local key_valid, key_err = admin_verify_key(key, user_id,
+        req.headers["x-real-ip"] or "unknown", req.headers["user-agent"])
 
     if not key_valid then
         if key_err then

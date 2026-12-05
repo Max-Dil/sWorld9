@@ -5,6 +5,8 @@ local captcha_guard = require("rest.http.captcha_guard")
 local trusted_ip_add = require("services.captcha.trusted_ip.add")
 local browser = require("libs.browser")
 local user_constants = require("services.user.constants")
+local consent_accept_terms = require("services.consent.accept_terms")
+local consent_set_captcha = require("services.consent.set_captcha")
 local logs = require("luhtp.logs")
 local read_json = require("libs.json_body")
 
@@ -49,7 +51,7 @@ local register = function (req, res)
     end
 
 ---@diagnostic disable-next-line: redundant-parameter
-    local result, err = user_create(body.username, body.password, host)
+    local result, err = user_create(body.username, body.password, host, body.birth_date)
     if not result then
         local code = tostring(err)
 
@@ -58,6 +60,13 @@ local register = function (req, res)
                 string.format("[main/rest/http/routers/auth/endpoints/register.lua] Никнейм уже занят. Host: %s",
                     host))
             return res:status(409):json({code = code})
+        end
+
+        if code == "user.age_too_young" then
+            logs:write("warning",
+                string.format("[main/rest/http/routers/auth/endpoints/register.lua] Отказ по возрасту. Host: %s",
+                    host))
+            return res:status(403):json({code = code})
         end
 
         if user_constants.validation_codes[code] then
@@ -75,9 +84,25 @@ local register = function (req, res)
 
     trusted_ip_add(host)
 
+    local user_agent = req.headers["user-agent"]
+
+    local ok_consent, consent_err = consent_accept_terms(result, host, user_agent)
+    if not ok_consent then
+        logs:write("error",
+            string.format("[main/rest/http/routers/auth/endpoints/register.lua] Не удалось зафиксировать согласие с условиями. user_id: %s, error: %s, Host: %s",
+                tostring(result), tostring(consent_err), host))
+    end
+
+    local ok_captcha, captcha_err = consent_set_captcha(result, body.captcha_telemetry == true, host, user_agent)
+    if not ok_captcha then
+        logs:write("error",
+            string.format("[main/rest/http/routers/auth/endpoints/register.lua] Не удалось зафиксировать согласие на телеметрию капчи. user_id: %s, error: %s, Host: %s",
+                tostring(result), tostring(captcha_err), host))
+    end
+
     logs:write("info",
-        string.format("[main/rest/http/routers/auth/endpoints/register.lua] Пользователь зарегистрирован. username: %s, Host: %s",
-            tostring(body.username), host))
+        string.format("[main/rest/http/routers/auth/endpoints/register.lua] Пользователь зарегистрирован. username: %s, user_id: %s, Host: %s",
+            tostring(body.username), tostring(result), host))
 
     return res:status(200):json({ok = true})
 end

@@ -155,9 +155,10 @@
         });
     }
 
-    function createWidget(root, apiBase) {
+    function createWidget(root, apiBase, options) {
         const state = buildDom(root);
-        state.client = new CaptchaClient({ apiBase });
+        const telemetry = !options || options.telemetry !== false;
+        state.client = new CaptchaClient({ apiBase: apiBase, autoTelemetry: telemetry });
         state.result = null;
         state.failed = false;
 
@@ -166,39 +167,51 @@
         state.client.start().catch(() => {});
 
         return {
+            telemetry: telemetry,
             prepare: () => prepare(state),
             reset: () => {
                 resetState(state);
                 state.failed = false;
                 return state.client.reset().catch(() => {});
+            },
+            destroy: () => {
+                if (state.client && typeof state.client.destroy === 'function') {
+                    state.client.destroy();
+                }
+                root.innerHTML = '';
             }
         };
     }
 
-    async function createMounted(root, status) {
+    async function createMounted(root, status, options) {
         if (typeof window.CaptchaClient !== 'function') {
             await loadScript(status.apiBase);
         }
-        const widget = createWidget(root, status.apiBase);
+        const widget = createWidget(root, status.apiBase, options);
         widgets.set(root, widget);
         return widget;
     }
 
-    async function mount(root, always) {
+    async function mount(root, always, options) {
+        const telemetry = !options || options.telemetry !== false;
         const existing = widgets.get(root);
-        if (existing) return existing;
+        if (existing) {
+            if (existing.telemetry === telemetry) return existing;
+            widgets.delete(root);
+            existing.destroy();
+        }
         const status = await fetchStatus();
         if (!status.apiBase) return null;
         if (!always && !status.required) return null;
-        return createMounted(root, status);
+        return createMounted(root, status, options);
     }
 
-    async function ensure(root) {
+    async function ensure(root, options) {
         const existing = widgets.get(root);
         if (existing) return existing;
         const status = await fetchStatus();
         if (!status.apiBase) throw new Error(i18n.t('captcha.err_load'));
-        return createMounted(root, status);
+        return createMounted(root, status, options);
     }
 
     function removeStaleWorkers() {

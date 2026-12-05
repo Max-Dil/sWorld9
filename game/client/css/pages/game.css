@@ -272,6 +272,7 @@ body {
     color: var(--text-muted);
     font-size: 13px;
     font-family: inherit;
+    text-decoration: none;
     cursor: pointer;
     transition: background var(--transition-fast);
     text-align: left;
@@ -770,5 +771,9 @@ body {
 body.guest .topbar,
 body.guest .stats,
 body.guest #chat {
+    display: none;
+}
+
+body.guest #btn-premium {
     display: none;
 }

@@ -1353,5 +1353,8 @@ I18N_LOCALES.en = {
     "premium.plan.best": "Best value",
     "premium.plan.buy": "Get it",
     "premium.plans.note": "Payment is handled by Boosty. Pick a plan and follow the instructions on the payment page.",
-    "premium.plans.back": "Back"
+    "premium.plans.back": "Back",
+    "premium.plans.refund": "Refund policy",
+    "footer.privacy": "Privacy Policy",
+    "footer.terms": "Terms of Use"
 };

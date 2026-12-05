@@ -1353,5 +1353,8 @@ I18N_LOCALES.ru = {
     "premium.plan.best": "Выгодно",
     "premium.plan.buy": "Оформить",
     "premium.plans.note": "Оплата проходит через Boosty. Выберите тариф и следуйте инструкциям на странице оплаты.",
-    "premium.plans.back": "Назад"
+    "premium.plans.back": "Назад",
+    "premium.plans.refund": "Порядок возврата средств",
+    "footer.privacy": "Политика конфиденциальности",
+    "footer.terms": "Условия использования"
 };

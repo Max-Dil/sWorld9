@@ -20,6 +20,27 @@ local migration = function (postgres)
         return nil, err, state
     end
 
+    ok, err, state = postgres:query("ALTER TABLE users ADD COLUMN IF NOT EXISTS birth_date DATE")
+    if not ok then
+        return nil, err, state
+    end
+
+    ok, err, state = postgres:query("ALTER TABLE users ADD COLUMN IF NOT EXISTS consent_policy_version TEXT")
+    if not ok then
+        return nil, err, state
+    end
+
+    ok, err, state = postgres:query("ALTER TABLE users ADD COLUMN IF NOT EXISTS consent_at TIMESTAMPTZ")
+    if not ok then
+        return nil, err, state
+    end
+
+    ok, err, state = postgres:query(
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS consent_captcha_telemetry BOOLEAN NOT NULL DEFAULT FALSE")
+    if not ok then
+        return nil, err, state
+    end
+
     ok, err, state = postgres:query("CREATE INDEX IF NOT EXISTS idx_users_created_at ON users (created_at)")
     if not ok then
         return nil, err, state
@@ -98,6 +119,33 @@ local migration = function (postgres)
     end
 
     ok, err, state = postgres:query("CREATE INDEX IF NOT EXISTS idx_player_servers_server_updated ON player_servers (server_id, updated_at)")
+    if not ok then
+        return nil, err, state
+    end
+
+    ok, err, state = postgres:query([[
+        CREATE TABLE IF NOT EXISTS consents (
+            id             BIGINT      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+            user_id        BIGINT,
+            policy_version TEXT        NOT NULL,
+            kind           TEXT        NOT NULL,
+            accepted       BOOLEAN     NOT NULL DEFAULT TRUE,
+            accepted_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+            ip             TEXT,
+            user_agent     TEXT,
+            channel        TEXT        NOT NULL DEFAULT 'web'
+        )
+    ]])
+    if not ok then
+        return nil, err, state
+    end
+
+    ok, err, state = postgres:query("CREATE INDEX IF NOT EXISTS idx_consents_user_kind ON consents (user_id, kind, accepted_at DESC)")
+    if not ok then
+        return nil, err, state
+    end
+
+    ok, err, state = postgres:query("CREATE INDEX IF NOT EXISTS idx_consents_accepted_at ON consents (accepted_at)")
     if not ok then
         return nil, err, state
     end

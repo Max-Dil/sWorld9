@@ -311,3 +311,17 @@
         padding: 14px 12px;
     }
 }
+.premium-plans-refund {
+    display: inline-block;
+    margin: 4px 0 14px;
+    color: var(--accent-steel, #c0c0c0);
+    font-size: 12px;
+    text-decoration: none;
+    border-bottom: 1px solid rgba(192, 192, 192, 0.4);
+    transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.premium-plans-refund:hover {
+    color: #fff;
+    border-color: #fff;
+}

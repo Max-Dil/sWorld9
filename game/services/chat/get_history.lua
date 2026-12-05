@@ -1,16 +1,16 @@
 -- game/services/chat/get_history.lua
 local logs = require("luhtp.logs")
-local config = require("libs.config")
+local retention = require("config.retention")
 local sqlite = require("db.sqlite.sqlite")
 
 local get_retention = function ()
-    local retention = config.get_number("CHAT_RETENTION_HOURS") or 24
+    local hours = retention.chat_message_retention_days * 24
 
-    if type(retention) ~= "number" or retention < 1 or retention > 168 then
-        retention = 24
+    if type(hours) ~= "number" or hours < 1 then
+        return 24
     end
 
-    return retention
+    return hours
 end
 
 local get_history = function (limit)

@@ -350,6 +350,39 @@ footer {
     background: rgba(0, 0, 0, 0.2);
 }
 
+.footer-links {
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+}
+
+.footer-links a {
+    position: relative;
+    color: var(--accent-dim);
+    text-decoration: none;
+    padding: 2px 0;
+    transition: var(--transition);
+}
+
+.footer-links a::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 0;
+    height: 1px;
+    background: var(--accent-steel);
+    transition: width 0.35s ease;
+}
+
+.footer-links a:hover {
+    color: var(--text-primary);
+}
+
+.footer-links a:hover::after {
+    width: 100%;
+}
+
 .footer-note {
     text-transform: uppercase;
 }
@@ -414,5 +447,11 @@ footer {
 
     footer {
         padding: 16px 20px;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .footer-links {
+        gap: 16px;
     }
 }

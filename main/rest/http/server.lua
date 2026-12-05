@@ -5,6 +5,7 @@ local router_auth = require("rest.http.routers.auth.auth")
 local router_server = require("rest.http.routers.server.server")
 local router_user = require("rest.http.routers.user.user")
 local router_admin = require("rest.http.routers.admin.admin")
+local router_consent = require("rest.http.routers.consent.consent")
 local router_internal = require("rest.http.routers.internal.internal")
 local middleware_log = require("rest.middleware.log")
 local middleware_authorization = require("rest.middleware.authorization")
@@ -25,7 +26,7 @@ local init = function (self)
         local cors = require("luhtp.cors")
         app:use(cors({
             origins = {"http://127.0.0.1", "http://127.0.0.1:5500", "http://127.0.0.1:5501", "http://127.0.0.1:8081"},
-            headers = {"Content-Type", "Authorization", "X-Requested-With", "X-Admin-Key", "X-Captcha-Token", "X-Captcha-Signature"},
+            headers = {"Content-Type", "Authorization", "X-Requested-With", "X-Captcha-Token", "X-Captcha-Signature"},
             credentials = true
         }))
     end
@@ -40,6 +41,7 @@ local init = function (self)
     app:use(middleware_admin)
 
     router_auth(app)
+    router_consent(app)
     router_server(app)
     router_user(app)
     router_admin(app)

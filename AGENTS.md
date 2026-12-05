@@ -222,7 +222,7 @@ node tests/run.js --groups
 | Группа | Сценарии | Какие правки требуют прогона |
 |---|---|---|
 | `smoke` | `server`, `http`, `ws` | транспорт, статика, WS-вход, `tests/infra`, `tests/lib`, `tests/deploy`, `main/main.lua`, `game/main.lua`, клиент |
-| `auth` | `auth`, `email` | регистрация, вход, сессии, капча, почта, коды авторизации |
+| `auth` | `auth`, `email`, `consent` | регистрация, вход, сессии, капча, почта, коды авторизации, согласия, юридические документы |
 | `user` | `user`, `vassals` | профиль, telegram, камера, туториал, вассалы |
 | `grid` | `grid`, `grid_build`, `grid_unit` | клетки, здания, юниты, `states/build`, `states/unit` |
 | `clans` | `clans`, `pacts` | кланы и пакты |
@@ -244,6 +244,7 @@ node tests/run.js --list
 ```
 node tests/run.js --changed --plan
 ```
+Правки `*/db/*/utils/migration.lua`, `*/deploy/.env.example`, `tests/run.js` и `tests/groups.js` перечислены в `globalAreas` (`tests/groups.js`) и всегда запускают все сценарии. Новые файлы сервисов нужно добавлять в `areas` своей группы, иначе `--changed` не увидит их и поднимет весь стенд.
 2. Прогон затронутой группы:
 ```
 node tests/run.js -g grid
@@ -272,6 +273,45 @@ node tests/run.js --keep -g smoke
 ```
 $bad = 0; Get-ChildItem game, main -Recurse -Filter *.lua | Where-Object { $_.FullName -notmatch '[\\/]luhtp[\\/]' } | ForEach-Object { luajit -bl $_.FullName | Out-Null; if ($LASTEXITCODE -ne 0) { Write-Host "ERROR: $($_.FullName)"; $bad++ } }; Get-ChildItem game/client/js, main/client/js -Recurse -Filter *.js | ForEach-Object { node --check $_.FullName; if ($LASTEXITCODE -ne 0) { Write-Host "ERROR: $($_.FullName)"; $bad++ } }; if ($bad -eq 0) { 'SYNTAX_OK' } else { "SYNTAX_FAIL: $bad" }
 ```
+
+## Юридические документы и согласия
+
+Политика конфиденциальности и Условия использования — генерируемые страницы.
+Источник текста: `main/config/legal/privacy.txt` и `main/config/legal/terms.txt`.
+Источник значений: `main/config/legal.lua` (реквизиты оператора, версия документа,
+возрастной порог, порядок возврата, третьи лица) и `main/config/retention.lua`
+(сроки хранения). В текстах используются токены вида `{{operator.name}}` и
+`{{retention.log_retention_days}}`, подстановка выполняется генератором.
+
+Сборка страниц (из папки `main`):
+```
+luajit tools/legal/render.lua
+```
+
+Проверка, что страницы в `main/client` соответствуют исходникам (код возврата 1 при расхождении):
+```
+luajit tools/legal/render.lua --check
+```
+
+Правила:
+- Не править `main/client/privacy.html` и `main/client/term.html` руками — изменения потеряются при следующей сборке.
+- Менять сроки хранения только в `main/config/retention.lua`: те же числа попадают в документы, фоновые задачи и сервисы.
+- При изменении текста документов поднимать `policy_version` в `main/config/legal.lua`: сервер начнёт требовать повторное согласие.
+- Реквизиты оператора заполняются только в `main/config/legal.lua`; пустое значение выводится в документе как «не заполнено», и это блокирует публикацию.
+- Генератор проверяет формат заполненных реквизитов (ИНН — ровно 12 цифр, e-mail — с доменом) и при ошибке не собирает страницы, возвращая код 1. Опечатка в реквизитах не попадёт в документы.
+
+## Административный доступ
+
+Ключей два, и они не взаимозаменяемы:
+
+- **Сессионный ключ** `admin_key` — выдаётся сервером в HttpOnly-cookie (`POST /auth/admin/key`), в JavaScript недоступен, ротируется при каждом входе, привязан к учётной записи, IP и User-Agent. Только его принимают админ-эндпоинты, и только из cookie.
+- **Мастер-ключ** `ADMIN_KEY` из `.env` — подтверждает вход администратора. Форма входа поля для него не содержит: администратор сохраняет его в браузере один раз.
+
+```
+localStorage.setItem('adminMasterKey', '<значение ADMIN_KEY>')
+```
+
+`main/client/js/pages/login.js` читает `adminMasterKey`, отправляет его в теле `POST /auth/login` и при `is_admin` запрашивает сессионный ключ. Заголовок `X-Admin-Key` и localStorage для админ-эндпоинтов не работают. Чтобы сбросить доступ: `localStorage.removeItem('adminMasterKey')`.
 
 Не делай release сборки клиента, код клиента пиши по правилам написания кода на фронтенде.
 

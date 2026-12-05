@@ -5,8 +5,9 @@ local postgres = require("db.postgres.postgres")
 local uuid = require("libs.uuid")
 local base64 = require("libs.base64")
 local user_constants = require("services.user.constants")
+local age_check = require("services.user.age_check")
 
-local create = function (username, password, ip)
+local create = function (username, password, ip, birth_date)
     if type(username) ~= "string" then
         logs:write("warning",
             string.format("[main/services/user/create.lua] Никнейм не является строкой. username: %s, тип: %s",
@@ -60,6 +61,11 @@ local create = function (username, password, ip)
         return nil, "user.password_max_length"
     end
 
+    local age_ok, age_err = age_check(birth_date, ip)
+    if not age_ok then
+        return nil, age_err
+    end
+
     local salt = uuid()
 
     local password_hash, hash_err = scram_pbkdf2(password, salt, user_constants.HASH_ITERATIONS)
@@ -73,10 +79,10 @@ local create = function (username, password, ip)
     password_hash = base64.encode(password_hash)
 
     local row, err, state = postgres:query_one([[
-        INSERT INTO users (username, password_hash, salt)
-        VALUES ($1, $2, $3)
+        INSERT INTO users (username, password_hash, salt, birth_date)
+        VALUES ($1, $2, $3, $4::date)
         RETURNING id, username, telegram, tg_chat_id, is_premium, created_at
-    ]], username, password_hash, salt)
+    ]], username, password_hash, salt, birth_date)
 
     if not row then
         if tostring(state) == "23505" then
@@ -96,7 +102,7 @@ local create = function (username, password, ip)
         string.format("[main/services/user/create.lua] Пользователь создан. id: %s, username: %s",
             tostring(row.id), tostring(row.username)))
 
-    return true
+    return tonumber(row.id)
 end
 
 return create

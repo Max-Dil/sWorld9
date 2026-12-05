@@ -217,3 +217,40 @@ test("http: CORS preflight", async () => {
     const gameDenied = await fetchRaw(gameBaseUrl, "OPTIONS", "/auth/profile", undefined, { origin: "http://evil.example", "access-control-request-method": "GET" });
     assertEqual(gameDenied.headers.get("access-control-allow-origin"), "null", "чужой origin game");
 });
+
+test("http: страницы политики, условий, robots и sitemap отдаются без редиректа", async () => {
+    const client = createMainClient();
+    const pages = [
+        ["/privacy.html", "privacy.html"],
+        ["/term.html", "term.html"]
+    ];
+    for (const [path, file] of pages) {
+        const response = await client.get(path);
+        assertStatus(response, 200, `страница ${path}`);
+        assertEqual(response.text, clientFile("main", file), `страница ${path} совпадает с файлом`);
+        assertOk(response.text.includes('<meta name="robots" content="index, follow">'), `${path} индексируется`);
+        assertOk(response.text.includes("/term.html") && response.text.includes("/privacy.html"), `${path} ссылается на оба документа`);
+    }
+
+    const robots = await client.get("/robots.txt");
+    assertStatus(robots, 200, "robots.txt");
+    assertOk(robots.text.includes("Sitemap:"), "robots.txt содержит sitemap");
+    assertOk(!/Disallow:\s*\/privacy\.html/.test(robots.text), "robots.txt не блокирует политику");
+    assertOk(!/Disallow:\s*\/term\.html/.test(robots.text), "robots.txt не блокирует условия");
+
+    const sitemap = await client.get("/sitemap.xml");
+    assertStatus(sitemap, 200, "sitemap.xml");
+    assertOk(sitemap.text.includes("/privacy.html"), "sitemap.xml содержит политику");
+    assertOk(sitemap.text.includes("/term.html"), "sitemap.xml содержит условия");
+});
+
+test("http: ссылки на юридические документы есть в подвале страниц main", async () => {
+    const client = createMainClient();
+    for (const page of ["/", "/login.html", "/register.html"]) {
+        const response = await client.get(page);
+        assertStatus(response, 200, `страница ${page}`);
+        assertOk(response.text.includes("privacy.html"), `${page} ссылается на политику`);
+        assertOk(response.text.includes("term.html"), `${page} ссылается на условия`);
+        assertOk(!response.text.includes("tearms.html"), `${page} не ссылается на tearms.html`);
+    }
+});

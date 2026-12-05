@@ -21,7 +21,10 @@ constants.validation_codes = {
     ["user.nickname_format"] = true,
     ["user.password_not_string"] = true,
     ["user.password_min_length"] = true,
-    ["user.password_max_length"] = true
+    ["user.password_max_length"] = true,
+    ["user.birth_date_required"] = true,
+    ["user.birth_date_invalid"] = true,
+    ["user.age_too_young"] = true
 }
 
 return constants

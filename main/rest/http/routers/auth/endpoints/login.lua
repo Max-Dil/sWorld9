@@ -6,7 +6,7 @@ local user_get_id = require("services.user.get_id")
 local user_verify = require("services.user.verify")
 local session_create = require("services.user.session.create")
 local admin_is_admin = require("services.admin.is_admin")
-local admin_verify_key = require("services.admin.verify_key")
+local admin_verify_master = require("services.admin.verify_master")
 local captcha_guard = require("rest.http.captcha_guard")
 local session_constants = require("services.user.session.constants")
 local read_json = require("libs.json_body")
@@ -82,7 +82,7 @@ local login = function (req, res)
             return res:status(401):json({code = "auth.invalid_login"})
         end
 
-        local key_valid, key_err = admin_verify_key(key)
+        local key_valid, key_err = admin_verify_master(key)
         if not key_valid then
             if key_err then
                 logs:write("error",
@@ -116,6 +116,7 @@ local login = function (req, res)
 
     return res:status(200):json({
         token = token,
+        is_admin = is_admin == true,
         code = "auth.welcome"
     })
 end

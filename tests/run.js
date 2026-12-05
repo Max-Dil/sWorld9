@@ -201,6 +201,11 @@ const resolveSelection = (options, scenarios) => {
             used.add("all");
             notes.push(`Не удалось сопоставить пути с группами: ${mapped.unknown.join(", ")}. Запускаются все сценарии.`);
         }
+        if (mapped.global.length > 0) {
+            for (const scenario of names) selected.add(scenario);
+            used.add("all");
+            notes.push(`--changed: изменены общие файлы (${mapped.global.join(", ")}): запускаются все сценарии.`);
+        }
         for (const name of mapped.groups) {
             used.add(name);
             for (const scenario of groups[name].scenarios) selected.add(scenario);
@@ -212,7 +217,7 @@ const resolveSelection = (options, scenarios) => {
                 return { scenarios: [], groups: [], notes, empty: true };
             }
             notes.push("git status пуст или изменены только файлы вне кода: запускаются только указанные группы и сценарии.");
-        } else if (mapped.unknown.length === 0) {
+        } else if (mapped.unknown.length === 0 && mapped.global.length === 0) {
             notes.push(`--changed: изменено путей ${paths.length}, группы: ${mapped.groups.length > 0 ? mapped.groups.join(", ") : "нет"}`);
         }
     }

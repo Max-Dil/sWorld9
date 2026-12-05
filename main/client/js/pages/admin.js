@@ -4,31 +4,9 @@ const USERS_PER_PAGE = 50;
 
 const KEY_TOKEN = 'authToken';
 const KEY_USERNAME = 'username';
-const KEY_ADMIN_KEY = 'adminKey';
-const ADMIN_COOKIE = 'admin_key';
 
 function getToken() {
     return localStorage.getItem(KEY_TOKEN) || sessionStorage.getItem(KEY_TOKEN);
-}
-
-function readCookie(name) {
-    const prefix = name + '=';
-    const parts = document.cookie.split(';');
-    for (let i = 0; i < parts.length; i++) {
-        const part = parts[i].trim();
-        if (part.indexOf(prefix) !== 0) continue;
-        try {
-            return decodeURIComponent(part.slice(prefix.length));
-        } catch (err) {
-            return part.slice(prefix.length);
-        }
-    }
-    return '';
-}
-
-function getAdminKey() {
-    const key = localStorage.getItem(KEY_ADMIN_KEY) || readCookie(ADMIN_COOKIE) || '';
-    return key.trim();
 }
 
 (function () {
@@ -225,18 +203,19 @@ function showMessage(text, type) {
 function authHeaders() {
     return {
         'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + (getToken() || ''),
-        'X-Admin-Key': getAdminKey()
+        'Authorization': 'Bearer ' + (getToken() || '')
     };
 }
 
 function handleAccessDenied(code) {
     if (code === 'admin.key_invalid') {
         showMessage(i18n.t('admin.key_invalid'), 'error');
+        setTimeout(() => { window.location.href = 'login.html'; }, 1500);
         return;
     }
     if (code === 'admin.key_required') {
         showMessage(i18n.t('admin.key_required'), 'error');
+        setTimeout(() => { window.location.href = 'login.html'; }, 1500);
         return;
     }
     showMessage(i18n.t('admin.err_admin_only'), 'error');
@@ -874,9 +853,9 @@ form.addEventListener('submit', async function (e) {
 
 updateDomainVisibility();
 
-if (!getAdminKey()) {
-    window.location.href = 'login.html';
-} else {
+if (getToken()) {
     loadServers();
     loadUsers();
+} else {
+    window.location.href = 'login.html';
 }

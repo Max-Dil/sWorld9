@@ -24,18 +24,27 @@ export const groups = {
             "game/rest/ws/handlers/handlers.lua",
             "game/rest/ws/handlers/messages/default",
             "game/services/main",
+            "main/rest/http/server.lua",
             "game/client",
             "main/client"
         ]
     },
     auth: {
-        title: "Регистрация, вход, сессии, почта",
-        scenarios: ["auth", "email"],
+        title: "Регистрация, вход, сессии, почта, согласия",
+        scenarios: ["auth", "email", "consent"],
         areas: [
+            "main/config",
+            "main/tools",
+            "main/services/consent",
+            "main/rest/http/routers/consent",
+            "main/rest/http/routers/auth/endpoints/admin_key.lua",
             "main/rest/http/routers/auth",
             "main/services/email",
             "main/services/captcha",
             "main/services/user/create.lua",
+            "main/services/user/age_check.lua",
+            "main/libs/cookie.lua",
+            "main/libs/fingerprint.lua",
             "main/services/user/verify.lua",
             "main/services/user/session",
             "main/services/user/register_limit.lua",
@@ -94,6 +103,7 @@ export const groups = {
         areas: [
             "game/services/chat",
             "game/services/mail",
+            "game/config",
             "game/rest/ws/handlers/messages/chat",
             "game/rest/ws/handlers/messages/mail"
         ]
@@ -119,6 +129,9 @@ export const groups = {
         title: "Тик и фоновые задачи",
         scenarios: ["tasks"],
         areas: [
+            "main/tasks",
+            "main/services/logs",
+            "main/services/user/cleanup_inactive.lua",
             "game/tasks",
             "game/services/stats",
             "game/states/liders",
@@ -133,6 +146,9 @@ export const groups = {
             "game/rest/ws/handlers/messages/admin",
             "main/services/admin",
             "main/rest/http/routers/admin",
+            "main/rest/middleware/admin.lua",
+            "main/libs/cookie.lua",
+            "main/libs/fingerprint.lua",
             "main/services/user/list.lua",
             "main/services/user/remove.lua"
         ]
@@ -149,6 +165,15 @@ export const groups = {
         ]
     }
 };
+
+export const globalAreas = [
+    "main/db/postgres/utils/migration.lua",
+    "game/db/sqlite/utils/migration.lua",
+    "main/deploy/.env.example",
+    "game/deploy/.env.example",
+    "tests/groups.js",
+    "tests/run.js"
+];
 
 export const ignoredPrefixes = [
     "docs/",
@@ -183,11 +208,16 @@ export const scenariosWithoutGroup = (scenarioNames) => {
 export const mapPathsToGroups = (paths, scenarioNames) => {
     const matchedGroups = new Set();
     const matchedScenarios = new Set();
+    const globalPaths = [];
     const unknown = [];
     const knownScenarios = new Set(scenarioNames);
     for (const raw of paths) {
         const path = raw.replaceAll("\\", "/");
         if (isIgnored(path)) continue;
+        if (globalAreas.some((area) => areaMatches(path, area))) {
+            globalPaths.push(path);
+            continue;
+        }
         if (path.startsWith("tests/scenarios/") && path.endsWith(".test.js")) {
             const scenario = path.slice("tests/scenarios/".length, -".test.js".length);
             if (!knownScenarios.has(scenario)) {
@@ -216,5 +246,5 @@ export const mapPathsToGroups = (paths, scenarioNames) => {
         if (bestGroups.length === 0) unknown.push(path);
         else bestGroups.forEach((name) => matchedGroups.add(name));
     }
-    return { groups: [...matchedGroups], scenarios: [...matchedScenarios], unknown };
+    return { groups: [...matchedGroups], scenarios: [...matchedScenarios], unknown, global: globalPaths };
 };

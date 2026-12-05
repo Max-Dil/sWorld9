@@ -813,7 +813,63 @@ inputEmailCode.addEventListener('keydown', function (e) {
     }
 });
 
+const consentModal = document.getElementById('consentModal');
+const consentAcceptBtn = document.getElementById('consentAcceptBtn');
+const consentMessage = document.getElementById('consentMessage');
+
+function hideConsentModal() {
+    if (consentModal) consentModal.classList.add('hidden');
+}
+
+async function checkConsent() {
+    const token = getToken();
+    if (!token || !consentModal) return;
+
+    try {
+        const response = await fetch(API_BASE + '/consent/status', {
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+        if (!response.ok) return;
+        const data = await response.json().catch(() => null);
+        if (data && data.required) consentModal.classList.remove('hidden');
+    } catch (err) { }
+}
+
+if (consentAcceptBtn) {
+    consentAcceptBtn.addEventListener('click', async function () {
+        const token = getToken();
+        if (!token) return;
+
+        consentAcceptBtn.disabled = true;
+
+        try {
+            const response = await fetch(API_BASE + '/consent/accept', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer ' + token
+                },
+                body: JSON.stringify({})
+            });
+
+            if (!response.ok) {
+                if (consentMessage) {
+                    consentMessage.textContent = i18n.t('register.err_server', { status: response.status });
+                }
+                consentAcceptBtn.disabled = false;
+                return;
+            }
+
+            hideConsentModal();
+        } catch (err) {
+            if (consentMessage) consentMessage.textContent = i18n.t('login.err_no_connection');
+            consentAcceptBtn.disabled = false;
+        }
+    });
+}
+
 (async function init() {
+    await checkConsent();
     const user = await loadProfile();
     if (user === null && !getToken()) return;
     loadServers();
