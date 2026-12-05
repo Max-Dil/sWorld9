@@ -1,0 +1,50 @@
+name: tests
+
+on:
+  push:
+    branches:
+      - develop
+      - main
+  pull_request:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Cache node_modules
+        uses: actions/cache@v4
+        with:
+          path: tests/node_modules
+          key: tests-node-modules-${{ hashFiles('tests/package-lock.json') }}
+          restore-keys: tests-node-modules-
+
+      - name: Install dependencies
+        run: npm install --prefix tests
+
+      - name: Start Docker
+        run: |
+          sudo systemctl start docker
+          docker version
+
+      - name: Syntax check
+        run: node tests/run.js --plan
+
+      - name: Run tests
+        run: node tests/run.js
+        env:
+          CI: true
