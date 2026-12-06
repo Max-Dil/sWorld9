@@ -153,6 +153,19 @@ export const groups = {
             "main/services/user/remove.lua"
         ]
     },
+    backup: {
+        title: "Бекапы game: снимки, архивы, внутренние эндпоинты",
+        scenarios: ["backup"],
+        areas: [
+            "game/services/backup",
+            "game/rest/http/routers/internal",
+            "game/tasks/works/backup.lua",
+            "game/db/sqlite/backup.lua",
+            "game/libs/zip.lua",
+            "main/scripts/backup.sh",
+            "backup/"
+        ]
+    },
     ai: {
         title: "AI и боты",
         scenarios: ["quests", "ws", "admin"],

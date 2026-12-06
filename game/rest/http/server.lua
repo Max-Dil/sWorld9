@@ -3,6 +3,7 @@ local luhtp = require("luhtp.init")
 local config = require("libs.config")
 local router_auth = require("rest.http.routers.auth.auth")
 local router_game = require("rest.http.routers.game.game")
+local router_internal = require("rest.http.routers.internal.internal")
 local middleware_log = require("rest.middleware.log")
 local middleware_admin_static = require("rest.middleware.admin_static")
 local middleware_static = require("rest.middleware.static")
@@ -33,6 +34,7 @@ local init = function (self)
 
     router_auth(app)
     router_game(app)
+    router_internal(app)
 
     app:listen(http_host, http_port)
 

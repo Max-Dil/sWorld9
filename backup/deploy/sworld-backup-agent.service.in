@@ -1,0 +1,19 @@
+[Unit]
+Description=sWorld9 backup agent
+After=network.target sworld-main.service sworld-game.service
+Wants=sworld-main.service sworld-game.service
+
+[Service]
+Type=simple
+User=@BACKUP_USER@
+Group=@BACKUP_USER@
+WorkingDirectory=@BACKUP_ROOT@/agent
+ExecStart=@BACKUP_ROOT@/target/release/backup-agent
+Restart=always
+RestartSec=10
+NoNewPrivileges=true
+PrivateTmp=true
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target

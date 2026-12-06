@@ -154,7 +154,17 @@ const gameEnvLines = [
     "BOTS_TICK_BUDGET=5760",
     "BOTS_RESUME_DELAY=120",
     "AI_MAX_CONCURRENT=4",
-    "AI_QUEUE_TIMEOUT=600"
+    "AI_QUEUE_TIMEOUT=600",
+    "BACKUP_ENABLED=true",
+    `BACKUP_DIR=${relTmpGame}/backups`,
+    `BACKUP_DATA_DIR=${relTmpGame}/data`,
+    "BACKUP_INTERVAL_HOURS=1",
+    "BACKUP_START_DELAY_SEC=1",
+    "BACKUP_PAGE_STEP=64",
+    "BACKUP_STEP_INTERVAL_MS=10",
+    "BACKUP_KEEP=3",
+    "BACKUP_ARCHIVE_KEEP=2",
+    `BACKUP_STATE_PATH=${relTmpGame}/backup.txt`
 ];
 
 const mainEnvText = mainEnvLines.join("\n");

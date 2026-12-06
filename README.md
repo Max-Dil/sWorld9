@@ -17,6 +17,7 @@
 - [Сервис game](#сервис-game)
 - [Сервис email](#сервис-email)
 - [Сервис captcha](#сервис-captcha)
+- [Сервис бекапов](#сервис-бекапов)
 - [Поток авторизации и входа в мир](#поток-авторизации-и-входа-в-мир)
 - [Привязка почты и сброс пароля](#привязка-почты-и-сброс-пароля)
 - [Рейтинг игроков](#рейтинг-игроков)
@@ -426,6 +427,39 @@ main проверяет токены запросами `POST /api/captcha/valid
 Регистрация, привязка почты и запрос сброса пароля требуют капчу всегда.
 Согласие на телеметрию капчи — отдельный флажок в окне согласия; при отказе
 используется упрощённая капча без сбора координат и нажатий.
+
+## Сервис бекапов
+
+Два Rust-бинарника в каталоге `backup/`: `backup-service` принимает архивы и
+хранит их с ротацией, `backup-agent` забирает бекапы у `game` и `main` и
+отправляет в сервис. Полное описание — в [backup/README.md](backup/README.md).
+
+- `game` копирует sqlite постранично (`sqlite3_backup_step`) отдельным
+  соединением, поэтому игра не простаивает; готовый снимок лежит в
+  `BACKUP_DIR` (`data/backups`), `BACKUP_KEEP` последних файлов.
+- Архив для скачивания собирается по запросу: `GET /internal/backup/archive`
+  (заголовок `x-internal-token` с `INTERNAL_SECRET`), внутри `game.db`,
+  каталог `data` и `meta.json`. Есть также `/internal/backup/status` и
+  `/internal/backup/snapshot`.
+- `main` собирает бекап только bash-скриптом `main/scripts/backup.sh`:
+  `pg_dump -Fc` через `docker exec` в контейнер `BACKUP_PG_CONTAINER` плюс
+  каталог `data`, результат — `main/backups/main-<ts>.tar.gz`.
+- Агент проверяет `/health` у main и game: если хотя бы один недоступен, бекап
+  не выполняется.
+- Ротация задаётся в сервисе (`keep`) и в сервисах игры (`BACKUP_KEEP`,
+  `BACKUP_ARCHIVE_KEEP`), то есть «сколько максимум файлов одновременно».
+
+```bash
+cd backup
+cp service/config.env.example service/config.env
+cp agent/config.env.example agent/config.env
+./up.sh          # сборка, юниты systemd, enable --now
+./stop.sh        # остановка и удаление юнитов
+```
+
+Юниты: `sworld-backup.service` (хранение) и `sworld-backup-agent.service`
+(сбор и отправка). Шаблоны лежат в `backup/deploy/*.service.in`, `up.sh`
+подставляет в них путь каталога и пользователя.
 
 ## Поток авторизации и входа в мир
 

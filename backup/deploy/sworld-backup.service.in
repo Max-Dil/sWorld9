@@ -1,0 +1,18 @@
+[Unit]
+Description=sWorld9 backup storage service
+After=network.target
+
+[Service]
+Type=simple
+User=@BACKUP_USER@
+Group=@BACKUP_USER@
+WorkingDirectory=@BACKUP_ROOT@/service
+ExecStart=@BACKUP_ROOT@/target/release/backup-service
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target

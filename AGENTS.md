@@ -27,6 +27,18 @@ Sqlite у нас синхронный, поэтому гонок данных н
 Своя система капчи, это отдельный закрытый репозриторий.
 Используется: Luajit, Luhtp
 
+### Backup
+Резервное копирование: сервис хранения и агент.
+Использует: Rust, tiny_http, ureq, systemd.
+`backup/service` принимает архивы и хранит их с ротацией, `backup/agent` забирает
+бекапы у game и main и отправляет в сервис. Снимки sqlite делает сам game
+постранично (`game/services/backup`, `game/tasks/works/backup.lua`,
+`game/db/sqlite/backup.lua`), архив для скачивания отдают эндпоинты
+`/internal/backup/*` в `game/rest/http/routers/internal`. main собирает бекап
+только bash-скриптом `main/scripts/backup.sh`. Запуск и остановка —
+`backup/up.sh` и `backup/stop.sh`, юниты в `backup/deploy`. Описание —
+`backup/README.md`.
+
 ## Технологии
 Веб сервер это luhtp, закрытый фреймворк собственной разработки на ядре lunet (https://github.com/Max-Dil/lunet).
 В main/deploy, game/deploy лежат файлы конфигурации и секретов .env, .env.example (пример конфигурации). Наш бекенд
