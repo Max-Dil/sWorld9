@@ -7,12 +7,19 @@ local ADMIN_FILES = {
     ["/admin-lua.html"] = true,
     ["/admin-sql.html"] = true,
     ["/admin-bots.html"] = true,
+    ["/admin-studio.html"] = true,
     ["/js/pages/admin.js"] = true,
     ["/js/pages/admin-lua.js"] = true,
     ["/js/pages/admin-sql.js"] = true,
     ["/js/pages/admin-bots.js"] = true,
+    ["/js/pages/admin-studio.js"] = true,
+    ["/js/game/studio/scene.js"] = true,
+    ["/js/game/studio/renderer.js"] = true,
+    ["/js/game/studio/player.js"] = true,
+    ["/js/game/studio/recorder.js"] = true,
     ["/css/pages/admin.css"] = true,
-    ["/css/pages/admin-bots.css"] = true
+    ["/css/pages/admin-bots.css"] = true,
+    ["/css/pages/admin-studio.css"] = true
 }
 
 local get_cookie_token = function (header)

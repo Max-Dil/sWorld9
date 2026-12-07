@@ -1,0 +1,133 @@
+/* client/css/pages/admin-studio.css */
+.studio-main {
+    overflow-y: auto;
+}
+
+.studio-grid {
+    display: grid;
+    grid-template-columns: 300px minmax(0, 1fr) 460px;
+    gap: 24px;
+    align-items: start;
+}
+
+.studio-list-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.studio-scenario-list {
+    max-height: 620px;
+}
+
+.studio-editor-col {
+    min-width: 0;
+}
+
+.studio-code {
+    min-height: 360px;
+}
+
+.studio-meta {
+    color: var(--text-soft);
+    font-size: 0.8rem;
+    letter-spacing: 0.4px;
+}
+
+.studio-meta.ok {
+    color: var(--online);
+}
+
+.studio-meta.fail {
+    color: var(--danger);
+}
+
+.studio-errors {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 220px;
+    overflow-y: auto;
+    font-size: 0.82rem;
+}
+
+.studio-player-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+}
+
+.studio-canvas-box {
+    width: 100%;
+    background: var(--depth-black);
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.studio-canvas-box canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+}
+
+.studio-controls {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.studio-controls .btn {
+    flex: 1 1 auto;
+}
+
+.speed-btn.active {
+    background: var(--panel-bg-active);
+    border-color: var(--border-strong);
+    color: var(--text-primary);
+}
+
+.studio-seek {
+    width: 100%;
+    accent-color: var(--accent);
+}
+
+.studio-meta-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 0.8rem;
+    color: var(--text-soft);
+}
+
+.studio-select {
+    max-width: 180px;
+    margin-bottom: 0;
+    padding: 8px 10px;
+}
+
+.studio-preview {
+    width: 100%;
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    background: #000;
+}
+
+@media (max-width: 1500px) {
+    .studio-grid {
+        grid-template-columns: 260px minmax(0, 1fr);
+    }
+
+    .studio-player-panel {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 1000px) {
+    .studio-grid {
+        grid-template-columns: 1fr;
+    }
+}

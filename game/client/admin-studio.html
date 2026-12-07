@@ -1,0 +1,162 @@
+<!-- client/admin-studio.html -->
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-i18n="admin.studio.title">sWorld - режим съёмки</title>
+    <link rel="icon" type="image/x-icon" href="res/images/favicon.ico">
+    <link rel="stylesheet" href="css/fonts.css">
+    <link rel="stylesheet" href="css/pages/admin.css">
+    <link rel="stylesheet" href="css/pages/admin-studio.css">
+    <link rel="stylesheet" href="css/game/notifications.css">
+</head>
+
+<body>
+    <aside class="sidebar">
+        <div class="brand">
+            <span class="brand-name">SWORLD</span>
+            <span class="brand-badge" data-i18n="admin.panel">ADMIN</span>
+        </div>
+
+        <nav class="nav">
+            <a class="nav-item" href="admin.html">
+                <span data-i18n="admin.nav_users">Активные пользователи</span>
+                <span id="navOnlineCount" class="nav-count">0</span>
+            </a>
+            <a class="nav-item" href="admin-bots.html">
+                <span data-i18n="admin.bots.nav">AI-боты</span>
+            </a>
+            <a class="nav-item" href="admin-lua.html">
+                <span data-i18n="admin.nav_lua">Lua-скрипты</span>
+            </a>
+            <a class="nav-item" href="admin-sql.html">
+                <span data-i18n="admin.nav_sql">SQL-скрипты</span>
+            </a>
+            <a class="nav-item active" href="admin-studio.html">
+                <span data-i18n="admin.nav_studio">Режим съёмки</span>
+            </a>
+            <a class="nav-item" href="game.html">
+                <span data-i18n="admin.nav_game">Перейти к игре</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <p data-i18n="admin.service">game сервис</p>
+            <p><span data-i18n="admin.logged_as">вы вошли как</span> <span id="adminName">—</span></p>
+            <p data-i18n="admin.log_note">все действия пишутся в admin.log</p>
+        </div>
+    </aside>
+
+    <main class="admin-main studio-main">
+        <div class="page-head">
+            <div class="page-head-text">
+                <h1 data-i18n="admin.studio.title">Режим съёмки</h1>
+                <p class="page-sub" data-i18n="admin.studio.sub">Виртуальная сцена: настоящий мир не меняется</p>
+            </div>
+            <div class="head-actions">
+                <button id="saveBtn" class="btn accent" type="button" data-i18n="admin.studio.save">Сохранить и
+                    собрать</button>
+            </div>
+        </div>
+
+        <div class="studio-grid">
+            <section class="panel studio-list-panel">
+                <p class="panel-label" data-i18n="admin.studio.scenarios">Сценарии</p>
+                <div id="scenarioList" class="scripts-list studio-scenario-list"></div>
+                <button id="newScenarioBtn" class="btn new-script-btn" type="button"
+                    data-i18n="admin.studio.new">Новый сценарий</button>
+                <button id="deleteScenarioBtn" class="btn action-btn danger" type="button"
+                    data-i18n="admin.studio.delete">Удалить</button>
+            </section>
+
+            <section class="editor-col studio-editor-col">
+                <div class="panel">
+                    <div class="field">
+                        <p class="panel-label" data-i18n="admin.studio.name">Название</p>
+                        <input id="scenarioName" class="field-input" type="text" maxlength="64" autocomplete="off"
+                            spellcheck="false" data-i18n-placeholder="admin.studio.name_placeholder"
+                            placeholder="Оборона столицы">
+                    </div>
+                    <div class="field">
+                        <p class="panel-label" data-i18n="admin.studio.description">Описание</p>
+                        <input id="scenarioDescription" class="field-input" type="text" maxlength="500"
+                            autocomplete="off" spellcheck="false"
+                            data-i18n-placeholder="admin.studio.description_placeholder"
+                            placeholder="Короткое описание сцены">
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <p class="panel-label" data-i18n="admin.studio.code">Код сценария</p>
+                    <textarea id="codeInput" class="code-input studio-code" spellcheck="false"
+                        data-i18n-placeholder="admin.studio.code_placeholder"
+                        placeholder="camera x:512 y:512 zoom:3"></textarea>
+                </div>
+
+                <div class="panel">
+                    <p class="panel-label"><span data-i18n="admin.studio.errors">Ошибки</span> <span id="compileMeta"
+                            class="studio-meta">—</span></p>
+                    <div id="errorList" class="studio-errors"></div>
+                </div>
+            </section>
+
+            <section class="panel studio-player-panel">
+                <p class="panel-label" data-i18n="admin.studio.player">Плеер</p>
+                <div class="studio-canvas-box">
+                    <canvas id="studioCanvas" width="1280" height="720"></canvas>
+                </div>
+
+                <div class="studio-controls">
+                    <button id="playBtn" class="btn" type="button" data-i18n="admin.studio.play">Играть</button>
+                    <button id="pauseBtn" class="btn" type="button" data-i18n="admin.studio.pause">Пауза</button>
+                    <button id="stopBtn" class="btn" type="button" data-i18n="admin.studio.stop">Стоп</button>
+                </div>
+
+                <input id="seekBar" class="studio-seek" type="range" min="0" max="1000" value="0" step="1">
+
+                <div class="studio-controls">
+                    <button id="speedHalfBtn" class="btn speed-btn" type="button">0.5×</button>
+                    <button id="speedOneBtn" class="btn speed-btn active" type="button">1×</button>
+                    <button id="speedTwoBtn" class="btn speed-btn" type="button">2×</button>
+                </div>
+
+                <div class="studio-meta-row">
+                    <span data-i18n="admin.studio.time">Время</span>
+                    <span id="timeLabel" class="studio-meta">0 / 0 мс</span>
+                </div>
+
+                <div class="studio-meta-row">
+                    <span data-i18n="admin.studio.steps">Шагов</span>
+                    <span id="stepsLabel" class="studio-meta">0</span>
+                </div>
+
+                <div class="studio-meta-row">
+                    <span data-i18n="admin.studio.resolution">Разрешение</span>
+                    <select id="resolutionSelect" class="field-input studio-select">
+                        <option value="1280x720">1280×720</option>
+                        <option value="1920x1080">1920×1080</option>
+                        <option value="1080x1080">1080×1080</option>
+                    </select>
+                </div>
+
+                <div class="studio-controls">
+                    <button id="recordBtn" class="btn accent" type="button" data-i18n="admin.studio.record">Записать
+                        видео</button>
+                    <button id="downloadBtn" class="btn" type="button" disabled
+                        data-i18n="admin.studio.download">Скачать .webm</button>
+                </div>
+
+                <video id="previewVideo" class="studio-preview" controls hidden></video>
+            </section>
+        </div>
+    </main>
+
+    <script src="js/i18n/locales/ru.js"></script>
+    <script src="js/i18n/locales/en.js"></script>
+    <script src="js/i18n/i18n.js"></script>
+    <script src="js/pages/admin-studio.js" type="module"></script>
+</body>
+
+</html>

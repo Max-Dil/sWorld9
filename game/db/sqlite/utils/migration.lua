@@ -412,6 +412,21 @@ local migration = function (sqlite)
         );
     ]])
 
+    run([[
+        CREATE TABLE IF NOT EXISTS studio_scenarios (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            name        TEXT    NOT NULL,
+            description TEXT    NOT NULL DEFAULT '',
+            code        TEXT    NOT NULL,
+            compiled    TEXT,
+            compiled_at INTEGER,
+            created_by  INTEGER NOT NULL,
+            created_at  INTEGER NOT NULL,
+            updated_at  INTEGER NOT NULL
+        );
+    ]])
+    run("CREATE INDEX IF NOT EXISTS idx_studio_scenarios_updated ON studio_scenarios (updated_at DESC);")
+
     return true
 end
 
