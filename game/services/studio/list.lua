@@ -5,9 +5,11 @@ local constants = require("services.studio.constants")
 
 local list = function ()
     local stmt, err = sqlite:prepare([[
-        SELECT id, name, description, created_by, created_at, updated_at, compiled_at
-        FROM studio_scenarios
-        ORDER BY updated_at DESC, id DESC
+        SELECT s.id, s.name, s.description, s.created_by, s.created_at, s.updated_at, s.compiled_at,
+               a.built_at AS audio_built_at
+        FROM studio_scenarios s
+        LEFT JOIN studio_audio a ON a.scenario_id = s.id
+        ORDER BY s.updated_at DESC, s.id DESC
         LIMIT ?
     ]])
 
@@ -30,7 +32,8 @@ local list = function ()
             created_by = row.created_by,
             created_at = row.created_at,
             updated_at = row.updated_at,
-            compiled_at = row.compiled_at
+            compiled_at = row.compiled_at,
+            audio_built_at = row.audio_built_at
         }
     end
 

@@ -96,6 +96,15 @@
                 </div>
 
                 <div class="panel">
+                    <p class="panel-label"><span data-i18n="admin.studio.music_score">Партитура музыки</span> <span
+                            id="musicMeta" class="studio-meta">—</span></p>
+                    <textarea id="musicInput" class="code-input studio-music" spellcheck="false"
+                        data-i18n-placeholder="admin.studio.music_placeholder"
+                        placeholder="{&quot;bpm&quot;:96,&quot;arrangement&quot;:[...]}"></textarea>
+                    <p class="studio-hint" data-i18n="admin.studio.music_hint">JSON из промта генерации музыки</p>
+                </div>
+
+                <div class="panel">
                     <p class="panel-label"><span data-i18n="admin.studio.errors">Ошибки</span> <span id="compileMeta"
                             class="studio-meta">—</span></p>
                     <div id="errorList" class="studio-errors"></div>
@@ -146,6 +155,28 @@
                         видео</button>
                     <button id="downloadBtn" class="btn" type="button" disabled
                         data-i18n="admin.studio.download">Скачать .webm</button>
+                </div>
+
+                <div class="studio-audio">
+                    <div class="studio-audio-head">
+                        <p class="panel-label" data-i18n="admin.studio.audio">Звук</p>
+                        <span id="audioMeta" class="studio-meta">—</span>
+                    </div>
+
+                    <div class="studio-controls">
+                        <button id="buildAudioBtn" class="btn" type="button"
+                            data-i18n="admin.studio.audio_build">Собрать звуки</button>
+                        <button id="muteBtn" class="btn" type="button"
+                            data-i18n="admin.studio.audio_mute">Без звука</button>
+                    </div>
+
+                    <div class="studio-meta-row">
+                        <span data-i18n="admin.studio.audio_volume">Громкость</span>
+                        <input id="audioVolume" class="studio-volume" type="range" min="0" max="100" value="80"
+                            step="5">
+                    </div>
+
+                    <div id="audioList" class="studio-audio-list"></div>
                 </div>
 
                 <video id="previewVideo" class="studio-preview" controls hidden></video>

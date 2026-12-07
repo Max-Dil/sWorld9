@@ -4,6 +4,7 @@ local apply_cell = require("services.studio.apply.cell")
 local apply_build = require("services.studio.apply.build")
 local apply_unit = require("services.studio.apply.unit")
 local apply_stage = require("services.studio.apply.stage")
+local apply_audio = require("services.studio.apply.audio")
 
 local GROUPS = {
     cell_create = "cell",
@@ -20,6 +21,11 @@ local GROUPS = {
     unit_attack = "unit",
     unit_split = "unit",
     unit_remove = "unit",
+    sound_create = "audio",
+    music_create = "audio",
+    sound = "audio",
+    music = "audio",
+    music_stop = "audio",
     wait = "stage",
     camera = "stage",
     camera_pan = "stage",
@@ -49,6 +55,10 @@ local apply = function (scene, action, steps)
 
     if group == "unit" then
         return apply_unit(scene, action, steps)
+    end
+
+    if group == "audio" then
+        return apply_audio(scene, action, steps)
     end
 
     return apply_stage(scene, action, steps)

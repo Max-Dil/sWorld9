@@ -164,7 +164,12 @@ const gameEnvLines = [
     "BACKUP_STEP_INTERVAL_MS=10",
     "BACKUP_KEEP=3",
     "BACKUP_ARCHIVE_KEEP=2",
-    `BACKUP_STATE_PATH=${relTmpGame}/backup.txt`
+    `BACKUP_STATE_PATH=${relTmpGame}/backup.txt`,
+    "SOUND_ENABLED=true",
+    "SOUND_PYTHON=python3",
+    "SOUND_CLI=../sound/cli.py",
+    `SOUND_OUTPUT_DIR=${relTmpGame}/studio_audio`,
+    "SOUND_TIMEOUT_SEC=120"
 ];
 
 const mainEnvText = mainEnvLines.join("\n");

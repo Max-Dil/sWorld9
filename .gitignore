@@ -35,5 +35,10 @@ backup/agent/work
 backup/service/storage
 main/backups
 game/data/backups
+game/data/studio_audio
+sound/storage
+__pycache__/
+*.pyc
+sound/_test_*
 .gigacode
 .workbuddy-ai

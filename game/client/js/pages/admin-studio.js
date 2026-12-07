@@ -5,10 +5,15 @@ import { loadAllImages } from "/js/game/images.js";
 import { createRenderer } from "/js/game/studio/renderer.js";
 import { createPlayer } from "/js/game/studio/player.js";
 import { createRecorder, isRecordingSupported, downloadBlob } from "/js/game/studio/recorder.js";
+import { createAudio } from "/js/game/studio/audio.js";
 
 const DEFAULT_CODE = [
     "background color:#0a0a0a",
+    "sound_create id:shot kind:shot seed:3",
+    "sound_create id:boom kind:explosion seed:7",
+    "music_create id:main preset:theme_worlds gain:0.6",
     "camera x:512 y:512 zoom:3",
+    "music id:main fade:1500 loop:true",
     "cell_create x:510 y:510 user_id:1 city_name:\"Рим\"",
     "build_create x:510 y:510 type:capital level:3",
     "cell_create x:511 y:511 user_id:1",
@@ -19,10 +24,13 @@ const DEFAULT_CODE = [
     "unit_create x:520 y:512 type:tank count:8 user_id:2",
     "wait ms:400",
     "unit_attack x:511 y:511 tx:520 ty:512",
+    "sound id:shot",
     "unit_attack x:520 y:512 tx:511 ty:511 counter:1",
     "effect type:nuke x:520 y:512",
+    "sound id:boom",
     "text text:\"Перелом\" ms:2500 pos:bottom",
-    "wait ms:2500"
+    "wait ms:2500",
+    "music_stop fade:900"
 ].join("\n");
 
 const STEPS_PAGE = 100;
@@ -33,9 +41,13 @@ document.addEventListener('DOMContentLoaded', async function () {
         selectedId: null,
         steps: [],
         duration: 0,
+        audioDecls: { sfx: {}, music: {} },
+        audioManifest: null,
+        audioBuiltAt: null,
         dirty: false,
         saving: false,
         recording: false,
+        building: false,
         ready: false
     };
 
@@ -64,6 +76,13 @@ document.addEventListener('DOMContentLoaded', async function () {
     const recordBtn = document.getElementById('recordBtn');
     const downloadBtn = document.getElementById('downloadBtn');
     const previewVideo = document.getElementById('previewVideo');
+    const musicInput = document.getElementById('musicInput');
+    const musicMeta = document.getElementById('musicMeta');
+    const audioMeta = document.getElementById('audioMeta');
+    const audioList = document.getElementById('audioList');
+    const buildAudioBtn = document.getElementById('buildAudioBtn');
+    const muteBtn = document.getElementById('muteBtn');
+    const audioVolume = document.getElementById('audioVolume');
 
     const currentToken = localStorage.getItem('authToken') || sessionStorage.getItem('authToken');
 
@@ -74,7 +93,8 @@ document.addEventListener('DOMContentLoaded', async function () {
 
     const renderer = createRenderer(studioCanvas);
     const player = createPlayer(renderer);
-    const recorder = createRecorder(studioCanvas, player);
+    const audio = createAudio(currentToken);
+    const recorder = createRecorder(studioCanvas, player, audio);
     let states = null;
     let seekDragging = false;
 
@@ -97,6 +117,7 @@ document.addEventListener('DOMContentLoaded', async function () {
         stopBtn.disabled = player.duration <= 0;
         recordBtn.disabled = state.recording || player.duration <= 0;
         downloadBtn.disabled = recorder.blob === null || state.recording;
+        buildAudioBtn.disabled = state.building || state.recording || state.selectedId === null;
     }
 
     function tickLabels() {
@@ -107,6 +128,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     }
 
     player.onEnd = function () {
+        audio.stop();
         updateTimeLabel();
         updateButtons();
     };
@@ -206,6 +228,130 @@ document.addEventListener('DOMContentLoaded', async function () {
         updateButtons();
     }
 
+    function updateMusicMeta() {
+        const value = musicInput.value;
+
+        if (!value.trim()) {
+            musicMeta.textContent = t('admin.studio.music_empty');
+            return;
+        }
+
+        musicMeta.textContent = t('admin.studio.music_bytes', { bytes: value.length });
+    }
+
+    function renderAudioList() {
+        const fragment = document.createDocumentFragment();
+        const manifest = state.audioManifest;
+
+        if (!manifest || !manifest.layers) {
+            const empty = document.createElement('p');
+            empty.className = 'result-empty';
+            empty.textContent = state.audioBuiltAt
+                ? t('admin.studio.audio_none')
+                : t('admin.studio.audio_not_built');
+            fragment.appendChild(empty);
+            audioList.replaceChildren(fragment);
+            return;
+        }
+
+        const rows = [
+            [t('admin.studio.audio_file'), manifest.file || '—'],
+            [t('admin.studio.audio_effects'), String(manifest.sfx || 0)],
+            [t('admin.studio.audio_tracks'), String(manifest.music || 0)],
+            [t('admin.studio.audio_length'), (manifest.duration_ms / 1000).toFixed(1) + ' ' + t('admin.studio.ms')]
+        ];
+
+        for (let i = 0; i < rows.length; i++) {
+            const line = document.createElement('div');
+            line.className = 'studio-audio-item';
+
+            const name = document.createElement('span');
+            name.className = 'studio-audio-name';
+            name.textContent = rows[i][0];
+
+            const kind = document.createElement('span');
+            kind.className = 'studio-audio-kind';
+            kind.textContent = rows[i][1];
+
+            line.append(name, kind);
+            fragment.appendChild(line);
+        }
+
+        audioList.replaceChildren(fragment);
+    }
+
+    async function loadAudio() {
+        audio.stop();
+        state.audioManifest = null;
+
+        if (state.selectedId === null) {
+            audioMeta.textContent = t('admin.studio.audio_not_built');
+            renderAudioList();
+            return;
+        }
+
+        try {
+            const response = await sendAsyncMessage('admin_studio_audio_get', { id: state.selectedId });
+            const record = response.data || {};
+
+            state.audioBuiltAt = record.built_at || null;
+            state.audioManifest = record.manifest || null;
+
+            const loaded = state.audioManifest && state.audioManifest.file
+                ? await audio.load(state.selectedId, state.audioManifest.file)
+                : false;
+
+            audioMeta.textContent = loaded ? t('admin.studio.audio_ready') : t('admin.studio.audio_not_built');
+            renderAudioList();
+        } catch (err) {
+            audioMeta.textContent = t('admin.studio.audio_not_built');
+            showNotification(String(err?.message || t('admin.studio.audio_get_failed')), 'error');
+        }
+    }
+
+    async function buildAudio() {
+        if (state.building || state.selectedId === null) return;
+
+        state.building = true;
+        updateButtons();
+        audio.stop();
+        showNotification(t('admin.studio.audio_building'), 'info');
+
+        try {
+            const response = await sendAsyncMessage('admin_studio_audio_build', { id: state.selectedId }, 300000);
+            const data = response.data || {};
+
+            state.audioManifest = data.file ? data : null;
+            state.audioBuiltAt = data.built_at || null;
+
+            const loaded = data.file ? await audio.load(state.selectedId, data.file) : false;
+
+            audioMeta.textContent = loaded ? t('admin.studio.audio_ready') : t('admin.studio.audio_not_built');
+            renderAudioList();
+
+            if (data.layers > 0) {
+                showNotification(t('admin.studio.audio_built', {
+                    count: data.layers,
+                    effects: data.sfx || 0,
+                    tracks: data.music || 0
+                }), 'success');
+            } else {
+                showNotification(t('admin.studio.audio_none'), 'warning');
+            }
+        } catch (err) {
+            showNotification(String(err?.message || t('admin.studio.audio_build_failed')), 'error');
+        } finally {
+            state.building = false;
+            updateButtons();
+        }
+    }
+
+    function toggleMute() {
+        audio.setMuted(!audio.muted);
+        muteBtn.classList.toggle('active', audio.muted);
+        muteBtn.textContent = audio.muted ? t('admin.studio.audio_unmute') : t('admin.studio.audio_mute');
+    }
+
     async function fetchAllSteps(id, firstPage, total) {
         const steps = firstPage.slice();
 
@@ -238,11 +384,15 @@ document.addEventListener('DOMContentLoaded', async function () {
 
         renderErrors(errors, warnings, meta);
 
+        state.audioDecls = data.audio || { sfx: {}, music: {} };
+        renderAudioList();
+
         if (!data.compiled) {
             state.steps = [];
             state.duration = 0;
             player.load([], 0);
             stepsLabel.textContent = '0';
+            audio.stop();
             updateTimeLabel();
             updateButtons();
             return;
@@ -255,6 +405,7 @@ document.addEventListener('DOMContentLoaded', async function () {
                     player.seek(Math.min(player.time, state.duration));
                 }
                 updateTimeLabel();
+                loadAudio();
             })
             .catch((err) => {
                 showNotification(String(err?.message || t('admin.studio.compile_failed')), 'error');
@@ -265,8 +416,10 @@ document.addEventListener('DOMContentLoaded', async function () {
         scenarioName.value = record.name || '';
         scenarioDescription.value = record.description || '';
         codeInput.value = record.code || '';
+        musicInput.value = record.music || '';
         state.selectedId = record.id;
         state.dirty = false;
+        updateMusicMeta();
         renderScenarios();
     }
 
@@ -278,12 +431,18 @@ document.addEventListener('DOMContentLoaded', async function () {
 
             fillEditor(record);
 
+            const audioRecord = await sendAsyncMessage('admin_studio_audio_get', { id });
+            const audioData = audioRecord.data || {};
+            musicInput.value = audioData.music || '';
+            updateMusicMeta();
+
             if (record.compiled_at) {
                 const compiled = await sendAsyncMessage('admin_studio_compile', { id });
                 applyCompileResult(compiled.data, false);
             } else {
                 renderErrors([], [], t('admin.studio.not_compiled'));
                 loadTimeline([], 0);
+                audio.stop();
             }
         } catch (err) {
             showNotification(String(err?.message || t('admin.studio.load_failed')), 'error');
@@ -334,7 +493,8 @@ document.addEventListener('DOMContentLoaded', async function () {
             const payload = {
                 name,
                 description: scenarioDescription.value.trim(),
-                code
+                code,
+                music: musicInput.value
             };
 
             if (state.selectedId !== null) {
@@ -367,13 +527,22 @@ document.addEventListener('DOMContentLoaded', async function () {
 
     function newScenario() {
         state.selectedId = null;
+        state.audioDecls = { sfx: {}, music: {} };
+        state.audioManifest = null;
+        state.audioBuiltAt = null;
+        audio.stop();
         scenarioName.value = '';
         scenarioDescription.value = '';
         codeInput.value = DEFAULT_CODE;
+        musicInput.value = '';
         state.dirty = true;
+        updateMusicMeta();
+        audioMeta.textContent = t('admin.studio.audio_not_built');
+        renderAudioList();
         renderScenarios();
         renderErrors([], [], t('admin.studio.not_compiled'));
         loadTimeline([], 0);
+        updateButtons();
     }
 
     async function deleteScenario() {
@@ -387,9 +556,17 @@ document.addEventListener('DOMContentLoaded', async function () {
         try {
             await sendAsyncMessage('admin_studio_delete', { id: state.selectedId });
             state.selectedId = null;
+            state.audioDecls = { sfx: {}, music: {} };
+            state.audioManifest = null;
+            state.audioBuiltAt = null;
+            audio.stop();
             scenarioName.value = '';
             scenarioDescription.value = '';
             codeInput.value = '';
+            musicInput.value = '';
+            updateMusicMeta();
+            audioMeta.textContent = t('admin.studio.audio_not_built');
+            renderAudioList();
             loadTimeline([], 0);
             renderErrors([], [], '—');
             await loadScenarios();
@@ -474,20 +651,29 @@ document.addEventListener('DOMContentLoaded', async function () {
         state.dirty = true;
     });
 
+    musicInput.addEventListener('input', () => {
+        state.dirty = true;
+        updateMusicMeta();
+    });
+
     playBtn.addEventListener('click', () => {
+        if (player.time >= player.duration) player.seek(0);
         player.play();
+        audio.play(player.time);
         updateButtons();
         tickLabels();
     });
 
     pauseBtn.addEventListener('click', () => {
         player.pause();
+        audio.stop();
         updateButtons();
         updateTimeLabel();
     });
 
     stopBtn.addEventListener('click', () => {
         player.stop();
+        audio.stop();
         updateButtons();
         updateTimeLabel();
     });
@@ -495,7 +681,9 @@ document.addEventListener('DOMContentLoaded', async function () {
     seekBar.addEventListener('input', () => {
         seekDragging = true;
         if (player.duration > 0) {
-            player.seek((Number(seekBar.value) / 1000) * player.duration);
+            const time = (Number(seekBar.value) / 1000) * player.duration;
+            player.seek(time);
+            if (player.playing) audio.play(time);
             updateTimeLabel();
         }
     });
@@ -512,8 +700,17 @@ document.addEventListener('DOMContentLoaded', async function () {
 
     recordBtn.addEventListener('click', recordVideo);
     downloadBtn.addEventListener('click', downloadVideo);
+    buildAudioBtn.addEventListener('click', buildAudio);
+    muteBtn.addEventListener('click', toggleMute);
+
+    audioVolume.addEventListener('input', () => {
+        audio.setVolume(Number(audioVolume.value) / 100);
+    });
 
     setSpeed(1);
+    audio.setVolume(Number(audioVolume.value) / 100);
+    updateMusicMeta();
+    renderAudioList();
     updateButtons();
 
     if (!isRecordingSupported()) {

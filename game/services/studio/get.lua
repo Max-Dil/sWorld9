@@ -12,9 +12,11 @@ local get = function (id)
     end
 
     local stmt, err = sqlite:prepare([[
-        SELECT id, name, description, code, created_by, created_at, updated_at, compiled_at
-        FROM studio_scenarios
-        WHERE id = ?
+        SELECT s.id, s.name, s.description, s.code, s.created_by, s.created_at, s.updated_at, s.compiled_at,
+               a.built_at AS audio_built_at
+        FROM studio_scenarios s
+        LEFT JOIN studio_audio a ON a.scenario_id = s.id
+        WHERE s.id = ?
     ]])
 
     if not stmt then

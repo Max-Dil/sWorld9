@@ -51,6 +51,7 @@ local studio_compile_handler = function (result, data, ws)
         compiled = compiled.compiled,
         background = compiled.background,
         camera = compiled.camera,
+        audio = compiled.audio,
         errors = compiled.errors,
         warnings = compiled.warnings,
         offset = 0,

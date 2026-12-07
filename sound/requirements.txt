@@ -1,0 +1,4 @@
+# sound/requirements.txt
+numpy>=1.24
+scipy>=1.10
+lameenc>=1.7

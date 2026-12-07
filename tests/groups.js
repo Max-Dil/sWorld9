@@ -140,12 +140,14 @@ export const groups = {
     },
     admin: {
         title: "Админка game и main",
-        scenarios: ["admin", "main_admin", "studio"],
+        scenarios: ["admin", "main_admin", "studio", "studio_audio"],
         areas: [
             "game/services/user/admin",
             "game/services/studio",
             "game/rest/ws/handlers/messages/admin",
             "game/rest/middleware/admin_static.lua",
+            "game/rest/http/routers/studio",
+            "sound",
             "main/services/admin",
             "main/rest/http/routers/admin",
             "main/rest/middleware/admin.lua",

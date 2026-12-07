@@ -78,7 +78,17 @@ local studio_save_handler = function (result, data, ws)
         return
     end
 
-    local saved, save_err = studio_save(id, name, description, code, admin_id)
+    local music = data.music
+
+    if music ~= nil and type(music) ~= "string" then
+        logs:write("warning", string.format(
+            "[rest/ws/handlers/messages/admin/studio_save.lua] Некорректная партитура музыки. admin_id: %d, тип: %s",
+                admin_id, type(music)))
+        result.error = "studio.music_invalid"
+        return
+    end
+
+    local saved, save_err = studio_save(id, name, description, code, admin_id, music)
 
     if not saved then
         logs:write("error", string.format(
@@ -113,6 +123,7 @@ local studio_save_handler = function (result, data, ws)
         compiled = compiled.compiled,
         background = compiled.background,
         camera = compiled.camera,
+        audio = compiled.audio,
         errors = compiled.errors,
         warnings = compiled.warnings,
         offset = 0,

@@ -17,6 +17,7 @@ local ADMIN_FILES = {
     ["/js/game/studio/renderer.js"] = true,
     ["/js/game/studio/player.js"] = true,
     ["/js/game/studio/recorder.js"] = true,
+    ["/js/game/studio/audio.js"] = true,
     ["/css/pages/admin.css"] = true,
     ["/css/pages/admin-bots.css"] = true,
     ["/css/pages/admin-studio.css"] = true

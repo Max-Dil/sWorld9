@@ -1,10 +1,12 @@
 -- game/services/studio/save.lua
 local logs = require("luhtp.logs")
 local sqlite = require("db.sqlite.sqlite")
+local cjson = require("cjson")
 local constants = require("services.studio.constants")
 local is_id = require("services.studio.is_id")
+local audio_set_music = require("services.studio.audio.set_music")
 
-local save = function (id, name, description, code, created_by)
+local save = function (id, name, description, code, created_by, music)
     if type(name) ~= "string" or name == "" or #name > constants.max_name_length then
         logs:write("warning", string.format(
             "[services/studio/save.lua] Некорректное название сценария. длина: %s, тип: %s",
@@ -38,6 +40,33 @@ local save = function (id, name, description, code, created_by)
             "[services/studio/save.lua] Некорректный автор сценария. created_by: %s, тип: %s",
                 tostring(created_by), type(created_by)))
         return nil, "studio.author_invalid"
+    end
+
+    if music ~= nil then
+        if type(music) ~= "string" then
+            logs:write("warning", string.format(
+                "[services/studio/save.lua] Партитура музыки должна быть строкой. тип: %s",
+                    type(music)))
+            return nil, "studio.music_invalid"
+        end
+
+        if #music > constants.max_music_score_bytes then
+            logs:write("warning", string.format(
+                "[services/studio/save.lua] Партитура музыки превышает лимит. размер: %d, лимит: %d",
+                    #music, constants.max_music_score_bytes))
+            return nil, "studio.limit_exceeded"
+        end
+
+        if music ~= "" then
+            local decoded, score = pcall(cjson.decode, music)
+
+            if not decoded or type(score) ~= "table" then
+                logs:write("warning", string.format(
+                    "[services/studio/save.lua] Не удалось разобрать партитуру музыки. размер: %d",
+                        #music))
+                return nil, "studio.music_invalid"
+            end
+        end
     end
 
     local now = os.time()
@@ -75,6 +104,17 @@ local save = function (id, name, description, code, created_by)
         logs:write("info", string.format(
             "[services/studio/save.lua] Сценарий создан. id: %d, автор: %d, название: '%s'",
                 new_id, created_by, name))
+
+        if music ~= nil then
+            local saved, music_err = audio_set_music(new_id, music)
+
+            if not saved then
+                logs:write("error", string.format(
+                    "[services/studio/save.lua] Не удалось сохранить партитуру сценария. id: %d, ошибка: %s",
+                        new_id, tostring(music_err)))
+                return nil, music_err
+            end
+        end
 
         return { id = new_id, created = true }
     end
@@ -146,6 +186,17 @@ local save = function (id, name, description, code, created_by)
     logs:write("info", string.format(
         "[services/studio/save.lua] Сценарий обновлён. id: %d, автор: %d, название: '%s'",
             id, created_by, name))
+
+    if music ~= nil then
+        local saved, music_err = audio_set_music(id, music)
+
+        if not saved then
+            logs:write("error", string.format(
+                "[services/studio/save.lua] Не удалось сохранить партитуру сценария. id: %d, ошибка: %s",
+                    id, tostring(music_err)))
+            return nil, music_err
+        end
+    end
 
     return { id = id, created = false }
 end

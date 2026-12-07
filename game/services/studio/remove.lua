@@ -2,6 +2,7 @@
 local logs = require("luhtp.logs")
 local sqlite = require("db.sqlite.sqlite")
 local is_id = require("services.studio.is_id")
+local audio_purge = require("services.studio.audio.purge")
 
 local remove = function (id)
     if not is_id(id) then
@@ -30,6 +31,14 @@ local remove = function (id)
     logs:write("info", string.format(
         "[services/studio/remove.lua] Сценарий удалён. id: %d",
             id))
+
+    local purged, purge_err = audio_purge(id)
+
+    if not purged then
+        logs:write("warning", string.format(
+            "[services/studio/remove.lua] Не удалось удалить звуки сценария. id: %d, ошибка: %s",
+                id, tostring(purge_err)))
+    end
 
     return true
 end

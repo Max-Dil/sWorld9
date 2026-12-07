@@ -32,6 +32,8 @@ local admin_studio_save = require("rest.ws.handlers.messages.admin.studio_save")
 local admin_studio_delete = require("rest.ws.handlers.messages.admin.studio_delete")
 local admin_studio_compile = require("rest.ws.handlers.messages.admin.studio_compile")
 local admin_studio_steps = require("rest.ws.handlers.messages.admin.studio_steps")
+local admin_studio_audio_build = require("rest.ws.handlers.messages.admin.studio_audio_build")
+local admin_studio_audio_get = require("rest.ws.handlers.messages.admin.studio_audio_get")
 local admin_bots_meta = require("rest.ws.handlers.messages.admin.bots_meta")
 local admin_bots_list = require("rest.ws.handlers.messages.admin.bots_list")
 local admin_bots_create = require("rest.ws.handlers.messages.admin.bots_create")
@@ -133,6 +135,8 @@ exports.admin_studio_save = admin_studio_save
 exports.admin_studio_delete = admin_studio_delete
 exports.admin_studio_compile = admin_studio_compile
 exports.admin_studio_steps = admin_studio_steps
+exports.admin_studio_audio_build = admin_studio_audio_build
+exports.admin_studio_audio_get = admin_studio_audio_get
 
 exports.admin_bots_meta = admin_bots_meta
 exports.admin_bots_list = admin_bots_list

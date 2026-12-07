@@ -116,6 +116,87 @@
     background: #000;
 }
 
+.studio-music {
+    min-height: 140px;
+    font-size: 0.78rem;
+}
+
+.studio-hint {
+    margin: 8px 0 0;
+    font-size: 0.74rem;
+    color: var(--text-soft);
+    letter-spacing: 0.3px;
+}
+
+.studio-audio {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    background: var(--panel-bg);
+}
+
+.studio-audio-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.studio-volume {
+    width: 150px;
+    accent-color: var(--accent);
+}
+
+.studio-audio-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 180px;
+    overflow-y: auto;
+    font-size: 0.78rem;
+}
+
+.studio-audio-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr) auto;
+    gap: 8px;
+    align-items: center;
+    padding: 6px 8px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+}
+
+.studio-audio-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text-primary);
+}
+
+.studio-audio-kind {
+    color: var(--text-soft);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.studio-audio-state {
+    color: var(--text-soft);
+    text-align: right;
+    white-space: nowrap;
+}
+
+.studio-audio-state.ok {
+    color: var(--online);
+}
+
+.studio-audio-state.fail {
+    color: var(--danger);
+}
+
 @media (max-width: 1500px) {
     .studio-grid {
         grid-template-columns: 260px minmax(0, 1fr);

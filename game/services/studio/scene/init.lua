@@ -10,7 +10,11 @@ local init = function ()
             zoom = constants.default_zoom
         },
         background = constants.default_background,
-        at = 0
+        at = 0,
+        audio = {
+            sfx = {},
+            music = {}
+        }
     }
 end
 

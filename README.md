@@ -17,6 +17,7 @@
 - [Сервис game](#сервис-game)
 - [Сервис email](#сервис-email)
 - [Сервис captcha](#сервис-captcha)
+- [Сервис sound](#сервис-sound)
 - [Сервис бекапов](#сервис-бекапов)
 - [Поток авторизации и входа в мир](#поток-авторизации-и-входа-в-мир)
 - [Привязка почты и сброс пароля](#привязка-почты-и-сброс-пароля)
@@ -143,10 +144,11 @@ sWorld9/
 │   └── lunet              бинарник lunet
 ├── email/                 микросервис рассылки (Rust)
 ├── captcha/               git-submodule с сервисом капчи
+├── sound/                 микросервис генерации звука и музыки (Python)
 ├── tests/                 стенд интеграционных тестов (Node.js)
 ├── docs/                  документация для разработчиков
 ├── .agents/               роли ИИ-агентов и порядок их работы
-├── sound_source/          исходники звуков игры (JSON-пресеты синтеза)
+├── sound_source/          исходники звуков игры (JSON-пресеты синтеза, движок, промт музыки)
 ├── GAME.md                игровой дизайн
 ├── AGENTS.md              правила разработки
 └── commit.bat             add, commit и push в develop одной командой
@@ -427,6 +429,43 @@ main проверяет токены запросами `POST /api/captcha/valid
 Регистрация, привязка почты и запрос сброса пароля требуют капчу всегда.
 Согласие на телеметрию капчи — отдельный флажок в окне согласия; при отказе
 используется упрощённая капча без сбора координат и нажатий.
+
+## Сервис sound
+
+Генератор звука для режима съёмки (`docs/studio.md`). Python 3.11+, каталог `sound/`,
+полное описание — в [sound/README.md](sound/README.md).
+
+Сервис делает две вещи:
+
+- **эффекты** — процедурный синтез WAV (выстрел, взрыв, захват, фанфары): 20 видов,
+  стандартная библиотека, без внешних зависимостей;
+- **музыку** — рендер JSON-партитуры движком `sound_source/text2music.py`
+  (`numpy`, `scipy`, `lameenc` для MP3).
+
+Команда `mix` собирает **один** аудиофайл на сценарий: все эффекты и музыка
+уже смикшены внутри него по таймлайну. `game` запускает один процесс через
+`os.execute` и ждёт его завершения.
+
+Два входа:
+
+- CLI `sound/cli.py` — его вызывает `game` через `os.execute`:
+  `mix`, `sfx`, `music`, `probe`, `kinds`, `presets`. Результат пишется в `--result` JSON-файл;
+- HTTP `sound/server.py` — `GET /health`, `GET /kinds`, `GET /presets`, `POST /sfx`,
+  `POST /music`, `GET /files/<имя>`; порт `SOUND_PORT` (8090), токен `SOUND_TOKEN`.
+
+Готовый микс попадает в `game/data/studio_audio/<id сценария>/mix.wav` как временный
+файл: манифест лежит в таблице `studio_audio`, браузер забирает его
+по `GET /studio/audio/<id>/<файл>` и добавляет в запись видео. Партитуры и промт
+для языковой модели — в `sound_source/`.
+
+```
+sound/install_deps.sh # зависимости Python (numpy, scipy, lameenc)
+sound/up.sh        # install_deps.sh, systemd-юнит, запуск
+sound/stop.sh      # остановка и снятие юнита
+```
+
+Настройки `game`: `SOUND_ENABLED`, `SOUND_PYTHON`, `SOUND_CLI`, `SOUND_OUTPUT_DIR`,
+`SOUND_TIMEOUT_SEC`.
 
 ## Сервис бекапов
 
@@ -752,6 +791,10 @@ cp game/deploy/.env.example game/deploy/.env
 | `BOTS_MAX_ACTIONS` | Максимум действий бота за тик |
 | `BOTS_TICK_BUDGET` | Бюджет времени на тик ботов, секунды |
 | `BOTS_RESUME_DELAY` | Задержка возобновления прерванного бота, секунды |
+| `SOUND_ENABLED` | Разрешить сборку звуков режима съёмки |
+| `SOUND_PYTHON`, `SOUND_CLI` | Интерпретатор и путь к `sound/cli.py` |
+| `SOUND_OUTPUT_DIR` | Каталог временных файлов звука |
+| `SOUND_TIMEOUT_SEC` | Таймаут сборки микса, секунды |
 
 Сроки хранения (журналы, письма, чат, неактивные аккаунты) — в
 `main/config/retention.lua` и `game/config/retention.lua`; те же числа попадают
@@ -780,6 +823,9 @@ cp game/deploy/.env.example game/deploy/.env
 - Node.js — для тестового стенда и сборки клиента.
 - Docker — для PostgreSQL и для тестового стенда.
 - Rust — только для сборки сервиса email.
+- Python 3.11+ — для сервиса sound: эффекты работают на стандартной библиотеке,
+  музыка требует `sound/requirements.txt` (`numpy`, `scipy`, `lameenc`).
+- `coreutils` (`timeout`, `mkdir`, `rm`) — для запуска генератора звука из game.
 - Доступ к репозиторию `captcha`: submodule подключается по SSH.
 - Для сборки окружения при необходимости:
   `build-essential`, `cmake`, `libluajit-5.1-dev`, `libuv1-dev`.

@@ -1,5 +1,7 @@
 // client/js/game/studio/recorder.js
 const MIME_CANDIDATES = [
+    'video/webm;codecs=vp9,opus',
+    'video/webm;codecs=vp8,opus',
     'video/webm;codecs=vp9',
     'video/webm;codecs=vp8',
     'video/webm'
@@ -22,7 +24,7 @@ const pickMime = () => {
     return '';
 };
 
-export const createRecorder = (canvas, player) => {
+export const createRecorder = (canvas, player, audio) => {
     const state = {
         recorder: null,
         chunks: [],
@@ -31,6 +33,20 @@ export const createRecorder = (canvas, player) => {
         fps: DEFAULT_FPS,
         recording: false,
         blob: null
+    };
+
+    const attachAudio = (stream) => {
+        if (!audio || typeof audio.getStream !== 'function') return false;
+
+        const audioStream = audio.getStream();
+        if (!audioStream) return false;
+
+        const tracks = audioStream.getAudioTracks();
+        if (tracks.length === 0) return false;
+
+        for (let i = 0; i < tracks.length; i++) stream.addTrack(tracks[i]);
+
+        return true;
     };
 
     const start = (fps) => {
@@ -43,8 +59,13 @@ export const createRecorder = (canvas, player) => {
         state.stream = canvas.captureStream(0);
         state.track = state.stream.getVideoTracks()[0];
 
+        const withAudio = attachAudio(state.stream);
         const mimeType = pickMime();
         const options = { videoBitsPerSecond: 8000000 };
+
+        if (withAudio) {
+            options.audioBitsPerSecond = 128000;
+        }
 
         if (mimeType) {
             options.mimeType = mimeType;
@@ -87,7 +108,7 @@ export const createRecorder = (canvas, player) => {
                 state.recording = false;
 
                 if (state.stream) {
-                    const tracks = state.stream.getTracks();
+                    const tracks = state.stream.getVideoTracks();
                     for (let i = 0; i < tracks.length; i++) tracks[i].stop();
                 }
 
@@ -101,11 +122,15 @@ export const createRecorder = (canvas, player) => {
     const recordTimeline = async (steps, duration) => {
         const frameCount = Math.max(1, Math.ceil(duration / (1000 / state.fps)));
 
+        if (audio && typeof audio.play === 'function') audio.play(0);
+
         for (let i = 0; i <= frameCount; i++) {
             const time = Math.min(duration, (i * 1000) / state.fps);
             recordFrame(time);
             await new Promise((resolve) => setTimeout(resolve, 1000 / state.fps));
         }
+
+        if (audio && typeof audio.stop === 'function') audio.stop();
     };
 
     return {

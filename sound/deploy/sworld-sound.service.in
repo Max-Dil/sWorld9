@@ -1,0 +1,18 @@
+# sound/deploy/sworld-sound.service.in
+[Unit]
+Description=sWorld sound generator
+After=network.target
+
+[Service]
+Type=simple
+User=@SOUND_USER@
+WorkingDirectory=@SOUND_ROOT@
+Environment=SOUND_HOST=127.0.0.1
+Environment=SOUND_PORT=@SOUND_PORT@
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/env python3 @SOUND_ROOT@/server.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

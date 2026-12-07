@@ -427,6 +427,16 @@ local migration = function (sqlite)
     ]])
     run("CREATE INDEX IF NOT EXISTS idx_studio_scenarios_updated ON studio_scenarios (updated_at DESC);")
 
+    run([[
+        CREATE TABLE IF NOT EXISTS studio_audio (
+            scenario_id INTEGER PRIMARY KEY,
+            music       TEXT,
+            manifest    TEXT,
+            built_at    INTEGER,
+            updated_at  INTEGER NOT NULL
+        );
+    ]])
+
     return true
 end
 

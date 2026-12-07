@@ -75,6 +75,7 @@ local compile = function (id)
             duration = scene.at,
             background = scene.background,
             camera = scene.camera,
+            audio = scene.audio,
             steps = steps
         }
 
@@ -132,6 +133,7 @@ local compile = function (id)
         compiled = compiled,
         background = scene.background,
         camera = scene.camera,
+        audio = scene.audio,
         errors = errors,
         warnings = warnings,
         steps = steps,
