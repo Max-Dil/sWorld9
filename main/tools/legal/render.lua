@@ -56,6 +56,10 @@ local fill = function ()
         tokens["third_parties." .. key] = value
     end
 
+    for key, value in pairs(legal.infrastructure) do
+        tokens["infrastructure." .. key] = value
+    end
+
     tokens["refund.provider"] = legal.refund.provider
 
     tokens["retention.log_retention_days"] = tostring(retention.log_retention_days)
