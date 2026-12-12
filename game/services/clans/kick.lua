@@ -4,6 +4,7 @@ local sqlite = require("db.sqlite.sqlite")
 local transaction = require("services.transaction")
 local purge_units = require("services.clans.purge_units")
 local grid_get = require("services.grid.get")
+local telegram_notify_clan_kick = require("services.telegram.notify.clan_kick")
 local messages = require("rest.ws.modules.messages")
 local ws_constants = require("rest.ws.modules.constants")
 
@@ -30,6 +31,7 @@ local kick = function (user_id, target_id)
     end
 
     local clan_id
+    local clan_name
     local purged
     local tx_error
 
@@ -114,7 +116,7 @@ local kick = function (user_id, target_id)
         end
 
         local chat_stmt, chat_err = sqlite:prepare([[
-            SELECT chat_conversation_id
+            SELECT name, chat_conversation_id
             FROM clans
             WHERE id = ?
             LIMIT 1
@@ -131,7 +133,8 @@ local kick = function (user_id, target_id)
         chat_stmt:bind_values(clan_id)
         chat_stmt:step()
 
-        local conversation_id = chat_stmt:get_value(0)
+        clan_name = chat_stmt:get_value(0)
+        local conversation_id = chat_stmt:get_value(1)
 
         local ok_purge, purge_err = purge_units(target_id, clan_id)
 
@@ -219,6 +222,14 @@ local kick = function (user_id, target_id)
     logs:write("info", string.format(
         "[services/clans/kick.lua] Игрок выгнан из клана. user_id: %d, target_id: %d, clan_id: %d",
             user_id, target_id, clan_id))
+
+    local telegram_ok, telegram_err = telegram_notify_clan_kick(target_id, clan_name)
+
+    if telegram_ok == nil then
+        logs:write("warning", string.format(
+            "[services/clans/kick.lua] Не удалось отправить telegram-уведомление об изгнании. target_id: %d, clan_id: %d, ошибка: %s",
+                target_id, clan_id, tostring(telegram_err)))
+    end
 
     return true
 end

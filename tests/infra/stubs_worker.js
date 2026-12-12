@@ -4,7 +4,8 @@ import { appendFileSync } from "node:fs";
 
 const captchaPort = Number(process.argv[2]);
 const emailPort = Number(process.argv[3]);
-const logsDir = process.argv[4];
+const telegramPort = Number(process.argv[4]);
+const logsDir = process.argv[5];
 
 const readBody = (req) =>
     new Promise((resolve) => {
@@ -47,9 +48,26 @@ const emailServer = await startServer(emailPort, "email", `${logsDir}/email_stub
     res.end(JSON.stringify({ error: "not_found" }));
 });
 
+const telegramServer = await startServer(telegramPort, "telegram", `${logsDir}/telegram_stub.log`, (req, res, body, logFile) => {
+    appendFileSync(logFile, `${new Date().toISOString()} ${req.method} ${req.url} ${body}\n`);
+    if (req.url === "/api/send") {
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ status: "queued" }));
+        return;
+    }
+    if (req.url === "/health") {
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ status: "healthy" }));
+        return;
+    }
+    res.writeHead(404, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ error: "not_found" }));
+});
+
 process.on("SIGTERM", () => {
     captchaServer.close();
     emailServer.close();
+    telegramServer.close();
     process.exit(0);
 });
 

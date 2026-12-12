@@ -11,7 +11,7 @@ export function postgresExec(sql) {
     const file = join(tmpRoot, `pg_query_${process.pid}_${queryCounter}.sql`);
     writeFileSync(file, `${sql.trim().replaceAll("\r", "")}\n`);
     try {
-        const command = `docker exec -i sworld_test_db psql -U ${postgres.user} -d ${postgres.db} -v ON_ERROR_STOP=1 -t -A < ${wslPath(file)}`;
+        const command = `docker exec -i sworld_test_db psql -U ${postgres.user} -d ${postgres.db} -v ON_ERROR_STOP=1 -t -A < "${wslPath(file)}"`;
         const result = runWsl(command, 30000);
         if (result.code !== 0) {
             throw new Error(`postgres: запрос не выполнен. SQL: ${sql}. stdout: ${result.stdout.trim()} stderr: ${result.stderr.trim()}`);

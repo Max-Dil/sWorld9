@@ -13,6 +13,7 @@ local ws_constants = require("rest.ws.modules.constants")
 local bots_store_list_enabled = require("services.bots.store.list_enabled")
 local bots_store_is_busy = require("services.bots.store.is_busy")
 local bots_runner_spawn_run = require("services.bots.runner.spawn_run")
+local telegram_notify_turn = require("services.telegram.notify.turn")
 
 local seconds_per_hour = 3600
 
@@ -223,6 +224,14 @@ local process = function ()
         logs:write("error", string.format(
             "[tasks/works/tick.lua] Ошибка выполнения тика ботов: %s",
                 tostring(bots_err)))
+    end
+
+    local telegram_ok, telegram_err = pcall(telegram_notify_turn)
+
+    if not telegram_ok then
+        logs:write("error", string.format(
+            "[tasks/works/tick.lua] Ошибка рассылки нового хода в telegram: %s",
+                tostring(telegram_err)))
     end
 end
 

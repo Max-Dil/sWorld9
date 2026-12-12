@@ -42,7 +42,7 @@ export async function waitPortClosed(port, timeoutMs) {
 export function startService(name, dir, port, logFile) {
     const logStream = createWriteStream(logFile, { flags: "a" });
     const dirPosix = wslPath(dir);
-    const launchCommand = `cd ${dirPosix} && exec ./lunet main.lua`;
+    const launchCommand = `cd "${dirPosix}" && exec ./lunet main.lua`;
     const child = runningInsideWsl
         ? spawn("bash", ["-c", launchCommand], { stdio: ["ignore", "pipe", "pipe"] })
         : spawn("wsl.exe", ["bash", "-c", launchCommand], { stdio: ["ignore", "pipe", "pipe"], windowsHide: true });

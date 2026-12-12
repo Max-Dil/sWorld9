@@ -388,6 +388,43 @@ export function findStubEmail(predicate) {
     return null;
 }
 
+export function readStubTelegram() {
+    let text;
+    try {
+        text = readFileSync(join(logsDir, "telegram_stub.log"), "utf8");
+    } catch {
+        return [];
+    }
+    const messages = [];
+    for (const line of text.split("\n")) {
+        const start = line.indexOf("{");
+        if (start === -1) continue;
+        try {
+            messages.push(JSON.parse(line.slice(start)));
+        } catch {}
+    }
+    return messages;
+}
+
+export function findStubTelegram(predicate) {
+    const messages = readStubTelegram();
+    for (let index = messages.length - 1; index >= 0; index -= 1) {
+        if (predicate(messages[index])) return messages[index];
+    }
+    return null;
+}
+
+export async function waitStubTelegram(predicate, timeoutMs = 10000, label = "telegram") {
+    const started = Date.now();
+    let last = null;
+    while (Date.now() - started < timeoutMs) {
+        last = findStubTelegram(predicate);
+        if (last !== null) return last;
+        await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    throw new Error(`${label}: сообщение не пришло в стаб telegram за ${timeoutMs} мс`);
+}
+
 export function extractCode(message, pattern) {
     const match = pattern.exec(message);
     assertOk(match !== null, `код не найден в письме: ${message}`);

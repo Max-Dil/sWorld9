@@ -2,6 +2,7 @@
 local logs = require("luhtp.logs")
 local cell_revolt = require("services.grid.cell.revolt")
 local mail_revolt_notify = require("services.mail.revolt_notify")
+local telegram_notify_revolt = require("services.telegram.notify.revolt")
 local grid_get = require("services.grid.get")
 local messages = require("rest.ws.modules.messages")
 
@@ -48,6 +49,14 @@ local revolt = function (result, data, ws)
         logs:write("warning",
             string.format("[rest/ws/handlers/messages/grid/cell/revolt.lua] Не удалось отправить уведомление о восстании. user_id: %d, invader_id: %d, ошибка: %s",
                 user_id, invader_id, tostring(notify_err)))
+    end
+
+    local telegram_ok, telegram_err = telegram_notify_revolt(invader_id, revolter_name, x, y)
+
+    if telegram_ok == nil then
+        logs:write("warning",
+            string.format("[rest/ws/handlers/messages/grid/cell/revolt.lua] Не удалось отправить telegram-уведомление о восстании. user_id: %d, invader_id: %d, ошибка: %s",
+                user_id, invader_id, tostring(telegram_err)))
     end
 end
 

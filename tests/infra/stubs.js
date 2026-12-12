@@ -10,12 +10,14 @@ export const stubStats = { captchaValidated: 0, emailsSent: 0 };
 let worker = null;
 let captchaPort = 0;
 let emailPort = 0;
+let telegramPort = 0;
 
-export async function startStubs(captcha, email) {
+export async function startStubs(captcha, email, telegram) {
     captchaPort = captcha;
     emailPort = email;
+    telegramPort = telegram;
     const workerFile = wslPath(join(import.meta.dirname, "stubs_worker.js"));
-    const spawnArgs = ["node", workerFile, String(captcha), String(email), wslPath(logsDir)];
+    const spawnArgs = ["node", workerFile, String(captcha), String(email), String(telegram), wslPath(logsDir)];
     worker = runningInsideWsl
         ? spawn("node", spawnArgs.slice(1), { stdio: ["ignore", "ignore", "pipe"] })
         : spawn("wsl.exe", spawnArgs, { stdio: ["ignore", "ignore", "pipe"], windowsHide: true });
@@ -26,14 +28,16 @@ export async function startStubs(captcha, email) {
     const deadline = Date.now() + 15000;
     let captchaUp = false;
     let emailUp = false;
+    let telegramUp = false;
     while (Date.now() < deadline) {
         captchaUp = captchaUp || await tcpProbe(captcha);
         emailUp = emailUp || await tcpProbe(email);
-        if (captchaUp && emailUp) return;
+        telegramUp = telegramUp || await tcpProbe(telegram);
+        if (captchaUp && emailUp && telegramUp) return;
         await sleep(200);
     }
     throw new Error(
-        `Стабы не поднялись за 15 с (captcha:${captchaUp ? "ok" : "нет"}, email:${emailUp ? "ok" : "нет"}). ${stderr}`
+        `Стабы не поднялись за 15 с (captcha:${captchaUp ? "ok" : "нет"}, email:${emailUp ? "ok" : "нет"}, telegram:${telegramUp ? "ok" : "нет"}). ${stderr}`
     );
 }
 
@@ -50,7 +54,7 @@ export function stopStubs() {
     }
     worker = null;
     const command =
-        `for p in ${captchaPort} ${emailPort}; do ` +
+        `for p in ${captchaPort} ${emailPort} ${telegramPort}; do ` +
         `P=$(fuser $p/tcp 2>/dev/null | tr -d ' '); ` +
         `if [ -n "$P" ]; then kill -KILL $P 2>/dev/null; fi; done; true`;
     if (runningInsideWsl) {

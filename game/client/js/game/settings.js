@@ -12,8 +12,8 @@ const defaults = {
     sound: true,
     music: true,
     graphics: 'vector',
-    soundVolume: 70,
-    musicVolume: 50
+    soundVolume: 50,
+    musicVolume: 70
 };
 
 let ctrl = null;

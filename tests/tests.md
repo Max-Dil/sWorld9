@@ -30,7 +30,10 @@
   `admin/bot_actions` (ИИ-боты) — внешний сервис;
 - сервис `captcha/` — закрытый внешний репозиторий, в тестах заменяется стабом;
 - сервис `email/` (Rust, tiny_http) — в тестах заменяется стабом
-  (`tests/infra/stubs_worker.js`), сам микросервис отдельно не проверяем.
+  (`tests/infra/stubs_worker.js`), сам микросервис отдельно не проверяем;
+- сервис `telegram/` (Rust, tiny_http) — в тестах заменяется стабом, сценарий
+  `telegram` проверяет, что game шлёт правильные сообщения; сам Bot API и
+  сервис отдельно не проверяем.
 
 Всё остальное покрыто сценарием хотя бы на happy path и основные ошибки
 валидации.
@@ -46,7 +49,7 @@
 - Порядок прогона: `node --check` всех js → проверка свободных портов →
   генерация tmp-окружения и подмена `.env` (`tests/infra/env.js`) →
   docker postgres + redis (`tests/infra/compose.js`, база создаётся с нуля) →
-  стабы captcha/email → запуск сервисов main и game → сценарии строго
+  стабы captcha/email/telegram → запуск сервисов main и game → сценарии строго
   последовательно (`node --test`, таймаут 180 с на сценарий) → teardown и
   восстановление `.env`.
 - Сценарии обнаруживаются автоматически: любой файл
@@ -74,12 +77,13 @@
 | `smoke` | `server`, `http`, `ws` | транспорт, статика, WS-вход, `tests/infra`, `tests/lib`, `tests/deploy`, клиент |
 | `auth` | `auth`, `email` | регистрация, вход, сессии, капча, почта, коды авторизации |
 | `user` | `user`, `vassals` | профиль, telegram, камера, туториал, вассалы |
-| `grid` | `grid`, `grid_build`, `grid_unit` | клетки, здания, юниты, `states/build`, `states/unit` |
-| `clans` | `clans`, `pacts` | кланы и пакты |
+| `grid` | `grid`, `grid_build`, `grid_unit`, `telegram` | клетки, здания, юниты, `states/build`, `states/unit` |
+| `clans` | `clans`, `pacts`, `telegram` | кланы и пакты |
+| `telegram` | `telegram` | сервис telegram, `game/services/telegram`, уведомления |
 | `social` | `chat`, `mail` | чат и внутриигровая почта |
 | `market` | `market` | рынок |
 | `quests` | `quests` | квесты |
-| `tasks` | `tasks` | тик, фоновые задачи, `states/resource` |
+| `tasks` | `tasks`, `telegram` | тик, фоновые задачи, `states/resource` |
 | `admin` | `admin`, `main_admin` | админка game и main |
 | `ai` | `quests`, `ws`, `admin` | AI и боты (сами `ai/*` и `bots/*` вне покрытия) |
 | `all` | все сценарии | полный прогон, рефакторинг, правки `tests/run.js` и `tests/groups.js` |
@@ -135,6 +139,8 @@
 - `requestBindCode`, `bindEmail`, `requestPasswordReset` — коды из писем
   стаба (`tests/tmp/logs/email_stub.log`), `readStubEmails`, `findStubEmail`,
   `extractCode`;
+- `readStubTelegram`, `findStubTelegram`, `waitStubTelegram` — сообщения из
+  стаба telegram (`tests/tmp/logs/telegram_stub.log`);
 - `uniqueName`, `uniqueEmail`, `uniqueIp` (адреса для лимитов «на адрес»
   уникальны внутри процесса);
 - `captchaHeaders()` — заголовки, которые стаб всегда принимает;
@@ -172,6 +178,7 @@
 | `quests.test.js` | `quests` | 8 | `quests_info`, `quests_claim`, `quests_pixel`, награды и лимиты наград |
 | `server.test.js` | `smoke` | 7 | `/server/connect`, `/server/auth/:code`, `/server/liders` (валидация, окно, пустая доска), `/internal/liders/report` |
 | `tasks.test.js` | `tasks` | 13 | фоновые задачи game: тик (добыча, бонус клана и квесты клана, восстановление месторождений, энергия, монеты, цена клетки, рассылка `cell_update`), распад неактивных, удаление нейтральных, разблокировки зданий и юнитов, ежедневные квесты, содержание кланов, снапшоты и отчёты, очистка почты и чата, ценность игроков и отправка рейтинга в main, очистка пактов, рассылка и системные письма |
+| `telegram.test.js` | `telegram` | 7 | уведомления в стаб telegram: атака (текст на двух языках, координаты, имя), восстание вассала для лорда, изгнание из клана с названием, «Новый ход» только онлайн-игрокам с `chat_id`, пропуск ботов и игроков без `chat_id`, валидация `services.telegram.send` |
 | `user.test.js` | `user` | 22 | `/user/profile`, `/user/telegram`, `/user/logout`, WS `user_get_data`, `default_states`, `user_tutorial`, `user_camera`, ошибки ws |
 | `vassals.test.js` | `user` | 3 | `vassal_list`, `vassal_tax` |
 | `ws.test.js` | `smoke` | 7 | токен-валидации (4001), текстовый кадр, замена сессии, лимит 16 соединений на IP, гостевой `tick_info`, запреты гостю (`ws.guest_forbidden`) |

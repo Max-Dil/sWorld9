@@ -29,7 +29,8 @@ export const ports = {
     postgres: Number(envVars.TEST_POSTGRES_PORT),
     redis: Number(envVars.TEST_REDIS_PORT),
     captchaStub: Number(envVars.TEST_CAPTCHA_STUB_PORT),
-    emailStub: Number(envVars.TEST_EMAIL_STUB_PORT)
+    emailStub: Number(envVars.TEST_EMAIL_STUB_PORT),
+    telegramStub: Number(envVars.TEST_TELEGRAM_STUB_PORT)
 };
 
 export const postgres = {
@@ -165,6 +166,9 @@ const gameEnvLines = [
     "BACKUP_KEEP=3",
     "BACKUP_ARCHIVE_KEEP=2",
     `BACKUP_STATE_PATH=${relTmpGame}/backup.txt`,
+    `TELEGRAM_URL=http://127.0.0.1:${ports.telegramStub}`,
+    "TELEGRAM_TIMEOUT_MS=5000",
+    "TELEGRAM_TURN_DELAY_MS=10",
     "SOUND_ENABLED=true",
     "SOUND_PYTHON=python3",
     "SOUND_CLI=../sound/cli.py",

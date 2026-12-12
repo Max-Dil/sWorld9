@@ -4,6 +4,7 @@ local unit_attack = require("services.grid.unit.attack")
 local unit_id_type = require("states.unit.id_type")
 local grid_get = require("services.grid.get")
 local mail_attack_notify = require("services.mail.attack_notify")
+local telegram_notify_attack = require("services.telegram.notify.attack")
 local messages = require("rest.ws.modules.messages")
 local ws_constants = require("rest.ws.modules.constants")
 
@@ -30,6 +31,14 @@ local notify_defender = function (attacker_id, defender_id, attacker_name, tx, t
         logs:write("warning", string.format(
             "[rest/ws/handlers/messages/grid/unit/attack.lua] Не удалось отправить уведомление об атаке. attacker_id: %d, defender_id: %d, код: %s",
                 attacker_id, defender_id, tostring(err)))
+    end
+
+    local telegram_ok, telegram_err = telegram_notify_attack(defender_id, attacker_name, tx, ty)
+
+    if telegram_ok == nil then
+        logs:write("warning", string.format(
+            "[rest/ws/handlers/messages/grid/unit/attack.lua] Не удалось отправить telegram-уведомление об атаке. attacker_id: %d, defender_id: %d, код: %s",
+                attacker_id, defender_id, tostring(telegram_err)))
     end
 end
 

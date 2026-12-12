@@ -23,6 +23,16 @@ Sqlite у нас синхронный, поэтому гонок данных н
 Микро сервис что позволяет рассылыть письма на email почты.
 Использует: Rust, tiny_http
 
+### Telegram
+Микро сервис бота и уведомлений в Telegram.
+Использует: Rust, tiny_http, ureq.
+Принимает `POST /api/send` с `chat_id` и готовым текстом, очередь отправляет
+сообщения с ограничением скорости через Bot API. Опрашивает бота и отвечает
+игроку его `chat_id` для профиля. Тексты событий собирает game в
+`game/services/telegram` (`notify/attack`, `notify/revolt`, `notify/turn`,
+`notify/clan_kick`). Настройки — `telegram/config.env` (JSON), адрес в game —
+`TELEGRAM_URL`. Описание — `telegram/README.md`.
+
 ### Captcha
 Своя система капчи, это отдельный закрытый репозриторий.
 Используется: Luajit, Luhtp
@@ -50,7 +60,7 @@ Sqlite у нас синхронный, поэтому гонок данных н
 - Изменять код luhtp запрещается (это папки game/luhtp, main/luhtp).
 - Комментарии в коде запрещены, но вначале каждого файла с кодом нужно писать полный путь к файлу.
 - В конце файлов не делай перевод строки - файл заканчивается последним символом кода, без пустой строки после него.
-- Сервисы main, game и email должны быть полностью независимыми и им нельзя использовать скрипты друг друга.
+- Сервисы main, game, email и telegram должны быть полностью независимыми и им нельзя использовать скрипты друг друга.
 - Все ошибки что мы получили должны быть обработаны и записаны в логи.
 - Наш код должен по максимуму экономить gc, надо использовать эффективные алгоритмы и меньше создавать новых таблиц, при этом
 нельзя создавать много таблиц для кеша что живут долгое время. Если функция возращает 1 значение, не надо создавать для нее отдельную таблицу.
@@ -205,7 +215,7 @@ logs:write("info",
 ## Тестирование
 Основной способ проверки — тестовый модуль `tests/`. Он сам поднимает изолированный
 стенд: контейнеры PostgreSQL и Redis (tests/deploy/docker-compose.test.yml), стабы
-captcha и email, сервисы main и game на тестовых портах, затем прогоняет сценарии
+captcha, email и telegram, сервисы main и game на тестовых портах, затем прогоняет сценарии
 из `tests/scenarios` через `node --test`. После прогона стенд автоматически
 останавливается, `.env` сервисов восстанавливаются.
 
@@ -236,12 +246,13 @@ node tests/run.js --groups
 | `smoke` | `server`, `http`, `ws` | транспорт, статика, WS-вход, `tests/infra`, `tests/lib`, `tests/deploy`, `main/main.lua`, `game/main.lua`, клиент |
 | `auth` | `auth`, `email`, `consent` | регистрация, вход, сессии, капча, почта, коды авторизации, согласия, юридические документы |
 | `user` | `user`, `vassals` | профиль, telegram, камера, туториал, вассалы |
-| `grid` | `grid`, `grid_build`, `grid_unit` | клетки, здания, юниты, `states/build`, `states/unit` |
-| `clans` | `clans`, `pacts` | кланы и пакты |
+| `grid` | `grid`, `grid_build`, `grid_unit`, `telegram` | клетки, здания, юниты, `states/build`, `states/unit` |
+| `clans` | `clans`, `pacts`, `telegram` | кланы и пакты |
+| `telegram` | `telegram` | сервис telegram, `game/services/telegram`, уведомления |
 | `social` | `chat`, `mail` | чат и внутриигровая почта |
 | `market` | `market` | рынок |
 | `quests` | `quests` | квесты |
-| `tasks` | `tasks` | тик, фоновые задачи, `states/resource` |
+| `tasks` | `tasks`, `telegram` | тик, фоновые задачи, `states/resource` |
 | `admin` | `admin`, `main_admin` | админка game и main |
 | `ai` | `quests`, `ws`, `admin` | AI и боты (сами `ai/*` и `bots/*` вне покрытия) |
 | `all` | все сценарии | полный прогон, рефакторинг, правки `tests/run.js` и `tests/groups.js` |

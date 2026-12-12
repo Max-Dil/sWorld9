@@ -251,13 +251,17 @@ const stubUsage = () => {
     };
     return {
         captcha: count(join(logsDir, "captcha_stub.log")),
-        email: count(join(logsDir, "email_stub.log"))
+        email: count(join(logsDir, "email_stub.log")),
+        telegram: count(join(logsDir, "telegram_stub.log"))
     };
 };
 
 const assertPortsFree = async () => {
     const busy = [];
-    const names = { [ports.mainHttp]: "main", [ports.gameHttp]: "game", [ports.captchaStub]: "captcha-stub", [ports.emailStub]: "email-stub" };
+    const names = {
+        [ports.mainHttp]: "main", [ports.gameHttp]: "game", [ports.captchaStub]: "captcha-stub",
+        [ports.emailStub]: "email-stub", [ports.telegramStub]: "telegram-stub"
+    };
     for (const port of Object.keys(names)) {
         if (await tcpProbe(Number(port))) busy.push(`${names[port]}:${port}`);
     }
@@ -336,8 +340,8 @@ const main = async () => {
         console.log(`[3/6] Контейнеры БД (postgres:${ports.postgres}, redis:${ports.redis})...`);
         await startDb();
 
-        console.log(`[4/6] Стабы captcha:${ports.captchaStub} email:${ports.emailStub}...`);
-        await startStubs(ports.captchaStub, ports.emailStub);
+        console.log(`[4/6] Стабы captcha:${ports.captchaStub} email:${ports.emailStub} telegram:${ports.telegramStub}...`);
+        await startStubs(ports.captchaStub, ports.emailStub, ports.telegramStub);
 
         console.log(`[5/6] Сервисы main:${ports.mainHttp} game:${ports.gameHttp}...`);
         services.push(startService("main", serviceDir("main"), ports.mainHttp, serviceLog("main")));
@@ -372,7 +376,7 @@ const main = async () => {
             }
         }
         const usage = stubUsage();
-        console.log(`\nИтого: ${results.length - failedCount}/${results.length} прошло. Стабы: captcha=${usage.captcha}, email=${usage.email}`);
+        console.log(`\nИтого: ${results.length - failedCount}/${results.length} прошло. Стабы: captcha=${usage.captcha}, email=${usage.email}, telegram=${usage.telegram}`);
         if (stopped) {
             console.log(`--fail-fast: прогон остановлен на первом FAIL, не запущено сценариев: ${selection.scenarios.length - results.length}`);
         }

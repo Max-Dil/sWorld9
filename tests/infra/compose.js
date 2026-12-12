@@ -4,7 +4,7 @@ import { runWsl, tcpProbe, testEnvPath, composeFile, postgres, wslPath, ports } 
 const project = "sworld_test";
 
 const composeCommand = (args) =>
-    `docker compose -p ${project} --env-file ${wslPath(testEnvPath)} -f ${wslPath(composeFile)} ${args}`;
+    `docker compose -p ${project} --env-file "${wslPath(testEnvPath)}" -f "${wslPath(composeFile)}" ${args}`;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 

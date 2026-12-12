@@ -76,7 +76,7 @@ export const groups = {
     },
     grid: {
         title: "Клетки, здания, юниты",
-        scenarios: ["grid", "grid_build", "grid_unit"],
+        scenarios: ["grid", "grid_build", "grid_unit", "telegram"],
         areas: [
             "game/services/grid",
             "game/rest/ws/handlers/messages/grid",
@@ -87,7 +87,7 @@ export const groups = {
     },
     clans: {
         title: "Кланы и пакты",
-        scenarios: ["clans", "pacts"],
+        scenarios: ["clans", "pacts", "telegram"],
         areas: [
             "game/services/clans",
             "game/services/pacts",
@@ -95,6 +95,15 @@ export const groups = {
             "game/rest/ws/handlers/messages/pacts",
             "game/states/clans",
             "game/states/pacts"
+        ]
+    },
+    telegram: {
+        title: "Telegram-бот и уведомления",
+        scenarios: ["telegram"],
+        areas: [
+            "game/services/telegram",
+            "game/services/user/admin/online",
+            "telegram/"
         ]
     },
     social: {
@@ -127,7 +136,7 @@ export const groups = {
     },
     tasks: {
         title: "Тик и фоновые задачи",
-        scenarios: ["tasks"],
+        scenarios: ["tasks", "telegram"],
         areas: [
             "main/tasks",
             "main/services/logs",

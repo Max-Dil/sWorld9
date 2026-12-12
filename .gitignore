@@ -30,6 +30,7 @@ __old2
 */data/*.txt
 
 email/target
+telegram/target
 backup/target
 backup/agent/work
 backup/service/storage
