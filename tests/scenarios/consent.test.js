@@ -97,6 +97,19 @@ test("consent: смена версии политики требует повт�
     assertEqual(after.body.required, false, "повторное согласие снято");
 });
 
+test("consent: предупреждение меню о неактивных аккаунтах совпадает со сроком из retention.lua", async () => {
+    const retention = readFileSync(join(repoRoot, "main/config/retention.lua"), "utf8");
+    const inactiveDays = Number(retention.match(/inactive_account_days\s*=\s*(\d+)/)[1]);
+
+    for (const locale of ["ru", "en"]) {
+        const source = readFileSync(join(repoRoot, `main/client/js/i18n/locales/${locale}.js`), "utf8");
+        const warning = source.match(/"menu\.inactivity_warning":\s*"([^"]+)"/)[1];
+        const statedDays = warning.match(/(\d+)\s*(?:дн|day)/i);
+        assertOk(!statedDays || Number(statedDays[1]) === inactiveDays, `${locale}: число дней в предупреждении меню равно ${inactiveDays} из retention.lua`);
+        assertEqual(/год|year/i.test(warning), inactiveDays === 365, `${locale}: «год» в предупреждении меню только при сроке 365 дней`);
+    }
+});
+
 test("consent: принятие cookie фиксируется для анонимного посетителя", async () => {
     const client = createMainClient();
     const before = Number(postgresExec("SELECT count(*) FROM consents WHERE kind = 'cookie';").trim());

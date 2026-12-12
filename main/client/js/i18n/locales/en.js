@@ -174,7 +174,7 @@ I18N_LOCALES.en = {
     "menu.email_code_sent": "Code sent. Check your inbox.",
     "menu.email_reveal_failed": "Could not get the email",
 
-    "menu.inactivity_warning": "Accounts inactive for more than 40 days are deleted",
+    "menu.inactivity_warning": "Accounts inactive for more than a year are deleted",
 
     "admin.title": "sWorld - admin",
     "admin.heading": "Admin",

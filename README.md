@@ -256,7 +256,8 @@ sWorld9/
 
 - `tasks/workers/cleanup_inactive.lua` — удаляет неактивные аккаунты. Период
   `CLEANUP_INTERVAL` секунд, порциями по `CLEANUP_BATCH_SIZE`, неактивным
-  считается аккаунт без входа дольше `CLEANUP_INACTIVE_DAYS` дней.
+  считается аккаунт без входа дольше `inactive_account_days` дней из
+  `config/retention.lua`.
 - `tasks/workers/cleanup_logs.lua` — очистка журналов по срокам из `retention.lua`.
 - `tasks/workers/premium_expire.lua` — раз в час снимает истёкший премиум.
 

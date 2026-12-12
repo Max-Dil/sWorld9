@@ -2,7 +2,7 @@
 local retention = require("config.retention")
 
 local exports = {
-    policy_version = "1.7",
+    policy_version = "1.8",
     policy_date = "12.12.2026",
     age_min = 16,
     site_url = "https://nesworld.ru",
