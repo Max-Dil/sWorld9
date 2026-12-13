@@ -1,6 +1,6 @@
 // tests/scenarios/grid.test.js
 import { test } from "node:test";
-import { createFullUser, finishUser } from "../lib/fixtures.js";
+import { createFullUser, finishUser, getAdmin, moveCell, findCell, spawnCells } from "../lib/fixtures.js";
 import { assertOk, assertEqual, assertWsError, assertHasField } from "../lib/assert.js";
 import { toPlain } from "../lib/luaser.js";
 
@@ -89,6 +89,36 @@ test("grid: покупка смежной свободной клетки", asyn
         assertOk(!probe.error, "соединение живо после покупки клетки");
     } finally {
         await finishUser(context);
+    }
+});
+
+test("grid: покупка клетки в зоне чужой мэрии запрещена", async () => {
+    const admin = await getAdmin();
+    const owner = await createFullUser({ spawn: true });
+    const stranger = await createFullUser({ spawn: true });
+    let original = null;
+    let placement = null;
+    let moved = false;
+    try {
+        const capitalX = owner.spawnResponse.data.x;
+        const capitalY = owner.spawnResponse.data.y;
+        const strangerCapital = (await spawnCells(admin, stranger.user.id)).capital;
+        original = { x: Number(strangerCapital.x), y: Number(strangerCapital.y) };
+        const target = { x: capitalX + 2, y: capitalY };
+        placement = { x: capitalX + 5, y: capitalY };
+        assertOk(await findCell(admin, target.x, target.y) === null, "целевая клетка свободна");
+        assertOk(await findCell(admin, placement.x, placement.y) === null, "место чужой мэрии свободно");
+        await moveCell(admin, original, placement);
+        moved = true;
+        const response = await owner.connection.request("grid_cell_buy", { x: target.x, y: target.y });
+        assertWsError(response, "grid.capital_zone", "покупка в зоне чужой мэрии");
+    } finally {
+        try {
+            if (moved) await moveCell(admin, placement, original);
+        } finally {
+            await finishUser(owner);
+            await finishUser(stranger);
+        }
     }
 });
 

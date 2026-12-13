@@ -3,6 +3,7 @@ local sqlite = require("db.sqlite.sqlite")
 local logs = require("luhtp.logs")
 local cell_check = require("services.grid.cell.check")
 local cell_price = require("services.grid.cell.price")
+local capital_check = require("services.grid.capital.check")
 local user_get_key = require("services.user.get_key")
 local user_set_key = require("services.user.set_key")
 local transaction = require("services.transaction")
@@ -126,6 +127,19 @@ local buy = function (user_id, x, y)
                 string.format("[services/grid/cell/buy.lua] Клетка уже занята. user_id: %d, X: %d, Y: %d",
                     user_id, x, y))
             tx_error = "grid.cell_exists"
+            error(tx_error)
+        end
+
+        local capital_zone, capital_err = capital_check(user_id, x, y)
+        if capital_zone == nil then
+            tx_error = capital_err or "common.execute_failed"
+            error(tx_error)
+        end
+        if capital_zone then
+            logs:write("warning",
+                string.format("[services/grid/cell/buy.lua] Клетка находится в зоне чужой мерии. user_id: %d, X: %d, Y: %d",
+                    user_id, x, y))
+            tx_error = "grid.capital_zone"
             error(tx_error)
         end
 

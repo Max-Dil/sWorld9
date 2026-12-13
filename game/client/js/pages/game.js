@@ -13,7 +13,8 @@ import {
     CHUNK_SIZE,
     WORLD_SIZE,
     CELL_ENERGY_COST,
-    CELL_REMOVE_COOLDOWN
+    CELL_REMOVE_COOLDOWN,
+    CAPITAL_ZONE_RADIUS
 } from '/js/game/config.js';
 import { images, low32images, loadAllImages, buildingMaxLevels } from '/js/game/images.js';
 import { createEmojiSprites } from '/js/game/emojiSprites.js';
@@ -50,6 +51,8 @@ document.addEventListener('DOMContentLoaded', async function () {
     ctx.msImageSmoothingEnabled = false;
 
     const grid = { _rowCounts: {} };
+    const capitals = new Map();
+    let capitalsNeedScan = false;
     const renderCache = { cameraX: null, cameraY: null, cameraScale: null, needsRedraw: true };
     const camera = { x: 0, y: 0, scale: 3 };
     const keys = { ArrowLeft: false, ArrowRight: false, ArrowUp: false, ArrowDown: false };
@@ -92,17 +95,90 @@ document.addEventListener('DOMContentLoaded', async function () {
         };
     }
 
+    function getCapitalTypeId() {
+        return states.build?.type_id ? getStateValue(states.build.type_id, 'capital') : undefined;
+    }
+
+    function registerCapital(x, y, userId, color) {
+        let row = capitals.get(y);
+        if (!row) {
+            row = new Map();
+            capitals.set(y, row);
+        }
+        const info = row.get(x);
+        if (info) {
+            info.user_id = userId;
+            info.color = color;
+            return;
+        }
+        row.set(x, { user_id: userId, color: color });
+    }
+
+    function unregisterCapital(x, y) {
+        const row = capitals.get(y);
+        if (!row) return;
+        row.delete(x);
+        if (row.size === 0) capitals.delete(y);
+    }
+
+    function scanCapitals() {
+        const capitalType = getCapitalTypeId();
+        if (typeof capitalType !== 'number') return false;
+        capitals.clear();
+        for (const yKey in grid) {
+            if (yKey === '_rowCounts') continue;
+            const row = grid[yKey];
+            const y = Number(yKey);
+            for (const xKey in row) {
+                const cell = row[xKey];
+                if (cell.build_type === capitalType) {
+                    registerCapital(Number(xKey), y, cell.user_id, cell.user_color);
+                }
+            }
+        }
+        return true;
+    }
+
+    function findForeignCapitalZone(userId, x, y) {
+        const radius = CAPITAL_ZONE_RADIUS;
+        const radiusSq = radius * radius;
+        for (let cy = y - radius; cy <= y + radius; cy++) {
+            const row = capitals.get(cy);
+            if (!row) continue;
+            const dy = cy - y;
+            const dySq = dy * dy;
+            for (const [cx, info] of row) {
+                const dx = cx - x;
+                if (dx * dx + dySq <= radiusSq && info.user_id !== userId) return true;
+            }
+        }
+        return false;
+    }
+
     function addCell(x, y, cellData) {
         if (!grid[y]) {
             grid[y] = {};
             grid._rowCounts[y] = 0;
         }
-        if (!grid[y][x]) grid._rowCounts[y]++;
+        const previous = grid[y][x];
+        const capitalType = getCapitalTypeId();
+        if (typeof capitalType !== 'number') {
+            capitalsNeedScan = true;
+        } else if (previous && previous.build_type === capitalType) {
+            unregisterCapital(x, y);
+        }
+        if (!previous) grid._rowCounts[y]++;
         grid[y][x] = cellData;
+        if (typeof capitalType === 'number' && cellData.build_type === capitalType) {
+            registerCapital(x, y, cellData.user_id, cellData.user_color);
+        }
     }
 
     function deleteCell(x, y) {
         if (!grid[y] || !grid[y][x]) return;
+        const old = grid[y][x];
+        const capitalType = getCapitalTypeId();
+        if (typeof capitalType === 'number' && old.build_type === capitalType) unregisterCapital(x, y);
         delete grid[y][x];
         grid._rowCounts[y]--;
         if (grid._rowCounts[y] === 0) {
@@ -620,6 +696,11 @@ document.addEventListener('DOMContentLoaded', async function () {
             }
         }
         if (!isAdjacentToPlayer) return;
+
+        if (findForeignCapitalZone(userData.id, pixelX, pixelY)) {
+            showNotification(i18n.t('grid.capital_zone'), "error");
+            return;
+        }
 
         const cellPrice = getPrice(states, userData, grid, { kind: 'cell', x: pixelX, y: pixelY });
 
@@ -1141,6 +1222,8 @@ document.addEventListener('DOMContentLoaded', async function () {
         const moveSet = new Set();
 
         const bgBatch = { map: new Map(), active: [] };
+        const zoneList = [];
+        const zoneBorderBatch = { map: new Map(), active: [] };
         const invaderBatch = { map: new Map(), active: [] };
         const invaderBuildBatch = { map: new Map(), active: [] };
         const invaderBorderBatch = { map: new Map(), active: [] };
@@ -1213,9 +1296,11 @@ document.addEventListener('DOMContentLoaded', async function () {
             arr.push(x, y, w, h);
         }
 
-        function flushRects(batch) {
+        function flushRects(batch, alpha) {
             const map = batch.map;
             const active = batch.active;
+            const prevAlpha = ctx.globalAlpha;
+            if (alpha !== undefined && alpha !== 1) ctx.globalAlpha = alpha;
             for (let i = 0; i < active.length; i++) {
                 const color = active[i];
                 const arr = map.get(color);
@@ -1224,6 +1309,7 @@ document.addEventListener('DOMContentLoaded', async function () {
                     ctx.fillRect(arr[j], arr[j + 1], arr[j + 2], arr[j + 3]);
                 }
             }
+            if (alpha !== undefined && alpha !== 1) ctx.globalAlpha = prevAlpha;
         }
 
         function clearRects(batch) {
@@ -1314,6 +1400,81 @@ document.addEventListener('DOMContentLoaded', async function () {
             if (!set.has((x + 1) + ':' + y)) pushRect(batch, color, px + P - w, py, w, P);
             if (!set.has(x + ':' + (y - 1))) pushRect(batch, color, px, py, P, w);
             if (!set.has(x + ':' + (y + 1))) pushRect(batch, color, px, py + P - w, P, w);
+        }
+
+        const zoneShape = (function () {
+            const radius = CAPITAL_ZONE_RADIUS;
+            const radiusSq = radius * radius;
+            const cells = [];
+            const set = new Set();
+            for (let dy = -radius; dy <= radius; dy++) {
+                for (let dx = -radius; dx <= radius; dx++) {
+                    if (dx * dx + dy * dy <= radiusSq) {
+                        cells.push(dx, dy);
+                        set.add(dx + ':' + dy);
+                    }
+                }
+            }
+            const border = [];
+            for (let i = 0; i < cells.length; i += 2) {
+                const dx = cells[i];
+                const dy = cells[i + 1];
+                if (!set.has(dx + ':' + (dy - 1))) border.push(dx, dy, 1, 0);
+                if (!set.has(dx + ':' + (dy + 1))) border.push(dx, dy + 1, 1, 0);
+                if (!set.has((dx - 1) + ':' + dy)) border.push(dx, dy, 0, 1);
+                if (!set.has((dx + 1) + ':' + dy)) border.push(dx + 1, dy, 0, 1);
+            }
+            return { cells: cells, border: border };
+        })();
+
+        function collectCapitalZones(minX, minY, maxX, maxY) {
+            const radius = CAPITAL_ZONE_RADIUS;
+            const fromX = minX - radius;
+            const toX = maxX + radius;
+            const fromY = minY - radius;
+            const toY = maxY + radius;
+            const width = 2.5 / camera.scale;
+            const half = width * 0.5;
+            const border = zoneShape.border;
+            for (let y = fromY; y <= toY; y++) {
+                const row = capitals.get(y);
+                if (!row) continue;
+                for (const [x, info] of row) {
+                    if (x < fromX || x > toX) continue;
+                    const color = info.color || CFG.NEUTRAL_COLOR;
+                    zoneList.push(x, y, color);
+                    for (let i = 0; i < border.length; i += 4) {
+                        const bx = (x + border[i]) * P - half;
+                        const by = (y + border[i + 1]) * P - half;
+                        const bw = border[i + 2];
+                        const bh = border[i + 3];
+                        if (bw) {
+                            pushRect(zoneBorderBatch, color, bx, by, bw * P + width, width);
+                        } else {
+                            pushRect(zoneBorderBatch, color, bx, by, width, bh * P + width);
+                        }
+                    }
+                }
+            }
+        }
+
+        function flushCapitalZoneFills() {
+            const list = zoneList;
+            if (list.length === 0) return;
+            const cells = zoneShape.cells;
+            const prevAlpha = ctx.globalAlpha;
+            ctx.globalAlpha = 0.16;
+            for (let i = 0; i < list.length; i += 3) {
+                const ox = list[i] * P;
+                const oy = list[i + 1] * P;
+                ctx.fillStyle = list[i + 2];
+                ctx.beginPath();
+                for (let j = 0; j < cells.length; j += 2) {
+                    ctx.rect(ox + cells[j] * P, oy + cells[j + 1] * P, P, P);
+                }
+                ctx.fill();
+            }
+            ctx.globalAlpha = prevAlpha;
         }
 
         function drawImages(arr) {
@@ -1504,6 +1665,8 @@ document.addEventListener('DOMContentLoaded', async function () {
 
         function clearBatches() {
             clearRects(bgBatch);
+            zoneList.length = 0;
+            clearRects(zoneBorderBatch);
             clearRects(invaderBatch);
             clearRects(invaderBuildBatch);
             clearRects(invaderBorderBatch);
@@ -1744,6 +1907,7 @@ document.addEventListener('DOMContentLoaded', async function () {
         function flushBatches() {
             flushRects(bgBatch);
             drawGrid(gridMinX, gridMinY, gridMaxX, gridMaxY);
+            flushCapitalZoneFills();
             flushRects(borderBatch);
             flushRects(selFillBatch);
 
@@ -1760,6 +1924,8 @@ document.addEventListener('DOMContentLoaded', async function () {
             flushRects(invaderBorderBatch);
 
             drawImages(unitImgs);
+
+            flushRects(zoneBorderBatch, 0.9);
 
             if (unitLocks.length) {
                 ctx.fillStyle = 'rgba(14, 116, 144, 0.24)';
@@ -1800,6 +1966,8 @@ document.addEventListener('DOMContentLoaded', async function () {
             const minY = Math.floor(-camera.y / scale / P);
             const maxX = Math.ceil((canvas.width - camera.x) / scale / P);
             const maxY = Math.ceil((canvas.height - camera.y) / scale / P);
+
+            collectCapitalZones(minX, minY, maxX, maxY);
 
             if (cellsPerPixel > CFG.COARSE_THRESHOLD) {
                 const step = Math.max(1, Math.floor(cellsPerPixel * CFG.COARSE_STEP_FACTOR));
@@ -1869,6 +2037,8 @@ document.addEventListener('DOMContentLoaded', async function () {
                 invaderPatterns.clear();
             }
             if (stylesPixelSize !== P) buildTextStyles(P);
+
+            if (capitalsNeedScan) capitalsNeedScan = !scanCapitals();
 
             const typeIds = states.build?.type_id;
             if (typeIds) {

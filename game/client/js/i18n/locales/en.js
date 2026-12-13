@@ -220,6 +220,7 @@ I18N_LOCALES.en = {
     "grid.buy_error": "Purchase failed",
     "grid.cell_buy_failed": "Failed to buy the cell",
     "grid.cell_not_adjacent": "The cell must border your territory",
+    "grid.capital_zone": "The cell is inside another player's capital zone and cannot be bought",
     "grid.cell_not_own": "The cell does not belong to you",
     "grid.cell_remove_cooldown": "Cell removal is available once every two hours",
     "cell.title": "Cell ({x}, {y})",

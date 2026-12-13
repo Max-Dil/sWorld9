@@ -220,6 +220,7 @@ I18N_LOCALES.ru = {
     "grid.buy_error": "Ошибка покупки",
     "grid.cell_buy_failed": "Не удалось купить клетку",
     "grid.cell_not_adjacent": "Клетка должна граничить с вашей территорией",
+    "grid.capital_zone": "Клетка входит в зону чужой мэрии и недоступна для покупки",
     "grid.cell_not_own": "Клетка вам не принадлежит",
     "grid.cell_remove_cooldown": "Удаление клетки доступно раз в два часа",
     "cell.title": "Клетка ({x}, {y})",
