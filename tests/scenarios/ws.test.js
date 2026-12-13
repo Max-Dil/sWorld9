@@ -106,6 +106,7 @@ test("ws: гостевой tick_info содержит точку обзора", 
         assertEqual(connection.tickInfo.guest, true, "гостевой флаг");
         assertEqual(typeof connection.tickInfo.server_id, "number", "server_id в tick_info");
         assertEqual(typeof connection.tickInfo.move_duration, "number", "move_duration в tick_info");
+        assertOk(connection.tickInfo.last_move > 0, "last_move в tick_info содержит время последнего тика");
     } finally {
         await connection.close();
     }

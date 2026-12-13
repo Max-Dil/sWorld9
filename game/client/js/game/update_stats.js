@@ -195,7 +195,7 @@ export function resetStats(states) {
 }
 
 export function setMoveTimer(lastMove, duration) {
-    if (typeof lastMove !== 'number' || typeof duration !== 'number' || duration <= 0) return;
+    if (typeof lastMove !== 'number' || lastMove <= 0 || typeof duration !== 'number' || duration <= 0) return;
     moveDuration = duration * 1000;
     moveDeadline = (lastMove + duration) * 1000;
     updateMoveTimer();
