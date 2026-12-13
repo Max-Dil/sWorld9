@@ -101,6 +101,7 @@ I18N_LOCALES.ru = {
     "settings.graphics": "Графика",
     "settings.graphics_pixel": "Пиксельная",
     "settings.graphics_vector": "Векторная",
+    "settings.grid": "Сетка",
     "panel.close": "Закрыть",
     "panel.collapse": "Свернуть",
     "panel.restore": "Развернуть",

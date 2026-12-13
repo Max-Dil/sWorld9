@@ -12,6 +12,7 @@ const defaults = {
     sound: true,
     music: true,
     graphics: 'vector',
+    grid: true,
     soundVolume: 50,
     musicVolume: 70
 };
@@ -20,6 +21,7 @@ let ctrl = null;
 let panel = null;
 let fpsGroup = null;
 let graphicsGroup = null;
+let gridInput = null;
 let soundInput = null;
 let musicInput = null;
 let soundRange = null;
@@ -41,6 +43,7 @@ function load() {
         if (typeof parsed.sound === 'boolean') settings.sound = parsed.sound;
         if (typeof parsed.music === 'boolean') settings.music = parsed.music;
         if (parsed.graphics === 'pixel' || parsed.graphics === 'vector') settings.graphics = parsed.graphics;
+        if (typeof parsed.grid === 'boolean') settings.grid = parsed.grid;
         settings.soundVolume = clampVolume(parsed.soundVolume, defaults.soundVolume);
         settings.musicVolume = clampVolume(parsed.musicVolume, defaults.musicVolume);
         return settings;
@@ -62,6 +65,7 @@ export const gameSettings = {
     get sound() { return current.sound; },
     get music() { return current.music; },
     get graphics() { return current.graphics; },
+    get grid() { return current.grid; },
     get soundVolume() { return current.soundVolume / 100; },
     get musicVolume() { return current.musicVolume / 100; },
     get fpsInterval() { return 1000 / current.fps; }
@@ -110,6 +114,7 @@ function syncControls() {
     if (!panel) return;
     syncToggleGroup(fpsGroup, current.fps, Number);
     syncToggleGroup(graphicsGroup, current.graphics, value => value);
+    if (gridInput) gridInput.checked = current.grid;
     if (soundInput) soundInput.checked = current.sound;
     if (musicInput) musicInput.checked = current.music;
     syncRange(soundRange, current.soundVolume);
@@ -206,6 +211,7 @@ function open() {
             panel = null;
             fpsGroup = null;
             graphicsGroup = null;
+            gridInput = null;
             soundInput = null;
             musicInput = null;
             soundRange = null;
@@ -221,6 +227,10 @@ function open() {
 
     graphicsGroup = buildToggleGroup('graphics', GRAPHICS_VALUES, [t('settings.graphics_pixel'), t('settings.graphics_vector')]);
     body.appendChild(buildItem('settings.graphics', graphicsGroup));
+
+    const gridSwitch = buildSwitch('grid');
+    gridInput = gridSwitch.input;
+    body.appendChild(buildItem('settings.grid', gridSwitch.label));
 
     const musicSwitch = buildSwitch('music');
     musicInput = musicSwitch.input;

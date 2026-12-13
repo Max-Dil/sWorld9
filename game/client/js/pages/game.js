@@ -1100,7 +1100,7 @@ document.addEventListener('DOMContentLoaded', async function () {
         const CFG = {
             NEUTRAL_COLOR: '#555555',
             BORDER_COLOR: 'rgba(0, 0, 0, 0.42)',
-            GRID_COLOR: 'rgba(0, 0, 0, 0.12)',
+            GRID_COLOR: 'rgba(0, 0, 0, 0.5)',
             GRID_MIN_SCALE: 0.75,
             DETAIL_THRESHOLD: 1.2,
             COARSE_THRESHOLD: 2.4,
@@ -1323,7 +1323,7 @@ document.addEventListener('DOMContentLoaded', async function () {
         }
 
         function drawGrid(minX, minY, maxX, maxY) {
-            if (!gridVisible || camera.scale < CFG.GRID_MIN_SCALE) return;
+            if (!gameSettings.grid || !gridVisible || camera.scale < CFG.GRID_MIN_SCALE) return;
             ctx.beginPath();
             ctx.strokeStyle = CFG.GRID_COLOR;
             ctx.lineWidth = 1 / camera.scale;
@@ -1897,6 +1897,7 @@ document.addEventListener('DOMContentLoaded', async function () {
         let fpsTime = then;
         let frames = 0;
         let lastGraphics = null;
+        let lastGrid = null;
         let lastPixelSize = -1;
 
         function frame() {
@@ -1937,6 +1938,11 @@ document.addEventListener('DOMContentLoaded', async function () {
                 renderCache.needsRedraw = true;
             }
 
+            if (lastGrid !== gameSettings.grid) {
+                lastGrid = gameSettings.grid;
+                renderCache.needsRedraw = true;
+            }
+
             const wallTime = Date.now();
             const changed = camera.x !== renderCache.cameraX || camera.y !== renderCache.cameraY || camera.scale !== renderCache.cameraScale;
             const forceRedraw = wallTime - lastRenderAt >= FORCE_REDRAW_INTERVAL;
@@ -1956,6 +1962,7 @@ document.addEventListener('DOMContentLoaded', async function () {
                 lastGraphics = gameSettings.graphics;
                 lastPixelSize = PIXEL_SIZE;
             }
+            if (lastGrid === null) lastGrid = gameSettings.grid;
             render(wallTime);
             warmUp(wallTime);
         }

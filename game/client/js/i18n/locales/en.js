@@ -101,6 +101,7 @@ I18N_LOCALES.en = {
     "settings.graphics": "Graphics",
     "settings.graphics_pixel": "Pixel",
     "settings.graphics_vector": "Vector",
+    "settings.grid": "Grid",
     "panel.close": "Close",
     "panel.collapse": "Collapse",
     "panel.restore": "Restore",
