@@ -4,8 +4,8 @@ local sqlite = require("db.sqlite.sqlite")
 
 local list_enabled = function ()
     local stmt, err = sqlite:prepare([[
-        SELECT b.id, b.user_id, b.model_slug, b.model_provider, b.thinking, b.notes,
-            b.last_turn, b.chat_seen_id, b.modules, u.username, u.count_cells
+        SELECT b.id, b.user_id, b.model_slug, b.model_provider, b.thinking, b.run_every,
+            b.notes, b.last_turn, b.last_tick_at, b.chat_seen_id, b.modules, u.username, u.count_cells
         FROM bots b
         LEFT JOIN users u ON u.id = b.user_id
         WHERE b.enabled = 1

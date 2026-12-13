@@ -15,6 +15,43 @@ local migration = function (sqlite)
         return res
     end
 
+    local has_column = function (table_name, column_name)
+        local stmt, err = sqlite:prepare("PRAGMA table_info(" .. table_name .. ");")
+
+        if not stmt then
+            local msg = string.format(
+                "[db/sqlite/utils/migration.lua] не удалось прочитать схему таблицы %s: %s",
+                    table_name, tostring(err or sqlite:errmsg()))
+            logs:write("error", msg)
+            error(msg)
+        end
+
+        local found = false
+
+        while true do
+            local res = stmt:step()
+
+            if res == sqlite.DONE then
+                break
+            elseif res ~= sqlite.ROW then
+                local msg = string.format(
+                    "[db/sqlite/utils/migration.lua] ошибка чтения схемы таблицы %s: %s",
+                        table_name, tostring(sqlite:errmsg()))
+                logs:write("error", msg)
+                error(msg)
+            end
+
+            if stmt:get_value(1) == column_name then
+                found = true
+                break
+            end
+        end
+
+        stmt:reset()
+
+        return found
+    end
+
     run([[
         CREATE TABLE IF NOT EXISTS users (
             id                        INTEGER PRIMARY KEY NOT NULL, -- сам индекс создаст
@@ -378,6 +415,7 @@ local migration = function (sqlite)
             model_slug     TEXT NOT NULL,
             model_provider TEXT,
             thinking       TEXT NOT NULL DEFAULT '',
+            run_every      INTEGER NOT NULL DEFAULT 1,
             notes          TEXT NOT NULL DEFAULT '',
             last_turn      TEXT,
             last_tick_at   INTEGER,
@@ -388,6 +426,11 @@ local migration = function (sqlite)
             created_at     INTEGER NOT NULL
         );
     ]])
+
+    if not has_column("bots", "run_every") then
+        run("ALTER TABLE bots ADD COLUMN run_every INTEGER NOT NULL DEFAULT 1;")
+        logs:write("info", "[db/sqlite/utils/migration.lua] Добавлена колонка bots.run_every")
+    end
 
     run([[
         CREATE TABLE IF NOT EXISTS bot_logs (

@@ -3,6 +3,6 @@ local type_id = require("states.build.type_id")
 
 local exports = {}
 
-exports[type_id.capital] = { 3, 4, 5, 6, 7 }
+exports[type_id.capital] = { 1, 2, 3, 4, 5 }
 
 return exports

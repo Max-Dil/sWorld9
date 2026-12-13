@@ -3,7 +3,7 @@ local logs = require("luhtp.logs")
 local make_task = require("tasks.lib.loop")
 local factory = require("services.grid.build.factory")
 local recovery = require("services.grid.cell.recovery")
-local delay_hours = require("services.grid.delay.hours")
+local tick_seconds = require("services.tick.seconds")
 local energy_add = require("services.user.energy_add")
 local decay = require("services.grid.decay")
 local neutral_remove = require("services.grid.neutral_remove")
@@ -12,10 +12,12 @@ local messages = require("rest.ws.modules.messages")
 local ws_constants = require("rest.ws.modules.constants")
 local bots_store_list_enabled = require("services.bots.store.list_enabled")
 local bots_store_is_busy = require("services.bots.store.is_busy")
+local bots_store_set_last_tick = require("services.bots.store.set_last_tick")
+local bots_runner_due = require("services.bots.runner.due")
 local bots_runner_spawn_run = require("services.bots.runner.spawn_run")
 local telegram_notify_turn = require("services.telegram.notify.turn")
 
-local seconds_per_hour = 3600
+local seconds_per_minute = 60
 
 local send_cell_update = function (x, y)
     local cell, err = grid_get(x, y)
@@ -48,6 +50,9 @@ local run_bots = function ()
     end
 
     local spawned = 0
+    local skipped = 0
+    local now = os.time()
+    local interval_seconds = tick_seconds()
 
     for i = 1, #bots do
         local bot = bots[i]
@@ -60,15 +65,27 @@ local run_bots = function ()
             logs:write("warning", string.format(
                 "[tasks/works/tick.lua] Бот занят, тик пропущен. bot_id: %d",
                     bot.id))
+            skipped = skipped + 1
+        elseif not bots_runner_due(bot.last_tick_at, bot.run_every, interval_seconds, now) then
+            skipped = skipped + 1
         else
-            bots_runner_spawn_run(bot)
-            spawned = spawned + 1
+            local marked, mark_err = bots_store_set_last_tick(bot.id, now)
+
+            if not marked then
+                logs:write("error", string.format(
+                    "[tasks/works/tick.lua] Не удалось сохранить время запуска бота, тик пропущен. bot_id: %d, код: %s",
+                        bot.id, tostring(mark_err)))
+                skipped = skipped + 1
+            else
+                bots_runner_spawn_run(bot)
+                spawned = spawned + 1
+            end
         end
     end
 
     logs:write("info", string.format(
-        "[tasks/works/tick.lua] Тик ботов запущен. ботов: %d, запущено: %d",
-            #bots, spawned))
+        "[tasks/works/tick.lua] Тик ботов запущен. ботов: %d, запущено: %d, пропущено: %d",
+            #bots, spawned, skipped))
 end
 
 local process = function ()
@@ -237,9 +254,9 @@ end
 
 local task = make_task({
     scope = "tasks/works/tick.lua",
-    interval_key = "MOVE_DELAY_HOURS",
-    default_interval = delay_hours(),
-    interval_scale = seconds_per_hour,
+    interval_key = "TICK_INTERVAL_MINUTES",
+    default_interval = math.floor(tick_seconds() / seconds_per_minute),
+    interval_scale = seconds_per_minute,
     state_key = "TICK_STATE_PATH",
     default_state_path = "data/tick.txt",
     process = process

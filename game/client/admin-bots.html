@@ -73,6 +73,7 @@
                         <tr>
                             <th data-i18n="admin.bots.th_name">Имя</th>
                             <th data-i18n="admin.bots.th_model">Модель</th>
+                            <th data-i18n="admin.bots.th_run_every">Период</th>
                             <th data-i18n="admin.bots.th_status">Статус</th>
                             <th data-i18n="admin.bots.th_energy">Энергия</th>
                             <th data-i18n="admin.bots.th_money">Монеты</th>
@@ -113,6 +114,10 @@
                         <option value="medium" data-i18n="admin.bots.thinking_medium">средний</option>
                         <option value="high" data-i18n="admin.bots.thinking_high">высокий</option>
                     </select>
+
+                    <p class="panel-label" data-i18n="admin.bots.field_run_every">Запуск каждые N тиков</p>
+                    <input id="fieldRunEvery" class="field-input" type="number" min="1" max="1000" step="1"
+                        value="1">
 
                     <p class="panel-label" data-i18n="admin.bots.field_notes">Подсказки и заметки (бот увидит на
                         следующем тике)</p>
@@ -164,6 +169,10 @@
                         <option value="medium" data-i18n="admin.bots.thinking_medium">средний</option>
                         <option value="high" data-i18n="admin.bots.thinking_high">высокий</option>
                     </select>
+
+                    <p class="panel-label" data-i18n="admin.bots.field_run_every">Запуск каждые N тиков</p>
+                    <input id="createRunEvery" class="field-input" type="number" min="1" max="1000" step="1"
+                        value="1">
 
                     <p class="panel-label" data-i18n="admin.bots.field_notes">Подсказки и заметки</p>
                     <textarea id="createNotes" class="notify-text" maxlength="4000"></textarea>

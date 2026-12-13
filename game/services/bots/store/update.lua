@@ -70,6 +70,19 @@ local update = function (bot_id, fields)
         values[#values + 1] = fields.thinking
     end
 
+    if fields.run_every ~= nil then
+        if type(fields.run_every) ~= "number" or fields.run_every % 1 ~= 0
+            or fields.run_every < store_constants.min_run_every
+            or fields.run_every > store_constants.max_run_every then
+            logs:write("warning",
+                string.format("[services/bots/store/update.lua] Некорректная частота запуска при обновлении бота. Bot_ID: %d, Run_Every: %s",
+                    bot_id, tostring(fields.run_every)))
+            return nil, "bots.run_every_invalid"
+        end
+        sets[#sets + 1] = "run_every = ?"
+        values[#values + 1] = fields.run_every
+    end
+
     if fields.notes ~= nil then
         if type(fields.notes) ~= "string" or #fields.notes > store_constants.max_notes_length then
             logs:write("warning",

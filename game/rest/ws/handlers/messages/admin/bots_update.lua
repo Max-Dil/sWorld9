@@ -3,6 +3,7 @@ local logs = require("luhtp.logs")
 local user_admin_check = require("services.user.admin.check")
 local bots_store_get = require("services.bots.store.get")
 local bots_store_update = require("services.bots.store.update")
+local bots_store_constants = require("services.bots.store.constants")
 local bots_modules_init = require("services.bots.modules.init")
 local ai_config_get = require("services.ai.config.get")
 local bots_name_validate = require("services.bots.name_validate")
@@ -97,6 +98,20 @@ local update = function(result, data, ws)
         end
         fields = fields or {}
         fields.thinking = data.thinking
+    end
+
+    if data.run_every ~= nil then
+        if type(data.run_every) ~= "number" or data.run_every % 1 ~= 0
+            or data.run_every < bots_store_constants.min_run_every
+            or data.run_every > bots_store_constants.max_run_every then
+            logs:write("warning",
+                string.format("[rest/ws/handlers/messages/admin/bots_update.lua] Некорректная частота запуска. admin_id: %d, bot_id: %d, run_every: %s",
+                    admin_id, data.id, tostring(data.run_every)))
+            result.error = "bots.run_every_invalid"
+            return
+        end
+        fields = fields or {}
+        fields.run_every = data.run_every
     end
 
     if data.notes ~= nil then

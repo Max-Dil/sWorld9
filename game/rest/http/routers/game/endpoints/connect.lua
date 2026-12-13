@@ -4,7 +4,7 @@ local websocket = require("luhtp.ws")
 local messages = require("rest.ws.modules.messages")
 local handle_message = require("rest.ws.modules.handle_message")
 local luaser = require("libs.luaser")
-local delay_seconds = require("services.grid.delay.seconds")
+local tick_seconds = require("services.tick.seconds")
 local view_point = require("services.grid.city.view_point")
 local session_get_profile = require("services.main.session.get_profile")
 local main_server_premium = require("services.main.server.premium")
@@ -141,7 +141,7 @@ local connect = function (req, res, client_data)
 
         admin_online_register(ws, user.username or "Unknown")
 
-        local move_duration = delay_seconds()
+        local move_duration = tick_seconds()
         local last_move = tick.get_last_move()
 
         local view_x, view_y, view_err

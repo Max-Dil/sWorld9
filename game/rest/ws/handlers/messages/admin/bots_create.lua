@@ -4,6 +4,7 @@ local sqlite = require("db.sqlite.sqlite")
 local admin_check = require("services.user.admin.check")
 local bots_config = require("services.bots.config")
 local bots_store_count = require("services.bots.store.count")
+local bots_store_constants = require("services.bots.store.constants")
 local bots_store_alloc_user_id = require("services.bots.store.alloc_user_id")
 local bots_store_insert = require("services.bots.store.insert")
 local user_create = require("services.user.create")
@@ -148,6 +149,18 @@ local create = function (result, data, ws)
         return
     end
 
+    local run_every = data.run_every == nil and bots_store_constants.min_run_every or data.run_every
+
+    if type(run_every) ~= "number" or run_every % 1 ~= 0
+        or run_every < bots_store_constants.min_run_every
+        or run_every > bots_store_constants.max_run_every then
+        logs:write("warning", string.format(
+            "[rest/ws/handlers/messages/admin/bots_create.lua] Некорректная частота запуска бота. admin_id: %d, run_every: %s",
+                admin_id, tostring(run_every)))
+        result.error = "bots.run_every_invalid"
+        return
+    end
+
     if bots_store_count() >= bots_config.max_bots() then
         logs:write("warning", string.format(
             "[rest/ws/handlers/messages/admin/bots_create.lua] Достигнут лимит ботов. admin_id: %d",
@@ -202,7 +215,7 @@ local create = function (result, data, ws)
         end
 
         local inserted, insert_err = bots_store_insert(
-            user_id, data.model_slug, data.model_provider, data.notes, os.time(), thinking)
+            user_id, data.model_slug, data.model_provider, data.notes, os.time(), thinking, run_every)
 
         if not inserted then
             tx_error = insert_err or "bots.create_failed"
@@ -237,9 +250,9 @@ local create = function (result, data, ws)
     result.data = { id = bot_id, user_id = user_id }
 
     logs:write("admin", string.format(
-        "[rest/ws/handlers/messages/admin/bots_create.lua] Администратор user_id: %d создал бота. bot_id: %d, user_id: %d, имя: %s, модель: %s (%s), мышление: %s",
+        "[rest/ws/handlers/messages/admin/bots_create.lua] Администратор user_id: %d создал бота. bot_id: %d, user_id: %d, имя: %s, модель: %s (%s), мышление: %s, запуск каждые: %d тиков",
             admin_id, bot_id, user_id, name,
-            tostring(data.model_slug), tostring(data.model_provider), thinking))
+            tostring(data.model_slug), tostring(data.model_provider), thinking, run_every))
 end
 
 return create

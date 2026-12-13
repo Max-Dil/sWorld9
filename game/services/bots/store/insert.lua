@@ -3,7 +3,7 @@ local logs = require("luhtp.logs")
 local sqlite = require("db.sqlite.sqlite")
 local store_constants = require("services.bots.store.constants")
 
-local insert = function (user_id, model_slug, model_provider, notes, now, thinking)
+local insert = function (user_id, model_slug, model_provider, notes, now, thinking, run_every)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 then
         logs:write("warning",
             string.format("[services/bots/store/insert.lua] Некорректный user_id при создании бота. User_ID: %s, Тип: %s",
@@ -50,10 +50,22 @@ local insert = function (user_id, model_slug, model_provider, notes, now, thinki
         return nil, "bots.notes_too_long"
     end
 
+    if run_every == nil then
+        run_every = 1
+    end
+
+    if type(run_every) ~= "number" or run_every % 1 ~= 0
+        or run_every < store_constants.min_run_every or run_every > store_constants.max_run_every then
+        logs:write("warning",
+            string.format("[services/bots/store/insert.lua] Некорректная частота запуска при создании бота. User_ID: %d, Run_Every: %s",
+                user_id, tostring(run_every)))
+        return nil, "bots.run_every_invalid"
+    end
+
     local res, err = sqlite:execute([[
-        INSERT INTO bots (user_id, enabled, model_slug, model_provider, thinking, notes, created_at)
-        VALUES (?, 1, ?, ?, ?, ?, ?)
-    ]], user_id, model_slug, model_provider, thinking, notes, now)
+        INSERT INTO bots (user_id, enabled, model_slug, model_provider, thinking, run_every, notes, created_at)
+        VALUES (?, 1, ?, ?, ?, ?, ?, ?)
+    ]], user_id, model_slug, model_provider, thinking, run_every, notes, now)
 
     if res ~= sqlite.DONE then
         logs:write("error",

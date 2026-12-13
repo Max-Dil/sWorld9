@@ -38,6 +38,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     const fieldModelSlug = document.getElementById('fieldModelSlug');
     const fieldProvider = document.getElementById('fieldProvider');
     const fieldThinking = document.getElementById('fieldThinking');
+    const fieldRunEvery = document.getElementById('fieldRunEvery');
     const fieldNotes = document.getElementById('fieldNotes');
     const fieldEnabled = document.getElementById('fieldEnabled');
     const saveBtn = document.getElementById('saveBtn');
@@ -49,6 +50,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     const createModelSlug = document.getElementById('createModelSlug');
     const createProvider = document.getElementById('createProvider');
     const createThinking = document.getElementById('createThinking');
+    const createRunEvery = document.getElementById('createRunEvery');
     const createNotes = document.getElementById('createNotes');
     const createSubmitBtn = document.getElementById('createSubmitBtn');
     const createCancelBtn = document.getElementById('createCancelBtn');
@@ -130,7 +132,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             const tr = document.createElement('tr');
             tr.className = 'empty';
             const td = document.createElement('td');
-            td.colSpan = 7;
+            td.colSpan = 8;
             td.textContent = window.i18n.t('admin.bots.no_bots');
             tr.appendChild(td);
             fragment.appendChild(tr);
@@ -156,6 +158,10 @@ document.addEventListener('DOMContentLoaded', async function () {
             modelTd.className = 'cell-col';
             modelTd.textContent = modelLabel(bot);
 
+            const runEveryTd = document.createElement('td');
+            runEveryTd.className = 'cell-col';
+            runEveryTd.textContent = window.i18n.t('admin.bots.run_every_value', { n: bot.run_every || 1 });
+
             const statusTd = document.createElement('td');
             statusTd.appendChild(statusBadge(bot));
 
@@ -180,7 +186,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             tickTd.textContent = tickInfo;
             if (bot.last_error) tickTd.classList.add('incognito-flag');
 
-            tr.append(nameTd, modelTd, statusTd, energyTd, moneyTd, cellsTd, tickTd);
+            tr.append(nameTd, modelTd, runEveryTd, statusTd, energyTd, moneyTd, cellsTd, tickTd);
 
             if (state.selected && state.selected.id === bot.id) {
                 tr.classList.add('selected');
@@ -243,6 +249,7 @@ document.addEventListener('DOMContentLoaded', async function () {
         fieldModelSlug.value = bot.model_slug || '';
         fieldProvider.value = bot.model_provider || '';
         fieldThinking.value = thinkingValue(bot.thinking);
+        fieldRunEvery.value = String(bot.run_every || 1);
         fieldNotes.value = bot.notes || '';
         fieldEnabled.checked = !!bot.enabled;
 
@@ -643,6 +650,8 @@ document.addEventListener('DOMContentLoaded', async function () {
     async function createBot() {
         const name = createName.value.trim();
         const slug = createModelSlug.value.trim();
+        const runEvery = Number.parseInt(createRunEvery.value, 10);
+        const maxRunEvery = state.meta?.max_run_every || 1000;
 
         if (!name) {
             showNotification(window.i18n.t('admin.bots.name_required'), 'warning');
@@ -652,6 +661,10 @@ document.addEventListener('DOMContentLoaded', async function () {
             showNotification(window.i18n.t('admin.bots.model_required'), 'warning');
             return;
         }
+        if (!Number.isInteger(runEvery) || runEvery < 1 || runEvery > maxRunEvery) {
+            showNotification(window.i18n.t('admin.bots.run_every_invalid'), 'warning');
+            return;
+        }
 
         try {
             await sendAsyncMessage('admin_bots_create', {
@@ -659,11 +672,13 @@ document.addEventListener('DOMContentLoaded', async function () {
                 model_slug: slug,
                 model_provider: createProvider.value || null,
                 thinking: createThinking.value,
+                run_every: runEvery,
                 notes: createNotes.value
             });
             showNotification(window.i18n.t('admin.bots.created'), 'success');
             createName.value = '';
             createNotes.value = '';
+            createRunEvery.value = '1';
             createForm.classList.add('hidden');
             editorForm.classList.remove('hidden');
             await loadBots();
@@ -678,6 +693,8 @@ document.addEventListener('DOMContentLoaded', async function () {
 
         const name = fieldName.value.trim();
         const slug = fieldModelSlug.value.trim();
+        const runEvery = Number.parseInt(fieldRunEvery.value, 10);
+        const maxRunEvery = state.meta?.max_run_every || 1000;
 
         if (!name) {
             showNotification(window.i18n.t('admin.bots.name_required'), 'warning');
@@ -685,6 +702,10 @@ document.addEventListener('DOMContentLoaded', async function () {
         }
         if (!slug) {
             showNotification(window.i18n.t('admin.bots.model_required'), 'warning');
+            return;
+        }
+        if (!Number.isInteger(runEvery) || runEvery < 1 || runEvery > maxRunEvery) {
+            showNotification(window.i18n.t('admin.bots.run_every_invalid'), 'warning');
             return;
         }
 
@@ -695,6 +716,7 @@ document.addEventListener('DOMContentLoaded', async function () {
                 model_slug: slug,
                 model_provider: fieldProvider.value || null,
                 thinking: fieldThinking.value,
+                run_every: runEvery,
                 notes: fieldNotes.value,
                 enabled: fieldEnabled.checked
             });

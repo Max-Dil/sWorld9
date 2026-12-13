@@ -77,8 +77,8 @@ local list = function (page, limit, query)
 
     if has_query then
         stmt, err = sqlite:prepare([[
-            SELECT b.id, b.user_id, b.enabled, b.model_slug, b.model_provider, b.thinking, b.notes,
-                b.last_turn, b.last_tick_at, b.last_status, b.last_error, b.created_at, b.modules,
+            SELECT b.id, b.user_id, b.enabled, b.model_slug, b.model_provider, b.thinking, b.run_every,
+                b.notes, b.last_turn, b.last_tick_at, b.last_status, b.last_error, b.created_at, b.modules,
                 u.username, u.money, u.energy, u.count_cells, u.captured_territories,
                 u.wood, u.stone, u.iron, u.gold, u.limit_resources, u.limit_money
             FROM bots b
@@ -90,8 +90,8 @@ local list = function (page, limit, query)
         ]])
     else
         stmt, err = sqlite:prepare([[
-            SELECT b.id, b.user_id, b.enabled, b.model_slug, b.model_provider, b.thinking, b.notes,
-                b.last_turn, b.last_tick_at, b.last_status, b.last_error, b.created_at, b.modules,
+            SELECT b.id, b.user_id, b.enabled, b.model_slug, b.model_provider, b.thinking, b.run_every,
+                b.notes, b.last_turn, b.last_tick_at, b.last_status, b.last_error, b.created_at, b.modules,
                 u.username, u.money, u.energy, u.count_cells, u.captured_territories,
                 u.wood, u.stone, u.iron, u.gold, u.limit_resources, u.limit_money
             FROM bots b

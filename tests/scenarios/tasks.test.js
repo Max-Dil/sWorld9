@@ -16,6 +16,26 @@ const nowSeconds = () => Math.floor(Date.now() / 1000);
 const runTask = (admin, name) => adminLua(admin, `require("tasks.works.${name}").run()`, {}, `задача ${name}`);
 const luaHeader = "local cjson = require(\"cjson\")\nlocal sqlite = require(\"db.sqlite.sqlite\")\n";
 
+test("tasks: интервал тика равен трём минутам", async () => {
+    const admin = await getAdmin();
+    const interval = await adminLuaJson(admin, 'log(require("services.tick.seconds")())', {}, "интервал тика");
+    assertEqual(interval, 180, "тик мира выполняется раз в 3 минуты");
+});
+
+test("tasks: энергия за тик равна уровню Мэрии", async () => {
+    const admin = await getAdmin();
+    const amounts = await adminLuaJson(admin, `
+local cjson = require("cjson")
+local type_id = require("states.build.type_id")
+local energy = require("states.build.energy")
+log(cjson.encode(energy[type_id.capital]))
+    `, {}, "энергия Мэрии");
+
+    assertEqual(amounts[0], 1, "Мэрия 1 уровня даёт 1 энергию");
+    assertEqual(amounts[2], 3, "Мэрия 3 уровня даёт 3 энергии");
+    assertEqual(amounts[4], 5, "Мэрия 5 уровня даёт 5 энергии");
+});
+
 test("tasks: тик начисляет добычу, энергию и монеты и уведомляет подписчиков", async () => {
     const context = await createRichUser(RICH);
     try {
@@ -38,7 +58,7 @@ test("tasks: тик начисляет добычу, энергию и моне�
         assertEqual(Number(after.wood), Number(before.wood) - 9, "лесопилка первого уровня добыла 9 дерева");
         const state = await getState(context.connection);
         assertEqual(state.wood, 2009, "добытое дерево начислено игроку");
-        assertEqual(state.energy, 42, "энергия: 40 - постройка + 3 за тик");
+        assertEqual(state.energy, 40, "энергия: 40 - постройка + 1 за тик");
         assertEqual(state.money, moneyBefore + 1, "за тик начисляется одна монета");
         const cost = await adminQuery(admin, `SELECT creation_cost FROM users WHERE id = ${userId};`, "цена клетки");
         assertOk(Math.abs(Number(cost[0].creation_cost) - 90) < 0.000001, "цена клетки снижена на 10% за тик");
@@ -127,7 +147,7 @@ test("tasks: бонус клана увеличивает добычу и раз
         assertEqual(state.wood, stateBefore.wood + 10 + 40, "добыча и награда кланового квеста деревом");
         assertEqual(state.stone, stateBefore.stone + 20, "награда кланового квеста камнем");
         assertEqual(state.iron, stateBefore.iron + 10, "награда кланового квеста железом");
-        assertEqual(state.energy, stateBefore.energy + 3 + 1, "энергия за тик и за клановый квест");
+        assertEqual(state.energy, stateBefore.energy + 1 + 1, "энергия за тик и за клановый квест");
     } finally {
         await finishUser(context);
     }

@@ -45,7 +45,7 @@
 | Логика игры | `game/services/grid/cell`, `grid/unit`, `grid/build`, `grid/spawn`, `grid/city`, `vassals`, `pacts`, `clans`, `quests`, `market`, `mail`, `chat`, `liders`, `stats` | Реальные проверки, порядок операций, коды ошибок |
 | Ход и таймеры | `game/tasks/works/tick.lua`, `game/tasks/tasks.lua`, `game/tasks/works/{build_unlocks,unit_unlocks,pacts,quests_daily,clan_maintenance,liders,stats}.lua`, `game/services/grid/delay.lua`, `game/services/grid/unit/lock.lua`, `game/services/grid/unit/unlock.lua`, `game/services/grid/build/factory.lua` | Длительность тика, блокировки отрядов, готовность строек |
 | Цифры баланса | `game/states/build/{price,growth,energy,limit,unit,defend,type_id}.lua`, `game/states/unit/{price,shell,stat,limit,growth,ability,type_id}.lua`, `game/states/resource/{price,recovery,type_id}.lua`, `game/states/clans/{bonus,quests}.lua`, `game/states/quests/defs.lua`, `game/states/grid/neutral.lua`, `game/states/liders/weights.lua` | Цены, множители, лимиты, добыча, патроны, награды |
-| Конфиг-числа | `game/deploy/.env` и `.env.example`: `MOVE_DELAY_HOURS`, `SPAWN_DISTANCE`, `CLAN_MAINTENANCE_RATE_PERCENT`, `CLAN_MAINTENANCE_INTERVAL_SEC`, `CHAT_SEND_COOLDOWN`, `MAIL_COST_PER_CELL`, `USER_INACTIVITY_DAYS`, `NEUTRAL_REMOVE_RATE_PERCENT`, `UNIT_UNLOCK_INTERVAL_SEC`, `BUILD_UNLOCK_INTERVAL_SEC`; `main/deploy/.env`: `SERVER_AUTH_CODE_TTL`, `SESSION_TTL`, `GUEST_LIMIT_PER_HOUR`, `ADMIN_KEY` | Числа, которые живут вне `states` и потому легко расходятся с докой |
+| Конфиг-числа | `game/deploy/.env` и `.env.example`: `TICK_INTERVAL_MINUTES`, `MOVE_DELAY_HOURS`, `SPAWN_DISTANCE`, `CLAN_MAINTENANCE_RATE_PERCENT`, `CLAN_MAINTENANCE_INTERVAL_SEC`, `CHAT_SEND_COOLDOWN`, `MAIL_COST_PER_CELL`, `USER_INACTIVITY_DAYS`, `NEUTRAL_REMOVE_RATE_PERCENT`, `UNIT_UNLOCK_INTERVAL_SEC`, `BUILD_UNLOCK_INTERVAL_SEC`; `main/deploy/.env`: `SERVER_AUTH_CODE_TTL`, `SESSION_TTL`, `GUEST_LIMIT_PER_HOUR`, `ADMIN_KEY` | Числа, которые живут вне `states` и потому легко расходятся с докой |
 | Состояние задач | `game/data/tick.txt`, `clan_maintenance.txt`, `build_unlocks.txt`, `unit_unlocks.txt`, `quests_daily.txt`, `liders.txt`, `pacts.txt`, `stats.txt` | Фактические таймстемпы последних прогонов |
 | Клиент и UI | `game/client/game.html`, `game/client/index.html`, `game/client/js/game/{prices,cell_info,cell_guide,panels,vassals,clans,market,pacts,quests,liders,config,tutorial,ui}.js`, `game/client/js/i18n/locales/{ru,en}.js`, `game/client/css/**` | Подсказки, формулы на экране, доступность кнопок, подписи, переводы кодов |
 | Тексты с цифрами | `game/states/ai/prompt.lua`, `game/states/bots/prompt.lua`, `game/services/bots/**`, `tutorial.js`, `cell_guide.js`, i18n-словари | Прозаические описания баланса, которые дублируют `states/*` и `GAME.md` |
@@ -68,7 +68,7 @@
 порядке. Обязательный минимум:
 
 - **Фазы хода и бой.** Одновременная атака, ответный урон, порядок «атака → урон и ответные атаки → перемещение», отсутствие полного урона у всех сразу. Смотреть `game/services/grid/unit/attack.lua`, `unit/move.lua`, `unit/loss.lua`, `game/tasks/works/tick.lua`, статы в `game/states/unit/stat.lua` (`hp`, `damage`, `move`, `distance`). Проверять, что порядок в коде совпадает с фразами `GAME.md`, а не только что «бой есть».
-- **Таймеры отрядов и строек.** Что отряд после хода или атаки не принимает приказов; что здание платится в момент приказа и не работает до готовности; что клетка не блокируется. Смотреть `MOVE_DELAY_HOURS`, `game/services/grid/delay.lua`, `unit/lock.lua`, `unit/unlock.lua`, `build/factory.lua`, задачи `unit_unlocks` и `build_unlocks`.
+- **Таймеры отрядов и строек.** Что отряд после хода или атаки не принимает приказов; что здание платится в момент приказа и не работает до готовности; что клетка не блокируется. Смотреть `TICK_INTERVAL_MINUTES`, `MOVE_DELAY_HOURS`, `game/services/grid/delay.lua`, `unit/lock.lua`, `unit/unlock.lua`, `build/factory.lua`, задачи `unit_unlocks` и `build_unlocks`.
 - **Война, флаги, вассалитет.** Кто кого может атаковать с клетки под флагом и без флага; наследование флага отрядом; возврат клетки; захват с территории лорда; запрет атаки юнитов других игроков на своей захваченной территории. Смотреть проверки в `game/services/grid/unit/attack.lua` и коды `unit.*`.
 - **Налог лорда.** Диапазон 0–20, значение по умолчанию, момент начисления, база начисления. Смотреть `game/services/vassals/tax.lua` и `game/services/vassals/list.lua`, клиент `game/client/js/game/vassals.js`.
 - **Восстание.** Стоимость в энергии, появление истинной клетки, что происходит со счётчиками захватчика. Смотреть `game/services/grid/cell/revolt.lua`.
@@ -104,7 +104,7 @@
 | Недельное списание клана | `CLAN_MAINTENANCE_RATE_PERCENT` в `game/deploy/.env`, `game/services/clans/maintenance.lua` |
 | Цена клетки и её падение | `game/services/grid/cell/price.lua`, `cell_price_decay` в `game/services/user/energy_add.lua` |
 | Стоимость действий в энергии | сервисы `user/pay.lua`, `grid/cell/buy.lua`, `grid/cell/revolt.lua`, `market/*`, `pacts/*`, `clans/*`; на клиенте `config.js`, `clans.js`, `market.js`, `pacts.js` |
-| Дистанция спавна и длительность тика | `SPAWN_DISTANCE`, `MOVE_DELAY_HOURS` в `game/deploy/.env` |
+| Дистанция спавна и длительность тика | `SPAWN_DISTANCE`, `TICK_INTERVAL_MINUTES` в `game/deploy/.env` |
 
 ### Уровень 3. Документация против интерфейса и опыта игрока
 

@@ -144,6 +144,9 @@ export const groups = {
             "main/services/logs",
             "main/services/user/cleanup_inactive.lua",
             "game/tasks",
+            "game/services/tick",
+            "game/services/user/energy_add.lua",
+            "game/states/build/energy.lua",
             "game/services/stats",
             "game/states/liders",
             "game/states/resource"
@@ -151,7 +154,7 @@ export const groups = {
     },
     admin: {
         title: "Админка game и main",
-        scenarios: ["admin", "main_admin", "studio", "studio_audio"],
+        scenarios: ["admin", "main_admin", "studio", "studio_audio", "bots"],
         areas: [
             "game/services/user/admin",
             "game/services/studio",
@@ -183,7 +186,7 @@ export const groups = {
     },
     ai: {
         title: "AI и боты",
-        scenarios: ["quests", "ws", "admin"],
+        scenarios: ["quests", "ws", "admin", "bots"],
         areas: [
             "game/services/ai",
             "game/services/bots",

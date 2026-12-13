@@ -33,9 +33,9 @@ local set_run_result = function (bot_id, last_turn, status, error_text)
     end
 
     local res, err = sqlite:execute([[
-        UPDATE bots SET last_turn = ?, last_tick_at = ?, last_status = ?, last_error = ?
+        UPDATE bots SET last_turn = ?, last_status = ?, last_error = ?
         WHERE id = ?
-    ]], last_turn, os.time(), status, error_text, bot_id)
+    ]], last_turn, status, error_text, bot_id)
 
     if res ~= sqlite.DONE then
         logs:write("error",

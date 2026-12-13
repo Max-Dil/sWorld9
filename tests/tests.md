@@ -157,12 +157,13 @@
 
 ## 4. Текущее покрытие
 
-Все WS-обработчики game (кроме `ai/*` и `admin/bots_*`, `admin/bot_actions`)
-и все HTTP-эндпоинты main и game вызываются хотя бы из одного сценария.
+Все WS-обработчики game (кроме `ai/*`, `admin/bot_actions`, `admin/bots_logs` и
+`admin/bots_run`) и все HTTP-эндпоинты main и game вызываются хотя бы из одного сценария.
 
 | Файл | Группа | Тестов | Что проверяет |
 |---|---|---|---|
 | `admin.test.js` | `admin` | 10 | game WS `admin_*`: запрет обычному игроку, `admin_online`, `admin_notify`, `admin_kick` (закрытие 4004, оффлайн → `admin.user_not_online`), `admin_login_code`, `admin_login_as` с инкогнито и без, `admin_lua_run`, `admin_sql_run`, сохранённые скрипты, лимит сообщения 131072 |
+| `bots.test.js` | `admin`, `ai` | 2 | настройка периода запуска бота: создание, обновление, валидация, расписание с учётом интервала тика |
 | `auth.test.js` | `auth` | 19 | `/auth/register`, `/auth/login`, `/auth/guest`, `/auth/captcha/status` и доверенный адрес, вход администратора с ключом, полный сброс пароля (request → verify → confirm), лимит сброса 3/ч на адрес, лимит попыток кода 5, замена сессии при повторном входе, `/server/all` |
 | `chat.test.js` | `social` | 8 | `chat_send`, `chat_history` |
 | `clans.test.js` | `clans` | 12 | все обработчики `clans_*`: создание, вступление, приглашения и их лимит, роли, кик, бан-лист, передача главы, роспуск, вклад в казну, чат клана, настройки, лимит 20 участников |
@@ -177,7 +178,7 @@
 | `pacts.test.js` | `clans` | 11 | `pact_create`, `pact_accept`, `pact_decline`, `pact_active`, `pact_incoming`, `pact_outgoing`, `pact_search` |
 | `quests.test.js` | `quests` | 8 | `quests_info`, `quests_claim`, `quests_pixel`, награды и лимиты наград |
 | `server.test.js` | `smoke` | 7 | `/server/connect`, `/server/auth/:code`, `/server/liders` (валидация, окно, пустая доска), `/internal/liders/report` |
-| `tasks.test.js` | `tasks` | 13 | фоновые задачи game: тик (добыча, бонус клана и квесты клана, восстановление месторождений, энергия, монеты, цена клетки, рассылка `cell_update`), распад неактивных, удаление нейтральных, разблокировки зданий и юнитов, ежедневные квесты, содержание кланов, снапшоты и отчёты, очистка почты и чата, ценность игроков и отправка рейтинга в main, очистка пактов, рассылка и системные письма |
+| `tasks.test.js` | `tasks` | 15 | фоновые задачи game: тик (добыча, бонус клана и квесты клана, восстановление месторождений, энергия, монеты, цена клетки, рассылка `cell_update`), распад неактивных, удаление нейтральных, разблокировки зданий и юнитов, ежедневные квесты, содержание кланов, снапшоты и отчёты, очистка почты и чата, ценность игроков и отправка рейтинга в main, очистка пактов, рассылка и системные письма |
 | `telegram.test.js` | `telegram` | 7 | уведомления в стаб telegram: атака (текст на двух языках, координаты, имя), восстание вассала для лорда, изгнание из клана с названием, «Новый ход» только онлайн-игрокам с `chat_id`, пропуск ботов и игроков без `chat_id`, валидация `services.telegram.send` |
 | `user.test.js` | `user` | 22 | `/user/profile`, `/user/telegram`, `/user/logout`, WS `user_get_data`, `default_states`, `user_tutorial`, `user_camera`, ошибки ws |
 | `vassals.test.js` | `user` | 3 | `vassal_list`, `vassal_tax` |

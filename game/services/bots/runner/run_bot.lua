@@ -161,7 +161,7 @@ local run_bot = function (bot)
                     bots_store_clear_pending(bot.id)
                 else
                     local age = os.time() - valid_snap.tick_at
-                    local max_age = bots_config.interval_seconds() * 4
+                    local max_age = math.max(bots_config.interval_seconds() * 4, bots_config.budget_seconds() * 2)
                     local resumes = valid_snap.resumes or 0
 
                     if age < 0 or age > max_age then

@@ -32,7 +32,7 @@ user (get/set_key/get_key/reset), transaction (SAVEPOINT), связь с main
   `chunks.subscribe(ws, chunk_key)`, ответ `result.data = rows`.
 - Клиент шлёт `{ type = "grid_chunk", request_id, min_x, max_x, min_y, max_y }`.
 
-### 2. Тик-система (2 часа)
+### 2. Тик-система (3 минуты)
 
 Фоновая корутина (запуск из `main.lua` через `luhtp.spawn`, как periodic
 коммит SQLite): раз в тик —

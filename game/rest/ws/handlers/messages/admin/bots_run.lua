@@ -3,6 +3,7 @@ local logs = require("luhtp.logs")
 local admin_check = require("services.user.admin.check")
 local bots_store_get = require("services.bots.store.get")
 local bots_store_is_busy = require("services.bots.store.is_busy")
+local bots_store_set_last_tick = require("services.bots.store.set_last_tick")
 local bots_runner_spawn_run = require("services.bots.runner.spawn_run")
 
 local bots_run = function(result, data, ws)
@@ -50,6 +51,16 @@ local bots_run = function(result, data, ws)
                 "[rest/ws/handlers/messages/admin/bots_run.lua] Бот уже выполняет тик. admin_id: %d, bot_id: %d",
                 admin_id, bot.id))
         result.error = "bots.busy"
+        return
+    end
+
+    local marked, mark_err = bots_store_set_last_tick(bot.id, os.time())
+
+    if not marked then
+        logs:write("error",
+            string.format("[rest/ws/handlers/messages/admin/bots_run.lua] Не удалось сохранить время запуска бота. admin_id: %d, bot_id: %d, ошибка: %s",
+                admin_id, bot.id, tostring(mark_err)))
+        result.error = mark_err or "bots.run_failed"
         return
     end
 
