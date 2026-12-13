@@ -26,7 +26,7 @@ export async function startDb(timeoutMs = 90000) {
         redisReady = redisReady || await tcpProbe(ports.redis);
         if (pgReady && redisReady) {
             const check = runWsl(
-                `docker exec sworld_test_db pg_isready -U ${postgres.user} -d ${postgres.db} && docker exec sworld_test_redis redis-cli ping | grep -q PONG`
+                `docker exec sworld_test_db pg_isready -h 127.0.0.1 -U ${postgres.user} -d ${postgres.db} && docker exec sworld_test_redis redis-cli ping | grep -q PONG`
             );
             if (check.code === 0) return;
         }

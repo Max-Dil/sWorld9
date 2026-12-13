@@ -1,8 +1,12 @@
 // tests/scenarios/grid.test.js
-import { test } from "node:test";
-import { createFullUser, finishUser, getAdmin, moveCell, findCell, spawnCells } from "../lib/fixtures.js";
+import { test, after } from "node:test";
+import { createFullUser, finishUser, getAdmin, closeAdmin, moveCell, findCell, spawnCells } from "../lib/fixtures.js";
 import { assertOk, assertEqual, assertWsError, assertHasField } from "../lib/assert.js";
 import { toPlain } from "../lib/luaser.js";
+
+after(async () => {
+    await closeAdmin();
+});
 
 const PIXEL_SIZE = 15;
 
