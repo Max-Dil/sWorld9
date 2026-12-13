@@ -1,5 +1,6 @@
 -- game/services/grid/unit/attack.lua
 local logs = require("luhtp.logs")
+local unit_delay = require("states.unit.delay")
 local delay_next_unlock_time = require("services.grid.delay.next_unlock_time")
 local transaction = require("services.transaction")
 local round = require("libs.round")
@@ -428,7 +429,7 @@ local attack = function (x, y, tx, ty, user_id)
         end
     end
 
-    local unlock_time = delay_next_unlock_time()
+    local unlock_time = delay_next_unlock_time(unit_delay.seconds)
     local outcome = {
         x = x,
         y = y,

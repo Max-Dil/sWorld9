@@ -38,6 +38,9 @@ test("grid_unit: покупка юнита в казарме", async () => {
         const connection = context.connection;
         const userId = context.user.id;
         await requestOk(connection, "grid_build_buy", { x: barracksCell.x, y: barracksCell.y, build_type: BARRACKS }, "строительство казармы");
+        const barracks = await findCell(admin, barracksCell.x, barracksCell.y);
+        const buildRemaining = Number(barracks.build_timer) - nowSeconds();
+        assertOk(buildRemaining >= 710 && buildRemaining <= 720, "военное здание строится 12 минут");
         const buy = (x, y, army_type, army_count, code, label) => expectWsError(connection, "grid_unit_buy", { x, y, army_type, army_count }, code, label);
         await buy(1.5, barracksCell.y, INFANTRY, 1, "common.x_invalid", "дробный x");
         await buy(barracksCell.x, "a", INFANTRY, 1, "common.y_invalid", "y не число");
@@ -73,6 +76,8 @@ test("grid_unit: покупка юнита в казарме", async () => {
         assertEqual(cell.army_type, INFANTRY, "тип армии");
         assertEqual(cell.army_count, 5, "размер армии");
         assertOk(Number(cell.unit_timer) > nowSeconds(), "армия отправлена на обучение");
+        const unitRemaining = Number(cell.unit_timer) - nowSeconds();
+        assertOk(unitRemaining >= 530 && unitRemaining <= 540, "кулдаун юнитов 9 минут");
         let state = await getState(connection);
         assertEqual(state.money, before.money - 102, "списана цена пяти пехотинцев с наценкой роста");
         assertEqual(state.wood, before.wood - 102, "списано дерево");

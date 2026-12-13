@@ -1,5 +1,6 @@
 -- game/services/grid/unit/split.lua
 local logs = require("luhtp.logs")
+local unit_delay = require("states.unit.delay")
 local delay_next_unlock_time = require("services.grid.delay.next_unlock_time")
 local transaction = require("services.transaction")
 local grid_get_key = require("services.grid.get_key")
@@ -164,7 +165,7 @@ local split = function (x, y, amount, user_id)
         return nil, "unit.split_no_free_cells"
     end
 
-    local unlock_time = delay_next_unlock_time()
+    local unlock_time = delay_next_unlock_time(unit_delay.seconds)
 
     local tx_error
 

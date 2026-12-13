@@ -798,7 +798,7 @@ cp game/deploy/.env.example game/deploy/.env
 | `SQLITE_PRAGMA_JOURNAL_MODE`, `SQLITE_PRAGMA_SYNCHRONOUS`, `SQLITE_PRAGMA_CACHE_SIZE`, `SQLITE_PRAGMA_TEMP_STORE`, `SQLITE_PRAGMA_BUSY_TIMEOUT`, `SQLITE_PRAGMA_MMAP_SIZE`, `SQLITE_PRAGMA_FOREIGN_KEYS`, `SQLITE_PRAGMA_AUTO_VACUUM` | Настройки SQLite |
 | `SQLITE_PRAGMA_OPTIMIZE` | Выполнять `PRAGMA optimize` при закрытии базы |
 | `WS_MAX_CONNECTIONS_PER_IP` | Лимит WebSocket-соединений с одного адреса |
-| `MOVE_DELAY_HOURS` | Период тика и таймер блокировки отряда, часы |
+| `MOVE_DELAY_HOURS` | Период тика, длительность хода и кулдаун удаления клетки, часы |
 | `SPAWN_DISTANCE` | Расстояние от чужих клеток для появления игрока |
 | `USER_INACTIVITY_DAYS`, `USER_INACTIVITY_RATE_PERCENT` | Распад клеток неактивных игроков |
 | `NEUTRAL_REMOVE_RATE_PERCENT` | Удаление нейтральных клеток |

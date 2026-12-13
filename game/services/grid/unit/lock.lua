@@ -1,5 +1,6 @@
 -- game/services/grid/unit/lock.lua
 local logs = require("luhtp.logs")
+local unit_delay = require("states.unit.delay")
 local grid_set_key = require("services.grid.set_key")
 local delay_next_unlock_time = require("services.grid.delay.next_unlock_time")
 
@@ -18,7 +19,7 @@ local lock = function (x, y)
         return nil, "common.y_invalid"
     end
 
-    local unlock_time = delay_next_unlock_time()
+    local unlock_time = delay_next_unlock_time(unit_delay.seconds)
 
     local ok, err = grid_set_key(x, y, "unit_timer = ?", unlock_time)
     if not ok then

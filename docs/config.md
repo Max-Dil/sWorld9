@@ -130,7 +130,7 @@ CHAT_RETENTION_HOURS=24
 | `SQLITE_SAVE_TIME` | `db/sqlite/sqlite.lua` — период коммита большой транзакции, секунды |
 | `SQLITE_DB_PATH`, `SQLITE_PRAGMA_*` | `db/sqlite/sqlite.lua` (путь и PRAGMA); `SQLITE_PRAGMA_OPTIMIZE` — выполнить `PRAGMA optimize` при закрытии БД (дефолт true) |
 | `WS_MAX_CONNECTIONS_PER_IP` | `rest/http/routers/game/endpoints/connect.lua` — лимит одновременных WS-подключений с одного IP (дефолт 4) |
-| `MOVE_DELAY_HOURS` | `services/grid/build/lock.lua`, `grid/unit/lock.lua` — длительность блокировки (дефолт 2) |
+| `MOVE_DELAY_HOURS` | `tasks/works/tick.lua`, `rest/http/routers/game/endpoints/connect.lua`, `services/grid/destroy.lua` — период тика, длительность хода и кулдаун удаления клетки (дефолт 2) |
 | `GRID_SIZE` | `services/grid/spawn/on_create.lua`, `grid/spawn/on_remove.lua` — размер мира в клетках, координаты 0..GRID_SIZE-1 (дефолт 2048) |
 | `SPAWN_DISTANCE` | `services/grid/spawn/on_create.lua`, `grid/spawn/on_remove.lua` — расстояние между клетками игроков для свободного места спавна, по Чебышёву (дефолт 6) |
 | `UNIT_UNLOCK_INTERVAL_SEC` | `tasks/unit_unlocks.lua` — период проверки блокировок юнитов, секунды (дефолт 30) |

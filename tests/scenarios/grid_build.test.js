@@ -67,6 +67,8 @@ test("grid_build: покупка здания списывает цену, ст�
         assertEqual(cell.build_type, LOGGER, "тип здания");
         assertEqual(cell.build_level, 1, "уровень здания");
         assertOk(Number(cell.build_timer) > nowSeconds(), "таймер строительства в будущем");
+        const buildRemaining = Number(cell.build_timer) - nowSeconds();
+        assertOk(buildRemaining >= 170 && buildRemaining <= 180, "здание добычи строится 3 минуты");
         let state = await getState(connection);
         assertEqual(state.money, 4990, "списана цена лесопилки");
         assertEqual(state.energy, 39, "строительство стоит 1 энергию");

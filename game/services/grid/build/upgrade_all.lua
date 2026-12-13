@@ -49,7 +49,7 @@ local upgrade_one = function (user_id, build_type, x, y, next_level)
             error(tx_error)
         end
 
-        local ok_lock, lock_err = build_lock(x, y)
+        local ok_lock, lock_err = build_lock(x, y, build_type)
 
         if not ok_lock then
             tx_error = lock_err or "build.lock_failed"
