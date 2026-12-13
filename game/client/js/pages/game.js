@@ -13,6 +13,7 @@ import {
     CHUNK_SIZE,
     WORLD_SIZE,
     CELL_ENERGY_COST,
+    CELL_CAPTURED_ENERGY_COST,
     CELL_REMOVE_COOLDOWN,
     CAPITAL_ZONE_RADIUS
 } from '/js/game/config.js';
@@ -451,7 +452,7 @@ document.addEventListener('DOMContentLoaded', async function () {
         return data;
     }
 
-    async function confirmCellBuy(x, y, cellPrice) {
+    async function confirmCellBuy(x, y, cellPrice, fromCaptured) {
         const rows = [
             {
                 label: i18n.t('grid.buy_price'),
@@ -463,15 +464,31 @@ document.addEventListener('DOMContentLoaded', async function () {
             { label: i18n.t('grid.buy_next_price'), value: cellPrice.next.toFixed(2) },
         ];
 
-        const confirmed = await dialogs.confirm({
-            title: i18n.t('grid.buy_title'),
-            message: i18n.t('grid.buy_message', { x: x, y: y }),
-            rows,
-            tone: 'info',
-            confirmText: i18n.t('grid.buy_action'),
-            cost: CELL_ENERGY_COST,
-        });
-        if (!confirmed) return;
+        if (fromCaptured) {
+            const word = i18n.t('grid.buy_captured_word');
+            rows.push({ label: i18n.t('grid.buy_energy'), value: String(CELL_CAPTURED_ENERGY_COST) });
+            const confirmed = await dialogs.prompt({
+                title: i18n.t('grid.buy_captured_title'),
+                message: i18n.t('grid.buy_captured_message', { x: x, y: y, energy: CELL_CAPTURED_ENERGY_COST, word: word }),
+                rows,
+                tone: 'danger',
+                confirmText: i18n.t('grid.buy_action'),
+                placeholder: word,
+                cost: CELL_CAPTURED_ENERGY_COST,
+                validate: value => value.toLowerCase() === word.toLowerCase() ? null : i18n.t('grid.buy_captured_error', { word: word })
+            });
+            if (!confirmed) return;
+        } else {
+            const confirmed = await dialogs.confirm({
+                title: i18n.t('grid.buy_title'),
+                message: i18n.t('grid.buy_message', { x: x, y: y }),
+                rows,
+                tone: 'info',
+                confirmText: i18n.t('grid.buy_action'),
+                cost: CELL_ENERGY_COST,
+            });
+            if (!confirmed) return;
+        }
 
         sendCallbackMessage("grid_cell_buy", function (buyErr) {
             if (buyErr) {
@@ -688,14 +705,17 @@ document.addEventListener('DOMContentLoaded', async function () {
 
         const directions = [{ dx: 1, dy: 0 }, { dx: -1, dy: 0 }, { dx: 0, dy: 1 }, { dx: 0, dy: -1 }];
         let isAdjacentToPlayer = false;
+        let isAdjacentToCaptured = false;
         for (const dir of directions) {
             const neighbor = grid[pixelY + dir.dy]?.[pixelX + dir.dx];
-            if (neighbor && neighbor.user_id === userData.id) {
+            if (!neighbor) continue;
+            if (neighbor.user_id === userData.id) {
                 isAdjacentToPlayer = true;
-                break;
+            } else if (neighbor.invader_id === userData.id) {
+                isAdjacentToCaptured = true;
             }
         }
-        if (!isAdjacentToPlayer) return;
+        if (!isAdjacentToPlayer && !isAdjacentToCaptured) return;
 
         if (findForeignCapitalZone(userData.id, pixelX, pixelY)) {
             showNotification(i18n.t('grid.capital_zone'), "error");
@@ -709,7 +729,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             return;
         }
 
-        confirmCellBuy(pixelX, pixelY, cellPrice);
+        confirmCellBuy(pixelX, pixelY, cellPrice, !isAdjacentToPlayer);
     }
 
     canvas.addEventListener('mousedown', (e) => {

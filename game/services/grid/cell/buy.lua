@@ -54,13 +54,14 @@ local resolve_invader = function (user_id, x, y)
     local neighbors, err = read_neighbors(x, y)
 
     if not neighbors then
-        return nil, err
+        return nil, nil, err
     end
 
     local pool = {}
     local pool_set = {}
     local has_own = false
     local has_free = false
+    local has_captured = false
 
     for i = 1, #neighbors do
         local cell_user_id = neighbors[i][1]
@@ -77,21 +78,27 @@ local resolve_invader = function (user_id, x, y)
                 pool_set[cell_invader_id] = true
                 pool[#pool + 1] = cell_invader_id
             end
+        elseif cell_invader_id == user_id and type(cell_user_id) == "number" then
+            has_captured = true
         end
     end
 
-    if not has_own then
-        logs:write("warning", string.format(
-            "[services/grid/cell/buy.lua] Рядом нет своих клеток. user_id: %d, X: %d, Y: %d",
-                user_id, x, y))
-        return nil, "grid.cell_not_adjacent"
+    if has_own then
+        if has_free or #pool == 0 then
+            return nil, 2
+        end
+
+        return pool[math.random(#pool)], 2
     end
 
-    if has_free or #pool == 0 then
-        return nil
+    if has_captured then
+        return nil, 32
     end
 
-    return pool[math.random(#pool)]
+    logs:write("warning", string.format(
+        "[services/grid/cell/buy.lua] Рядом нет своих клеток. user_id: %d, X: %d, Y: %d",
+            user_id, x, y))
+    return nil, nil, "grid.cell_not_adjacent"
 end
 
 local buy = function (user_id, x, y)
@@ -115,6 +122,7 @@ local buy = function (user_id, x, y)
     end
 
     local invader_id
+    local energy_cost
     local tx_error
     local ok, err = transaction("services/grid/cell/buy.lua", function()
         local occupied, check_err = cell_check(x, y)
@@ -149,14 +157,15 @@ local buy = function (user_id, x, y)
             error(tx_error)
         end
 
-        local resolved, invader_err = resolve_invader(user_id, x, y)
+        local resolved, cost, invader_err = resolve_invader(user_id, x, y)
 
-        if not resolved and invader_err then
+        if invader_err then
             tx_error = invader_err
             error(tx_error)
         end
 
         invader_id = resolved
+        energy_cost = cost
 
         local row, get_err = user_get_key(user_id, "money, energy", true)
         if not row then
@@ -172,10 +181,10 @@ local buy = function (user_id, x, y)
             tx_error = "common.execute_failed"
             error(tx_error)
         end
-        if money < current_price or energy < 2 then
+        if money < current_price or energy < energy_cost then
             logs:write("warning",
-                string.format("[services/grid/cell/buy.lua] Недостаточно ресурсов. user_id: %d, X: %d, Y: %d, money: %s/%s, energy: %s/2",
-                    user_id, x, y, tostring(money), tostring(current_price), tostring(energy)))
+                string.format("[services/grid/cell/buy.lua] Недостаточно ресурсов. user_id: %d, X: %d, Y: %d, money: %s/%s, energy: %s/%s",
+                    user_id, x, y, tostring(money), tostring(current_price), tostring(energy), tostring(energy_cost)))
             tx_error = "common.not_enough_resources"
             error(tx_error)
         end
@@ -184,7 +193,7 @@ local buy = function (user_id, x, y)
             money = money - ?,
             energy = energy - ?,
             creation_cost = ?
-        ]], {current_price, 2, new_price})
+        ]], {current_price, energy_cost, new_price})
         if not updated then
             tx_error = update_err or "common.deduct_failed"
             error(tx_error)
@@ -202,8 +211,8 @@ local buy = function (user_id, x, y)
     clans_progress_add(user_id, "buy_cells", 1)
 
     logs:write("info",
-        string.format("[services/grid/cell/buy.lua] Ресурсы за клетку списаны. user_id: %d, X: %d, Y: %d, invader_id: %s",
-            user_id, x, y, tostring(invader_id)))
+        string.format("[services/grid/cell/buy.lua] Ресурсы за клетку списаны. user_id: %d, X: %d, Y: %d, energy: %d, invader_id: %s",
+            user_id, x, y, energy_cost, tostring(invader_id)))
 
     return true, invader_id
 end
