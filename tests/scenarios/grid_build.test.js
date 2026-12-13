@@ -70,7 +70,7 @@ test("grid_build: покупка здания списывает цену, ст�
         const buildRemaining = Number(cell.build_timer) - nowSeconds();
         assertOk(buildRemaining >= 170 && buildRemaining <= 180, "здание добычи строится 3 минуты");
         let state = await getState(connection);
-        assertEqual(state.money, 4990, "списана цена лесопилки");
+        assertEqual(state.money, 4970, "списана цена лесопилки");
         assertEqual(state.energy, 39, "строительство стоит 1 энергию");
         assertEqual(state.count_build_logger, 1, "счётчик лесопилок");
 
@@ -78,18 +78,18 @@ test("grid_build: покупка здания списывает цену, ст�
 
         await requestOk(connection, "grid_build_buy", { x: second.x, y: second.y, build_type: LOGGER }, "вторая лесопилка");
         state = await getState(connection);
-        assertEqual(state.money, 4979, "вторая лесопилка дороже на процент роста");
+        assertEqual(state.money, 4938, "вторая лесопилка дороже на процент роста");
         assertEqual(state.count_build_logger, 2, "счётчик лесопилок");
 
         await requestOk(connection, "grid_build_buy", { x: third.x, y: third.y, build_type: BANK }, "покупка банка");
         state = await getState(connection);
-        assertEqual(state.limit_money, 20500, "банк первого уровня расширяет лимит монет на 500");
-        assertEqual(state.money, 4944, "списана цена банка");
+        assertEqual(state.limit_money, 20060, "банк первого уровня расширяет лимит монет на 60");
+        assertEqual(state.money, 4838, "списана цена банка");
 
         await requestOk(connection, "grid_build_buy", { x: fourth.x, y: fourth.y, build_type: WAREHOUSE }, "покупка склада");
         state = await getState(connection);
-        assertEqual(state.limit_resources, 10200, "склад первого уровня расширяет лимит ресурсов на 200");
-        assertEqual(state.money, 4909, "списана цена склада");
+        assertEqual(state.limit_resources, 10030, "склад первого уровня расширяет лимит ресурсов на 30");
+        assertEqual(state.money, 4738, "списана цена склада");
         assertEqual(state.energy, 36, "четыре постройки стоят 4 энергии");
 
         const cells = await userCells(admin, userId);
@@ -135,8 +135,8 @@ test("grid_build: повышение уровня здания", async () => {
         assertEqual(cell.build_level, 2, "уровень здания повышен");
         assertOk(Number(cell.build_timer) > nowSeconds(), "после повышения снова идёт строительство");
         const after = await getState(connection);
-        assertEqual(after.money, before.money - 22, "списана цена второго уровня с наценкой за две лесопилки");
-        assertEqual(after.wood, before.wood - 22, "списано дерево");
+        assertEqual(after.money, before.money - 66, "списана цена второго уровня с наценкой за две лесопилки");
+        assertEqual(after.wood, before.wood - 56, "списано дерево");
         assertEqual(after.energy, before.energy - 1, "повышение стоит 1 энергию");
 
         await expectWsError(connection, "grid_build_upgrade", { x: first.x, y: first.y }, "build.cell_locked", "здание строится после повышения");
@@ -220,7 +220,7 @@ test("grid_build: снос здания возвращает 10% цены и с�
         const connection = context.connection;
         const userId = context.user.id;
         await requestOk(connection, "grid_build_buy", { x: first.x, y: first.y, build_type: HOUSING }, "покупка жилья");
-        assertEqual((await getState(connection)).limit_military, 15, "жильё первого уровня даёт 15 военных мест");
+        assertEqual((await getState(connection)).limit_military, 10, "жильё первого уровня даёт 10 военных мест");
         const otherCapital = (await spawnCells(admin, other.user.id)).capital;
 
         const destroy = (x, y, code, label) => expectWsError(connection, "grid_build_destroy", { x, y }, code, label);
@@ -244,7 +244,7 @@ test("grid_build: снос здания возвращает 10% цены и с�
         assertEqual(cell.build_timer, "NULL", "таймер сброшен");
         assertEqual(cell.user_id, userId, "клетка осталась у владельца");
         const after = await getState(connection);
-        assertEqual(after.money, before.money + 2, "возвращено 10% цены здания");
+        assertEqual(after.money, before.money + 5, "возвращено 10% цены здания");
         assertEqual(after.energy, before.energy - 1, "снос стоит 1 энергию");
         assertEqual(after.count_build_housing, 0, "счётчик жилья уменьшен");
         assertEqual(after.limit_military, 0, "лимит военных снят");

@@ -35,9 +35,9 @@ test("tasks: тик начисляет добычу, энергию и моне�
         await runTask(admin, "tick");
 
         const after = await findCell(admin, free[0].x, free[0].y);
-        assertEqual(Number(after.wood), Number(before.wood) - 6, "лесопилка первого уровня добыла 6 дерева");
+        assertEqual(Number(after.wood), Number(before.wood) - 9, "лесопилка первого уровня добыла 9 дерева");
         const state = await getState(context.connection);
-        assertEqual(state.wood, 2006, "добытое дерево начислено игроку");
+        assertEqual(state.wood, 2009, "добытое дерево начислено игроку");
         assertEqual(state.energy, 42, "энергия: 40 - постройка + 3 за тик");
         assertEqual(state.money, moneyBefore + 1, "за тик начисляется одна монета");
         const cost = await adminQuery(admin, `SELECT creation_cost FROM users WHERE id = ${userId};`, "цена клетки");
@@ -67,17 +67,17 @@ test("tasks: премиум даёт +20% к добыче ресурсов", asy
         await setUserState(admin, userId, { is_premium: 1, premium_until: nowSeconds() + 86400 });
         await runTask(admin, "tick");
         const premiumCell = await findCell(admin, free[0].x, free[0].y);
-        assertEqual(Number(premiumCell.wood), Number(before.wood) - 7, "премиум лесопилка добыла 7 дерева вместо 6");
+        assertEqual(Number(premiumCell.wood), Number(before.wood) - 10, "премиум лесопилка добыла 10 дерева вместо 9");
         const premiumState = await getState(context.connection);
-        assertEqual(premiumState.wood, 2007, "премиум игрок получил 7 дерева");
+        assertEqual(premiumState.wood, 2010, "премиум игрок получил 10 дерева");
 
         await setUserState(admin, userId, { is_premium: 1, premium_until: nowSeconds() - 60 });
         await setCellState(admin, free[0].x, free[0].y, { wood: Number(before.wood) });
         await runTask(admin, "tick");
         const expiredCell = await findCell(admin, free[0].x, free[0].y);
-        assertEqual(Number(expiredCell.wood), Number(before.wood) - 6, "истёкший премиум не даёт бонуса");
+        assertEqual(Number(expiredCell.wood), Number(before.wood) - 9, "истёкший премиум не даёт бонуса");
         const expiredState = await getState(context.connection);
-        assertEqual(expiredState.wood, 2013, "истёкший премиум оставил обычную добычу");
+        assertEqual(expiredState.wood, 2019, "истёкший премиум оставил обычную добычу");
     } finally {
         await finishUser(context);
     }
@@ -119,12 +119,12 @@ test("tasks: бонус клана увеличивает добычу и раз
         const stateBefore = await getState(connection);
         await runTask(admin, "tick");
         const after = await findCell(admin, free[0].x, free[0].y);
-        assertEqual(Number(after.wood), Number(before.wood) - 7, "казна от 2700000 даёт бонус 20%: добыто 7 вместо 6");
+        assertEqual(Number(after.wood), Number(before.wood) - 10, "казна от 2700000 даёт бонус 20%: добыто 10 вместо 9");
         const quest = await adminQuery(admin, `SELECT level, progress FROM clan_quests WHERE clan_id = ${Number(clanId)} AND quest_key = 'mine';`, "клановый квест");
         assertEqual(Number(quest[0].level), 1, "клановый квест на добычу выполнен");
         assertEqual(Number(quest[0].progress), 0, "прогресс кланового квеста сброшен");
         const state = await getState(connection);
-        assertEqual(state.wood, stateBefore.wood + 7 + 40, "добыча и награда кланового квеста деревом");
+        assertEqual(state.wood, stateBefore.wood + 10 + 40, "добыча и награда кланового квеста деревом");
         assertEqual(state.stone, stateBefore.stone + 20, "награда кланового квеста камнем");
         assertEqual(state.iron, stateBefore.iron + 10, "награда кланового квеста железом");
         assertEqual(state.energy, stateBefore.energy + 3 + 1, "энергия за тик и за клановый квест");

@@ -63,9 +63,9 @@ test("grid_unit: покупка юнита в казарме", async () => {
         await buy(barracksCell.x, barracksCell.y, INFANTRY, 5, "unit.limit_reached", "нет военных мест");
         await setUserState(admin, userId, { limit_military: 200, energy: 0 });
         await buy(barracksCell.x, barracksCell.y, INFANTRY, 5, "common.not_enough_energy", "нет энергии");
-        await setUserState(admin, userId, { energy: 40, wood: 0 });
-        await buy(barracksCell.x, barracksCell.y, INFANTRY, 5, "common.not_enough_resources", "нет дерева");
-        await setUserState(admin, userId, { wood: 3000, limit_squads: 1 });
+        await setUserState(admin, userId, { energy: 40, money: 0 });
+        await buy(barracksCell.x, barracksCell.y, INFANTRY, 5, "common.not_enough_resources", "нет денег");
+        await setUserState(admin, userId, { money: 5000, limit_squads: 1 });
         await buy(barracksCell.x, barracksCell.y, INFANTRY, 5, "unit.squads_limit", "лимит отрядов");
 
         await setUserState(admin, userId, { limit_squads: 10 });
@@ -79,8 +79,8 @@ test("grid_unit: покупка юнита в казарме", async () => {
         const unitRemaining = Number(cell.unit_timer) - nowSeconds();
         assertOk(unitRemaining >= 530 && unitRemaining <= 540, "кулдаун юнитов 9 минут");
         let state = await getState(connection);
-        assertEqual(state.money, before.money - 102, "списана цена пяти пехотинцев с наценкой роста");
-        assertEqual(state.wood, before.wood - 102, "списано дерево");
+        assertEqual(state.money, before.money - 456, "списана цена пяти пехотинцев с наценкой роста");
+        assertEqual(state.wood, before.wood, "найм пехоты не тратит дерево");
         assertEqual(state.energy, before.energy - 1, "покупка стоит 1 энергию");
         assertEqual(state.count_unit, 5, "счётчик пехоты");
         assertEqual(state.military, before.military + 5, "пехота занимает военные места");
