@@ -6,6 +6,7 @@ local uuid = require("libs.uuid")
 local ticket_resolve = require("services.email.ticket.resolve")
 local ticket_consume = require("services.email.ticket.consume")
 local session_end_all = require("services.user.session.end_all")
+local resume_clear = require("services.user.resume.clear")
 local logs = require("luhtp.logs")
 local constants = require("services.user.constants")
 
@@ -91,6 +92,14 @@ local reset_confirm = function (reset_ticket, password)
         logs:write("warning",
             string.format("[main/services/email/reset_confirm.lua] Не удалось завершить сессии после сброса пароля. user_id: %d, error: %s",
                 user_id, tostring(end_err)))
+    end
+
+    local cleared, clear_err = resume_clear(user_id)
+
+    if not cleared then
+        logs:write("error",
+            string.format("[main/services/email/reset_confirm.lua] Не удалось удалить сервер для продолжения. user_id: %d, error: %s",
+                user_id, tostring(clear_err)))
     end
 
     logs:write("info",

@@ -11,7 +11,8 @@ local ADMIN_MESSAGE_SIZE = 131072
 
 local GUEST_ALLOWED = {
     user_camera = true,
-    default_states = true
+    default_states = true,
+    user_exit = true
 }
 
 local encode_error = function (key)

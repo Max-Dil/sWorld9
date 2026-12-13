@@ -58,7 +58,7 @@ local connect = function (req, res)
         end
     end
 
-    local code, err = auth_temp(token)
+    local code, err = auth_temp(token, server_id)
 
     if not code then
         logs:write("error",

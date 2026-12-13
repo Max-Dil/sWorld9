@@ -8,6 +8,13 @@ function getToken() {
     return localStorage.getItem(KEY_TOKEN) || sessionStorage.getItem(KEY_TOKEN);
 }
 
+function clearSession() {
+    localStorage.removeItem(KEY_TOKEN);
+    localStorage.removeItem(KEY_USERNAME);
+    sessionStorage.removeItem(KEY_TOKEN);
+    sessionStorage.removeItem(KEY_USERNAME);
+}
+
 (function () {
     const canvas = document.getElementById('background');
     const ctx = canvas.getContext('2d');
@@ -168,9 +175,16 @@ const emailCaptchaRoot = document.getElementById('emailCaptchaRoot');
 
 const EMAIL_API = '/user/email';
 const EMAIL_CAPTCHA_ERRORS = { 'captcha.required': true, 'captcha.invalid': true };
+const RESUME_API = '/server/resume';
+
+const resumeModal = document.getElementById('resumeModal');
+const resumeText = document.getElementById('resumeText');
+const resumeContinueBtn = document.getElementById('resumeContinueBtn');
+const resumeCancelBtn = document.getElementById('resumeCancelBtn');
 
 let currentUser = null;
 let emailCaptcha = null;
+let resumeServer = null;
 
 function showMessage(text, type) {
     messageContainer.innerHTML = '';
@@ -243,8 +257,7 @@ async function connectToServer(server, playBtn) {
         });
 
         if (response.status === 401) {
-            localStorage.removeItem(KEY_TOKEN);
-            sessionStorage.removeItem(KEY_TOKEN);
+            clearSession();
             window.location.href = 'login.html';
             return;
         }
@@ -282,6 +295,45 @@ async function connectToServer(server, playBtn) {
             playBtn.textContent = i18n.t('menu.play');
         }
     }
+}
+
+async function checkResume() {
+    const token = getToken();
+
+    if (!token || !resumeModal || !resumeText) return;
+
+    try {
+        const response = await fetch(API_BASE + RESUME_API, {
+            headers: { 'Authorization': 'Bearer ' + token },
+            cache: 'no-store'
+        });
+
+        if (response.status === 401) {
+            clearSession();
+            window.location.href = 'login.html';
+            return;
+        }
+
+        if (!response.ok) return;
+
+        const data = await response.json().catch(() => null);
+        const server = data && data.server;
+
+        if (!server || typeof server.id !== 'number') return;
+
+        resumeServer = server;
+        resumeText.textContent = i18n.t('menu.resume_text', {
+            server: server.name || i18n.t('menu.unnamed')
+        });
+        resumeModal.classList.remove('hidden');
+    } catch (err) {
+        console.error('[menu] checkResume error:', err);
+    }
+}
+
+function closeResumeModal() {
+    resumeServer = null;
+    resumeModal.classList.add('hidden');
 }
 
 function createServerCard(server) {
@@ -413,8 +465,7 @@ async function revealEmail() {
         });
 
         if (response.status === 401) {
-            localStorage.removeItem(KEY_TOKEN);
-            sessionStorage.removeItem(KEY_TOKEN);
+            clearSession();
             window.location.href = 'login.html';
             return;
         }
@@ -528,8 +579,7 @@ async function sendEmailCode() {
         });
 
         if (response.status === 401) {
-            localStorage.removeItem(KEY_TOKEN);
-            sessionStorage.removeItem(KEY_TOKEN);
+            clearSession();
             window.location.href = 'login.html';
             return;
         }
@@ -586,8 +636,7 @@ async function confirmEmailCode() {
         });
 
         if (response.status === 401) {
-            localStorage.removeItem(KEY_TOKEN);
-            sessionStorage.removeItem(KEY_TOKEN);
+            clearSession();
             window.location.href = 'login.html';
             return;
         }
@@ -632,8 +681,7 @@ async function loadProfile() {
         });
 
         if (response.status === 401) {
-            localStorage.removeItem(KEY_TOKEN);
-            sessionStorage.removeItem(KEY_TOKEN);
+            clearSession();
             window.location.href = 'login.html';
             return null;
         }
@@ -751,8 +799,7 @@ async function saveTelegramData() {
             closeTelegramModal();
             showMessage(i18n.t('menu.tg_bound'), 'success');
         } else if (response.status === 401) {
-            localStorage.removeItem(KEY_TOKEN);
-            sessionStorage.removeItem(KEY_TOKEN);
+            clearSession();
             window.location.href = 'login.html';
         } else {
             const data = await response.json().catch(() => ({}));
@@ -780,10 +827,7 @@ document.getElementById('logoutBtn').addEventListener('click', async function (e
             console.error('[menu] logout error:', err);
         }
     }
-    localStorage.removeItem(KEY_TOKEN);
-    localStorage.removeItem(KEY_USERNAME);
-    sessionStorage.removeItem(KEY_TOKEN);
-    sessionStorage.removeItem(KEY_USERNAME);
+    clearSession();
     window.location.href = 'index.html';
 });
 
@@ -795,6 +839,25 @@ document.getElementById('cancelTelegramBtn').addEventListener('click', closeTele
 document.getElementById('telegramModal').addEventListener('click', function (e) {
     if (e.target === this) closeTelegramModal();
 });
+
+if (resumeContinueBtn) {
+    resumeContinueBtn.addEventListener('click', function () {
+        if (!resumeServer) return;
+        const server = resumeServer;
+        closeResumeModal();
+        connectToServer(server, null);
+    });
+}
+
+if (resumeCancelBtn) {
+    resumeCancelBtn.addEventListener('click', closeResumeModal);
+}
+
+if (resumeModal) {
+    resumeModal.addEventListener('click', function (e) {
+        if (e.target === resumeModal) closeResumeModal();
+    });
+}
 
 emailRevealBtn.addEventListener('click', revealEmail);
 emailHideBtn.addEventListener('click', hideEmail);
@@ -873,4 +936,5 @@ if (consentAcceptBtn) {
     const user = await loadProfile();
     if (user === null && !getToken()) return;
     loadServers();
+    if (user && !user.is_guest) await checkResume();
 })();

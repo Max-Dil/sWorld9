@@ -6,7 +6,7 @@ local logs = require("luhtp.logs")
 local constants = require("services.server.auth_temp.constants")
 local get_ttl = require("services.server.auth_temp.get_ttl")
 
-local auth_temp = function (token)
+local auth_temp = function (token, server_id)
     if type(token) ~= "string" then
         logs:write("warning",
             string.format("[main/services/server/auth_temp/auth_temp.lua] Токен не является строкой. тип: %s",
@@ -26,6 +26,17 @@ local auth_temp = function (token)
         return nil, "server.token_invalid"
     end
 
+    if server_id ~= nil then
+        if type(server_id) ~= "number" or server_id % 1 ~= 0 or server_id < 1 then
+            logs:write("warning",
+                string.format("[main/services/server/auth_temp/auth_temp.lua] server_id не является целым числом. server_id: %s, тип: %s",
+                    tostring(server_id), type(server_id)))
+            return nil, "server.server_id_invalid"
+        end
+    else
+        server_id = 0
+    end
+
     local user_id, err = session_get_id(token)
 
     if not user_id then
@@ -37,8 +48,9 @@ local auth_temp = function (token)
 
     local code = uuid()
     local ttl = get_ttl()
+    local value = string.format("%d|%s", server_id, token)
 
-    local ok, result, set_err = pcall(redis.command, redis, "SETEX", constants.CODE_PREFIX .. code, ttl, token)
+    local ok, result, set_err = pcall(redis.command, redis, "SETEX", constants.CODE_PREFIX .. code, ttl, value)
 
     if not ok then
         logs:write("error",
@@ -55,8 +67,8 @@ local auth_temp = function (token)
     end
 
     logs:write("info",
-        string.format("[main/services/server/auth_temp/auth_temp.lua] Временный код создан. user_id: %d, ttl: %d",
-            user_id, ttl))
+        string.format("[main/services/server/auth_temp/auth_temp.lua] Временный код создан. user_id: %d, server_id: %d, ttl: %d",
+            user_id, server_id, ttl))
 
     return code
 end

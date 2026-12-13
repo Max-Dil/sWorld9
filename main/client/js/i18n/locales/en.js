@@ -174,6 +174,11 @@ I18N_LOCALES.en = {
     "menu.email_code_sent": "Code sent. Check your inbox.",
     "menu.email_reveal_failed": "Could not get the email",
 
+    "menu.resume_title": "Continue playing?",
+    "menu.resume_text": "You recently played on the “{server}” server. Continue or choose another?",
+    "menu.resume_continue": "Continue",
+    "menu.resume_cancel": "Choose another",
+
     "menu.inactivity_warning": "Accounts inactive for more than a year are deleted",
 
     "admin.title": "sWorld - admin",

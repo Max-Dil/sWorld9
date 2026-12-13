@@ -19,6 +19,8 @@ export const groups = {
             "main/rest/http/routers/server",
             "main/rest/http/routers/internal",
             "main/services/server",
+            "main/services/user/resume",
+            "main/services/user/session",
             "main/services/liders",
             "game/rest/http",
             "game/rest/ws/handlers/handlers.lua",

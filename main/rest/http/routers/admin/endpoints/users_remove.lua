@@ -1,4 +1,5 @@
 -- main/rest/http/routers/admin/endpoints/users_remove.lua
+local resume_clear = require("services.user.resume.clear")
 local user_remove = require("services.user.remove")
 local session_end = require("services.user.session.end")
 local logs = require("luhtp.logs")
@@ -35,6 +36,13 @@ local users_remove = function (req, res)
         logs:write("error",
             string.format("[main/rest/http/routers/admin/endpoints/users_remove.lua] Не удалось завершить сессию. user_id: %d, error: %s, Host: %s",
                 user_id, tostring(end_err), host))
+    end
+
+    local cleared, clear_err = resume_clear(user_id)
+    if not cleared then
+        logs:write("error",
+            string.format("[main/rest/http/routers/admin/endpoints/users_remove.lua] Не удалось удалить сервер для продолжения. user_id: %d, error: %s, Host: %s",
+                user_id, tostring(clear_err), host))
     end
 
     logs:write("info",

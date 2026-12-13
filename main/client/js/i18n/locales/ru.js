@@ -174,6 +174,11 @@ I18N_LOCALES.ru = {
     "menu.email_code_sent": "Код отправлен. Проверь почту.",
     "menu.email_reveal_failed": "Не удалось получить почту",
 
+    "menu.resume_title": "Продолжить игру?",
+    "menu.resume_text": "Ты недавно играл на сервере «{server}». Продолжить или выбрать другой?",
+    "menu.resume_continue": "Продолжить",
+    "menu.resume_cancel": "Выбрать другой",
+
     "menu.inactivity_warning": "Аккаунты без входа более года удаляются",
 
     "admin.title": "sWorld - админка",

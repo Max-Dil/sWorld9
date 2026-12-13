@@ -1,4 +1,5 @@
 -- main/rest/http/routers/user/endpoints/logout.lua
+local resume_clear = require("services.user.resume.clear")
 local session_end = require("services.user.session.end")
 local session_constants = require("services.user.session.constants")
 local logs = require("luhtp.logs")
@@ -12,6 +13,16 @@ local logout = function (req, res)
             string.format("[main/rest/http/routers/user/endpoints/logout.lua] Не авторизованный доступ. Host: %s",
                 host))
         return res:status(401):json({code = "common.not_authorized"})
+    end
+
+    if user_id > 0 then
+        local cleared, clear_err = resume_clear(user_id)
+
+        if not cleared then
+            logs:write("error",
+                string.format("[main/rest/http/routers/user/endpoints/logout.lua] Не удалось удалить сервер для продолжения. user_id: %d, error: %s, Host: %s",
+                    user_id, tostring(clear_err), host))
+        end
     end
 
     local result, err = session_end(user_id, req.token)

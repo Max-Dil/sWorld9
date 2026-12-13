@@ -1,6 +1,6 @@
 // client/js/game/exit.js
 import { dialogs } from '/js/game/dialogs.js';
-import { closeWebSocket, MAIN_URL } from '/js/game/websockets.js';
+import { sendAsyncMessage, closeWebSocket, MAIN_URL } from '/js/game/websockets.js';
 import { t as text } from '/js/game/panels.js';
 import { playSfx } from '/js/game/audio.js';
 
@@ -14,7 +14,12 @@ function clearClientData() {
     sessionStorage.removeItem(KEY_USERNAME);
 }
 
-function leaveToMain() {
+async function leaveToMain() {
+    try {
+        await sendAsyncMessage('user_exit', {}, 3000);
+    } catch (err) {
+        console.error('[game/exit] failed to end session:', err);
+    }
     closeWebSocket();
     clearClientData();
     window.location.replace(MAIN_URL);
@@ -28,7 +33,7 @@ async function confirmExit() {
         message: text('game.exit_message'),
         confirmText: text('game.exit_confirm')
     });
-    if (confirmed) leaveToMain();
+    if (confirmed) await leaveToMain();
 }
 
 export function exitGame() {

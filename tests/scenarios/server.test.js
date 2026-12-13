@@ -50,6 +50,36 @@ test("server: гостевой код авторизации", async () => {
     assertEqual(exchanged.body.token, guestToken, "обмен возвращает гостевый токен");
 });
 
+test("server: продолжение игры на последнем сервере", async () => {
+    const admin = await createMainAdmin();
+    const headers = adminHeaders(admin.mainToken);
+    const created = await admin.mainClient.post("/admin/servers", { mode: "local", name: uniqueName("resume"), host: "127.0.0.1", port: 18082 }, { headers });
+    assertStatus(created, 200, "создание сервера для продолжения");
+    const serverId = created.body.server.id;
+    try {
+        const user = await createMainUser();
+        const bearer = user.mainClient.bearer(user.mainToken);
+        const empty = await user.mainClient.get("/server/resume", { headers: bearer });
+        assertStatus(empty, 200, "нет сохранённого сервера");
+        assertOk(!empty.body.server, "сервер для продолжения не сохранён");
+        const issued = await user.mainClient.get(`/server/connect?server_id=${serverId}`, { headers: bearer });
+        assertStatus(issued, 200, "выдача кода для сервера продолжения");
+        const exchanged = await createMainClient().get(`/server/auth/${issued.body.code}`);
+        assertStatus(exchanged, 200, "обмен кода для сохранения сервера");
+        const resume = await user.mainClient.get("/server/resume", { headers: bearer });
+        assertStatus(resume, 200, "получение сервера для продолжения");
+        assertEqual(resume.body.server.id, serverId, "сервер для продолжения совпадает");
+        const exited = await user.mainClient.post("/server/exit", undefined, { headers: bearer });
+        assertStatus(exited, 200, "выход из игры");
+        const afterExit = await user.mainClient.get("/server/resume", { headers: bearer });
+        assertStatus(afterExit, 401, "сессия завершена после выхода");
+        assertCode(afterExit, "common.not_authorized", "сессия завершена после выхода");
+    } finally {
+        const removed = await fetchRaw(mainBaseUrl, "DELETE", `/admin/servers/${serverId}`, undefined, headers);
+        assertStatus(removed, 200, "удаление сервера для продолжения");
+    }
+});
+
 test("server: премиум сервер закрыт для обычных игроков", async () => {
     const admin = await createMainAdmin();
     const headers = adminHeaders(admin.mainToken);

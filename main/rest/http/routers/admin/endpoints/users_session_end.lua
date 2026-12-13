@@ -1,4 +1,5 @@
 -- main/rest/http/routers/admin/endpoints/users_session_end.lua
+local resume_clear = require("services.user.resume.clear")
 local session_end = require("services.user.session.end")
 local logs = require("luhtp.logs")
 
@@ -11,6 +12,16 @@ local users_session_end = function (req, res)
             string.format("[main/rest/http/routers/admin/endpoints/users_session_end.lua] Не валидный id пользователя. id: %s, Host: %s",
                 tostring(req.params.id), host))
         return res:status(400):json({code = "user.id_invalid"})
+    end
+
+    if user_id > 0 then
+        local cleared, clear_err = resume_clear(user_id)
+
+        if not cleared then
+            logs:write("error",
+                string.format("[main/rest/http/routers/admin/endpoints/users_session_end.lua] Не удалось удалить сервер для продолжения. user_id: %d, error: %s, Host: %s",
+                    user_id, tostring(clear_err), host))
+        end
     end
 
     local result, err = session_end(user_id)
