@@ -278,8 +278,8 @@ test("user: смена цвета только с премиумом и за э�
         assertEqual(before.data.energy, 5, "энергия не списана без премиума");
         await setUserState(admin, context.user.id, { is_premium: true, premium_until: null, energy: 1 });
         await context.connection.sendOnly("user_camera", {
-            x: context.spawnResponse.data.x * 15,
-            y: context.spawnResponse.data.y * 15,
+            x: 400 - context.spawnResponse.data.x * 15,
+            y: 300 - context.spawnResponse.data.y * 15,
             scale: 1,
             width: 800,
             height: 600
