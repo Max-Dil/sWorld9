@@ -639,7 +639,7 @@ function buildUpgradeScreen() {
     const acts = element('div', 'ci-acts');
     upgradeConfirm = element('button', 'ci-btn ci-btn-wide ci-btn-main', text('cell.upgrade_action'));
     upgradeConfirm.type = 'button';
-    addEnergyCost(upgradeConfirm, 2);
+    addEnergyCost(upgradeConfirm, 1);
     upgradeConfirm.disabled = true;
     upgradeConfirm.addEventListener('click', requestUpgrade);
     acts.appendChild(upgradeConfirm);

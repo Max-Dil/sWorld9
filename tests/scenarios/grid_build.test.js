@@ -137,7 +137,7 @@ test("grid_build: повышение уровня здания", async () => {
         const after = await getState(connection);
         assertEqual(after.money, before.money - 62, "списана цена второго уровня с наценкой за две лесопилки");
         assertEqual(after.wood, before.wood - 51, "списано дерево");
-        assertEqual(after.energy, before.energy - 2, "повышение стоит 2 энергии");
+        assertEqual(after.energy, before.energy - 1, "повышение стоит 1 энергию");
 
         await expectWsError(connection, "grid_build_upgrade", { x: first.x, y: first.y }, "build.cell_locked", "здание строится после повышения");
         await setCellState(admin, first.x, first.y, { build_level: 4, build_timer: null });
@@ -179,7 +179,7 @@ test("grid_build: массовое повышение уровня зданий"
         assertEqual(poor.upgraded, 0, "без ресурсов ничего не улучшено");
         assertEqual(poor.reason, "common.not_enough_resources", "причина остановки — ресурсы");
 
-        await setUserState(admin, userId, { wood: 2000, energy: 2 });
+        await setUserState(admin, userId, { wood: 2000, energy: 1 });
         const single = await requestOk(connection, "grid_build_upgrade_all", { build_type: LOGGER }, "энергия на одно здание");
         assertEqual(single.upgraded, 1, "улучшено столько зданий, на сколько хватило энергии");
         assertEqual(single.reason, "common.not_enough_energy", "остановка на втором здании");

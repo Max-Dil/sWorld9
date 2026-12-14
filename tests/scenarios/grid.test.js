@@ -90,7 +90,7 @@ test("grid: покупка смежной свободной клетки", asyn
             return;
         }
         assertOk(!response.error, `grid_cell_buy: ${response.error || "ok"}`);
-        assertEqual((await getState(context.connection)).energy, energyBefore - 3, "покупка клетки стоит 3 энергии");
+        assertEqual((await getState(context.connection)).energy, energyBefore - 2, "покупка клетки стоит 2 энергии");
         const probe = await context.connection.request("user_get_data");
         assertOk(!probe.error, "соединение живо после покупки клетки");
     } finally {
