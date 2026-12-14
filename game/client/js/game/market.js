@@ -170,7 +170,7 @@ function updateInstant() {
     const room = Math.max(0, limit - money);
     instantRoomEl.textContent = t('market.instant_room', { count: fmt(room) });
 
-    setEnabled(instantSellBtn, earned > 0 && earned <= room);
+    setEnabled(instantSellBtn, earned > 0 && money + earned <= limit + 1);
 }
 
 async function sellInstant() {

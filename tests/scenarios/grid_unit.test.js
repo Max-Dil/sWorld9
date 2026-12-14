@@ -79,7 +79,7 @@ test("grid_unit: покупка юнита в казарме", async () => {
         const unitRemaining = Number(cell.unit_timer) - nowSeconds();
         assertOk(unitRemaining >= 530 && unitRemaining <= 540, "кулдаун юнитов 9 минут");
         let state = await getState(connection);
-        assertEqual(state.money, before.money - 456, "списана цена пяти пехотинцев с наценкой роста");
+        assertEqual(state.money, before.money - 459, "списана цена пяти пехотинцев с наценкой роста");
         assertEqual(state.wood, before.wood, "найм пехоты не тратит дерево");
         assertEqual(state.energy, before.energy - 1, "покупка стоит 1 энергию");
         assertEqual(state.count_unit, 5, "счётчик пехоты");

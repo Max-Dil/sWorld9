@@ -247,8 +247,15 @@ test("market: мгновенная продажа ресурсов госуда�
         assertEqual(partial.data, 5, "пропущенные ресурсы считаются нулевыми");
         assertEqual((await getState(connection, "после частичной продажи")).stone, 0, "камень не тронут при продаже только дерева");
 
-        await setUserState(admin, context.user.id, { money: 991, wood: 10 });
-        assertWsError(await connection.request("market_instant_sell", { ...empty, wood: 10 }), "market.money_limit", "превышен лимит монет");
+        await setUserState(admin, context.user.id, { money: 99.1, limit_money: 100, wood: 10, energy: 10 });
+        const lastCoin = await connection.request("market_instant_sell", { ...empty, wood: 1 });
+        assertOk(!lastCoin.error, `market_instant_sell: ${lastCoin.error}`);
+        assertEqual(lastCoin.data, 1, "продажа одной монеты закрывает дробный остаток");
+        const closed = await getState(connection, "после продажи на границе лимита");
+        assertOk(closed.money > 100 && closed.money < 101, "монеты начислены поверх дробного остатка");
+
+        await setUserState(admin, context.user.id, { money: 99.1, wood: 10, energy: 10 });
+        assertWsError(await connection.request("market_instant_sell", { ...empty, wood: 2 }), "market.money_limit", "превышен лимит монет");
 
         await setUserState(admin, context.user.id, { money: 0, wood: 0 });
         assertWsError(await connection.request("market_instant_sell", { ...empty, wood: 5 }), "common.not_enough_resources", "нет ресурса для продажи");

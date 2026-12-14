@@ -11,27 +11,27 @@ TICKS: world ticks happen every 3 minutes. Energy per tick = capital level (leve
 
 BUILDINGS: cost per level, effect per level, and price growth +% per owned copy of same type (next copy/upgrade = base x (1 + owned x %/100)). Demolish refunds 10% of current cost.
 capital: (5 lvl): effect +energy 1/2/3/4/5, cell defense 100/200/400/800/1600, unbreakable, nuke-immune, its cell indestructible. L2 2500M 1200W 1000S 750I 1000G | L3 10000M 5600W 4000S 4000I 5000G | L4 30000M 18000W 16000S 16000I 15000G | L5 90000M 80000W 70000S 80000I 75000G.
-logger: +W 9/18/36/72. L1 30M | L2 60M 50W 60S | L3 240M 120W 120S 60I | L4 480M 240W 360S 480I 120G. +5%
-quarry: +S 6/12/24/43. L1 60M 60W | L2 120M 120W 60S | L3 240M 240W 120S 60I | L4 480M 480W 240S 240I 60G. +5%
-metallurgical: +I 4/8/16/32. L1 60M 120W 120S | L2 120M 240W 480S 30I | L3 240M 480W 720S 120I 20G | L4 480M 960W 840S 240I 300G. +6%
-gold: +G 2/5/10/20. L1 250M 125W 125S 75I | L2 300M 350W 350S 125I 75G | L3 600M 700W 700S 250I 200G | L4 1200M 1400W 1400S 500I 400G. +8%
-bank: +money cap 60/120/240/480. L1 100M 75W 60S 30I | L2 300M 150W 75S 60I 75G | L3 600M 300W 150S 120I 250G | L4 1200M 600W 450S 240I 600G. +15%
-warehouse: +resource cap 30/60/120/240 per resource. L1 100M 100W 60S | L2 240M 240W 120S 30I | L3 480M 480W 240S 140I 90G | L4 960M 960W 480S 360I 300G. +12%
-housing: +military slots 10/20/40/80. L1 50M 250W 50S | L2 150M 500W 250S 50I | L3 500M 900W 700S 150I 100G | L4 1000M 1600W 1200S 300I 300G. +8%
-fortress: cell defense 20/40/80/160. L1 250M 125W 250S 25I | L2 500M 250W 500S 125I 75G | L3 1000M 500W 875S 250I 175G | L4 2000M 1000W 1250S 875I 500G. +6%
-barracks: hires 5/10/20/40 unit per order. L1 120M 240W 120S 120I 20G | L2 240M 480W 240S 240I 75G | L3 480M 720W 480S 480I 150G | L4 960M 1200W 960S 960I 480G. +25%
-tank: hires 1/2/3/5 tanks per order. L1 500M 250W 200S 500I 125G | L2 1000M 500W 400S 500I 200G | L3 2000M 1000W 800S 1000I 300G | L4 4000M 2000W 1600S 2000I 600G. +30%
-gunner: hires 1/2/3/4 artillery per order, L3/L4 also 1/2 nuclear_artillery. L1 1000M 500W 400S 1000I 500G | L2 2000M 1000W 800S 1000I 1000G | L3 4000M 2000W 1600S 2000I 2000G | L4 8000M 4000W 3200S 4000I 4000G. +40%
+logger: +W 9/18/36/72. L1 30M | L2 60M 50W 60S | L3 240M 120W 120S 60I | L4 480M 240W 360S 480I 120G. +1%
+quarry: +S 6/12/24/43. L1 60M 60W | L2 120M 120W 60S | L3 240M 240W 120S 60I | L4 480M 480W 240S 240I 60G. +1%
+metallurgical: +I 4/8/16/32. L1 60M 120W 120S | L2 120M 240W 480S 30I | L3 240M 480W 720S 120I 20G | L4 480M 960W 840S 240I 300G. +1%
+gold: +G 2/5/10/20. L1 250M 125W 125S 75I | L2 300M 350W 350S 125I 75G | L3 600M 700W 700S 250I 200G | L4 1200M 1400W 1400S 500I 400G. +1%
+bank: +money cap 60/120/240/480. L1 100M 75W 60S 30I | L2 300M 150W 75S 60I 75G | L3 600M 300W 150S 120I 250G | L4 1200M 600W 450S 240I 600G. +1%
+warehouse: +resource cap 30/60/120/240 per resource. L1 100M 100W 60S | L2 240M 240W 120S 30I | L3 480M 480W 240S 140I 90G | L4 960M 960W 480S 360I 300G. +1%
+housing: +military slots 10/20/40/80. L1 50M 250W 50S | L2 150M 500W 250S 50I | L3 500M 900W 700S 150I 100G | L4 1000M 1600W 1200S 300I 300G. +1%
+fortress: cell defense 20/40/80/160. L1 250M 125W 250S 25I | L2 500M 250W 500S 125I 75G | L3 1000M 500W 875S 250I 175G | L4 2000M 1000W 1250S 875I 500G. +1%
+barracks: hires 5/10/20/40 unit per order. L1 120M 240W 120S 120I 20G | L2 240M 480W 240S 240I 75G | L3 480M 720W 480S 480I 150G | L4 960M 1200W 960S 960I 480G. +1%
+tank: hires 1/2/3/5 tanks per order. L1 500M 250W 200S 500I 125G | L2 1000M 500W 400S 500I 200G | L3 2000M 1000W 800S 1000I 300G | L4 4000M 2000W 1600S 2000I 600G. +1%
+gunner: hires 1/2/3/4 artillery per order, L3/L4 also 1/2 nuclear_artillery. L1 1000M 500W 400S 1000I 500G | L2 2000M 1000W 800S 1000I 1000G | L3 4000M 2000W 1600S 2000I 2000G | L4 8000M 4000W 3200S 4000I 4000G. +1%
 
 UNITS: base price, price grows +x% per owned unit of that type, stats (hp/dmg/move/range), shell = paid resources per attack:
-unit: 90M, +0.6%; hp1 dmg1 move3 range1; shell 1W.
-tank: 590M 590I, +4%; hp20 dmg20 move2 range2; shell 10I.
-artillery: 4050M 850W 450S 4050I 1050G, +8%; hp20 dmg100 move1 range4, breaks buildings, cannot capture; shell 15G.
-nuclear_artillery: 100506M 90506W 100506S 120506I 100506G, +50%; hp200 move1 range5, wipes whole target cell (capital cells immune), explodes on death, cannot capture; shell 1500G.
+unit: 90M, +1%; hp1 dmg1 move3 range1; shell 1W.
+tank: 590M 590I, +1%; hp20 dmg20 move2 range2; shell 10I.
+artillery: 4050M 850W 450S 4050I 1050G, +1%; hp20 dmg100 move1 range4, breaks buildings, cannot capture; shell 15G.
+nuclear_artillery: 100506M 90506W 100506S 120506I 100506G, +1%; hp200 move1 range5, wipes whole target cell (capital cells immune), explodes on death, cannot capture; shell 1500G.
 Hired squads and squads after move/attack/split are locked 9 minutes.
 Total units capped by military slots (housing). Empty own cells restore +15W +15S +10I +5G per tick; rotate fields.
 
-CELLS: buy a neutral cell adjacent to your territory, 2 energy; a cell adjacent to territory you captured from a vassal costs 32 energy and becomes fully yours. Nobody may buy a cell within radius 5 of a foreign capital (protected newbie zone, error grid.capital_zone); the capital owner may. Personal price starts 1; after each purchase price x (2 + cells/400 - 0.2 x extra own neighbors). Bought cell becomes yours, or is recorded as capture of your adjacent lord.
+CELLS: buy a neutral cell adjacent to your territory, 2 energy; a cell adjacent to territory you captured from a vassal costs 32 energy and becomes fully yours. Nobody may buy a cell within radius 5 of a foreign capital (protected newbie zone, error grid.capital_zone); the capital owner may. Personal price starts 1; after each purchase price x (2 + cells/100 - 0.2 x extra own neighbors). Bought cell becomes yours, or is recorded as capture of your adjacent lord.
 
 ECONOMY: state instant buyout W1 S1.5 I2.5 G5, 1 energy, several resources at once, cannot exceed money cap. Player market: listing free, buy/cancel 1 energy, seller pays 20% commission, partial buys allowed, cancel returns 80% of resources (min 1) if they fit storage, own lot cannot be bought, listing sum cannot exceed money cap. Sales may exceed money cap. Money cap from banks, resource cap from warehouses. Snapshot market shows player's active lots: advise on price vs state buyout and market context.
 

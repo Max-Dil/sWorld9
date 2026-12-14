@@ -66,7 +66,7 @@ local price = function (user_id, x, y)
     end
 
     local adjacent = stmt:get_value(0)
-    local multiplier = 2 + 0.25 * count_cells / 100
+    local multiplier = 2 + count_cells / 100
     if adjacent > 1 then
         multiplier = multiplier - 0.2 * (adjacent - 1)
     end

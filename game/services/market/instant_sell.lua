@@ -76,7 +76,7 @@ local instant_sell = function (user_id, amounts)
         return nil, "common.execute_failed"
     end
 
-    if money + earned > money_limit then
+    if money + earned > money_limit + 1 then
         logs:write("warning", string.format(
             "[services/market/instant_sell.lua] Превышен лимит монет. user_id: %d, money: %d, limit: %d, заработок: %d",
                 user_id, money, money_limit, earned))
