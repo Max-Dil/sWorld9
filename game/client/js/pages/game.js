@@ -65,7 +65,9 @@ document.addEventListener('DOMContentLoaded', async function () {
     let lastCameraUpdate = 0;
     let longPressTimeout = null;
     let isDragging = false;
+    let isPanning = false;
     let isPinching = false;
+    let tapValid = false;
     let dragStartX = 0;
     let dragStartY = 0;
     let dragCameraX = 0;
@@ -736,6 +738,8 @@ document.addEventListener('DOMContentLoaded', async function () {
         tapStartX = e.clientX;
         tapStartY = e.clientY;
         isDragging = true;
+        isPanning = false;
+        tapValid = true;
         dragStartX = e.clientX;
         dragStartY = e.clientY;
         dragCameraX = camera.x;
@@ -744,6 +748,10 @@ document.addEventListener('DOMContentLoaded', async function () {
 
     canvas.addEventListener('mousemove', (e) => {
         if (!isDragging) return;
+        if (!isPanning) {
+            if (Math.abs(e.clientX - tapStartX) < TAP_THRESHOLD && Math.abs(e.clientY - tapStartY) < TAP_THRESHOLD) return;
+            isPanning = true;
+        }
         camera.x = dragCameraX + (e.clientX - dragStartX);
         camera.y = dragCameraY + (e.clientY - dragStartY);
         clearTimeout(longPressTimeout);
@@ -751,19 +759,23 @@ document.addEventListener('DOMContentLoaded', async function () {
         sendCameraUpdate();
     });
 
-    canvas.addEventListener('mouseup', (e) => {
-        if (Math.abs(e.clientX - tapStartX) < TAP_THRESHOLD && Math.abs(e.clientY - tapStartY) < TAP_THRESHOLD) {
-            handleTap(e.clientX, e.clientY);
+    canvas.addEventListener('mouseup', () => {
+        if (tapValid && !isPanning) {
+            handleTap(tapStartX, tapStartY);
         }
         clearTimeout(longPressTimeout);
         longPressTimeout = null;
         isDragging = false;
+        isPanning = false;
+        tapValid = false;
     });
 
     canvas.addEventListener('mouseleave', () => {
         clearTimeout(longPressTimeout);
         longPressTimeout = null;
         isDragging = false;
+        isPanning = false;
+        tapValid = false;
     });
 
     canvas.addEventListener('touchstart', (e) => {
@@ -773,12 +785,16 @@ document.addEventListener('DOMContentLoaded', async function () {
             tapStartX = touch.clientX;
             tapStartY = touch.clientY;
             isDragging = true;
+            isPanning = false;
+            tapValid = true;
             dragStartX = touch.clientX;
             dragStartY = touch.clientY;
             dragCameraX = camera.x;
             dragCameraY = camera.y;
         } else if (e.touches.length === 2) {
             isDragging = false;
+            isPanning = false;
+            tapValid = false;
             isPinching = true;
             const touch1 = e.touches[0];
             const touch2 = e.touches[1];
@@ -795,6 +811,12 @@ document.addEventListener('DOMContentLoaded', async function () {
         e.preventDefault();
         if (e.touches.length === 1 && isDragging) {
             const touch = e.touches[0];
+            if (!isPanning) {
+                if (tapValid
+                    && Math.abs(touch.clientX - tapStartX) < TAP_THRESHOLD
+                    && Math.abs(touch.clientY - tapStartY) < TAP_THRESHOLD) return;
+                isPanning = true;
+            }
             camera.x = dragCameraX + (touch.clientX - dragStartX);
             camera.y = dragCameraY + (touch.clientY - dragStartY);
             sendCameraUpdate();
@@ -831,16 +853,25 @@ document.addEventListener('DOMContentLoaded', async function () {
 
     canvas.addEventListener('touchend', (e) => {
         e.preventDefault();
-        if (e.changedTouches.length === 1 && !isPinching) {
-            const touch = e.changedTouches[0];
-            if (Math.abs(touch.clientX - tapStartX) < TAP_THRESHOLD && Math.abs(touch.clientY - tapStartY) < TAP_THRESHOLD) {
-                handleTap(touch.clientX, touch.clientY);
-            }
+        if (e.changedTouches.length === 1 && !isPinching && tapValid && !isPanning) {
+            handleTap(tapStartX, tapStartY);
         }
         clearTimeout(longPressTimeout);
         longPressTimeout = null;
         if (e.touches.length < 2) isPinching = false;
-        if (e.touches.length === 0) isDragging = false;
+        if (e.touches.length === 0) {
+            isDragging = false;
+            isPanning = false;
+            tapValid = false;
+        } else if (e.touches.length === 1) {
+            const touch = e.touches[0];
+            isDragging = true;
+            isPanning = false;
+            dragStartX = touch.clientX;
+            dragStartY = touch.clientY;
+            dragCameraX = camera.x;
+            dragCameraY = camera.y;
+        }
     });
 
     canvas.addEventListener('touchcancel', () => {
@@ -848,6 +879,8 @@ document.addEventListener('DOMContentLoaded', async function () {
         longPressTimeout = null;
         isPinching = false;
         isDragging = false;
+        isPanning = false;
+        tapValid = false;
     });
 
     window.addEventListener('keydown', (e) => {
