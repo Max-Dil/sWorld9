@@ -4,6 +4,7 @@ local grid_get = require("services.grid.get")
 local grid_get_key = require("services.grid.get_key")
 local build_get = require("services.grid.build.get")
 local build_buy = require("services.grid.build.buy")
+local build_constants = require("services.grid.build.constants")
 local build_upgrade = require("services.grid.build.upgrade")
 local build_lock = require("services.grid.build.lock")
 local build_price_config = require("states.build.price")
@@ -83,7 +84,7 @@ local upgrade = function (result, data, ws)
             error(tx_error)
         end
 
-        local ok_buy, buy_err = build_buy(user_id, build_type, next_level)
+        local ok_buy, buy_err = build_buy(user_id, build_type, next_level, build_constants.upgrade_energy)
 
         if not ok_buy then
             tx_error = buy_err or "build.upgrade_failed"

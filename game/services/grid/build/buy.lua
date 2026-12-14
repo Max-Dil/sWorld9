@@ -4,7 +4,7 @@ local build_price = require("services.grid.build.price")
 local resource_type_id = require("states.resource.type_id")
 local user_pay = require("services.user.pay")
 
-local buy = function (user_id, build_type, build_level)
+local buy = function (user_id, build_type, build_level, energy_cost)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 then
         logs:write("warning",
             string.format("[services/grid/build/buy.lua] user_id должен быть целым числом. user_id: %s, Тип: %s",
@@ -23,6 +23,12 @@ local buy = function (user_id, build_type, build_level)
                 tostring(build_level), type(build_level)))
         return nil, "build.level_invalid"
     end
+    if type(energy_cost) ~= "number" or energy_cost % 1 ~= 0 or energy_cost < 1 then
+        logs:write("warning",
+            string.format("[services/grid/build/buy.lua] energy_cost должен быть положительным целым числом. energy_cost: %s, Тип: %s",
+                tostring(energy_cost), type(energy_cost)))
+        return nil, "common.amount_invalid"
+    end
 
     local price, price_err = build_price(user_id, build_type, build_level)
 
@@ -39,7 +45,7 @@ local buy = function (user_id, build_type, build_level)
         iron = price[resource_type_id.iron] or 0,
         gold = price[resource_type_id.gold] or 0,
         money = price[resource_type_id.money] or 0,
-    }, 1)
+    }, energy_cost)
 
     if not paid then
         logs:write("warning",
@@ -49,8 +55,8 @@ local buy = function (user_id, build_type, build_level)
     end
 
     logs:write("info",
-        string.format("[services/grid/build/buy.lua] Ресурсы и энергия списаны. user_id: %d, build_type: %d, build_level: %d",
-            user_id, build_type, build_level))
+        string.format("[services/grid/build/buy.lua] Ресурсы и энергия списаны. user_id: %d, build_type: %d, build_level: %d, energy: %d",
+            user_id, build_type, build_level, energy_cost))
 
     return true
 end

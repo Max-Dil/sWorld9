@@ -13,18 +13,45 @@ local premium_active = require("services.premium.active")
 local premium_constants = require("services.premium.constants")
 
 local row_aliases = {}
+local invader_aliases = {}
 
 for resource_id, column in pairs(cell_fields.columns) do
     row_aliases[resource_id] = "user_" .. column
+    invader_aliases[resource_id] = "invader_" .. column
 end
 
-local mine_resource = function (row, x, y, user_id, build_level, resource_id, amounts, premium_percent)
+local get_user_state = function (states, user_id, limit_resources)
+    local state = states[user_id]
+
+    if not state then
+        state = { limit_resources = limit_resources }
+        states[user_id] = state
+    elseif state.limit_resources == nil then
+        state.limit_resources = limit_resources
+    end
+
+    return state
+end
+
+local get_user_value = function (state, resource_id, row, alias)
+    local value = state[resource_id]
+
+    if value == nil then
+        value = row[alias]
+        state[resource_id] = value
+    end
+
+    return value
+end
+
+local mine_resource = function (states, row, x, y, user_id, build_level, resource_id, amounts, premium_percent)
     local field = cell_fields.columns[resource_id]
     local user_field = row_aliases[resource_id]
+    local invader_field = invader_aliases[resource_id]
     local cell_sub = cell_fields.sub[resource_id]
     local user_add = user_fields.add[resource_id]
 
-    if type(field) ~= "string" or type(user_field) ~= "string"
+    if type(field) ~= "string" or type(user_field) ~= "string" or type(invader_field) ~= "string"
         or type(cell_sub) ~= "string" or type(user_add) ~= "string" then
         logs:write("warning", string.format(
             "[services/grid/build/factory.lua] Неизвестный ресурс для здания. x: %d, y: %d, resource_id: %s",
@@ -43,8 +70,9 @@ local mine_resource = function (row, x, y, user_id, build_level, resource_id, am
 
     local amount = amounts[build_level]
     local deposit = row[field]
-    local user_value = row[user_field]
     local limit = row.limit_resources
+    local owner_state = get_user_state(states, user_id, limit)
+    local user_value = get_user_value(owner_state, resource_id, row, user_field)
 
     if type(deposit) ~= "number" or deposit < 0 then
         logs:write("warning", string.format(
@@ -74,17 +102,9 @@ local mine_resource = function (row, x, y, user_id, build_level, resource_id, am
         mined = deposit
     end
 
-    local space = limit - user_value
-
-    if mined > space then
-        mined = space
-    end
-
-    if mined <= 0 then
-        return false
-    end
-
     local invader_id = row.invader_id
+    local invader_state
+    local invader_value
     local tax = 0
 
     if type(invader_id) == "number" and invader_id ~= user_id then
@@ -97,8 +117,9 @@ local mine_resource = function (row, x, y, user_id, build_level, resource_id, am
         tax = math.floor(mined * tax_rate / 100)
 
         if tax > 0 then
-            local invader_value = row["invader_" .. field]
-            local invader_limit = row.invader_limit_resources
+            invader_state = get_user_state(states, invader_id, row.invader_limit_resources)
+            invader_value = get_user_value(invader_state, resource_id, row, invader_field)
+            local invader_limit = invader_state.limit_resources
 
             if type(invader_value) == "number" and invader_value >= 0
                 and type(invader_limit) == "number" and invader_limit >= 0 then
@@ -117,6 +138,22 @@ local mine_resource = function (row, x, y, user_id, build_level, resource_id, am
         end
     end
 
+    local space = limit - user_value
+    local net = mined - tax
+
+    if space <= 0 then
+        return false
+    end
+
+    if net > space then
+        net = space
+        mined = net + tax
+    end
+
+    if net <= 0 or mined <= 0 then
+        return false
+    end
+
     local tx_error
     local tx_callback = function ()
         local ok_cell, cell_err = grid_set_key(x, y, cell_sub, { mined })
@@ -126,7 +163,7 @@ local mine_resource = function (row, x, y, user_id, build_level, resource_id, am
             error(tx_error)
         end
 
-        local ok_user, user_err = user_set_key(user_id, user_add, { mined - tax })
+        local ok_user, user_err = user_set_key(user_id, user_add, { net })
 
         if not ok_user then
             tx_error = user_err or "user.update_failed"
@@ -152,6 +189,12 @@ local mine_resource = function (row, x, y, user_id, build_level, resource_id, am
             "[services/grid/build/factory.lua] Ошибка добычи ресурсов. x: %d, y: %d, user_id: %d, %s: %d, mined: %d, tax: %d, ошибка: %s",
                 x, y, user_id, field, deposit, mined, tax, tostring(tx_error or tx_err)))
         return false
+    end
+
+    owner_state[resource_id] = user_value + net
+
+    if tax > 0 then
+        invader_state[resource_id] = invader_value + tax
     end
 
     return true
@@ -214,6 +257,7 @@ local factory = function ()
     local cells = {}
     local user_set = {}
     local users = {}
+    local states = {}
 
     for i = 1, #rows do
         local row = rows[i]
@@ -252,7 +296,7 @@ local factory = function ()
                 end
 
                 for resource_id, amounts in pairs(resources) do
-                    if mine_resource(row, x, y, user_id, build_level, resource_id, amounts, premium_percent) then
+                    if mine_resource(states, row, x, y, user_id, build_level, resource_id, amounts, premium_percent) then
                         mined_total = mined_total + 1
                     end
                 end

@@ -77,9 +77,9 @@ test("vassals: лорд назначает налог вассалу после 
         await requestOk(lord.connection, "vassal_tax", { vassal_id: vassal.user.id, tax: 20 }, "налог 20");
         assertEqual((await requestOk(lord.connection, "vassal_list", {}, "список вассалов")).vassals[0].tax, 20, "максимальный налог сохранён");
 
-        await setUserState(admin, vassal.user.id, { energy: 32 });
+        await setUserState(admin, vassal.user.id, { energy: 72 });
         await requestOk(vassal.connection, "grid_cell_revolt", { x: target.x, y: target.y }, "восстание вассала");
-        assertEqual((await getState(vassal.connection)).energy, 0, "восстание стоило 32 энергии");
+        assertEqual((await getState(vassal.connection)).energy, 0, "восстание стоило 72 энергии");
         const freed = await requestOk(lord.connection, "vassal_list", {}, "список вассалов после восстания");
         assertEqual(freed.total, 0, "захваченных территорий не осталось");
         assertEqual(freed.vassals.length, 0, "вассалов не осталось");

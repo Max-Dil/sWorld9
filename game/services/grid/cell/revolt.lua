@@ -8,7 +8,7 @@ local user_set_key = require("services.user.set_key")
 local squads_bump_limit = require("services.user.squads.bump_limit")
 local quest_progress_add = require("services.quests.progress.add")
 
-local REVOLT_ENERGY = 32
+local REVOLT_ENERGY = 72
 
 local revolt = function (user_id, x, y)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 then

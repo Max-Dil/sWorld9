@@ -1406,7 +1406,7 @@ I18N_LOCALES.en = {
     "tut.task_ask": "Ask the AI advisor",
     "tut.task_note": "The advisor in Mail answers questions and tells you what to do next",
     "tut.task_buy_title": "Buy a cell",
-    "tut.task_buy_text": "Tap an empty cell next to your territory and confirm the purchase. The price drops 10% each turn down to a minimum of 1 coin and doubles after every purchase — keep it around 2–4 early on. Buying costs 2 energy.",
+    "tut.task_buy_text": "Tap an empty cell next to your territory and confirm the purchase. The price drops 10% each turn down to a minimum of 1 coin and doubles after every purchase — keep it around 2–4 early on. Buying costs 3 energy.",
     "tut.task_logger_title": "Build a Lumberjack camp",
     "tut.task_logger_text": "Tap any of your cells → “Build” → Lumberjack camp. Construction takes time: payment is instant, the building starts working after the timer. The “Build 2 buildings” quest clears the timers of all unfinished construction — check your quests.",
     "tut.task_quarry_title": "Build a Quarry",

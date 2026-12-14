@@ -85,10 +85,10 @@ local resolve_invader = function (user_id, x, y)
 
     if has_own then
         if has_free or #pool == 0 then
-            return nil, 2
+            return nil, 3
         end
 
-        return pool[math.random(#pool)], 2
+        return pool[math.random(#pool)], 3
     end
 
     if has_captured then

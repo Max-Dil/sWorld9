@@ -5,6 +5,7 @@ local build_fields = require("services.grid.build.fields.constants")
 local cell_fields = require("services.grid.cell.fields.constants")
 local build_factory = require("states.build.factory")
 local build_buy = require("services.grid.build.buy")
+local build_constants = require("services.grid.build.constants")
 local build_upgrade = require("services.grid.build.upgrade")
 local build_lock = require("services.grid.build.lock")
 local transaction = require("services.transaction")
@@ -35,7 +36,7 @@ end
 local upgrade_one = function (user_id, build_type, x, y, next_level)
     local tx_error
     local tx_callback = function ()
-        local ok_buy, buy_err = build_buy(user_id, build_type, next_level)
+        local ok_buy, buy_err = build_buy(user_id, build_type, next_level, build_constants.upgrade_energy)
 
         if not ok_buy then
             tx_error = buy_err or "build.upgrade_failed"

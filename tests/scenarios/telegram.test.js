@@ -77,7 +77,7 @@ test("telegram: лорд получает уведомление о восста
         const { free } = await spawnCells(admin, vassal.user.id);
         const [cell] = free;
         await setCellState(admin, cell.x, cell.y, { invader_id: lord.user.id });
-        await setUserState(admin, vassal.user.id, { energy: 32 });
+        await setUserState(admin, vassal.user.id, { energy: 72 });
         await requestOk(vassal.connection, "grid_cell_revolt", { x: cell.x, y: cell.y }, "восстание");
         const message = await waitStubTelegram((item) => item.chat_id === chatId, 15000, "уведомление о восстании");
         assertOk(message.text.includes("Твой вассал восстал"), `русский текст уведомления: ${message.text}`);

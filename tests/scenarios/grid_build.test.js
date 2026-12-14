@@ -137,7 +137,7 @@ test("grid_build: повышение уровня здания", async () => {
         const after = await getState(connection);
         assertEqual(after.money, before.money - 62, "списана цена второго уровня с наценкой за две лесопилки");
         assertEqual(after.wood, before.wood - 51, "списано дерево");
-        assertEqual(after.energy, before.energy - 1, "повышение стоит 1 энергию");
+        assertEqual(after.energy, before.energy - 2, "повышение стоит 2 энергии");
 
         await expectWsError(connection, "grid_build_upgrade", { x: first.x, y: first.y }, "build.cell_locked", "здание строится после повышения");
         await setCellState(admin, first.x, first.y, { build_level: 4, build_timer: null });
@@ -179,7 +179,7 @@ test("grid_build: массовое повышение уровня зданий"
         assertEqual(poor.upgraded, 0, "без ресурсов ничего не улучшено");
         assertEqual(poor.reason, "common.not_enough_resources", "причина остановки — ресурсы");
 
-        await setUserState(admin, userId, { wood: 2000, energy: 1 });
+        await setUserState(admin, userId, { wood: 2000, energy: 2 });
         const single = await requestOk(connection, "grid_build_upgrade_all", { build_type: LOGGER }, "энергия на одно здание");
         assertEqual(single.upgraded, 1, "улучшено столько зданий, на сколько хватило энергии");
         assertEqual(single.reason, "common.not_enough_energy", "остановка на втором здании");
@@ -304,14 +304,14 @@ test("grid: восстание на захваченной клетке", async 
         await revolt(invaderCapital.x, invaderCapital.y, "grid.cell_not_own", "чужая клетка");
         await revolt(second.x, second.y, "grid.revolt_not_captured", "клетка не захвачена");
 
-        await setUserState(admin, context.user.id, { energy: 31 });
-        await revolt(first.x, first.y, "common.not_enough_energy", "восстание требует 32 энергии");
-        await setUserState(admin, context.user.id, { energy: 32 });
+        await setUserState(admin, context.user.id, { energy: 71 });
+        await revolt(first.x, first.y, "common.not_enough_energy", "восстание требует 72 энергии");
+        await setUserState(admin, context.user.id, { energy: 72 });
         await requestOk(connection, "grid_cell_revolt", { x: first.x, y: first.y }, "восстание");
         const cell = await findCell(admin, first.x, first.y);
         assertEqual(cell.invader_id, "NULL", "клетка освобождена");
         assertEqual(cell.user_id, context.user.id, "клетка осталась у владельца");
-        assertEqual((await getState(connection)).energy, 0, "списано 32 энергии");
+        assertEqual((await getState(connection)).energy, 0, "списано 72 энергии");
         assertEqual((await getState(invader.connection)).captured_territories, 0, "счётчик захватов оккупанта уменьшен");
         const push = await takeEvent(invader.connection, "mail_new");
         assertEqual(push.data.message_kind, "revolt", "оккупант получил уведомление о восстании");

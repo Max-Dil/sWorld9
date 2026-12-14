@@ -1,6 +1,6 @@
 // tests/scenarios/grid.test.js
 import { test, after } from "node:test";
-import { createFullUser, finishUser, getAdmin, closeAdmin, moveCell, findCell, spawnCells } from "../lib/fixtures.js";
+import { createFullUser, finishUser, getAdmin, closeAdmin, moveCell, findCell, spawnCells, getState } from "../lib/fixtures.js";
 import { assertOk, assertEqual, assertWsError, assertHasField } from "../lib/assert.js";
 import { toPlain } from "../lib/luaser.js";
 
@@ -83,12 +83,14 @@ test("grid: покупка смежной свободной клетки", asyn
     try {
         const x = context.spawnResponse.data.x + 2;
         const y = context.spawnResponse.data.y;
+        const energyBefore = (await getState(context.connection)).energy;
         const response = await context.connection.request("grid_cell_buy", { x, y });
         if (response.error === "common.not_enough_resources") {
             assertOk(true, "ресурсов хватает только на стартовые клетки");
             return;
         }
         assertOk(!response.error, `grid_cell_buy: ${response.error || "ok"}`);
+        assertEqual((await getState(context.connection)).energy, energyBefore - 3, "покупка клетки стоит 3 энергии");
         const probe = await context.connection.request("user_get_data");
         assertOk(!probe.error, "соединение живо после покупки клетки");
     } finally {

@@ -3,6 +3,7 @@ local logs = require("luhtp.logs")
 local grid_get = require("services.grid.get")
 local grid_get_key = require("services.grid.get_key")
 local build_buy = require("services.grid.build.buy")
+local build_constants = require("services.grid.build.constants")
 local build_create = require("services.grid.build.create")
 local build_lock = require("services.grid.build.lock")
 local build_type_id = require("states.build.type_id")
@@ -64,7 +65,7 @@ local buy = function (result, data, ws)
             error(tx_error)
         end
 
-        local ok_buy, buy_err = build_buy(user_id, build_type, 1)
+        local ok_buy, buy_err = build_buy(user_id, build_type, 1, build_constants.build_energy)
 
         if not ok_buy then
             tx_error = buy_err or "build.create_failed"

@@ -3,7 +3,7 @@ local sqlite = require("db.sqlite.sqlite")
 local logs = require("luhtp.logs")
 local build_type_id = require("states.build.type_id")
 
-local ZONE_RADIUS = 5
+local ZONE_RADIUS = 3
 
 local check = function (user_id, x, y)
     if type(user_id) ~= "number" or user_id % 1 ~= 0 then

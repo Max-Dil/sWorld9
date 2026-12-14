@@ -153,6 +153,68 @@ test("tasks: бонус клана увеличивает добычу и раз
     }
 });
 
+test("tasks: добыча нескольких зданий не переполняет склад", async () => {
+    const context = await createRichUser(RICH);
+    try {
+        const admin = await getAdmin();
+        const userId = context.user.id;
+        const { free } = await spawnCells(admin, userId);
+        const miners = free.slice(0, 3);
+        for (const cell of miners) {
+            await setCellState(admin, cell.x, cell.y, { build_type: LOGGER, build_level: 1, build_timer: null, wood: 5000 });
+        }
+        await setUserState(admin, userId, { wood: 99, limit_resources: 100 });
+
+        const first = await adminLuaJson(admin, luaHeader + `
+local cells, users = require("services.grid.build.factory")()
+log(cjson.encode({ cells = #cells, users = #users }))
+        `, {}, "добыча нескольких зданий");
+        assertOk(Number(first.users) >= 1, "фабрика обработала игроков");
+        assertEqual((await getState(context.connection)).wood, 100, "склад заполнен ровно до лимита");
+        const total = await adminQuery(admin, `SELECT SUM(wood) AS total FROM cells WHERE user_id = ${userId} AND build_type = ${LOGGER};`, "месторождения");
+        assertEqual(Number(total[0].total), 3 * 5000 - 1, "добыт ровно один ресурс вместо трёх");
+
+        const second = await adminLuaJson(admin, luaHeader + `
+local cells, users = require("services.grid.build.factory")()
+log(cjson.encode({ cells = #cells, users = #users }))
+        `, {}, "повторная добыча при полном складе");
+        assertEqual((await getState(context.connection)).wood, 100, "склад не переполняется");
+        const totalAfter = await adminQuery(admin, `SELECT SUM(wood) AS total FROM cells WHERE user_id = ${userId} AND build_type = ${LOGGER};`, "месторождения после простоя");
+        assertEqual(Number(totalAfter[0].total), 3 * 5000 - 1, "месторождения не добываются в минус");
+    } finally {
+        await finishUser(context);
+    }
+});
+
+test("tasks: налог лорда не переполняет его склад", async () => {
+    const lord = await createRichUser(RICH);
+    const vassal = await createRichUser(RICH);
+    try {
+        const admin = await getAdmin();
+        const { free } = await spawnCells(admin, vassal.user.id);
+        const miners = free.slice(0, 3);
+        for (const cell of miners) {
+            await setCellState(admin, cell.x, cell.y, {
+                build_type: LOGGER, build_level: 1, build_timer: null, wood: 5000, invader_id: lord.user.id
+            });
+        }
+        await adminSql(admin, `INSERT INTO vassal_taxes (lord_id, vassal_id, tax) VALUES (${lord.user.id}, ${vassal.user.id}, 20);`, "налог лорда");
+        await setUserState(admin, lord.user.id, { wood: 19, limit_resources: 20 });
+        await setUserState(admin, vassal.user.id, { wood: 0, limit_resources: 10000 });
+
+        await adminLuaJson(admin, luaHeader + `
+local cells, users = require("services.grid.build.factory")()
+log(cjson.encode({ cells = #cells, users = #users }))
+        `, {}, "добыча с налогом");
+
+        assertEqual((await getState(lord.connection)).wood, 20, "склад лорда заполнен ровно до лимита");
+        assertEqual((await getState(vassal.connection)).wood, 26, "вассалу начислена добыча за вычетом налога");
+    } finally {
+        await finishUser(lord);
+        await finishUser(vassal);
+    }
+});
+
 test("tasks: распад неактивного игрока превращает клетку в нейтральную", async () => {
     const context = await createFullUser({ spawn: true });
     const admin = await getAdmin();
