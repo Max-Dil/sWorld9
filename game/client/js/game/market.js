@@ -121,6 +121,20 @@ function parseInputValue(input, max) {
     return Math.min(n, max);
 }
 
+function ownedOf(resource) {
+    if (!user) return 0;
+    const value = user[resource.key];
+    if (typeof value !== 'number' || value <= 0) return 0;
+    return Math.floor(value);
+}
+
+function clampInput(input, max) {
+    if (!input) return;
+    const raw = Number(input.value);
+    if (!Number.isFinite(raw) || raw <= max) return;
+    input.value = max > 0 ? String(max) : '';
+}
+
 function saleGain(total) {
     return Math.floor(total * (100 - COMMISSION) / 100);
 }
@@ -150,37 +164,46 @@ async function refreshUser() {
 }
 
 function updateInstant() {
+    const money = user && typeof user.money === 'number' ? user.money : 0;
+    const limit = user && typeof user.limit_money === 'number' ? user.limit_money : 0;
+    const room = Math.max(0, limit - money);
+    const maxEarned = Math.floor(limit - money) + 1;
+
     let total = 0;
 
     for (let i = 0; i < RESOURCES.length; i++) {
         const resource = RESOURCES[i];
         const row = instantRows.get(resource.key);
         if (!row) continue;
-        const value = parseInputValue(row.input, MAX_AMOUNT);
-        const gain = Math.floor(value * priceOf(resource));
+        const price = priceOf(resource);
+        const owned = ownedOf(resource);
+        const budget = maxEarned - total;
+        const byBudget = price > 0 && budget > 0 ? Math.floor(budget / price) : 0;
+        const max = Math.max(0, Math.min(owned, byBudget));
+        clampInput(row.input, max);
+        row.input.max = String(max);
+        const value = parseInputValue(row.input, max);
+        const gain = Math.floor(value * price);
         row.gain.textContent = gain > 0 ? '+' + fmt(gain) : '';
-        total += value * priceOf(resource);
+        total += value * price;
     }
 
     const earned = Math.floor(total);
     instantTotalEl.textContent = t('market.instant_total', { count: fmt(earned) });
-
-    const money = user && typeof user.money === 'number' ? user.money : 0;
-    const limit = user && typeof user.limit_money === 'number' ? user.limit_money : 0;
-    const room = Math.max(0, limit - money);
     instantRoomEl.textContent = t('market.instant_room', { count: fmt(room) });
 
-    setEnabled(instantSellBtn, earned > 0 && money + earned <= limit + 1);
+    setEnabled(instantSellBtn, earned > 0 && earned <= maxEarned);
 }
 
 async function sellInstant() {
+    updateInstant();
     if (!instantSellBtn || instantSellBtn.disabled) return;
     const amounts = {};
 
     for (let i = 0; i < RESOURCES.length; i++) {
         const resource = RESOURCES[i];
         const row = instantRows.get(resource.key);
-        const value = row ? parseInputValue(row.input, MAX_AMOUNT) : 0;
+        const value = row ? parseInputValue(row.input, ownedOf(resource)) : 0;
         if (value > 0) amounts[resource.key] = value;
     }
 
@@ -387,7 +410,10 @@ function buildLotScreen() {
 }
 
 function updateCreatePreview() {
-    const amount = parseInputValue(createAmountInput, MAX_AMOUNT);
+    const owned = ownedOf(activeResource);
+    clampInput(createAmountInput, owned);
+    createAmountInput.max = String(owned);
+    const amount = parseInputValue(createAmountInput, owned);
     const price = parseInputValue(createPriceInput, MAX_PRICE);
     const cost = amount * price;
     createCostEl.textContent = t('market.create_cost', { count: fmt(cost) });
