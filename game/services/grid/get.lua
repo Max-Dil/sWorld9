@@ -40,7 +40,12 @@ local get = function (x, y)
             END AS city_name,
             owner.color   AS user_color,
             invader.color AS invader_color,
-            army.color    AS army_color
+            army.color    AS army_color,
+            CASE
+                WHEN owner.is_premium = 1
+                    AND (owner.premium_until IS NULL OR owner.premium_until > CAST(strftime('%s', 'now') AS INTEGER))
+                THEN 1 ELSE 0
+            END AS user_premium
         FROM cells
         LEFT JOIN users  owner   ON owner.id   = cells.user_id
         LEFT JOIN users  invader ON invader.id = cells.invader_id

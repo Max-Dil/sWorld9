@@ -29,6 +29,7 @@ const copyCell = (cell) => ({
     build_type: cell.build_type,
     build_level: cell.build_level,
     city_name: cell.city_name,
+    user_premium: cell.user_premium,
     user_color: cell.user_color,
     invader_color: cell.invader_color,
     army_color: cell.army_color,

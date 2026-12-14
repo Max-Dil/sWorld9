@@ -1,9 +1,13 @@
 // tests/scenarios/user.test.js
-import { test } from "node:test";
-import { createFullUser, finishUser, createMainClient, createGameClient, createMainUser, createGuest, registerUser, loginUser, captchaHeaders, fetchRaw } from "../lib/fixtures.js";
+import { test, after } from "node:test";
+import { createFullUser, finishUser, createMainClient, createGameClient, createMainUser, createGuest, registerUser, loginUser, captchaHeaders, fetchRaw, getAdmin, closeAdmin, setUserState } from "../lib/fixtures.js";
 import { assertStatus, assertCode, assertEqual, assertOk, assertWsError, assertHasField } from "../lib/assert.js";
 import { toPlain } from "../lib/luaser.js";
 import { mainBaseUrl } from "../infra/env.js";
+
+after(async () => {
+    await closeAdmin();
+});
 
 test("user: профиль по Bearer токену", async () => {
     const context = await createFullUser();
@@ -258,4 +262,51 @@ test("user: выход из сессии", async () => {
     assertCode(again, "common.not_authorized", "повторный выход тем же токеном");
     const relogin = await client.post("/auth/login", { identifier: credentials.username, password: credentials.password }, { headers: captchaHeaders() });
     assertStatus(relogin, 200, "вход после выхода");
+});
+
+test("user: смена цвета только с премиумом и за энергию", async () => {
+    const context = await createFullUser({ spawn: true });
+    const admin = await getAdmin();
+    try {
+        await setUserState(admin, context.user.id, { energy: 5 });
+        const initial = await context.connection.request("user_get_data");
+        const initialColor = initial.data.color;
+        const denied = await context.connection.request("user_color_set", {});
+        assertWsError(denied, "user.color_premium_required", "цвет без премиума");
+        const before = await context.connection.request("user_get_data");
+        assertEqual(before.data.color, initialColor, "цвет не изменился без премиума");
+        assertEqual(before.data.energy, 5, "энергия не списана без премиума");
+        await setUserState(admin, context.user.id, { is_premium: true, premium_until: null, energy: 1 });
+        await context.connection.sendOnly("user_camera", {
+            x: context.spawnResponse.data.x * 15,
+            y: context.spawnResponse.data.y * 15,
+            scale: 1,
+            width: 800,
+            height: 600
+        });
+        const chunksUpdate = await context.connection.waitEvent("chunks_update", 5000);
+        assertOk(chunksUpdate !== undefined, "получено событие chunks_update");
+        let ownCell = null;
+        for (let i = 0; i < chunksUpdate.data.length; i++) {
+            const chunk = chunksUpdate.data[i];
+            for (let j = 0; j < chunk.length; j++) {
+                if (chunk[j].user_id === context.user.id) ownCell = chunk[j];
+            }
+        }
+        assertOk(ownCell !== null, "клетка игрока в чанке");
+        assertEqual(ownCell.user_premium, 1, "признак премиума владельца в клетке");
+        const changed = await context.connection.request("user_color_set", {});
+        assertOk(!changed.error, `смена цвета: ${changed.error || "ok"}`);
+        assertEqual(/^#[0-9a-f]{6}$/.test(changed.data.color), true, "цвет в формате #RRGGBB");
+        assertOk(changed.data.color !== initialColor, "цвет изменён случайно");
+        const after = await context.connection.request("user_get_data");
+        assertEqual(after.data.color, changed.data.color, "цвет сохранён");
+        assertEqual(after.data.energy, 0, "смена цвета стоила 1 энергию");
+        const empty = await context.connection.request("user_color_set", {});
+        assertWsError(empty, "common.not_enough_energy", "цвет без энергии");
+        const stale = await context.connection.request("user_get_data");
+        assertEqual(stale.data.color, changed.data.color, "цвет не изменился без энергии");
+    } finally {
+        await finishUser(context);
+    }
 });

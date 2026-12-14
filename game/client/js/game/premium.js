@@ -59,6 +59,16 @@ function resourcesIcon() {
     return svg;
 }
 
+function paletteIcon() {
+    const svg = svgEl('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' });
+    svg.appendChild(svgEl('path', { d: 'M12 3.5a8.5 8.5 0 1 0 0 17h1.4a2.1 2.1 0 0 0 1.6-3.4 2 2 0 0 1 1.5-3.3h1.8a3.2 3.2 0 0 0 3.2-3.2A7.8 7.8 0 0 0 12 3.5z', fill: 'none', stroke: '#f0b35a', 'stroke-width': 1.6, 'stroke-linejoin': 'round' }));
+    svg.appendChild(svgEl('circle', { cx: 8.2, cy: 9.2, r: 1.2, fill: '#f0b35a' }));
+    svg.appendChild(svgEl('circle', { cx: 12.4, cy: 7.2, r: 1.2, fill: '#e8e8e8' }));
+    svg.appendChild(svgEl('circle', { cx: 16.2, cy: 9.4, r: 1.2, fill: '#6fd08c' }));
+    svg.appendChild(svgEl('circle', { cx: 7.4, cy: 13.4, r: 1.2, fill: '#e8e8e8' }));
+    return svg;
+}
+
 function perkCard(icon, titleKey, descKey) {
     const card = el('div', 'premium-perk');
     const iconWrap = el('div', 'premium-perk-icon');
@@ -146,6 +156,7 @@ function buildScreen() {
     perks.appendChild(perkCard(serverIcon, 'premium.server_title', 'premium.server_desc'));
     perks.appendChild(perkCard(aiIcon, 'premium.ai_title', 'premium.ai_desc'));
     perks.appendChild(perkCard(resourcesIcon, 'premium.resources_title', 'premium.resources_desc'));
+    perks.appendChild(perkCard(paletteIcon, 'premium.custom_title', 'premium.custom_desc'));
     screen.appendChild(perks);
 
     screen.appendChild(el('p', 'premium-note', t('premium.note')));

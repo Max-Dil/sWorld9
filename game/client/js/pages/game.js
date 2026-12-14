@@ -1085,6 +1085,29 @@ document.addEventListener('DOMContentLoaded', async function () {
                     break;
                 }
 
+                case "user_color": {
+                    const info = data.data || {};
+                    if (typeof info.user_id !== 'number' || typeof info.color !== 'string') break;
+                    for (const yKey in grid) {
+                        if (yKey === '_rowCounts') continue;
+                        const row = grid[yKey];
+                        for (const xKey in row) {
+                            const cell = row[xKey];
+                            if (cell.user_id === info.user_id) cell.user_color = info.color;
+                            if (cell.invader_id === info.user_id) cell.invader_color = info.color;
+                            if (cell.army_id === info.user_id) cell.army_color = info.color;
+                        }
+                    }
+                    for (const row of capitals.values()) {
+                        for (const capital of row.values()) {
+                            if (capital.user_id === info.user_id) capital.color = info.color;
+                        }
+                    }
+                    if (userData && userData.id === info.user_id) userData.color = info.color;
+                    renderCache.needsRedraw = true;
+                    break;
+                }
+
                 case "cell_remove": {
                     const removed = data.data;
                     const removedCell = grid[removed.y]?.[removed.x];
@@ -1297,9 +1320,10 @@ document.addEventListener('DOMContentLoaded', async function () {
             warning: [],
             timerBuild: [],
             timerUnit: [],
-            city: []
+            city: [],
+            cityPremium: []
         };
-        const TEXT_NAMES = ['defense', 'unit', 'warning', 'timerBuild', 'timerUnit', 'city'];
+        const TEXT_NAMES = ['defense', 'unit', 'warning', 'timerBuild', 'timerUnit', 'city', 'cityPremium'];
 
         let textStyles = null;
         let stylesPixelSize = -1;
@@ -1573,6 +1597,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             invaderPatterns.clear();
             textStyles = {
                 city: { font: `600 ${p / 3.2}px "JetBrains Mono", monospace`, align: 'center', base: 'middle', fill: '#f8fafc', stroke: 'rgba(0,0,0,0.85)', width: 2 },
+                cityPremium: { font: `600 ${p / 3.2}px "JetBrains Mono", monospace`, align: 'center', base: 'middle', fill: '#fde047', stroke: 'rgba(0,0,0,0.85)', width: 2 },
                 defense: { font: `bold ${p / 4}px Arial`, align: 'right', base: 'top', fill: '#fff', stroke: 'rgba(0,0,0,0.85)', width: 2 },
                 unit: { font: `bold ${p / 3.4}px Arial`, align: 'center', base: 'middle', fill: '#fff', stroke: '#000', width: 1.5 },
                 warning: { font: `bold ${p / 3.4}px Arial`, align: 'center', base: 'middle', fill: '#fca5a5' },
@@ -1796,8 +1821,9 @@ document.addEventListener('DOMContentLoaded', async function () {
                     const boxY = py - boxH - P * 0.08;
 
                     pushRect(badgeBatch, BADGE_COLORS.city, cx - boxW * 0.5, boxY, boxW, boxH);
+                    const cityText = cell.user_premium ? texts.cityPremium : texts.city;
                     for (let i = 0; i < entry.lines.length; i++) {
-                        texts.city.push(entry.lines[i], cx, boxY + padY + lineH * (i + 0.5));
+                        cityText.push(entry.lines[i], cx, boxY + padY + lineH * (i + 0.5));
                     }
                 }
             }

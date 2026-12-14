@@ -1,6 +1,8 @@
 // client/js/game/settings.js
-import { createPanel, el, svgEl, t } from '/js/game/panels.js';
+import { createPanel, el, svgEl, appendEnergyCost, t } from '/js/game/panels.js';
 import { applyAudioSettings, playSfx } from '/js/game/audio.js';
+import { showNotification } from '/js/game/notifications.js';
+import { openPremiumAd } from '/js/game/premium.js';
 
 const STORAGE_KEY = 'sworld_settings';
 const FPS_VALUES = [30, 60];
@@ -26,6 +28,11 @@ let soundInput = null;
 let musicInput = null;
 let soundRange = null;
 let musicRange = null;
+let colorSwatch = null;
+let colorApply = null;
+let colorHint = null;
+let colorPremium = null;
+let colorUser = null;
 
 function clampVolume(value, fallback) {
     const number = Number(value);
@@ -188,6 +195,100 @@ function buildStackedItem(labelKey, control) {
     return item;
 }
 
+function isPremiumActive(user) {
+    if (!user) return false;
+    const flag = user.is_premium === true || user.is_premium === 1;
+    if (!flag) return false;
+    const until = user.premium_until;
+    return typeof until !== 'number' || until > Date.now() / 1000;
+}
+
+function syncColorItem() {
+    if (!colorSwatch) return;
+    const premium = isPremiumActive(colorUser);
+    const color = colorUser && typeof colorUser.color === 'string' ? colorUser.color : '#ffffff';
+    colorSwatch.style.background = color;
+    colorApply.disabled = !premium;
+    colorPremium.hidden = premium;
+    colorHint.textContent = premium ? t('settings.color_hint') : t('settings.color_premium_hint');
+}
+
+async function applyColor() {
+    if (!isPremiumActive(colorUser)) {
+        openPremiumAd();
+        return;
+    }
+
+    colorApply.disabled = true;
+
+    try {
+        const { sendAsyncMessage, sendMessage } = await import('/js/game/websockets.js');
+        const response = await sendAsyncMessage('user_color_set', {});
+        if (response && response.data && typeof response.data.color === 'string') {
+            colorUser.color = response.data.color;
+        }
+        syncColorItem();
+        showNotification(t('settings.color_changed'), 'success');
+        sendMessage('user_get_data');
+    } catch (err) {
+        showNotification(String(err && err.message ? err.message : err), 'error');
+    } finally {
+        syncColorItem();
+    }
+}
+
+async function loadColor() {
+    if (!colorSwatch) return;
+
+    try {
+        const { sendAsyncMessage } = await import('/js/game/websockets.js');
+        const response = await sendAsyncMessage('user_get_data');
+        if (!panel || !colorSwatch) return;
+        const user = response && response.data;
+        if (!user) throw new Error('user_get_data_empty');
+        colorUser = user;
+        syncColorItem();
+    } catch (err) {
+        if (!colorSwatch) return;
+        colorHint.textContent = t('settings.color_unavailable');
+    }
+}
+
+function buildColorItem() {
+    const item = el('div', 'st-item st-item-stack');
+    item.appendChild(el('span', 'st-label', t('settings.color')));
+
+    const control = el('div', 'st-color');
+    const swatch = el('span', 'st-color-swatch');
+    swatch.setAttribute('aria-hidden', 'true');
+
+    const apply = el('button', 'st-color-apply', t('settings.color_apply'));
+    apply.type = 'button';
+    apply.disabled = true;
+    appendEnergyCost(apply, 1);
+    apply.addEventListener('click', applyColor);
+
+    const hint = el('span', 'st-color-hint', t('settings.color_hint'));
+
+    const premium = el('button', 'st-color-premium', t('settings.color_premium'));
+    premium.type = 'button';
+    premium.hidden = true;
+    premium.addEventListener('click', openPremiumAd);
+
+    control.appendChild(swatch);
+    control.appendChild(apply);
+    item.appendChild(control);
+    item.appendChild(hint);
+    item.appendChild(premium);
+
+    colorSwatch = swatch;
+    colorApply = apply;
+    colorHint = hint;
+    colorPremium = premium;
+
+    return item;
+}
+
 function glyph() {
     return [
         svgEl('rect', { x: 3.5, y: 6.2, width: 7, height: 2.2, rx: 1, fill: '#e8e8e8' }),
@@ -216,6 +317,11 @@ function open() {
             musicInput = null;
             soundRange = null;
             musicRange = null;
+            colorSwatch = null;
+            colorApply = null;
+            colorHint = null;
+            colorPremium = null;
+            colorUser = null;
         }
     });
     panel = ctrl.panel;
@@ -227,6 +333,8 @@ function open() {
 
     graphicsGroup = buildToggleGroup('graphics', GRAPHICS_VALUES, [t('settings.graphics_pixel'), t('settings.graphics_vector')]);
     body.appendChild(buildItem('settings.graphics', graphicsGroup));
+
+    body.appendChild(buildColorItem());
 
     const gridSwitch = buildSwitch('grid');
     gridInput = gridSwitch.input;
@@ -252,6 +360,7 @@ function open() {
 
     ctrl.open();
     syncControls();
+    loadColor();
 }
 
 export function openSettings() {

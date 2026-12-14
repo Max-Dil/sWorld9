@@ -181,7 +181,7 @@ export const createRenderer = (canvas) => {
 
         ctx.lineWidth = Math.max(2, Math.round(fontPx * 0.16));
         ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
-        ctx.fillStyle = '#f8fafc';
+        ctx.fillStyle = cell.user_premium ? '#fde047' : '#f8fafc';
 
         for (let i = 0; i < lines.length; i++) {
             const y = boxY + padY + lineH * (i + 0.5);

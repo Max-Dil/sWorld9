@@ -61,6 +61,11 @@ local chunk = function (min_x, max_x, min_y, max_y)
             invader.color AS invader_color,
             army.color AS army_color,
             CASE
+                WHEN owner.is_premium = 1
+                    AND (owner.premium_until IS NULL OR owner.premium_until > CAST(strftime('%s', 'now') AS INTEGER))
+                THEN 1 ELSE 0
+            END AS user_premium,
+            CASE
                 WHEN cities.city_name IS NOT NULL AND owner_clan.id IS NOT NULL THEN
                     owner_clan.name || char(10) || COALESCE(cities.city_name || ' (' || owner.username || ')', cities.city_name)
                 ELSE COALESCE(cities.city_name || ' (' || owner.username || ')', cities.city_name)

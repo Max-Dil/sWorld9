@@ -3,6 +3,7 @@ local default_states = require("rest.ws.handlers.messages.default.states")
 local user_spawn = require("rest.ws.handlers.messages.user.spawn")
 local user_camera = require("rest.ws.handlers.messages.user.camera")
 local user_get_data = require("rest.ws.handlers.messages.user.get_data")
+local user_color_set = require("rest.ws.handlers.messages.user.color_set")
 local user_tutorial = require("rest.ws.handlers.messages.user.tutorial")
 local user_exit = require("rest.ws.handlers.messages.user.exit")
 local grid_cell_buy = require("rest.ws.handlers.messages.grid.cell.buy")
@@ -102,6 +103,7 @@ exports.default_states = default_states
 exports.user_spawn = user_spawn
 exports.user_camera = user_camera
 exports.user_get_data = user_get_data
+exports.user_color_set = user_color_set
 exports.user_tutorial = user_tutorial
 exports.user_exit = user_exit
 
