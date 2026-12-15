@@ -3,6 +3,9 @@ local session_get_id = require("services.user.session.get_id")
 local logs = require("luhtp.logs")
 
 local authorization = function (req, _, next)
+    req.user_id = nil
+    req.token = nil
+
     local header = req.headers.authorization
 
     if not header then
