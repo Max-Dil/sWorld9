@@ -151,6 +151,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             renderUsers(users);
             renderPager();
         } catch (err) {
+            console.error('[game/client/js/pages/admin.js] Error:', err);
             showNotification(String(err?.message || window.i18n.t('ws.connection_error')), 'error');
         }
     }
@@ -180,6 +181,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             notifyText.value = '';
             showNotification(window.i18n.t('admin.notify_sent'), 'success');
         } catch (err) {
+            console.error('[game/client/js/pages/admin.js] Error:', err);
             showNotification(String(err?.message || window.i18n.t('admin.notify_failed')), 'error');
         }
     }
@@ -197,6 +199,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             renderPlayerPanel();
             loadUsers();
         } catch (err) {
+            console.error('[game/client/js/pages/admin.js] Error:', err);
             showNotification(String(err?.message || window.i18n.t('admin.kick_failed')), 'error');
         }
     }
@@ -214,6 +217,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             }
             window.location.href = 'game.html?admin_code=' + encodeURIComponent(code);
         } catch (err) {
+            console.error('[game/client/js/pages/admin.js] Error:', err);
             showNotification(String(err?.message || window.i18n.t('admin.login_as_failed')), 'error');
         }
     }
@@ -272,6 +276,7 @@ document.addEventListener('DOMContentLoaded', async function () {
         await connectWebSocket(handlePush, currentToken);
         loadUsers();
     } catch (err) {
+        console.error('[game/client/js/pages/admin.js] Error:', err);
         showNotification(window.i18n.t('ws.connection_error'), 'error');
     }
 });

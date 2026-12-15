@@ -34,7 +34,8 @@ import { openMarket } from '/js/game/market.js';
 import { openPacts } from '/js/game/pacts.js';
 import { openClans } from '/js/game/clans.js';
 import { openQuests, onQuestPush } from '/js/game/quests.js';
-import { initChat, onChatPush } from '/js/game/chat.js';
+import { initChat, onChatPush, onChatPurge } from '/js/game/chat.js';
+import { setServerTime, serverNowMs, serverNowSec } from '/js/game/server_time.js';
 import { initTutorial, tutorialEvent, openTutorialPanel } from '/js/game/tutorial.js';
 import { openPremiumAd } from '/js/game/premium.js';
 import { playSfx, playStinger, playWorldSound, setWarMode } from '/js/game/audio.js';
@@ -335,19 +336,19 @@ document.addEventListener('DOMContentLoaded', async function () {
     function getCellRemoveRemaining() {
         const last = userData?.cell_remove_at;
         if (typeof last !== 'number' || last <= 0) return 0;
-        const remaining = CELL_REMOVE_COOLDOWN - Math.floor(Date.now() / 1000 - last);
+        const remaining = CELL_REMOVE_COOLDOWN - (serverNowSec() - last);
         return remaining > 0 ? remaining : 0;
     }
 
     function getCellUnitTimerRemaining(cell) {
         if (typeof cell?.unit_timer !== 'number' || cell.unit_timer <= 0) return 0;
-        const remaining = cell.unit_timer - Math.floor(Date.now() / 1000);
+        const remaining = cell.unit_timer - serverNowSec();
         return remaining > 0 ? remaining : 0;
     }
 
     function getCellBuildTimerRemaining(cell) {
         if (typeof cell?.build_timer !== 'number' || cell.build_timer <= 0) return 0;
-        const remaining = cell.build_timer - Math.floor(Date.now() / 1000);
+        const remaining = cell.build_timer - serverNowSec();
         return remaining > 0 ? remaining : 0;
     }
 
@@ -522,6 +523,7 @@ document.addEventListener('DOMContentLoaded', async function () {
                         renderCache.needsRedraw = true;
                         sendCallbackMessage("grid_unit_move", function (err) {
                             if (err) {
+                                console.error('[client/js/pages/game.js] grid_unit_move:', err, { x: sx, y: sy, tx: pixelX, ty: pixelY });
                                 showNotification(err?.message || i18n.t('unit.move_failed'), "error");
                                 return;
                             }
@@ -548,6 +550,7 @@ document.addEventListener('DOMContentLoaded', async function () {
                         setWarMode(true);
                         sendCallbackMessage("grid_unit_attack", function (err, response) {
                             if (err) {
+                                console.error('[client/js/pages/game.js] grid_unit_attack:', err, { x: sx, y: sy, tx: pixelX, ty: pixelY });
                                 showNotification(err?.message || i18n.t('unit.attack_failed'), "error");
                                 return;
                             }
@@ -571,7 +574,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             }
 
             if (cell.army_id === userData.id && cell.army_count > 0) {
-                const nowSec = Date.now() / 1000;
+                const nowSec = serverNowSec();
                 const armyType = cell.army_type;
                 if (
                     (typeof cell.unit_timer === 'number' && cell.unit_timer > nowSec) ||
@@ -1167,12 +1170,18 @@ document.addEventListener('DOMContentLoaded', async function () {
                     document.body.classList.toggle('guest', isGuest);
                     if (typeof data.view_x === 'number') guestViewX = data.view_x;
                     if (typeof data.view_y === 'number') guestViewY = data.view_y;
+                    setServerTime(data.server_time);
                     setMoveTimer(data.last_move, data.move_duration);
                     setLeadersServerId(data.server_id);
                     if (guestInfoResolve) {
                         guestInfoResolve();
                         guestInfoResolve = null;
                     }
+                    break;
+
+                case "tick_sync":
+                    setServerTime(data.server_time);
+                    setMoveTimer(data.last_move, data.move_duration);
                     break;
 
                 case "admin_notify":
@@ -1211,6 +1220,10 @@ document.addEventListener('DOMContentLoaded', async function () {
                     onChatPush(data.data, true);
                     break;
 
+                case "chat_purge":
+                    onChatPurge(data.data);
+                    break;
+
                 case "quest_completed":
                     onQuestPush();
                     tutorialEvent('quest_done');
@@ -1237,6 +1250,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             await sendAsyncMessage("admin_login_code", { code: adminCode });
             showNotification(i18n.t('admin.login_as_done'), "success");
         } catch (err) {
+            console.error('[game/client/js/pages/game.js] Error:', err);
             showNotification(String(err?.message || i18n.t('admin.login_as_failed')), "error");
         }
     }
@@ -1249,6 +1263,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             playStinger('stg_claim');
             await refreshUserData();
         } catch (err) {
+            console.error('[game/client/js/pages/game.js] Error:', err);
             showNotification(String(err?.message || i18n.t('clans.invite_failed')), "error");
         }
     }
@@ -1583,10 +1598,10 @@ document.addEventListener('DOMContentLoaded', async function () {
         }
 
         function lockLabel(timer) {
-            const remaining = timer * 1000 - frameTime;
+            const remaining = timer * 1000 - serverNowMs();
             if (remaining <= 0) return '';
             const minutes = Math.ceil(remaining / 60000);
-            const next = frameTime + remaining - (minutes - 1) * 60000;
+            const next = Date.now() + remaining - (minutes - 1) * 60000;
             if (next < nextTimerUpdate) nextTimerUpdate = next;
             return minutesStr(minutes);
         }

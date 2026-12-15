@@ -10,6 +10,7 @@ function getAdminKey() {
     try {
         return (localStorage.getItem(KEY_ADMIN) || '').trim();
     } catch (err) {
+        console.error('[main/client/js/pages/login.js] Error:', err);
         return '';
     }
 }
@@ -259,6 +260,7 @@ form.addEventListener('submit', async function (e) {
     try {
         captchaData = await prepareCaptchaData();
     } catch (err) {
+        console.error('[main/client/js/pages/login.js] Error:', err);
         showMessage(err.message, 'error');
         setLoading(false);
         return;
@@ -435,6 +437,7 @@ async function requestResetCode() {
     try {
         captchaData = await prepareResetCaptcha();
     } catch (err) {
+        console.error('[main/client/js/pages/login.js] Error:', err);
         showResetMessage(err.message, 'error');
         setResetLoading(resetSendBtn, false, 'login.reset_submit_loading', 'login.reset_submit');
         return;

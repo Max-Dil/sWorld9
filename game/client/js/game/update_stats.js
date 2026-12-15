@@ -1,5 +1,6 @@
 // client/js/game/update_stats.js
 import { ENERGY_LIMIT } from '/js/game/config.js';
+import { serverNowMs } from '/js/game/server_time.js';
 
 const LIMIT_FIELDS = {
     money: 'limit_money',
@@ -84,10 +85,10 @@ function padTwo(value) {
 function updateMoveTimer() {
     if (!moveTimerEl) moveTimerEl = document.getElementById('stat-move');
     if (!moveTimerEl || moveDuration <= 0) return;
-    let remain = Math.ceil((moveDeadline - Date.now()) / 1000);
+    let remain = Math.ceil((moveDeadline - serverNowMs()) / 1000);
     while (remain <= 0) {
         moveDeadline += moveDuration;
-        remain = Math.ceil((moveDeadline - Date.now()) / 1000);
+        remain = Math.ceil((moveDeadline - serverNowMs()) / 1000);
     }
     const h = Math.floor(remain / 3600);
     const m = Math.floor((remain % 3600) / 60);
@@ -106,7 +107,7 @@ function updateShieldTimer() {
         shieldEl = document.getElementById('stat-shield');
         if (!shieldRowEl || !shieldEl) return;
     }
-    const remain = Math.floor((shieldUntil * 1000 - Date.now()) / 1000);
+    const remain = Math.floor((shieldUntil * 1000 - serverNowMs()) / 1000);
     if (remain <= 0) {
         shieldRowEl.hidden = true;
         return;

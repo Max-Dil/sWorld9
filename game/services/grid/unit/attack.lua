@@ -15,6 +15,7 @@ local user_set_key = require("services.user.set_key")
 local squads_bump_limit = require("services.user.squads.bump_limit")
 local resource_id_type = require("states.resource.id_type")
 local cell_defense = require("services.grid.cell.defense")
+local cell_plunder = require("services.grid.cell.plunder")
 local unit_loss = require("services.grid.unit.loss")
 local unit_remove = require("services.grid.unit.remove")
 local grid_remove = require("services.grid.remove")
@@ -684,6 +685,31 @@ local attack = function (x, y, tx, ty, user_id)
                             tx, ty, credit, tostring(invader_err)))
                     error(tx_error)
                 end
+
+                local target_build, target_build_err = grid_get_key(tx, ty, "build_type, build_level, build_timer", true)
+
+                if not target_build then
+                    tx_error = target_build_err or "grid.cell_not_found"
+                    logs:write("error", string.format(
+                        "[services/grid/unit/attack.lua] Не удалось получить здание целевой клетки. tx: %d, ty: %d, ошибка: %s",
+                            tx, ty, tostring(target_build_err)))
+                    error(tx_error)
+                end
+
+                local plunder, plunder_err = cell_plunder(credit, target_player_id,
+                    target_build[1], target_build[2], target_build[3])
+
+                if plunder == nil and plunder_err then
+                    tx_error = plunder_err
+                    logs:write("error", string.format(
+                        "[services/grid/unit/attack.lua] Ошибка захвата хранилища. credit: %d, vassal_id: %d, ошибка: %s",
+                            credit, target_player_id, tostring(plunder_err)))
+                    error(tx_error)
+                end
+
+                if plunder then
+                    outcome.plunder = plunder
+                end
             end
 
             local ok_move, move_err = grid_set_key(tx, ty,
@@ -787,9 +813,30 @@ local attack = function (x, y, tx, ty, user_id)
             error(tx_error)
         end
 
+        local target_defense, target_def_err = cell_defense(tx, ty)
+
+        if not target_defense then
+            tx_error = target_def_err or "grid.cell_not_found"
+            logs:write("error", string.format(
+                "[services/grid/unit/attack.lua] Не удалось получить защиту клетки защитника. tx: %d, ty: %d, ошибка: %s",
+                    tx, ty, tostring(target_def_err)))
+            error(tx_error)
+        end
+
+        outcome.defense = target_defense
+
         local def_hp = def_stat.hp or 1
-        local damage = (stat.damage or 0) * army_count
-        local def_new_count = damage_count(target_army_count, def_hp, damage)
+        local damage = (stat.damage or 0) * army_count - target_defense
+
+        if damage < 0 then
+            damage = 0
+        end
+
+        local def_new_count = target_army_count
+
+        if damage > 0 then
+            def_new_count = damage_count(target_army_count, def_hp, damage)
+        end
 
         clans_progress_add(user_id, "damage", damage)
 
@@ -887,9 +934,30 @@ local attack = function (x, y, tx, ty, user_id)
         if dist_sq <= def_distance * def_distance then
             outcome.counter = true
 
-            local counter_damage = (def_stat.damage or 0) * def_new_count
+            local source_defense, source_def_err = cell_defense(x, y)
+
+            if not source_defense then
+                tx_error = source_def_err or "grid.cell_not_found"
+                logs:write("error", string.format(
+                    "[services/grid/unit/attack.lua] Не удалось получить защиту клетки атакующего. x: %d, y: %d, ошибка: %s",
+                        x, y, tostring(source_def_err)))
+                error(tx_error)
+            end
+
+            outcome.counter_defense = source_defense
+
+            local counter_damage = (def_stat.damage or 0) * def_new_count - source_defense
+
+            if counter_damage < 0 then
+                counter_damage = 0
+            end
+
             local hp = stat.hp or 1
-            local att_new_count = damage_count(army_count, hp, counter_damage)
+            local att_new_count = army_count
+
+            if counter_damage > 0 then
+                att_new_count = damage_count(army_count, hp, counter_damage)
+            end
 
             clans_progress_add(target_army_id, "damage", counter_damage)
 

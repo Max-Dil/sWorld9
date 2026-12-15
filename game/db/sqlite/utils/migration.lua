@@ -220,6 +220,17 @@ local migration = function (sqlite)
     run("CREATE INDEX IF NOT EXISTS idx_chat_messages_sender ON chat_messages (sender_id, id);")
 
     run([[
+        CREATE TABLE IF NOT EXISTS chat_restrictions (
+            user_id    INTEGER PRIMARY KEY,
+            kind       TEXT NOT NULL,
+            until      INTEGER NOT NULL,
+            admin_id   INTEGER NOT NULL,
+            created_at INTEGER NOT NULL
+        );
+    ]])
+    run("CREATE INDEX IF NOT EXISTS idx_chat_restrictions_until ON chat_restrictions (until);")
+
+    run([[
         CREATE TABLE IF NOT EXISTS user_stats (
             id            INTEGER PRIMARY KEY AUTOINCREMENT,
             user_id       INTEGER NOT NULL,

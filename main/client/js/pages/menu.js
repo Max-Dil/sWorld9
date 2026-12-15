@@ -216,6 +216,7 @@ async function checkServerHealth(server) {
         clearTimeout(timer);
         return res.ok;
     } catch (err) {
+        console.error('[main/client/js/pages/menu.js] Error:', err);
         return false;
     }
 }
@@ -234,6 +235,7 @@ async function loadServerOnline(server, players) {
         const online = (data && typeof data.online === 'number' && data.online >= 0) ? Math.floor(data.online) : 0;
         players.textContent = i18n.t('menu.online', { online: online, max: server.max_players || 0 });
     } catch (err) {
+        console.error('[main/client/js/pages/menu.js] Error:', err);
         players.textContent = i18n.t('menu.online', { online: 0, max: server.max_players || 0 });
     }
 }
@@ -556,6 +558,7 @@ async function sendEmailCode() {
     try {
         captchaData = await prepareEmailCaptcha();
     } catch (err) {
+        console.error('[main/client/js/pages/menu.js] Error:', err);
         showEmailModalMessage(err.message, 'error');
         setEmailLoading(emailSendBtn, false, 'menu.email_send_code_loading', 'menu.email_send_code');
         return;
@@ -806,6 +809,7 @@ async function saveTelegramData() {
             showMessage((data && data.code) ? i18n.t(data.code) : i18n.t('menu.err_save'), 'error');
         }
     } catch (err) {
+        console.error('[main/client/js/pages/menu.js] Error:', err);
         showMessage(i18n.t('menu.err_no_connection'), 'error');
     }
 }
@@ -925,6 +929,7 @@ if (consentAcceptBtn) {
 
             hideConsentModal();
         } catch (err) {
+            console.error('[main/client/js/pages/menu.js] Error:', err);
             if (consentMessage) consentMessage.textContent = i18n.t('login.err_no_connection');
             consentAcceptBtn.disabled = false;
         }

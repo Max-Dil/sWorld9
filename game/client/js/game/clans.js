@@ -132,6 +132,7 @@ async function copyText(text) {
         await navigator.clipboard.writeText(text);
         return true;
     } catch (err) {
+        console.error('[game/client/js/game/clans.js] Error:', err);
         const area = document.createElement('textarea');
         area.value = text;
         area.setAttribute('readonly', '');
@@ -143,6 +144,7 @@ async function copyText(text) {
         try {
             ok = document.execCommand('copy');
         } catch (copyErr) {
+            console.error('[game/client/js/game/clans.js] Error:', copyErr);
             ok = false;
         }
         area.remove();
@@ -163,6 +165,7 @@ async function runAction(messageType, payload, busyBtn, reloadAfter) {
         else if (ctx && typeof ctx.refreshUserData === 'function') await ctx.refreshUserData();
         return result;
     } catch (err) {
+        console.error('[game/client/js/game/clans.js] Error:', err);
         showNotification(errMessage(err, 'clans.action_failed'), 'error');
         setEnabled(busyBtn, true);
         return null;
@@ -243,6 +246,7 @@ async function runSearch() {
         }
         clanListEl.appendChild(frag);
     } catch (err) {
+        console.error('[game/client/js/game/clans.js] Error:', err);
         clanListEl.replaceChildren();
         clanListEl.appendChild(el('p', 'clans-empty', t('clans.empty_search')));
         showNotification(errMessage(err, 'clans.list_failed'), 'error');
@@ -670,6 +674,7 @@ async function load() {
             await ctx.refreshUserData();
         }
     } catch (err) {
+        console.error('[game/client/js/game/clans.js] Error:', err);
         screenMain.replaceChildren();
         screenMain.appendChild(el('p', 'clans-empty', t('clans.info_failed')));
         showNotification(errMessage(err, 'clans.info_failed'), 'error');
@@ -703,6 +708,7 @@ async function loadBans() {
         }
         bansListEl.appendChild(frag);
     } catch (err) {
+        console.error('[game/client/js/game/clans.js] Error:', err);
         bansListEl.replaceChildren();
         bansListEl.appendChild(el('p', 'clans-empty', t('clans.bans_empty')));
         showNotification(errMessage(err, 'clans.bans_failed'), 'error');
@@ -906,6 +912,7 @@ async function loadInvites() {
         }
         invitesEl.appendChild(frag);
     } catch (err) {
+        console.error('[game/client/js/game/clans.js] Error:', err);
         invitesEl.replaceChildren();
         invitesEl.appendChild(el('p', 'clans-empty', t('clans.invites_empty')));
         showNotification(errMessage(err, 'clans.invite_failed'), 'error');

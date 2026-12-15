@@ -174,6 +174,7 @@ async function load() {
         const response = await sendAsyncMessage('quests_info', {});
         render(response && response.data ? response.data : { quests: [], daily: [], next_daily_at: 0 });
     } catch (err) {
+        console.error('[game/client/js/game/quests.js] Error:', err);
         screenMain.replaceChildren();
         screenMain.appendChild(el('p', 'quests-empty', t('quests.failed')));
         showNotification(errMessage(err, 'quests.failed'), 'error');
@@ -190,6 +191,7 @@ async function claimQuest(questId) {
         }
         await load();
     } catch (err) {
+        console.error('[game/client/js/game/quests.js] Error:', err);
         showNotification(errMessage(err, 'quests.claim_failed'), 'error');
     }
 }

@@ -252,6 +252,17 @@ local process = function ()
     end
 end
 
+local exports = {}
+
+local broadcast_sync = function ()
+    messages.send_all({
+        type = "tick_sync",
+        last_move = exports.last_tick,
+        move_duration = tick_seconds(),
+        server_time = os.time()
+    })
+end
+
 local task = make_task({
     scope = "tasks/works/tick.lua",
     interval_key = "TICK_INTERVAL_MINUTES",
@@ -259,10 +270,9 @@ local task = make_task({
     interval_scale = seconds_per_minute,
     state_key = "TICK_STATE_PATH",
     default_state_path = "data/tick.txt",
-    process = process
+    process = process,
+    on_schedule = broadcast_sync
 })
-
-local exports = {}
 
 exports.init = task.init
 exports.close = task.close

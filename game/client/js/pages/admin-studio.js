@@ -304,6 +304,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             audioMeta.textContent = loaded ? t('admin.studio.audio_ready') : t('admin.studio.audio_not_built');
             renderAudioList();
         } catch (err) {
+            console.error('[game/client/js/pages/admin-studio.js] Error:', err);
             audioMeta.textContent = t('admin.studio.audio_not_built');
             showNotification(String(err?.message || t('admin.studio.audio_get_failed')), 'error');
         }
@@ -339,6 +340,7 @@ document.addEventListener('DOMContentLoaded', async function () {
                 showNotification(t('admin.studio.audio_none'), 'warning');
             }
         } catch (err) {
+            console.error('[game/client/js/pages/admin-studio.js] Error:', err);
             showNotification(String(err?.message || t('admin.studio.audio_build_failed')), 'error');
         } finally {
             state.building = false;
@@ -445,6 +447,7 @@ document.addEventListener('DOMContentLoaded', async function () {
                 audio.stop();
             }
         } catch (err) {
+            console.error('[game/client/js/pages/admin-studio.js] Error:', err);
             showNotification(String(err?.message || t('admin.studio.load_failed')), 'error');
         }
     }
@@ -455,6 +458,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             state.scenarios = response.data || [];
             renderScenarios();
         } catch (err) {
+            console.error('[game/client/js/pages/admin-studio.js] Error:', err);
             showNotification(String(err?.message || t('admin.studio.list_failed')), 'error');
         }
     }
@@ -518,6 +522,7 @@ document.addEventListener('DOMContentLoaded', async function () {
                 showNotification(t('admin.studio.saved_with_errors'), 'warning');
             }
         } catch (err) {
+            console.error('[game/client/js/pages/admin-studio.js] Error:', err);
             showNotification(String(err?.message || t('admin.studio.save_failed')), 'error');
         } finally {
             state.saving = false;
@@ -572,6 +577,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             await loadScenarios();
             showNotification(t('admin.studio.deleted'), 'success');
         } catch (err) {
+            console.error('[game/client/js/pages/admin-studio.js] Error:', err);
             showNotification(String(err?.message || t('admin.studio.delete_failed')), 'error');
         }
     }
@@ -628,6 +634,7 @@ document.addEventListener('DOMContentLoaded', async function () {
                 showNotification(t('admin.studio.record_failed'), 'error');
             }
         } catch (err) {
+            console.error('[game/client/js/pages/admin-studio.js] Error:', err);
             showNotification(String(err?.message || t('admin.studio.record_failed')), 'error');
         } finally {
             state.recording = false;
@@ -729,6 +736,7 @@ document.addEventListener('DOMContentLoaded', async function () {
         state.ready = true;
         renderer.render([], 0);
     } catch (err) {
+        console.error('[game/client/js/pages/admin-studio.js] Error:', err);
         showNotification(String(err?.message || t('admin.studio.init_failed')), 'error');
     }
 

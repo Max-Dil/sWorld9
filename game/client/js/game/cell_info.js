@@ -5,6 +5,7 @@ import { sendCallbackMessage, sendMessage } from '/js/game/websockets.js';
 import { getPrice, getStateValue } from '/js/game/prices.js';
 import { buildCellGuide } from '/js/game/cell_guide.js';
 import { tutorialEvent } from '/js/game/tutorial.js';
+import { CELL_REVOLT_ENERGY_COST } from '/js/game/config.js';
 import { appendEnergyCost as addEnergyCost, createPanel, el as element, svgEl as svgElement, t as text } from '/js/game/panels.js';
 import { playSfx, playStinger, pushDuck, popDuck } from '/js/game/audio.js';
 
@@ -262,6 +263,7 @@ async function requestDestroy() {
     if (!confirmed) return;
     sendCallbackMessage("grid_destroy", function (err) {
         if (err) {
+            console.error('[client/js/game/cell_info.js]', err);
             showNotification(err.message || text('cell.destroy_failed'), "error");
             return;
         }
@@ -358,12 +360,13 @@ async function requestRevolt() {
         icon: buildTile(cellData),
         tone: 'danger',
         confirmText: text('cell.revolt_confirm_action'),
-        cost: 32
+        cost: CELL_REVOLT_ENERGY_COST
     });
     if (!confirmed || !ctrl) return;
     sendCallbackMessage("grid_cell_revolt", function (err) {
         if (!ctrl) return;
         if (err) {
+            console.error('[client/js/game/cell_info.js]', err);
             showNotification(err.message || text('cell.revolt_failed'), "error");
             return;
         }
@@ -478,8 +481,8 @@ function buildPriceRows(box, price, have) {
         const owned = Math.floor(have[name] ?? 0);
         const row = element('div', 'ci-row');
         row.appendChild(element('span', 'ci-row-label', resourceLabel(name)));
-        const value = element('span', 'ci-row-value', need);
-        value.appendChild(element('span', 'ci-have', '/' + owned));
+        const value = element('span', 'ci-row-value', owned);
+        value.appendChild(element('span', 'ci-have', '/' + need));
         if (owned < need) {
             value.classList.add('ci-lack');
             lack = true;
@@ -575,6 +578,7 @@ function requestUpgrade() {
     sendCallbackMessage("grid_build_upgrade", function (err) {
         if (!ctrl) return;
         if (err) {
+            console.error('[client/js/game/cell_info.js]', err);
             showNotification(err.message || text('cell.upgrade_failed'), "error");
             upgradeConfirm.disabled = false;
             return;
@@ -601,6 +605,7 @@ async function requestDemolish() {
     sendCallbackMessage("grid_build_destroy", function (err) {
         if (!ctrl) return;
         if (err) {
+            console.error('[client/js/game/cell_info.js]', err);
             showNotification(err.message || text('cell.demolish_failed'), "error");
             demolishConfirm.disabled = false;
             return;
@@ -708,6 +713,7 @@ function requestBuild(buildType, btn) {
     sendCallbackMessage("grid_build_buy", function (err) {
         if (!ctrl) return;
         if (err) {
+            console.error('[client/js/game/cell_info.js]', err);
             showNotification(err.message || text('cell.build_failed'), "error");
             btn.disabled = false;
             return;
@@ -736,8 +742,8 @@ function buildPriceLine(price, have) {
         const res = RESOURCE_ORDER[i];
         const need = price[res];
         if (!need || need <= 0) continue;
-        const span = element('span', undefined, resourceLabel(res) + ' ' + need);
-        span.appendChild(element('span', 'ci-have', '/' + Math.floor(have[res] ?? 0)));
+        const span = element('span', undefined, resourceLabel(res) + ' ' + Math.floor(have[res] ?? 0));
+        span.appendChild(element('span', 'ci-have', '/' + need));
         if ((have[res] ?? 0) < need) span.classList.add('ci-lack');
         line.appendChild(span);
     }
@@ -878,8 +884,8 @@ function updateRecruitItem(item) {
             const res = RESOURCE_ORDER[i];
             const need = price[res];
             if (!need || need <= 0) continue;
-            const span = element('span', undefined, resourceLabel(res) + ' ' + need);
-            span.appendChild(element('span', 'ci-have', '/' + Math.floor(have[res] ?? 0)));
+            const span = element('span', undefined, resourceLabel(res) + ' ' + Math.floor(have[res] ?? 0));
+            span.appendChild(element('span', 'ci-have', '/' + need));
             if ((have[res] ?? 0) < need) {
                 span.classList.add('ci-lack');
                 lack = true;
@@ -892,9 +898,10 @@ function updateRecruitItem(item) {
     const occupied = user.military ?? 0;
     const capacity = user.limit_military ?? 0;
     const noSpace = occupied + needSpace > capacity;
+    const freeSpace = Math.max(0, capacity - occupied);
     item.spaceLine.textContent = '';
-    const spaceSpan = element('span', undefined, text('cell.military_space') + ' ' + needSpace);
-    spaceSpan.appendChild(element('span', 'ci-have', '/' + Math.max(0, capacity - occupied)));
+    const spaceSpan = element('span', undefined, text('cell.military_space') + ' ' + freeSpace);
+    spaceSpan.appendChild(element('span', 'ci-have', '/' + needSpace));
     if (noSpace) spaceSpan.classList.add('ci-lack');
     item.spaceLine.appendChild(spaceSpan);
     item.btn.textContent = text('cell.recruit_action');
@@ -922,6 +929,7 @@ function requestRecruit(unitType, count, btn) {
     sendCallbackMessage("grid_unit_buy", function (err) {
         if (!ctrl) return;
         if (err) {
+            console.error('[client/js/game/cell_info.js]', err);
             showNotification(err.message || text('cell.recruit_failed'), "error");
             btn.disabled = false;
             return;
@@ -1157,6 +1165,7 @@ function requestSplit() {
     sendCallbackMessage("grid_unit_split", function (err) {
         if (!ctrl) return;
         if (err) {
+            console.error('[client/js/game/cell_info.js]', err);
             showNotification(err.message || text('unit.split_failed'), "error");
             splitConfirm.disabled = false;
             return;

@@ -5,6 +5,13 @@ local grid_set_key = require("services.grid.set_key")
 local cell_fields = require("services.grid.cell.fields.constants")
 local resource_recovery = require("states.resource.recovery")
 local resource_type_id = require("states.resource.type_id")
+local build_factory = require("states.build.factory")
+
+local extractors = {}
+
+for build_type in pairs(build_factory) do
+    extractors[build_type] = true
+end
 
 local caps = {
     [resource_type_id.wood] = 5000,
@@ -40,7 +47,7 @@ end
 
 local recovery = function ()
     local stmt, err = sqlite:prepare([[
-        SELECT x, y, wood, stone, iron, gold
+        SELECT x, y, wood, stone, iron, gold, build_type
         FROM cells
     ]])
 
@@ -81,6 +88,12 @@ local recovery = function ()
                             x, y, resources[r].column, tostring(current)))
                     valid = false
                 end
+            end
+
+            local build_type = row.build_type
+
+            if type(build_type) == "number" and extractors[build_type] then
+                valid = false
             end
 
             if valid then

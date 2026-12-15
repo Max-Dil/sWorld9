@@ -77,6 +77,7 @@ async function readJson(response) {
     try {
         return await response.json();
     } catch (err) {
+        console.error('[game/client/js/game/liders.js] Error:', err);
         return null;
     }
 }
@@ -185,6 +186,7 @@ async function load(offset) {
         renderMe(data.me);
         renderRows(data);
     } catch (err) {
+        console.error('[game/client/js/game/liders.js] Error:', err);
         meRank = null;
         renderMe(null);
         listEl.replaceChildren();

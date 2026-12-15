@@ -96,6 +96,7 @@ async function sendPact(playerId, btn) {
             searchResultsEl.appendChild(el('p', 'pacts-empty', t('pacts.empty_search')));
         }
     } catch (err) {
+        console.error('[game/client/js/game/pacts.js] Error:', err);
         showNotification(String(err && err.message || t('pacts.create_failed')), 'error');
         setEnabled(btn, true);
     }
@@ -145,6 +146,7 @@ async function runSearch() {
         }
         searchResultsEl.appendChild(frag);
     } catch (err) {
+        console.error('[game/client/js/game/pacts.js] Error:', err);
         searchResultsEl.replaceChildren();
         searchResultsEl.appendChild(el('p', 'pacts-empty', t('pacts.empty_search')));
         showNotification(String(err && err.message || t('pacts.search_failed')), 'error');
@@ -188,6 +190,7 @@ async function loadActive() {
         }
         activeListEl.appendChild(frag);
     } catch (err) {
+        console.error('[game/client/js/game/pacts.js] Error:', err);
         activeListEl.replaceChildren();
         activeListEl.appendChild(el('p', 'pacts-empty', t('pacts.empty_active')));
         showNotification(String(err && err.message || t('pacts.active_failed')), 'error');
@@ -204,6 +207,7 @@ async function acceptRequest(requestId, btn) {
         playStinger('stg_claim');
         await loadRequests();
     } catch (err) {
+        console.error('[game/client/js/game/pacts.js] Error:', err);
         showNotification(String(err && err.message || t('pacts.accept_failed')), 'error');
         setEnabled(btn, true);
     }
@@ -219,6 +223,7 @@ async function declineRequest(requestId, btn) {
         showNotification(t('pacts.declined'), 'success');
         await loadRequests();
     } catch (err) {
+        console.error('[game/client/js/game/pacts.js] Error:', err);
         showNotification(String(err && err.message || t('pacts.decline_failed')), 'error');
         setEnabled(btn, true);
     }
@@ -280,6 +285,7 @@ async function loadRequests() {
         const response = await sendAsyncMessage('pact_incoming');
         incomingData = response && Array.isArray(response.data) ? response.data : [];
     } catch (err) {
+        console.error('[game/client/js/game/pacts.js] Error:', err);
         showNotification(String(err && err.message || t('pacts.incoming_failed')), 'error');
     }
 
@@ -287,6 +293,7 @@ async function loadRequests() {
         const response = await sendAsyncMessage('pact_outgoing');
         outgoingData = response && Array.isArray(response.data) ? response.data : [];
     } catch (err) {
+        console.error('[game/client/js/game/pacts.js] Error:', err);
         showNotification(String(err && err.message || t('pacts.outgoing_failed')), 'error');
     }
 

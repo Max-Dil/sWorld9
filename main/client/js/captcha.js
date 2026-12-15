@@ -16,6 +16,7 @@
                 if (!data || typeof data.required !== 'boolean') throw new Error('captcha bad status');
                 return { required: data.required, apiBase: data.api_base || null };
             }).catch(err => {
+                console.error('[main/client/js/captcha.js] Error:', err);
                 statusPromise = null;
                 throw err;
             });

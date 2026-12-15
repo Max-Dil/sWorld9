@@ -70,12 +70,20 @@ test("vassals: лорд назначает налог вассалу после 
         assertEqual(row.online, true, "вассал в сети");
 
         await expectWsError(outsider.connection, "vassal_tax", { vassal_id: vassal.user.id, tax: 10 }, "vassals.not_vassal", "чужой вассал");
+        await setUserState(admin, lord.user.id, { energy: 40 });
         await requestOk(lord.connection, "vassal_tax", { vassal_id: vassal.user.id, tax: 10 }, "налог 10");
+        assertEqual((await getState(lord.connection)).energy, 39, "смена налога стоит 1 энергию");
         assertEqual((await requestOk(lord.connection, "vassal_list", {}, "список вассалов")).vassals[0].tax, 10, "налог сохранён");
+        await requestOk(lord.connection, "vassal_tax", { vassal_id: vassal.user.id, tax: 10 }, "налог 10 повторно");
+        assertEqual((await getState(lord.connection)).energy, 39, "тот же налог не списывает энергию");
         await requestOk(lord.connection, "vassal_tax", { vassal_id: vassal.user.id, tax: 0 }, "налог 0");
         assertEqual((await requestOk(lord.connection, "vassal_list", {}, "список вассалов")).vassals[0].tax, 0, "нулевой налог сохранён");
         await requestOk(lord.connection, "vassal_tax", { vassal_id: vassal.user.id, tax: 20 }, "налог 20");
         assertEqual((await requestOk(lord.connection, "vassal_list", {}, "список вассалов")).vassals[0].tax, 20, "максимальный налог сохранён");
+        assertEqual((await getState(lord.connection)).energy, 37, "три смены налога списали 3 энергии");
+        await setUserState(admin, lord.user.id, { energy: 0 });
+        await expectWsError(lord.connection, "vassal_tax", { vassal_id: vassal.user.id, tax: 15 }, "common.not_enough_energy", "без энергии налог не меняется");
+        assertEqual((await requestOk(lord.connection, "vassal_list", {}, "список вассалов")).vassals[0].tax, 20, "налог прежний при нехватке энергии");
 
         await setUserState(admin, vassal.user.id, { energy: 72 });
         await requestOk(vassal.connection, "grid_cell_revolt", { x: target.x, y: target.y }, "восстание вассала");

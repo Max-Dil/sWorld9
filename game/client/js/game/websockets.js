@@ -13,13 +13,13 @@ let websocket;
 const sendMessage = (type, payload = {}) => {
     const message = LuaSer.encode({ type, ...payload });
     if (!websocket || websocket.readyState !== WebSocket.OPEN) {
-        console.error("WebSocket is not open");
+        console.error(`[websockets] Socket is not open: ${type}`);
         return;
     }
     try {
         websocket.send(message);
     } catch (error) {
-        console.error(`Failed to send message: ${error.message}`);
+        console.error(`[websockets] Failed to send ${type}: ${error.message}`);
     }
 };
 
@@ -28,12 +28,14 @@ const sendAsyncMessage = (type, payload = {}, timeout = 10000) => {
     const message = LuaSer.encode({ type, request_id, ...payload });
     return new Promise((resolve, reject) => {
         if (!websocket || websocket.readyState !== WebSocket.OPEN) {
+            console.error(`[websockets] Socket is not open: ${type} (${request_id})`);
             reject(new Error(window.i18n.t("ws.not_open")));
             return;
         }
         const timeoutId = setTimeout(() => {
             if (pendingRequests.has(request_id)) {
                 pendingRequests.delete(request_id);
+                console.error(`[websockets] Timeout after ${timeout}ms: ${type} (${request_id})`);
                 reject(new Error(window.i18n.t("ws.timeout")));
             }
         }, timeout);
@@ -43,6 +45,7 @@ const sendAsyncMessage = (type, payload = {}, timeout = 10000) => {
         } catch (error) {
             clearTimeout(timeoutId);
             pendingRequests.delete(request_id);
+            console.error(`[websockets] Failed to send ${type} (${request_id}): ${error.message}`);
             reject(new Error(window.i18n.t("ws.send_failed")));
         }
     });
@@ -52,12 +55,14 @@ const sendCallbackMessage = (type, callback, payload = {}, timeout = 10000) => {
     const request_id = crypto.randomUUID();
     const message = LuaSer.encode({ type, request_id, ...payload });
     if (!websocket || websocket.readyState !== WebSocket.OPEN) {
+        console.error(`[websockets] Socket is not open: ${type} (${request_id})`);
         callback(new Error(window.i18n.t("ws.not_open")), null);
         return;
     }
     const timeoutId = setTimeout(() => {
         if (pendingRequests.has(request_id)) {
             pendingRequests.delete(request_id);
+            console.error(`[websockets] Timeout after ${timeout}ms: ${type} (${request_id})`);
             callback(new Error(window.i18n.t("ws.timeout")), null);
         }
     }, timeout);
@@ -67,6 +72,7 @@ const sendCallbackMessage = (type, callback, payload = {}, timeout = 10000) => {
     } catch (error) {
         clearTimeout(timeoutId);
         pendingRequests.delete(request_id);
+        console.error(`[websockets] Failed to send ${type} (${request_id}): ${error.message}`);
         callback(new Error(window.i18n.t("ws.send_failed")), null);
     }
 };

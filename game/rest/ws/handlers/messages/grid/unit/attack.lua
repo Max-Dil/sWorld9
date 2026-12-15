@@ -155,6 +155,9 @@ local attack = function (result, data, ws)
     result.data = {
         captured = outcome.captured or false,
         cell_removed = outcome.cell_removed or false,
+        defense = outcome.defense,
+        counter_defense = outcome.counter_defense,
+        plunder = outcome.plunder,
     }
 end
 

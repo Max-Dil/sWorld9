@@ -14,6 +14,7 @@ function openDatabase() {
         try {
             request = indexedDB.open(DB_NAME, DB_VERSION);
         } catch (err) {
+            console.error('[game/client/js/game/audio_cache.js] Error:', err);
             resolve(null);
             return;
         }

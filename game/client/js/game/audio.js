@@ -765,6 +765,7 @@ function unlock() {
     try {
         ctx = new Ctx();
     } catch (err) {
+        console.error('[game/client/js/game/audio.js] Error:', err);
         ctx = null;
         return;
     }

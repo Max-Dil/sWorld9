@@ -119,6 +119,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             state.scripts = response.data || [];
             renderScripts();
         } catch (err) {
+            console.error('[game/client/js/pages/admin-sql.js] Error:', err);
             showNotification(String(err?.message || window.i18n.t('admin.scripts_load_failed')), 'error');
         }
     }
@@ -173,6 +174,7 @@ document.addEventListener('DOMContentLoaded', async function () {
                 item.classList.toggle('selected', item.dataset.scriptId === state.selectedId);
             }
         } catch (err) {
+            console.error('[game/client/js/pages/admin-sql.js] Error:', err);
             showNotification(String(err?.message || window.i18n.t('admin.saved_failed')), 'error');
         } finally {
             state.saving = false;
@@ -281,6 +283,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 
             renderResult(data);
         } catch (err) {
+            console.error('[game/client/js/pages/admin-sql.js] Error:', err);
             resultLabel.textContent = window.i18n.t('admin.result_label');
             renderResult({ ok: false, duration: 0, error: String(err?.message || window.i18n.t('admin.run_failed')) });
         } finally {
@@ -338,6 +341,7 @@ document.addEventListener('DOMContentLoaded', async function () {
         loadMeta();
         loadScripts();
     } catch (err) {
+        console.error('[game/client/js/pages/admin-sql.js] Error:', err);
         showNotification(window.i18n.t('ws.connection_error'), 'error');
     }
 });

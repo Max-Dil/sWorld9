@@ -299,14 +299,14 @@ test("grid_unit: бой армий", async () => {
         assertEqual(outcome.captured, false, "бой не захватывает клетку");
         assertEqual(outcome.cell_removed, false, "клетка не удалена");
         let cell = await findCell(admin, target.x, target.y);
-        assertEqual(Number(cell.army_count), 3, "защитник потерял часть армии");
+        assertEqual(Number(cell.army_count), 4, "защитник потерял часть армии с учётом защиты клетки");
         assertEqual(Number(cell.army_id), defender.user.id, "защитник удержал клетку");
         cell = await findCell(admin, slot.x, slot.y);
         assertEqual(Number(cell.army_count), 2, "атакующий понёс потери от ответного удара");
         assertEqual((await getState(connection)).count_unit, 2, "счётчик пехоты атакующего");
         let defenderState = await getState(defender.connection);
-        assertEqual(defenderState.count_unit, 3, "счётчик пехоты защитника");
-        assertEqual(defenderState.military, 9, "военные места защитника: танк и пехота");
+        assertEqual(defenderState.count_unit, 4, "счётчик пехоты защитника");
+        assertEqual(defenderState.military, 10, "военные места защитника: танк и пехота");
 
         await clearTimers(admin, slot);
         await setArmy(admin, slot, attacker.user.id, INFANTRY, 20);
@@ -386,6 +386,91 @@ test("grid_unit: артиллерия не бьёт по пустой столи
         await moveCell(admin, spare, far);
         await setArmy(admin, position, attacker.user.id, TANK, 1);
         await expectWsError(connection, "grid_unit_attack", { x: position.x, y: position.y, tx: far.x, ty: far.y }, "unit.attack_empty", "танк не атакует пустую клетку на расстоянии");
+    } finally {
+        await finishUser(attacker);
+        await finishUser(defender);
+    }
+});
+
+
+test("grid_unit: защита клетки уменьшает урон в бою", async () => {
+    const attacker = await createRichUser(RICH);
+    const defender = await createFullUser({ spawn: true });
+    try {
+        const admin = await getAdmin();
+        const [target] = (await spawnCells(admin, defender.user.id)).free;
+        await setUserState(admin, defender.user.id, { protect_until: null, limit_military: 200 });
+        await setUserState(admin, attacker.user.id, { protect_until: null });
+        await setArmy(admin, target, defender.user.id, INFANTRY, 25);
+        const slot = await placeArmyNear(admin, attacker, target, INFANTRY, 20);
+        await setCellState(admin, slot.x, slot.y, { build_type: 7, build_level: 1, build_timer: null });
+        const connection = attacker.connection;
+        const outcome = await requestOk(connection, "grid_unit_attack", { x: slot.x, y: slot.y, tx: target.x, ty: target.y }, "бой у крепости");
+        assertEqual(outcome.captured, false, "бой не захватывает клетку");
+        assertEqual(outcome.defense, 1, "защита клетки защитника");
+        assertEqual(outcome.counter_defense, 21, "защита клетки атакующего с крепостью");
+        let cell = await findCell(admin, target.x, target.y);
+        assertEqual(Number(cell.army_count), 6, "урон защитнику уменьшен защитой его клетки");
+        cell = await findCell(admin, slot.x, slot.y);
+        assertEqual(Number(cell.army_count), 20, "ответный удар погашен защитой клетки атакующего");
+        assertEqual((await getState(connection)).count_unit, 20, "пехота атакующего не потеряна");
+        await takeEvent(connection, "user_get_data");
+        await takeEvent(defender.connection, "user_get_data");
+    } finally {
+        await finishUser(attacker);
+        await finishUser(defender);
+    }
+});
+
+test("grid_unit: захват склада передаёт часть запасов", async () => {
+    const attacker = await createRichUser(RICH);
+    const defender = await createFullUser({ spawn: true });
+    try {
+        const admin = await getAdmin();
+        await setUserState(admin, defender.user.id, { protect_until: null, wood: 1000, stone: 800, iron: 600, gold: 400 });
+        await setUserState(admin, attacker.user.id, { protect_until: null });
+        const [target] = (await spawnCells(admin, defender.user.id)).free;
+        await setCellState(admin, target.x, target.y, { build_type: 6, build_level: 1, build_timer: null });
+        const slot = await placeArmyNear(admin, attacker, target, INFANTRY, 10);
+        const outcome = await requestOk(attacker.connection, "grid_unit_attack", { x: slot.x, y: slot.y, tx: target.x, ty: target.y }, "захват склада");
+        assertEqual(outcome.captured, true, "клетка захвачена");
+        const loot = outcome.plunder;
+        assertOk(loot !== undefined, "добыча в ответе");
+        assertEqual(loot.wood, 200, "дерево: 20% налога по умолчанию");
+        assertEqual(loot.stone, 160, "камень: 20% налога");
+        assertEqual(loot.iron, 120, "железо: 20% налога");
+        assertEqual(loot.gold, 80, "золото: 20% налога");
+        const attackerState = await getState(attacker.connection);
+        assertEqual(attackerState.wood, 3190, "дерево зачислено захватчику");
+        assertEqual(attackerState.stone, 3160, "камень зачислен захватчику");
+        const defenderState = await getState(defender.connection);
+        assertEqual(defenderState.wood, 800, "дерево списано у владельца");
+        assertEqual(defenderState.gold, 320, "золото списано у владельца");
+        await takeEvent(attacker.connection, "user_get_data");
+        await takeEvent(defender.connection, "user_get_data");
+    } finally {
+        await finishUser(attacker);
+        await finishUser(defender);
+    }
+});
+
+test("grid_unit: захват банка передаёт часть монет", async () => {
+    const attacker = await createRichUser(RICH);
+    const defender = await createFullUser({ spawn: true });
+    try {
+        const admin = await getAdmin();
+        await setUserState(admin, defender.user.id, { protect_until: null, money: 1000 });
+        await setUserState(admin, attacker.user.id, { protect_until: null });
+        const [target] = (await spawnCells(admin, defender.user.id)).free;
+        await setCellState(admin, target.x, target.y, { build_type: 5, build_level: 1, build_timer: null });
+        const slot = await placeArmyNear(admin, attacker, target, INFANTRY, 10);
+        const outcome = await requestOk(attacker.connection, "grid_unit_attack", { x: slot.x, y: slot.y, tx: target.x, ty: target.y }, "захват банка");
+        assertEqual(outcome.captured, true, "клетка захвачена");
+        assertEqual(outcome.plunder.money, 200, "монеты: 20% налога по умолчанию");
+        assertEqual((await getState(attacker.connection)).money, 5200, "монеты зачислены захватчику");
+        assertEqual((await getState(defender.connection)).money, 800, "монеты списаны у владельца");
+        await takeEvent(attacker.connection, "user_get_data");
+        await takeEvent(defender.connection, "user_get_data");
     } finally {
         await finishUser(attacker);
         await finishUser(defender);

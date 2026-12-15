@@ -385,6 +385,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             closeModules();
             await loadBots();
         } catch (err) {
+            console.error('[game/client/js/pages/admin-bots.js] Error:', err);
             showNotification(String(err?.message || window.i18n.t('admin.bots.save_failed')), 'error');
         }
     }
@@ -467,6 +468,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             state.actionsTotal = data.total || 0;
             renderActions();
         } catch (err) {
+            console.error('[game/client/js/pages/admin-bots.js] Error:', err);
             showNotification(String(err?.message || window.i18n.t('admin.bots.actions_failed')), 'error');
         }
     }
@@ -515,6 +517,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             state.actionsPage = 1;
             await loadActions();
         } catch (err) {
+            console.error('[game/client/js/pages/admin-bots.js] Error:', err);
             showNotification(String(err?.message || window.i18n.t('admin.bots.actions_failed')), 'error');
         } finally {
             actionsUndoBtn.disabled = false;
@@ -538,6 +541,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             state.meta = response.data || null;
             fillSelects();
         } catch (err) {
+            console.error('[game/client/js/pages/admin-bots.js] Error:', err);
             showNotification(String(err?.message || window.i18n.t('ws.connection_error')), 'error');
         }
     }
@@ -562,6 +566,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             renderBots();
             renderEditor();
         } catch (err) {
+            console.error('[game/client/js/pages/admin-bots.js] Error:', err);
             showNotification(String(err?.message || window.i18n.t('ws.connection_error')), 'error');
         }
     }
@@ -635,6 +640,7 @@ document.addEventListener('DOMContentLoaded', async function () {
 
             renderLogs(append);
         } catch (err) {
+            console.error('[game/client/js/pages/admin-bots.js] Error:', err);
             showNotification(String(err?.message || window.i18n.t('admin.bots.logs_failed')), 'error');
         }
     }
@@ -683,6 +689,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             editorForm.classList.remove('hidden');
             await loadBots();
         } catch (err) {
+            console.error('[game/client/js/pages/admin-bots.js] Error:', err);
             showNotification(String(err?.message || window.i18n.t('admin.bots.create_failed')), 'error');
         }
     }
@@ -723,6 +730,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             showNotification(window.i18n.t('admin.bots.saved'), 'success');
             await loadBots();
         } catch (err) {
+            console.error('[game/client/js/pages/admin-bots.js] Error:', err);
             showNotification(String(err?.message || window.i18n.t('admin.bots.save_failed')), 'error');
         }
     }
@@ -736,6 +744,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             showNotification(window.i18n.t('admin.bots.run_started'), 'success');
             await loadBots();
         } catch (err) {
+            console.error('[game/client/js/pages/admin-bots.js] Error:', err);
             showNotification(String(err?.message || window.i18n.t('admin.bots.run_failed')), 'error');
         }
     }
@@ -754,6 +763,7 @@ document.addEventListener('DOMContentLoaded', async function () {
             logsList.replaceChildren();
             await loadBots();
         } catch (err) {
+            console.error('[game/client/js/pages/admin-bots.js] Error:', err);
             showNotification(String(err?.message || window.i18n.t('admin.bots.delete_failed')), 'error');
         }
     }
@@ -852,6 +862,7 @@ document.addEventListener('DOMContentLoaded', async function () {
         await loadMeta();
         await loadBots();
     } catch (err) {
+        console.error('[game/client/js/pages/admin-bots.js] Error:', err);
         showNotification(window.i18n.t('ws.connection_error'), 'error');
     }
 });

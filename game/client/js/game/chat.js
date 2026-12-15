@@ -102,6 +102,35 @@ function removeMessageById(id) {
     }
 }
 
+function removeMessagesBySender(senderId) {
+    for (let i = items.length - 1; i >= 0; i--) {
+        if (items[i].senderId === senderId) {
+            if (items[i].el) items[i].el.remove();
+            items.splice(i, 1);
+        }
+    }
+}
+
+function onChatPurge(data) {
+    if (!data || typeof data.sender_id !== 'number') return;
+    removeMessagesBySender(data.sender_id);
+}
+
+function formatUntil(until) {
+    if (typeof until !== 'number' || until <= 0) return '';
+    return formatTime(until);
+}
+
+function showCommandResult(data) {
+    if (!data || typeof data.command !== 'string') return;
+    const key = 'chat.cmd_' + data.command;
+    if (data.command === 'ban' || data.command === 'mute') {
+        addSystemMessage(t(key, { name: data.username, time: formatUntil(data.until) }));
+    } else {
+        addSystemMessage(t(key, { name: data.username }));
+    }
+}
+
 function removePendingByText(text) {
     for (let i = 0; i < items.length; i++) {
         if (items[i].pending && items[i].text === text) {
@@ -123,6 +152,7 @@ async function loadProfile() {
         const user = response.data;
         myId = user && typeof user.id === 'number' ? user.id : null;
     } catch (err) {
+        console.error('[game/client/js/game/chat.js] Error:', err);
         myId = null;
     }
 }
@@ -151,6 +181,7 @@ async function loadHistory() {
         }
         scrollToBottom();
     } catch (err) {
+        console.error('[game/client/js/game/chat.js] Error:', err);
         addSystemMessage(String(err?.message || t('chat.history_failed')));
     }
 }
@@ -173,10 +204,12 @@ function sendCurrent() {
         isOwn: true
     });
 
-    sendAsyncMessage('chat_send', { message: text }).then(() => {
+    sendAsyncMessage('chat_send', { message: text }).then(response => {
         inputEl.value = '';
         playSfx('sfx_msg_out');
+        showCommandResult(response?.data);
     }).catch(err => {
+        console.error('[game/client/js/game/chat.js] Error:', err);
         removeMessageById(pendingId);
         addSystemMessage(String(err?.message || t('chat.send_failed')));
     });
@@ -225,4 +258,4 @@ async function initChat() {
     await loadHistory();
 }
 
-export { initChat, onChatPush };
+export { initChat, onChatPush, onChatPurge };

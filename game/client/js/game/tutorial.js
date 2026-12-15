@@ -138,6 +138,7 @@ function storageGet(key) {
     try {
         return localStorage.getItem(key);
     } catch (err) {
+        console.error('[game/client/js/game/tutorial.js] Error:', err);
         return null;
     }
 }
@@ -155,6 +156,7 @@ function readHints() {
         const list = JSON.parse(raw);
         return Array.isArray(list) ? list : [];
     } catch (err) {
+        console.error('[game/client/js/game/tutorial.js] Error:', err);
         return [];
     }
 }

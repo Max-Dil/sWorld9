@@ -63,6 +63,7 @@ async function applyTax(select) {
         showNotification(t('vassals.tax_saved'), 'success', { silent: true });
         playSfx('sfx_toggle');
     } catch (err) {
+        console.error('[game/client/js/game/vassals.js] Error:', err);
         select.value = row.dataset.tax || String(MAX_TAX);
         showNotification(String(err?.message || t('vassals.tax_failed')), 'error');
     }
@@ -146,6 +147,7 @@ async function load() {
         renderStats(response.data || {});
         renderRows(response.data);
     } catch (err) {
+        console.error('[game/client/js/game/vassals.js] Error:', err);
         renderStats({});
         listEl.replaceChildren();
         listEl.appendChild(el('p', 'vassals-empty', t('vassals.empty')));

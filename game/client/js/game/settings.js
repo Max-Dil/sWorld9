@@ -55,6 +55,7 @@ function load() {
         settings.musicVolume = clampVolume(parsed.musicVolume, defaults.musicVolume);
         return settings;
     } catch (err) {
+        console.error('[game/client/js/game/settings.js] Error:', err);
         return { ...defaults };
     }
 }
@@ -231,6 +232,7 @@ async function applyColor() {
         showNotification(t('settings.color_changed'), 'success');
         sendMessage('user_get_data');
     } catch (err) {
+        console.error('[game/client/js/game/settings.js] Error:', err);
         showNotification(String(err && err.message ? err.message : err), 'error');
     } finally {
         syncColorItem();
@@ -249,6 +251,7 @@ async function loadColor() {
         colorUser = user;
         syncColorItem();
     } catch (err) {
+        console.error('[game/client/js/game/settings.js] Error:', err);
         if (!colorSwatch) return;
         colorHint.textContent = t('settings.color_unavailable');
     }

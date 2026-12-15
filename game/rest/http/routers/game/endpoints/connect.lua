@@ -160,6 +160,7 @@ local connect = function (req, res, client_data)
             type = "tick_info",
             last_move = last_move,
             move_duration = move_duration,
+            server_time = os.time(),
             server_id = constants.SERVER_ID,
             guest = is_guest and true or nil,
             view_x = view_x,
@@ -180,6 +181,8 @@ local connect = function (req, res, client_data)
         logs:write("info",
             string.format("[game/rest/http/routers/game/endpoints/connect.lua] WS: New connect user_id=%s host=%s",
                 user_id, host))
+
+        local next_sync = os.time() + 5
 
         while true do
             local opcode, data = ws:wreceive(5000)
@@ -216,6 +219,27 @@ local connect = function (req, res, client_data)
                 else
                     return ws:__close_handler(1000, "unsupported_opcode")
                 end
+            end
+
+            local now = os.time()
+
+            if now >= next_sync then
+                local ok_sync, sync_encoded = pcall(luaser.encode, {
+                    type = "tick_sync",
+                    server_time = now,
+                    last_move = tick.get_last_move(),
+                    move_duration = move_duration
+                })
+
+                if ok_sync and sync_encoded then
+                    ws:send(websocket.BINARY, sync_encoded)
+                else
+                    logs:write("error",
+                        string.format("[game/rest/http/routers/game/endpoints/connect.lua] Не удалось закодировать tick_sync. user_id: %s, ошибка: %s",
+                            user_id, tostring(sync_encoded)))
+                end
+
+                next_sync = now + 5
             end
         end
     else

@@ -4,6 +4,7 @@ local config = require("libs.config")
 local sqlite = require("db.sqlite.sqlite")
 local messages = require("rest.ws.modules.messages")
 local chat_cleanup = require("services.chat.cleanup")
+local restrict_check = require("services.chat.restrict.check")
 local profanity = require("libs.profanity")
 local quest_progress_add = require("services.quests.progress.add")
 local user_get_key = require("services.user.get_key")
@@ -152,6 +153,24 @@ local send = function (user_id, message, msg_type)
             "[services/chat/send.lua] Сообщение слишком длинное. user_id: %d, размер: %d",
                 user_id, #message))
         return nil, "chat.message_invalid"
+    end
+
+    local kind, restrict_err = restrict_check(user_id)
+
+    if not kind and restrict_err then
+        return nil, restrict_err
+    end
+
+    if kind == "ban" then
+        logs:write("warning", string.format(
+            "[services/chat/send.lua] Игрок забанен в чате. user_id: %d",
+                user_id))
+        return nil, "chat.banned"
+    elseif kind == "mute" then
+        logs:write("warning", string.format(
+            "[services/chat/send.lua] Игрок в муте чата. user_id: %d",
+                user_id))
+        return nil, "chat.muted"
     end
 
     local cooldown = get_cooldown()

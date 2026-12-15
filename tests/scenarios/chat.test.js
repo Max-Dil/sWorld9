@@ -1,7 +1,11 @@
 // tests/scenarios/chat.test.js
-import { test } from "node:test";
-import { createFullUser, finishUser, requestOk, expectWsError, takeEvent } from "../lib/fixtures.js";
+import { test, after } from "node:test";
+import { createFullUser, finishUser, requestOk, expectWsError, takeEvent, getAdmin, closeAdmin } from "../lib/fixtures.js";
 import { assertOk, assertWsError, assertHasField, assertEqual } from "../lib/assert.js";
+
+after(async () => {
+    await closeAdmin();
+});
 
 test("chat: отправка сообщения", async () => {
     const context = await createFullUser();
@@ -104,5 +108,72 @@ test("chat: сообщение рассылается всем и попадае
     } finally {
         await finishUser(sender);
         await finishUser(listener);
+    }
+});
+test("chat: команды чата доступны только администраторам", async () => {
+    const context = await createFullUser();
+    try {
+        await expectWsError(context.connection, "chat_send", { message: "/mute 12345 1h" }, "chat.command_denied", "команда без прав администратора");
+        await expectWsError(context.connection, "chat_send", { message: "/ban x 1h" }, "chat.command_denied", "бан без прав администратора");
+    } finally {
+        await finishUser(context);
+    }
+});
+
+test("chat: мут запрещает писать и снимается", async () => {
+    const admin = await getAdmin();
+    const target = await createFullUser();
+    try {
+        const result = await requestOk(admin.connection, "chat_send", { message: `/mute ${target.credentials.username} 1h` }, "мут игрока");
+        assertEqual(result.command, "mute", "команда в ответе");
+        assertEqual(result.username, target.credentials.username, "цель в ответе");
+        assertOk(result.until > Math.floor(Date.now() / 1000), "мут на время");
+        const denied = await target.connection.request("chat_send", { message: "привет" });
+        assertWsError(denied, "chat.muted", "мут запрещает писать");
+        await requestOk(admin.connection, "chat_send", { message: `/unmute ${target.credentials.username}` }, "снятие мута");
+        const allowed = await target.connection.request("chat_send", { message: "снова пишу" });
+        assertOk(!allowed.error, `после мута можно писать: ${allowed.error || "ok"}`);
+    } finally {
+        await finishUser(target);
+    }
+});
+
+test("chat: бан удаляет сообщения игрока", async () => {
+    const admin = await getAdmin();
+    const target = await createFullUser();
+    const listener = await createFullUser();
+    try {
+        const messageId = await requestOk(target.connection, "chat_send", { message: "будет удалено" }, "сообщение до бана");
+        const purgePromise = takeEvent(listener.connection, "chat_purge");
+        const result = await requestOk(admin.connection, "chat_send", { message: `/ban ${target.credentials.username}` }, "бан по умолчанию");
+        assertEqual(result.command, "ban", "команда бан");
+        assertOk(result.until > Math.floor(Date.now() / 1000) + 3600, "бан по умолчанию длиннее часа");
+        const purge = await purgePromise;
+        assertEqual(purge.data.sender_id, target.user.id, "purge рассылается слушателю");
+        const history = await requestOk(listener.connection, "chat_history", { limit: 100 }, "история после бана");
+        assertOk(history.find((row) => row.id === messageId) === undefined, "сообщения удалены из истории");
+        const denied = await target.connection.request("chat_send", { message: "не могу" });
+        assertWsError(denied, "chat.banned", "бан запрещает писать");
+        await requestOk(admin.connection, "chat_send", { message: `/unban ${target.credentials.username}` }, "снятие бана");
+        const allowed = await target.connection.request("chat_send", { message: "вернулся" });
+        assertOk(!allowed.error, `после бана можно писать: ${allowed.error || "ok"}`);
+    } finally {
+        await finishUser(target);
+        await finishUser(listener);
+    }
+});
+
+test("chat: некорректные команды чата", async () => {
+    const admin = await getAdmin();
+    const target = await createFullUser();
+    try {
+        await expectWsError(admin.connection, "chat_send", { message: "/ban" }, "chat.command_usage", "без адресата");
+        await expectWsError(admin.connection, "chat_send", { message: "/teleport 1 1" }, "chat.command_usage", "неизвестная команда");
+        await expectWsError(admin.connection, "chat_send", { message: "/ban ghost_player_missing 2h" }, "chat.command_user_not_found", "игрок не найден");
+        await expectWsError(admin.connection, "chat_send", { message: `/ban ${target.credentials.username} 2x` }, "chat.command_usage", "плохая длительность");
+        await expectWsError(admin.connection, "chat_send", { message: `/ban ${admin.credentials.username} 2h` }, "chat.command_self", "сам себе");
+        await expectWsError(target.connection, "chat_send", { message: `/mute ${target.credentials.username} 1h` }, "chat.command_denied", "не администратор");
+    } finally {
+        await finishUser(target);
     }
 });

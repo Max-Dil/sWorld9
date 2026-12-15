@@ -215,6 +215,7 @@ async function readJson(response) {
     try {
         return await response.json();
     } catch (err) {
+        console.error('[game/client/js/pages/index.js] Error:', err);
         return null;
     }
 }

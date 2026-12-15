@@ -110,15 +110,21 @@ test("tasks: тик восстанавливает месторождения д
         const { free } = await spawnCells(admin, context.user.id);
         await setCellState(admin, free[0].x, free[0].y, { wood: 10, stone: 10, iron: 10, gold: 10 });
         await setCellState(admin, free[1].x, free[1].y, { wood: 4995 });
+        await setCellState(admin, free[2].x, free[2].y, { build_type: LOGGER, build_level: 1, build_timer: nowSeconds() + 3600, wood: 10 });
+        await setCellState(admin, free[3].x, free[3].y, { build_type: 7, build_level: 1, build_timer: null, wood: 10 });
         await runTask(admin, "tick");
         const depleted = await findCell(admin, free[0].x, free[0].y);
-        assertEqual(Number(depleted.wood), 25, "дерево восстанавливается на 15");
-        assertEqual(Number(depleted.stone), 25, "камень восстанавливается на 15");
-        assertEqual(Number(depleted.iron), 20, "железо восстанавливается на 10");
-        assertEqual(Number(depleted.gold), 15, "золото восстанавливается на 5");
+        assertEqual(Number(depleted.wood), 11, "дерево восстанавливается на 1");
+        assertEqual(Number(depleted.stone), 11, "камень восстанавливается на 1");
+        assertEqual(Number(depleted.iron), 11, "железо восстанавливается на 1");
+        assertEqual(Number(depleted.gold), 11, "золото восстанавливается на 1");
         const capped = await findCell(admin, free[1].x, free[1].y);
-        assertEqual(Number(capped.wood), 5000, "дерево не восстанавливается выше 5000");
+        assertEqual(Number(capped.wood), 4996, "дерево восстанавливается до предела 5000");
         assertEqual(Number(capped.stone), 10000, "запас выше предела не растёт");
+        const extractor = await findCell(admin, free[2].x, free[2].y);
+        assertEqual(Number(extractor.wood), 10, "клетка с добытчиком не восстанавливается");
+        const fortress = await findCell(admin, free[3].x, free[3].y);
+        assertEqual(Number(fortress.wood), 11, "здание без добычи не мешает восстановлению");
     } finally {
         await finishUser(context);
     }

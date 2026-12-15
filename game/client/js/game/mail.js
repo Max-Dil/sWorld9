@@ -502,6 +502,7 @@ async function loadEarlier() {
         prependMessages(messages);
         updateEarlierBtn();
     } catch (err) {
+        console.error('[game/client/js/game/mail.js] Error:', err);
         showNotification(String(err?.message || t('mail.history_failed')), 'error');
     }
     loadingEarlier = false;
@@ -514,6 +515,7 @@ async function loadList() {
         const response = await sendAsyncMessage('mail_list', { page: 1, limit: 100 });
         renderList(response.data || { chats: [], unread_total: 0 });
     } catch (err) {
+        console.error('[game/client/js/game/mail.js] Error:', err);
         if (listEl) listEl.replaceChildren(el('p', 'mail-empty', t('mail.list_failed')));
     }
 }
@@ -527,6 +529,7 @@ async function loadChatPrice(peerId) {
         chatPrice.textContent = t('mail.cost_value', { cost: cost != null ? cost : '—' });
         chatPrice.hidden = false;
     } catch (err) {
+        console.error('[game/client/js/game/mail.js] Error:', err);
         chatPrice.hidden = true;
     }
 }
@@ -606,6 +609,7 @@ async function openChat(chat) {
         loadList();
         if (!inputWrap.hidden && activeKind !== 'ai') loadChatPrice(activePeer);
     } catch (err) {
+        console.error('[game/client/js/game/mail.js] Error:', err);
         msgsEl.replaceChildren(el('p', 'mail-empty', t('mail.history_failed')));
     }
 }
@@ -783,6 +787,7 @@ async function commitEdit(text) {
             if (data && data.error) showNotification(aiErrorText(data.error), 'error');
         }
     } catch (err) {
+        console.error('[game/client/js/game/mail.js] Error:', err);
         showNotification(String(err?.message || t('mail.edit_failed')), 'error');
         cancelEdit();
     }
@@ -806,6 +811,7 @@ async function deleteActiveChat() {
         loadList();
         showNotification(t('mail.deleted'), 'success');
     } catch (err) {
+        console.error('[game/client/js/game/mail.js] Error:', err);
         showNotification(String(err?.message || t('mail.delete_failed')), 'error');
     }
 }
@@ -815,6 +821,7 @@ async function toggleAiData(value) {
         await sendAsyncMessage('ai_settings', { conversation_id: activeConversation, include_userdata: value });
         if (activeAi) activeAi.include_userdata = value;
     } catch (err) {
+        console.error('[game/client/js/game/mail.js] Error:', err);
         showNotification(String(err?.message || t('ai.settings_failed')), 'error');
         if (aiHeader && activeAi) aiHeader.update(activeAi);
     }
@@ -830,6 +837,7 @@ function openAiModelPicker() {
             showScreen(chatScreen);
             loadList();
         } catch (err) {
+            console.error('[game/client/js/game/mail.js] Error:', err);
             showNotification(String(err?.message || t('ai.model_failed')), 'error');
             showScreen(chatScreen);
         }
@@ -851,6 +859,7 @@ async function createAiChat(modelId) {
         });
         loadList();
     } catch (err) {
+        console.error('[game/client/js/game/mail.js] Error:', err);
         showNotification(String(err?.message || t('ai.create_failed')), 'error');
         pickerBack(listScreen, showScreen);
     }
@@ -861,6 +870,7 @@ async function sendCurrent() {
         try {
             await sendAsyncMessage('ai_cancel', { conversation_id: activeConversation });
         } catch (err) {
+            console.error('[game/client/js/game/mail.js] Error:', err);
             showNotification(String(err?.message || t('ai.cancel_failed')), 'error');
         }
         if (stream && stream.node) stream.node.remove();
@@ -907,6 +917,7 @@ async function sendCurrent() {
                 showNotification(aiErrorText(data.error), 'error');
             }
         } catch (err) {
+            console.error('[game/client/js/game/mail.js] Error:', err);
             showNotification(String(err?.message || t('ai.send_failed')), 'error');
         }
         return;
@@ -936,6 +947,7 @@ async function sendCurrent() {
             playSfx('sfx_msg_out');
             loadList();
         } catch (err) {
+            console.error('[game/client/js/game/mail.js] Error:', err);
             if (String(err?.message || '') === t('clans.chat_cooldown')) startCooldown();
             showNotification(String(err?.message || t('mail.send_failed')), 'error');
         }
@@ -963,6 +975,7 @@ async function sendCurrent() {
         playSfx('sfx_msg_out');
         loadList();
     } catch (err) {
+        console.error('[game/client/js/game/mail.js] Error:', err);
         if (isCooldownError(err)) startCooldown();
         showNotification(String(err?.message || t('mail.send_failed')), 'error');
     }
@@ -981,6 +994,7 @@ async function loadComposePrice(userId) {
         const cost = response.data;
         composePrice.textContent = t('mail.cost_value', { cost: cost != null ? cost : '—' });
     } catch (err) {
+        console.error('[game/client/js/game/mail.js] Error:', err);
         composePrice.textContent = '';
     }
 }
@@ -1016,6 +1030,7 @@ async function runComposeSearch() {
         const response = await sendAsyncMessage('mail_search', { name });
         renderComposeResults(Array.isArray(response.data) ? response.data : []);
     } catch (err) {
+        console.error('[game/client/js/game/mail.js] Error:', err);
         resultsEl.replaceChildren(el('p', 'mail-results-note', t('mail.search_failed')));
         resultsEl.hidden = false;
     }
@@ -1224,6 +1239,7 @@ function open() {
                 peer_name: recipient
             });
         } catch (err) {
+            console.error('[game/client/js/game/mail.js] Error:', err);
             if (isCooldownError(err)) startCooldown();
             showNotification(String(err?.message || t('mail.send_failed')), 'error');
         }

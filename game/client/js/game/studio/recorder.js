@@ -74,6 +74,7 @@ export const createRecorder = (canvas, player, audio) => {
         try {
             state.recorder = new MediaRecorder(state.stream, options);
         } catch (err) {
+            console.error('[game/client/js/game/studio/recorder.js] Error:', err);
             return null;
         }
 

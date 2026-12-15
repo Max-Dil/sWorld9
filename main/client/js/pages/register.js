@@ -267,6 +267,7 @@ function localStorageUsername() {
     try {
         return localStorage.getItem(USERNAME_KEY);
     } catch (err) {
+        console.error('[main/client/js/pages/register.js] Error:', err);
         return null;
     }
 }
@@ -275,6 +276,7 @@ function sessionStorageUsername() {
     try {
         return sessionStorage.getItem(USERNAME_KEY);
     } catch (err) {
+        console.error('[main/client/js/pages/register.js] Error:', err);
         return null;
     }
 }
@@ -342,6 +344,7 @@ form.addEventListener('submit', async function (e) {
     try {
         captchaData = await prepareCaptchaData();
     } catch (err) {
+        console.error('[main/client/js/pages/register.js] Error:', err);
         showMessage(err.message, 'error');
         setLoading(false);
         return;
@@ -387,6 +390,7 @@ form.addEventListener('submit', async function (e) {
             window.location.href = 'login.html';
         }, 3000);
     } catch (err) {
+        console.error('[main/client/js/pages/register.js] Error:', err);
         showMessage(i18n.t('register.err_no_connection'), 'error');
         setLoading(false);
     }

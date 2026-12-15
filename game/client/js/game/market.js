@@ -157,6 +157,7 @@ async function refreshUser() {
             user = await ctx.refreshUserData();
             return;
         } catch (err) {
+            console.error('[game/client/js/game/market.js] Error:', err);
             user = null;
         }
     }
@@ -224,6 +225,7 @@ async function sellInstant() {
         }
         await refreshUser();
     } catch (err) {
+        console.error('[game/client/js/game/market.js] Error:', err);
         showNotification(String(err && err.message || t('market.instant_failed')), 'error');
     }
     updateInstant();
@@ -313,6 +315,7 @@ async function buyLot() {
             showMain();
         }
     } catch (err) {
+        console.error('[game/client/js/game/market.js] Error:', err);
         showNotification(String(err && err.message || t('market.buy_failed')), 'error');
         setEnabled(lotBuyBtn, true);
     }
@@ -329,6 +332,7 @@ async function cancelLot(lotId, btn) {
         await loadMarket();
         showMain();
     } catch (err) {
+        console.error('[game/client/js/game/market.js] Error:', err);
         showNotification(String(err && err.message || t('market.cancel_failed')), 'error');
         setEnabled(btn, true);
     }
@@ -441,6 +445,7 @@ async function submitCreate() {
         await loadMarket();
         showMain();
     } catch (err) {
+        console.error('[game/client/js/game/market.js] Error:', err);
         showNotification(String(err && err.message || t('market.create_failed')), 'error');
         setEnabled(createSubmitBtn, true);
         updateCreatePreview();
@@ -516,6 +521,7 @@ async function cancelMyLot(lot, btn) {
         await refreshUser();
         await loadMy();
     } catch (err) {
+        console.error('[game/client/js/game/market.js] Error:', err);
         showNotification(String(err && err.message || t('market.cancel_failed')), 'error');
         setEnabled(btn, true);
     }
@@ -563,6 +569,7 @@ async function loadMy() {
         }
         myListEl.appendChild(frag);
     } catch (err) {
+        console.error('[game/client/js/game/market.js] Error:', err);
         myListEl.replaceChildren();
         myListEl.appendChild(el('p', 'market-empty', t('market.my_empty')));
         showNotification(String(err && err.message || t('market.my_failed')), 'error');
@@ -680,6 +687,7 @@ async function loadMarket() {
         lots = response && Array.isArray(response.data) ? response.data : [];
         renderMarketList();
     } catch (err) {
+        console.error('[game/client/js/game/market.js] Error:', err);
         lots = [];
         if (marketListEl) {
             marketListEl.replaceChildren();
