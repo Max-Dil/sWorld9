@@ -15,7 +15,6 @@ local user_set_key = require("services.user.set_key")
 local squads_bump_limit = require("services.user.squads.bump_limit")
 local resource_id_type = require("states.resource.id_type")
 local cell_defense = require("services.grid.cell.defense")
-local cell_plunder = require("services.grid.cell.plunder")
 local unit_loss = require("services.grid.unit.loss")
 local unit_remove = require("services.grid.unit.remove")
 local grid_remove = require("services.grid.remove")
@@ -684,31 +683,6 @@ local attack = function (x, y, tx, ty, user_id)
                         "[services/grid/unit/attack.lua] Ошибка захвата клетки. tx: %d, ty: %d, credit: %d, ошибка: %s",
                             tx, ty, credit, tostring(invader_err)))
                     error(tx_error)
-                end
-
-                local target_build, target_build_err = grid_get_key(tx, ty, "build_type, build_level, build_timer", true)
-
-                if not target_build then
-                    tx_error = target_build_err or "grid.cell_not_found"
-                    logs:write("error", string.format(
-                        "[services/grid/unit/attack.lua] Не удалось получить здание целевой клетки. tx: %d, ty: %d, ошибка: %s",
-                            tx, ty, tostring(target_build_err)))
-                    error(tx_error)
-                end
-
-                local plunder, plunder_err = cell_plunder(credit, target_player_id,
-                    target_build[1], target_build[2], target_build[3])
-
-                if plunder == nil and plunder_err then
-                    tx_error = plunder_err
-                    logs:write("error", string.format(
-                        "[services/grid/unit/attack.lua] Ошибка захвата хранилища. credit: %d, vassal_id: %d, ошибка: %s",
-                            credit, target_player_id, tostring(plunder_err)))
-                    error(tx_error)
-                end
-
-                if plunder then
-                    outcome.plunder = plunder
                 end
             end
 

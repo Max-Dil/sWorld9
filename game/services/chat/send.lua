@@ -3,6 +3,7 @@ local logs = require("luhtp.logs")
 local config = require("libs.config")
 local sqlite = require("db.sqlite.sqlite")
 local messages = require("rest.ws.modules.messages")
+local ws_constants = require("rest.ws.modules.constants")
 local chat_cleanup = require("services.chat.cleanup")
 local restrict_check = require("services.chat.restrict.check")
 local profanity = require("libs.profanity")
@@ -221,6 +222,8 @@ local send = function (user_id, message, msg_type)
             user_id, message_id, #message))
 
     quest_progress_add(user_id, "global_chat", 1)
+
+    messages.send(user_id, ws_constants.user_get_data)
 
     return message_id
 end

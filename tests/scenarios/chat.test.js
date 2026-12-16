@@ -96,6 +96,8 @@ test("chat: сообщение рассылается всем и попадае
         assertEqual(push.data.message, text, "текст сообщения в рассылке");
         assertEqual(typeof push.data.created_at, "number", "время сообщения в рассылке");
         assertOk(typeof push.data.sender_color === "string" && push.data.sender_color.startsWith("#"), `цвет отправителя: ${push.data.sender_color}`);
+        const statePush = await takeEvent(sender.connection, "user_get_data");
+        assertEqual(statePush.type, "user_get_data", "отправка сообщения пушит обновление данных игрока");
 
         const history = await requestOk(listener.connection, "chat_history", { limit: 5 }, "история сообщений");
         const row = history.find((message) => message.id === messageId);

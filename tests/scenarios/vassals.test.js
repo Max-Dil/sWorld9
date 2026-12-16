@@ -58,6 +58,8 @@ test("vassals: лорд назначает налог вассалу после 
         const outcome = await requestOk(lord.connection, "grid_unit_attack", { x: slot.x, y: slot.y, tx: target.x, ty: target.y }, "захват клетки");
         assertEqual(outcome.captured, true, "клетка вассала захвачена");
         await takeEvent(vassal.connection, "mail_new");
+        await takeEvent(lord.connection, "user_get_data");
+        await takeEvent(vassal.connection, "user_get_data");
 
         const list = await requestOk(lord.connection, "vassal_list", {}, "список вассалов");
         assertEqual(list.total, 1, "одна захваченная территория");
@@ -72,6 +74,8 @@ test("vassals: лорд назначает налог вассалу после 
         await expectWsError(outsider.connection, "vassal_tax", { vassal_id: vassal.user.id, tax: 10 }, "vassals.not_vassal", "чужой вассал");
         await setUserState(admin, lord.user.id, { energy: 40 });
         await requestOk(lord.connection, "vassal_tax", { vassal_id: vassal.user.id, tax: 10 }, "налог 10");
+        const taxPush = await takeEvent(lord.connection, "user_get_data");
+        assertEqual(taxPush.type, "user_get_data", "смена налога пушит обновление данных игрока");
         assertEqual((await getState(lord.connection)).energy, 39, "смена налога стоит 1 энергию");
         assertEqual((await requestOk(lord.connection, "vassal_list", {}, "список вассалов")).vassals[0].tax, 10, "налог сохранён");
         await requestOk(lord.connection, "vassal_tax", { vassal_id: vassal.user.id, tax: 10 }, "налог 10 повторно");

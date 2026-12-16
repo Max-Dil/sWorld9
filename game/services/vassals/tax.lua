@@ -3,6 +3,8 @@ local logs = require("luhtp.logs")
 local sqlite = require("db.sqlite.sqlite")
 local transaction = require("services.transaction")
 local user_pay = require("services.user.pay")
+local messages = require("rest.ws.modules.messages")
+local ws_constants = require("rest.ws.modules.constants")
 
 local tax_energy_cost = 1
 
@@ -145,6 +147,8 @@ local tax = function (lord_id, vassal_id, tax_value)
                 lord_id, vassal_id, message))
         return nil, message
     end
+
+    messages.send(lord_id, ws_constants.user_get_data)
 
     logs:write("info", string.format(
         "[services/vassals/tax.lua] Налог вассала сохранён. lord_id: %d, vassal_id: %d, tax: %d, энергия: %d",
